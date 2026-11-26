@@ -19,6 +19,7 @@ Cyril, 2026-11-26: most of what he wants next on the canvas is **editing shots**
 - The canvas has **its own saved conversation**, separate from the script's. Combining the two later must stay possible (section 9).
 - It does everything the old canvas copilot did (section 5.1).
 - It can **change a node's text**: rework a shot, rewrite or adjust a prompt (section 5.2). Text only for now.
+- It takes **pictures attached in the chat**: it can add one to the canvas as a reference for a node, or describe it (section 5.4).
 - It is built as a base: new abilities are added later without reworking the panel or the loop (section 8).
 - A node's detail panel opens **beside** the copilot, not over it, so the person can keep talking while a node is open. Cyril confirmed the focus trap of the node detail panel has to be reworked for this.
 
@@ -35,8 +36,8 @@ Cyril, 2026-11-26: most of what he wants next on the canvas is **editing shots**
 - A shot-by-shot walk through production (parent spec §5.5). The base must allow it; it is not built here.
 - Writing prompts or shots from scratch for the whole canvas in one go.
 - Deleting nodes or edges through the copilot.
-- Changing a node's settings (model, length, aspect ratio) or its references, and changing fields of node types other than shot, prompt and video prompt (Cyril, 2026-11-26: text only for now).
-- Pictures attached in the canvas chat *(my call: the old copilot took only .md/.txt scripts; where a picture attached here should go is open, section 12)*.
+- Changing a node's settings (model, length, aspect ratio), and changing fields of node types other than shot, prompt and video prompt (Cyril, 2026-11-26: text only for now).
+- Removing or swapping a node's existing references. Adding a picture from the chat as a new reference is in (section 5.4); changing the references a node already has is not.
 - Changing the canvas's own buttons, including the "next node" buttons. They stay as they are.
 
 **Anti-goals (a failure even if it works)**
@@ -100,6 +101,16 @@ What each of these does to the canvas stays as it is today. Only where it is ask
 
 *(My call, Cyril: "you pick", 2026-11-26.)* On every turn it reads the client's **approved brand KB** and, for a canvas made from a script, **that script**. When a shot names the avatar, it also reads **the avatar's description**. Reason: "make it on-brand" or "the avatar holds the cup" cannot be rewritten well without the brand or the avatar; rewrites should come out as good as on the script page. Cost: one or two extra reads per turn, no extra model call. A canvas with no script, or a client with no approved KB, works with what there is and does not pretend otherwise. The brand KB, the script and the avatar are read only, never changed from the canvas.
 
+### 5.4 New: pictures attached in the chat (Cyril, 2026-11-26)
+
+A person can attach a picture in the canvas chat, in the formats a File node takes (PNG, JPG, WebP).
+
+- **"Add this as a reference" works.** The picture goes onto the canvas the way a reference gets there today: a File node holding the picture, connected into the node it is for (the open node, a selected node, or the one the person names). The connection gets the same checks as one drawn by hand. The thread says which node it now feeds. This adds a reference; it never removes or replaces one the node already has.
+- **"Describe this" works.** The copilot looks at the picture and describes it in the thread. If the person then asks, it can put that description into a prompt or a shot, which is a text change (section 5.2) with its own Undo.
+- **A picture sent with no clear ask** gets a question back: add it as a reference (and to which node), or describe it *(my call)*. It is not added to the canvas on a guess.
+- **The picture stays visible in the thread** after a reload, whether or not it was added to the canvas *(my call)*.
+- Looking at a picture is part of the copilot's turn. It spends no credits, and its cost is recorded like any copilot call (D560).
+
 ## 6. Working with an open node
 
 1. **A node's detail panel opens to the right of the copilot**, not over it. It still covers the canvas and the canvas stays inert behind it, as today, but the copilot stays usable: the person can read, type and press Undo while a node is open.
@@ -155,10 +166,11 @@ The canvas thread is stored like the other copilot threads, with the same messag
 - How the editor confirms it carried out a turn's instructions, to meet the constraint in section 11.
 - The mechanics of the reworked focus trap, within section 6.6.
 - How Undo knows what a field held before.
+- Where a picture attached in the chat is stored, so it shows in the thread after a reload and can become a File node's picture.
 
 ## 13. Open questions for Cyril
 
-1. Pictures attached in the canvas chat: where do they go (the script's folder, brand assets, a node), or are they refused for now? *(This piece refuses them.)*
+1. *(Answered 2026-11-26: pictures attached in the chat can be added to the canvas as a reference or described; section 5.4.)*
 2. Should a canvas made from a script show the script's conversation (read-only) now, or is the link in the opening line enough until the threads are combined?
 
 ## 14. Success
@@ -166,5 +178,6 @@ The canvas thread is stored like the other copilot threads, with the same messag
 - Every ability the old copilot had works from the new panel, and the old floating copilot is gone.
 - With a prompt node open, "make it warmer and set it at dusk" changes that prompt in front of the person; Undo puts it back.
 - "In shot 3 the avatar holds the cup" changes shot 3's action, and the canvas shows which node changed.
+- A picture attached with "add this as a reference for shot 3's image" appears on the canvas as a File node connected into that image node; "describe this" gets a description in the thread.
 - After a reload the thread reads exactly as it did, and every change it reports is on the canvas.
 - Adding one more ability later needs no change to the panel, the thread or how changes reach the canvas.

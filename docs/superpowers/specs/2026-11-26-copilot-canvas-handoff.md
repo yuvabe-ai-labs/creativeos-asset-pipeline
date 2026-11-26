@@ -33,7 +33,7 @@ The ask: "proceed to canvas, and restore the old actions in this new copilot."
 1. The panel is open by default. Ctrl+Space toggles the new panel. The old floating copilot is retired.
 2. Everyone who can open the canvas sees its thread.
 3. The opening line names the source script and links to it. The script's conversation is not shown.
-4. Pictures attached in the canvas chat are refused for now.
+4. ~~Pictures attached in the canvas chat are refused for now.~~ **Overruled by Cyril (2026-11-26):** an attached picture can be added as a reference (a File node connected into the target node) or described (design §5.4). My calls inside that: a picture with no clear ask gets a question back, and the picture stays visible in the thread after a reload.
 5. "Image for a shot" is a guided run. The step after a person's step runs in code, with no model call.
 6. A guided run lasts while the canvas is open. After a reload the thread offers to start it again.
 7. Text changes apply at once, with Undo on the thread line (no before/after card).
@@ -42,7 +42,7 @@ The ask: "proceed to canvas, and restore the old actions in this new copilot."
 
 ## Open questions (design §13, neither blocks the plan)
 
-1. Pictures in the canvas chat: where would they go (the script's folder, brand assets, a node)?
+1. *(Answered: pictures become a referenced File node, or are described; design §5.4.)*
 2. Should the script's conversation show on the canvas now (read-only), or is the link enough until the threads are combined?
 
 ## Facts found while designing (for the plan)
