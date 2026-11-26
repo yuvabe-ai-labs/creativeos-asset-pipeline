@@ -1,7 +1,7 @@
 # Piece 6: the copilot on the canvas
 
 **Parent spec:** [2026-11-12-copilot-journey-design.md](2026-11-12-copilot-journey-design.md) §5.5 and build order item 6.
-**Status:** design, 2026-11-26. Decided with Cyril in conversation; my own calls are marked *(my call)*.
+**Status:** design **approved by Cyril, 2026-11-26**, including every call marked *(my call)*. Decided with Cyril in conversation.
 
 ## 1. Why
 
@@ -171,7 +171,7 @@ The canvas thread is stored like the other copilot threads, with the same messag
 ## 13. Open questions for Cyril
 
 1. *(Answered 2026-11-26: pictures attached in the chat can be added to the canvas as a reference or described; section 5.4.)*
-2. Should a canvas made from a script show the script's conversation (read-only) now, or is the link in the opening line enough until the threads are combined?
+2. *(Answered 2026-11-26: the link to the script in the opening line is enough; the script's conversation is not shown on the canvas until the threads are combined, section 9.)*
 
 ## 14. Success
 
