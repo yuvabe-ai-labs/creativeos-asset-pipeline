@@ -91,7 +91,10 @@ What each of these does to the canvas stays as it is today. Only where it is ask
 
 ### 5.2 New: change a node's fields
 
-- **Text only (Cyril, 2026-11-26):** a shot's text fields (action, spoken line, on-screen text) and the prompt of a prompt node or a video-prompt node. Nothing else: not a node's settings (model, length, aspect ratio), its references, its outputs, versions, approvals or generation status, and no other node types. Settings, reference swaps and other node types are later abilities on the same base (section 8).
+- **Text only (Cyril, 2026-11-26):** a shot's **action** and the **generated prompt** of a Prompt node or a Motion Prompt node. Nothing else: not a node's settings (model, length, aspect ratio), its references, approvals or generation status, and no other node types (the Multishot Prompt, whose text is split by cut, included). Settings, reference swaps and other node types are later abilities on the same base (section 8).
+- **The generated prompt, not the instruction (Cyril, 2026-11-26):** the instruction box is going away and the copilot never writes it. The generated prompt is the text the image or video model is sent. The copilot changes it the way a person's Save on an edited prompt does: the text of the prompt's current version is replaced, and no new version is made.
+- **A shot's action only (Cyril, 2026-11-27).** The action is the one text a shot node edits itself; the change lands on that shot, exactly as typing it on the shot card does (the Script node keeps its original, as today). A shot's spoken line and the reel's on-screen text are written in the Script document; the shot node only shows a copy. The copilot gets those once shot ↔ script sync exists (section 8).
+- **A prompt that has not been generated yet has no text to change.** The copilot says so and leaves Generate to the person *(my call: it does not write a prompt into a node that was never generated)*. Talking through what the prompt should say is still fine before then.
 - Only what the person asked for. It changes the field, not the whole node, and it says in the thread which field of which node it changed.
 - **A change applies at once** *(my call, agreed in conversation as the default)*. The thread line that reports it carries **Undo**, which puts the field back as it was. Reason: iterating on a prompt means many small changes; a before-and-after card on each would make it slow, and nothing paid runs until the person presses Generate.
 - **Undo** works while the field still holds what the copilot wrote. If the person or the copilot has changed it since, Undo says it cannot and changes nothing.
@@ -135,6 +138,12 @@ What this piece must make true, so later abilities are additions:
 2. **Every canvas change is a small instruction the editor carries out**: add a node, connect, change a field, open. Later abilities reuse the same instructions. The editor applies them through the same canvas actions a person's clicks use, so saving, the lock and the page's display work unchanged.
 3. **Guided runs.** "Image for a shot" is rebuilt as the first guided run: copilot steps, the person's steps, and things it asks for. A step that follows a person's step is carried out by code, without a model call, and writes its line in the thread. A later "make the whole video" is a longer run of the same kind.
 4. **Paid steps are marked.** An ability that would spend credits is marked as such. In this piece none is enabled; the copilot hands over at Generate.
+
+Later abilities Cyril has named, so the base is checked against them (none is built here):
+- Making an entire video with the copilot, and iterating on the prompt of every node.
+- **Suggesting ideas when the person is stuck** (Cyril, 2026-11-26): camera angles, framing, a different take on a shot, drawn from what the copilot already reads (the canvas, the open node, the script, the brand KB, the avatar). It is one more ability over the same context, not a new panel or loop.
+- **Shot ↔ script sync, its own piece next** (Cyril, 2026-11-27): every text of a shot (action, spoken line, the reel's on-screen text) editable on the shot node, written back to the canvas's Script node, and the Script's changes reaching every shot copy. Today shot nodes are snapshots made at the split and never refreshed. When it lands, the copilot's shot change covers those fields too, through the same path the shot node uses. Leanings recorded for that piece's design, not decided: the canvas Script node only (not the Scripts page), an edited action replaces a merged shot's rows as one, Multishot cut cards left out.
+- Inline prompt editing in the field itself, as a shortcut for quick tweaks (considered 2026-11-26 and set aside for now: it cannot hold the conversation about filmmaking that decides a prompt).
 
 ## 9. Combining with the script's thread later
 
