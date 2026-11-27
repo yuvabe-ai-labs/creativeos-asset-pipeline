@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { useCanvasStore, useCanvasStoreApi } from "@/components/canvas/canvas-store-provider";
-import { usePostGuidedNote, type useCanvasThread } from "@/hooks/queries/canvas-copilot";
+import { canvasCopilotKeys, usePostGuidedNote, type useCanvasThread } from "@/hooks/queries/canvas-copilot";
 import { guidedNote, restartMessage, restartOffer, stoppedRun } from "@/lib/canvas-copilot/guided";
 import type { GuidedNote } from "@/lib/canvas-copilot/instructions";
 
@@ -22,9 +23,32 @@ export function useGuidedNotes({ canvasId, sessionId, canAsk, thread }: {
   thread: ReturnType<typeof useCanvasThread>;
 }): { onNote: (note: GuidedNote) => void; offer: PanelOffer | null } {
   const storeApi = useCanvasStoreApi();
+  const queryClient = useQueryClient();
   const live = useCanvasStore((s) => s.playbookRun) ?? null;
   const postNote = usePostGuidedNote(canvasId);
-  const onNote = (note: GuidedNote) => postNote.mutate({ sessionId, note });
+
+  // A note made while a turn is in flight (a run starts inside its turn) waits for the turn to end:
+  // the server keeps the person's message first and the reply last, so a note sent now would land
+  // between them, and its thread would replace the one showing the message in flight. Held notes
+  // are then sent one after another, so they keep their order.
+  const turnKey = canvasCopilotKeys.turn(canvasId);
+  const turning = useIsMutating({ mutationKey: turnKey }) > 0;
+  const held = useRef<GuidedNote[]>([]);
+  const sending = useRef<Promise<unknown>>(Promise.resolve());
+  const send = (note: GuidedNote) => {
+    sending.current = sending.current.then(() => postNote.mutateAsync({ sessionId, note }).catch(() => undefined));
+  };
+  const onNote = (note: GuidedNote) => {
+    if (queryClient.isMutating({ mutationKey: turnKey }) > 0) held.current.push(note);
+    else send(note);
+  };
+  useEffect(() => {
+    if (turning || held.current.length === 0) return;
+    const notes = held.current;
+    held.current = [];
+    notes.forEach(send);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `send` reads only refs and the stable mutation
+  }, [turning]);
 
   // Once, the first time this panel can read the thread and write to it. Later, between a run ending
   // here and its note landing, the thread would read as a stopped run: it is not looked at again.
@@ -37,7 +61,7 @@ export function useGuidedNotes({ canvasId, sessionId, canAsk, thread }: {
     checked.current = true;
     const run = storeApi.getState().playbookRun;
     const stopped = run ? null : stoppedRun(messages, run);
-    if (stopped) postNote.mutate({ sessionId, note: guidedNote("stopped", stopped.label, []) });
+    if (stopped) postNote.mutate({ sessionId, note: guidedNote("stopped", stopped.label, [stopped.handle]) });
   }, [canAsk, messages, storeApi, postNote, sessionId]);
 
   const restart = canAsk && messages ? restartOffer(messages, live) : null;

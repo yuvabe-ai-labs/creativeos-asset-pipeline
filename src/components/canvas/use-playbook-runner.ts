@@ -6,7 +6,7 @@ import { useCanvasEditable } from "./canvas-editable-context";
 import { PLAYBOOKS, type SlotValue } from "@/lib/copilot/playbooks";
 import { advanceRun, isLive, runStepLabel, startRun, type PlaybookRun, type RunEffects } from "@/lib/copilot/runner";
 import { COPILOT_VIEW_ONLY_REPLY } from "@/lib/copilot/actions";
-import { guidedNote, handlesOf } from "@/lib/canvas-copilot/guided";
+import { guidedNote, runHandles } from "@/lib/canvas-copilot/guided";
 import type { GuidedNote } from "@/lib/canvas-copilot/instructions";
 import { planConnections, resolveNodeTarget } from "@/lib/canvas-copilot/targets";
 
@@ -57,7 +57,8 @@ export function usePlaybookRunner(onNote: (note: GuidedNote) => void) {
     };
   };
 
-  const handles = (ids: string[]) => handlesOf(ids, storeApi.getState().nodes);
+  // The run's shot first (the thread's line names it), then the nodes it made.
+  const handles = (run: PlaybookRun, ids: string[]) => runHandles(run, ids, storeApi.getState().nodes);
 
   // The eyes (P6): active ONLY while waiting-human. The subscription is the wake-up (edge); the
   // predicate over CURRENT state is the decision (level). Missed or duplicate wake-ups are harmless:
@@ -75,7 +76,7 @@ export function usePlaybookRunner(onNote: (note: GuidedNote) => void) {
       const watched = step.watchId(run);
       if (watched && !state.nodes.some((n) => n.id === watched)) {
         state.patchPlaybookRun({ status: "cancelled" });
-        onNote(guidedNote("cancelled", step.label, []));
+        onNote(guidedNote("cancelled", step.label, handles(run, [])));
         return;
       }
       if (!step.done({ nodes: state.nodes, edges: state.edges }, run)) return;
@@ -87,9 +88,9 @@ export function usePlaybookRunner(onNote: (note: GuidedNote) => void) {
       state.setPlaybookRun(passed);
       const { run: next, failed } = advanceRun(playbook, passed, effects());
       storeApi.getState().setPlaybookRun(next);
-      if (failed) onNote(guidedNote("cancelled", failed.label, handles(madeSince(run, next))));
-      else if (next.status === "done") onNote(guidedNote("done", runStepLabel(playbook, next), handles(Object.values(next.created))));
-      else onNote(guidedNote("advanced", step.label, handles(madeSince(run, next))));
+      if (failed) onNote(guidedNote("cancelled", failed.label, handles(next, madeSince(run, next))));
+      else if (next.status === "done") onNote(guidedNote("done", runStepLabel(playbook, next), handles(next, Object.values(next.created))));
+      else onNote(guidedNote("advanced", step.label, handles(next, madeSince(run, next))));
     };
     check(); // level-triggered: the predicate may ALREADY be true on arrival
     return storeApi.subscribe(check);
@@ -110,6 +111,10 @@ export function usePlaybookRunner(onNote: (note: GuidedNote) => void) {
     const { run, failed } = advanceRun(playbook, started.run, effects());
     storeApi.getState().setPlaybookRun(run);
     if (failed) return `I had to stop at "${failed.label}": ${failed.reason} Anything I already made stays on the canvas.`;
+    // The person's first step begins now: the line after the copilot's last step says what it is.
+    if (run.status === "waiting-human" && run.stepIndex > 0) {
+      onNote(guidedNote("advanced", playbook.steps[run.stepIndex - 1].label, handles(run, Object.values(run.created))));
+    }
     return null;
   }
 
@@ -120,7 +125,7 @@ export function usePlaybookRunner(onNote: (note: GuidedNote) => void) {
     if (!run || !isLive(run)) return;
     state.patchPlaybookRun({ status: "cancelled" });
     const playbook = PLAYBOOKS[run.playbook];
-    if (playbook) onNote(guidedNote("cancelled", runStepLabel(playbook, run), []));
+    if (playbook) onNote(guidedNote("cancelled", runStepLabel(playbook, run), handles(run, [])));
   }
 
   return { startPlaybook, cancelRun };

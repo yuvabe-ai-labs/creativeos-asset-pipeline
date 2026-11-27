@@ -15,6 +15,18 @@ export function guidedNote(step: GuidedNote["step"], label: string, handles: str
   return { kind: "guided", step, playbook: "image-for-shot", label, handles: handles.slice(0, MAX_HANDLES) };
 }
 
+/** A run's shot handle. */
+const shotOf = (run: PlaybookRun): string | null => {
+  const shot = run.slots.shot;
+  return (Array.isArray(shot) ? shot[0] : shot) ?? null;
+};
+
+/** A note's handles: the run's shot first (the line names it), then the nodes with these ids. */
+export function runHandles(run: PlaybookRun, ids: string[], nodes: { id: string; type?: string }[]): string[] {
+  const shot = shotOf(run);
+  return shot ? [shot, ...handlesOf(ids, nodes)] : [];
+}
+
 /** The handles of the nodes with these ids that are on the canvas. */
 export function handlesOf(ids: string[], nodes: { id: string; type?: string }[]): string[] {
   return ids.flatMap((id) => {
@@ -26,45 +38,46 @@ export function handlesOf(ids: string[], nodes: { id: string; type?: string }[])
 const ENDS: ReadonlySet<GuidedNote["step"]> = new Set(["done", "cancelled", "stopped"]);
 const guidedOf = (m: ThreadMessage): GuidedNote | null => (m.card?.kind === "guided" ? m.card : null);
 
-/** Whether this message is a turn's card that started the run (the canvas reported it ok). */
-function startedShot(m: ThreadMessage): string | null {
+/** The shot of a turn's card that started the run (the canvas reported it ok): its handle, and the
+ *  card's name for it. */
+function startedShot(m: ThreadMessage): { handle: string; shot: string } | null {
   if (m.card?.kind !== "canvas") return null;
   const card: CanvasCard = m.card;
   for (const [i, instruction] of card.instructions.entries()) {
     if (instruction.kind !== "start_guided" || card.results?.[i]?.ok !== true) continue;
     const shot = instruction.slots.shot;
     const handle = typeof shot === "string" ? shot : (shot[0] ?? "");
-    return card.labels[handle] ?? handle;
+    return { handle, shot: card.labels[handle] ?? handle };
   }
   return null;
 }
 
 /** The newest start in the thread, and what came after it. */
-function newestStart(messages: ThreadMessage[]): { shot: string; after: ThreadMessage[] } | null {
+function newestStart(messages: ThreadMessage[]): { handle: string; shot: string; after: ThreadMessage[] } | null {
   for (let i = messages.length - 1; i >= 0; i--) {
-    const shot = startedShot(messages[i]);
-    if (shot !== null) return { shot, after: messages.slice(i + 1) };
+    const started = startedShot(messages[i]);
+    if (started !== null) return { ...started, after: messages.slice(i + 1) };
   }
   return null;
 }
 
-/** The person's step the run was waiting on: the one after the last it passed, else the first. */
-function waitingLabel(after: ThreadMessage[]): string {
-  const humans = imageForShot.steps.filter((s) => s.actor === "human").map((s) => s.label);
-  const passed = after.map(guidedOf).filter((n) => n?.step === "advanced").at(-1)?.label;
-  const next = passed === undefined ? 0 : humans.indexOf(passed) + 1;
-  return humans[Math.min(next, humans.length - 1)];
+/** The copilot's last step before the person's first: where every run has got to once it starts. */
+const FIRST_WAIT = imageForShot.steps[imageForShot.steps.findIndex((st) => st.actor === "human") - 1].label;
+
+/** The last step the run did: the newest advance after its start, else the steps it starts with. */
+function lastDoneLabel(after: ThreadMessage[]): string {
+  return after.map(guidedOf).filter((n) => n?.step === "advanced").at(-1)?.label ?? FIRST_WAIT;
 }
 
 /** A run the thread started that has not ended there and is not going on now (the canvas was
- *  reloaded mid-run): the shot it was for, and the step it was waiting on. Null otherwise, and null
- *  once the stop is in the thread, so it is said once. */
-export function stoppedRun(messages: ThreadMessage[], live: PlaybookRun | null): { shot: string; label: string } | null {
+ *  reloaded mid-run): the shot it was for (the card's name and its handle) and the last step it did.
+ *  Null otherwise, and null once the stop is in the thread, so it is said once. */
+export function stoppedRun(messages: ThreadMessage[], live: PlaybookRun | null): { shot: string; handle: string; label: string } | null {
   if (isLive(live)) return null;
   const start = newestStart(messages);
   if (!start) return null;
   if (start.after.some((m) => ENDS.has(guidedOf(m)?.step ?? "advanced"))) return null;
-  return { shot: start.shot, label: waitingLabel(start.after) };
+  return { shot: start.shot, handle: start.handle, label: lastDoneLabel(start.after) };
 }
 
 /** The shot to offer to start again: while the newest line is the stopped run's, and nothing runs. */

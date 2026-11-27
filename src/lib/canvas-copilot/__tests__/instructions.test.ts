@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   canvasCardSchema, guidedNoteLine, instructionLine, instructionResultSchema, undoState,
-  type CanvasCard, type CanvasInstruction,
+  type CanvasCard, type CanvasInstruction, type GuidedNote,
 } from "../instructions";
+import { imageForShot } from "@/lib/copilot/playbooks";
 import { threadCardSchema } from "@/lib/journey/thread/schema";
 import { rowToThreadMessage } from "@/lib/journey/thread/rows";
 
@@ -36,9 +37,42 @@ describe("instructionLine", () => {
 });
 
 describe("guidedNoteLine", () => {
-  it("says the step label", () => {
-    const text = guidedNoteLine({ kind: "guided", step: "advanced", playbook: "image-for-shot", label: "Prompt generated", handles: [] });
-    expect(text).toContain("Prompt generated");
+  const note = (step: GuidedNote["step"], label: string, handles: string[] = ["SHOT-1A2B", "IMG-3C4D"]): GuidedNote =>
+    ({ kind: "guided", step, playbook: "image-for-shot", label, handles });
+  const instructionAfter = (label: string) => {
+    const at = imageForShot.steps.findIndex((s) => s.label === label);
+    const next = imageForShot.steps.slice(at + 1).find((s) => s.actor === "human");
+    return next?.actor === "human" ? next.instruction : null;
+  };
+
+  it("an advance names the shot and the step, then the person's next step", () => {
+    expect(guidedNoteLine(note("advanced", "Prompt generated"))).toBe(
+      `Image for SHOT-1A2B: Prompt generated. Your turn: ${instructionAfter("Prompt generated")}`,
+    );
+  });
+
+  it("takes the next instruction from the playbook: the first person's step after the one done", () => {
+    const line = guidedNoteLine(note("advanced", "Open the prompt editor"));
+    expect(line).toBe(`Image for SHOT-1A2B: Open the prompt editor. Your turn: ${instructionAfter("Open the prompt editor")}`);
+    expect(instructionAfter("Open the prompt editor")).toMatch(/^Write the instruction in the prompt editor/);
+    expect(instructionAfter("Prompt generated")).toMatch(/^Review the prompt and hit Generate/);
+    expect(line).not.toMatch(/YOUR TURN/);
+  });
+
+  it("leaves out \"Your turn\" when no person's step follows", () => {
+    expect(guidedNoteLine(note("advanced", "Image generated"))).toBe("Image for SHOT-1A2B: Image generated.");
+  });
+
+  it("says \"the shot\" when the note names no node", () => {
+    expect(guidedNoteLine(note("done", "Image generated", []))).toBe("Image for the shot is done.");
+  });
+
+  it("words a finished, a cancelled and a stopped run", () => {
+    expect(guidedNoteLine(note("done", "Image generated"))).toBe("Image for SHOT-1A2B is done.");
+    expect(guidedNoteLine(note("cancelled", "Prompt generated"))).toBe("Stopped the image for SHOT-1A2B.");
+    expect(guidedNoteLine(note("stopped", "Open the prompt editor"))).toBe(
+      "The image for SHOT-1A2B stopped when the page closed, after “Open the prompt editor”.",
+    );
   });
 });
 

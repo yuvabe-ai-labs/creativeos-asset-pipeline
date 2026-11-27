@@ -54,7 +54,7 @@ export type PlaybookStep =
   | {
       actor: "human";
       label: string;
-      instruction: string; // the "YOUR TURN — …" copy posted to chat + shown on the card
+      instruction: string; // what the person does now; the thread's line says "Your turn: …" before it
       // The "eyes" (P6): a PURE, CHEAP predicate over current store state — never
       // history. Runs on every store change while this step waits, so keep it O(nodes).
       done: (snap: CanvasSnapshot, run: RunSnapshot) => boolean;
@@ -142,7 +142,7 @@ export const imageForShot: Playbook = {
       actor: "human",
       label: "Prompt generated",
       instruction:
-        "YOUR TURN — write the instruction in the prompt editor and hit Generate. " +
+        "Write the instruction in the prompt editor and hit Generate. " +
         "I'll continue when the prompt is ready.",
       done: (snap, run) => hasOutput(snap.nodes.find((n) => n.id === run.created.promptNodeId)),
       watchId: (run) => run.created.promptNodeId,
@@ -169,7 +169,7 @@ export const imageForShot: Playbook = {
       actor: "human",
       label: "Image generated",
       instruction:
-        "YOUR TURN — review the prompt and hit Generate when you're ready. " +
+        "Review the prompt and hit Generate when you're ready. " +
         "Generation costs money, so this step is yours.",
       done: (snap, run) => hasOutput(snap.nodes.find((n) => n.id === run.created.imageNodeId)),
       watchId: (run) => run.created.imageNodeId,

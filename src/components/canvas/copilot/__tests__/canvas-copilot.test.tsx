@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ThreadMessage } from "@/lib/journey/thread/schema";
 import type { CanvasThread } from "@/services/canvas-copilot.service";
 import { canvasOpening } from "@/lib/canvas-copilot/opening";
@@ -11,6 +12,7 @@ const thread: { data: CanvasThread | undefined } = { data: undefined };
 const storeNodes: { nodes: unknown[] } = { nodes: [] };
 
 vi.mock("@/hooks/queries/canvas-copilot", () => ({
+  canvasCopilotKeys: { turn: (canvasId: string) => ["canvas-copilot", canvasId, "turn"] },
   useCanvasThread: () => ({ data: thread.data, isPending: !thread.data, isError: false, refetch: vi.fn() }),
   useUndoCanvasChange: () => ({ mutate: vi.fn(), isPending: false }),
   usePostGuidedNote: () => ({ mutate: vi.fn(), isPending: false }),
@@ -44,7 +46,11 @@ const changed: ThreadMessage = {
 };
 
 const html = (canAsk: boolean, whyNot: string | null = null) =>
-  renderToStaticMarkup(<CanvasCopilot canvasId="cv1" clientSlug="acme" sessionId="sess" canAsk={canAsk} whyNot={whyNot} />);
+  renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}>
+      <CanvasCopilot canvasId="cv1" clientSlug="acme" sessionId="sess" canAsk={canAsk} whyNot={whyNot} />
+    </QueryClientProvider>,
+  );
 
 beforeEach(() => {
   thread.data = { messages: [], opening: canvasOpening({ id: "sc1", title: "Chai at dawn" }, "acme") };

@@ -91,16 +91,26 @@ export function instructionLine(i: CanvasInstruction, result: InstructionResult 
   return { text: done, state: "done" };
 }
 
-const GUIDED_PREFIX: Record<GuidedNote["step"], string> = {
-  advanced: "Image for a shot: ",
-  done: "Image for a shot finished: ",
-  cancelled: "Image for a shot cancelled: ",
-  stopped: "Image for a shot stopped: ",
-};
+/** What the person does next after the step labelled `label`: the first person's step after it. */
+function nextInstruction(label: string): string | null {
+  const at = imageForShot.steps.findIndex((st) => st.label === label);
+  const next = at < 0 ? undefined : imageForShot.steps.slice(at + 1).find((st) => st.actor === "human");
+  return next?.actor === "human" ? next.instruction : null;
+}
 
-/** The line a guided run leaves in the thread. */
+/** The line a guided run leaves in the thread, worded from the playbook (the browser sends no
+ *  text). The shot is the note's first handle. */
 export function guidedNoteLine(note: GuidedNote): string {
-  return `${GUIDED_PREFIX[note.step]}${note.label}`;
+  const shot = note.handles[0] ?? "the shot";
+  switch (note.step) {
+    case "advanced": {
+      const next = nextInstruction(note.label);
+      return `Image for ${shot}: ${note.label}.${next ? ` Your turn: ${next}` : ""}`;
+    }
+    case "done": return `Image for ${shot} is done.`;
+    case "cancelled": return `Stopped the image for ${shot}.`;
+    case "stopped": return `The image for ${shot} stopped when the page closed, after “${note.label}”.`;
+  }
 }
 
 export type UndoState = "available" | "undone" | "changed-since" | "none";
