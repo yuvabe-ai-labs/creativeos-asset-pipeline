@@ -147,6 +147,10 @@ export type CanvasState = {
   // second view while one is already open — closing the first must not re-arm the canvas.
   openFocusViewIds: string[];
   setFocusViewOpen: (id: string, open: boolean) => void;
+  // How many times the copilot changed each node's field this session. A node's card or focus
+  // view selects its own counter (O(1)) and shimmers when it goes up (D520, D528). Never saved.
+  copilotMarks: Record<string, number>;
+  markCopilotChange: (nodeId: string) => void;
   // Copilot playbook run (runner spec §2.3) — ONE run at a time, session-scoped.
   // Lives here (not in the chat hook) so the run card, canvas, and future surfaces
   // all read the same checkpoint and the run survives the panel closing.
@@ -1031,6 +1035,10 @@ export function createCanvasStore(
             : s.openFocusViewIds.filter((n) => n !== id),
         };
       }),
+
+    copilotMarks: {},
+    markCopilotChange: (nodeId) =>
+      set((s) => ({ copilotMarks: { ...s.copilotMarks, [nodeId]: (s.copilotMarks[nodeId] ?? 0) + 1 } })),
 
     playbookRun: null,
     setPlaybookRun: (run) => set({ playbookRun: run }),
