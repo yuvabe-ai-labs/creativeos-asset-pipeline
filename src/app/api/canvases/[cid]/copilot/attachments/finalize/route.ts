@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiError, apiOk, withCanvas, withTryCatch } from "@/lib/api/route-helpers";
+import { CANVAS_IMAGE_EXTENSIONS } from "@/lib/canvas-copilot/constants";
 import { lockRefusal } from "@/lib/canvas-copilot/lock";
 import { getCanvasLockHolder } from "@/lib/db/canvas-lock";
 import type { Attachment } from "@/lib/journey/thread/attachment";
@@ -35,8 +36,9 @@ export async function POST(req: Request, { params }: Ctx) {
       const file = path.startsWith(prefix) ? path.slice(prefix.length) : "";
       const dot = file.lastIndexOf(".");
       const stem = dot > 0 ? file.slice(0, dot) : "";
+      const ext = dot > 0 ? file.slice(dot + 1).toLowerCase() : "";
       const id = body.data.id ?? stem;
-      if (!file || file.includes("/") || !z.string().uuid().safeParse(id).success || stem !== id) {
+      if (!file || file.includes("/") || !z.string().uuid().safeParse(id).success || stem !== id || !CANVAS_IMAGE_EXTENSIONS.has(ext)) {
         return apiError("Upload path does not belong to this canvas.", 400);
       }
 

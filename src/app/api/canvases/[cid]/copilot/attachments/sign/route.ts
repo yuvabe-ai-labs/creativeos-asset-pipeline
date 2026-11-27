@@ -6,6 +6,7 @@ import { lockRefusal } from "@/lib/canvas-copilot/lock";
 import { getCanvasLockHolder } from "@/lib/db/canvas-lock";
 import { FILE_NODE_IMAGE_SIZE_LIMIT } from "@/lib/nodes/file-constants";
 import { signCanvasCopilotImage } from "@/lib/storage";
+import { extForContentType } from "@/lib/storage/paths";
 
 type Ctx = { params: Promise<{ cid: string }> };
 
@@ -34,13 +35,18 @@ export async function POST(req: Request, { params }: Ctx) {
         return apiError(NOT_A_PICTURE, 400);
       }
 
+      // The object is public, so the type it is stored under must be the picture's own: a .png
+      // sent as text/html would otherwise be served as a page (R17).
+      const canonicalExt = ext === "jpeg" ? "jpg" : ext;
+      if (extForContentType(body.data.contentType ?? "") !== canonicalExt) return apiError(NOT_A_PICTURE, 400);
+
       const id = randomUUID();
       const { signedUrl, path, url } = await signCanvasCopilotImage({
         clientId: canvas.client_id,
         canvasId,
         id,
         ext,
-        contentType: body.data.contentType || "application/octet-stream",
+        contentType: body.data.contentType ?? "",
       });
       return apiOk({ signedUrl, path, url, id });
     }),

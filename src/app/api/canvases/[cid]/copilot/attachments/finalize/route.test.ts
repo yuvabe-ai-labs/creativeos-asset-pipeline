@@ -55,6 +55,14 @@ describe("POST /api/canvases/[cid]/copilot/attachments/finalize", () => {
     expect((await send({ sessionId: "s1", id, path: `clients/cl1/canvases/cv1/copilot/../${id}.png`, name: "a.png" })).status).toBe(400);
   });
 
+  it("refuses a disallowed or empty extension, a non-uuid id and an extra path segment", async () => {
+    const base = "clients/cl1/canvases/cv1/copilot/";
+    for (const bad of [`${base}${id}.html`, `${base}${id}.gif`, `${base}${id}.`, `${base}x/${id}.png`]) {
+      expect((await send({ sessionId: "s1", id, path: bad, name: "a.png" })).status).toBe(400);
+    }
+    expect((await send({ sessionId: "s1", id: "not-a-uuid", path: `${base}not-a-uuid.png`, name: "a.png" })).status).toBe(400);
+  });
+
   it("refuses a session that does not hold the canvas", async () => {
     vi.mocked(getCanvasLockHolder).mockResolvedValue("other");
     expect((await send({ sessionId: "s1", id, path, name: "a.png" })).status).toBe(409);

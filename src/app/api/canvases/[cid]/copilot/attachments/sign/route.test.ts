@@ -54,6 +54,16 @@ describe("POST /api/canvases/[cid]/copilot/attachments/sign", () => {
     expect(signCanvasCopilotImage).not.toHaveBeenCalled();
   });
 
+  it("refuses a .png sent as text/html, and a jpeg under the wrong type", async () => {
+    expect((await send({ ...ok, contentType: "text/html" })).status).toBe(400);
+    expect((await send({ ...ok, filename: "a.jpg", contentType: "image/png" })).status).toBe(400);
+    expect(signCanvasCopilotImage).not.toHaveBeenCalled();
+  });
+
+  it("signs a .jpeg as image/jpeg", async () => {
+    expect((await send({ ...ok, filename: "a.jpeg", contentType: "image/jpeg" })).status).toBe(200);
+  });
+
   it("refuses an 11 MB picture", async () => {
     const res = await send({ ...ok, size: 11 * 1024 * 1024 });
     expect(res.status).toBe(400);
