@@ -4,6 +4,7 @@ import { nodeLabels } from "../context";
 import type { CanvasInstruction } from "../instructions";
 import { nodeHandle } from "@/lib/nodes/describe-node";
 import { ONE_EDITOR_PER_CANVAS } from "@/lib/editor/rules";
+import { CANVAS_OPEN_FIELD_MAX_CHARS } from "../constants";
 import { EDITOR, FRESH_PROMPT, PICTURE, PROMPT, REVIEW, row, SCRIPT, SHOT, SHOT2, shotRow, snapOf } from "./fixtures";
 
 const NEW_ID = "9a9a0000-0000-4000-8000-00000000000a";
@@ -105,6 +106,24 @@ describe("canvas abilities", () => {
     const t = setup();
     expect(await t.run("set_prompt", { node: FRESH_PROMPT, text: "anything" }))
       .toBe("Error: this prompt has not been generated yet. Ask the person to press Generate first.");
+    expect(t.emitted).toEqual([]);
+  });
+
+  it("set_prompt rewrites an open prompt longer than the in-play cut, and refuses it when not open", async () => {
+    const long = "w".repeat(3000);
+    const nodes = [row(PROMPT, "prompt", {}, long)];
+    const open = setup({ openNodeId: PROMPT }, nodes);
+    await open.run("set_prompt", { node: PROMPT, text: `${long} at dusk` });
+    expect(open.emitted).toEqual([{ kind: "set_field", nodeId: PROMPT, field: "prompt.text", before: long, after: `${long} at dusk` }]);
+    const closed = setup({}, nodes);
+    expect(await closed.run("set_prompt", { node: PROMPT, text: "short" }))
+      .toBe("Error: this prompt is too long for me to see whole here. Ask the person to open it and ask again.");
+    expect(closed.emitted).toEqual([]);
+  });
+
+  it("set_prompt refuses an open prompt longer than the open cut", async () => {
+    const t = setup({ openNodeId: PROMPT }, [row(PROMPT, "prompt", {}, "w".repeat(CANVAS_OPEN_FIELD_MAX_CHARS + 1))]);
+    expect(await t.run("set_prompt", { node: PROMPT, text: "short" })).toBe("Error: this prompt is too long for me to rewrite safely.");
     expect(t.emitted).toEqual([]);
   });
 

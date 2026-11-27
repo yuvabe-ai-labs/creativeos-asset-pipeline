@@ -134,7 +134,7 @@ export async function POST(req: Request, { params }: Ctx) {
           try {
             const result = await runCanvasTurn({
               context, history, text, images: attachments,
-              deps: { snap, labels, images: attachments, scriptFile, messageText: text, newId: () => crypto.randomUUID() },
+              deps: { snap, labels, images: attachments, scriptFile, messageText: text, openNodeId, newId: () => crypto.randomUUID() },
               model: openaiAgentModel(CANVAS_COPILOT_MODEL, { orgId: effectiveOrgId, clientId, userId, userEmail: caller.email }),
               trace: recorder,
               on: {

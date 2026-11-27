@@ -6,10 +6,10 @@ import type { AppNode, NodeWithActive } from "@/lib/canvas-nodes";
 import { ADD_NODE_OPTIONS } from "@/lib/canvas-node-options";
 import { soleClientReviewId } from "@/lib/client-review/rules";
 import { addNodeRefusal } from "@/lib/editor/rules";
-import { nodeHandle, nodeLabel } from "@/lib/nodes/describe-node";
-import { ADDABLE_NODE_TYPES, CANVAS_FIELD_MAX_CHARS, CANVAS_SCRIPT_FILE_MAX_CHARS } from "./constants";
+import { nodeHandle } from "@/lib/nodes/describe-node";
+import { ADDABLE_NODE_TYPES, CANVAS_OPEN_FIELD_MAX_CHARS, CANVAS_SCRIPT_FILE_MAX_CHARS } from "./constants";
 import { connectionRefusal } from "./connection-rules";
-import { flowNode, type CanvasSnapshot } from "./context";
+import { cardName, flowNode, visibleFieldChars, type CanvasSnapshot } from "./context";
 import { fieldOf, promptText, shotAction, shotActionPatch } from "./fields";
 import type { CanvasInstruction } from "./instructions";
 import { planConnections, resolveNodeTarget, resolveScriptTarget } from "./targets";
@@ -29,6 +29,8 @@ export type AbilityDeps = {
   images: Attachment[];
   scriptFile: { name: string; text: string } | null;
   messageText: string;
+  /** The node open beside the copilot: its field is shown longer (visibleFieldChars). */
+  openNodeId?: string | null;
   emit: (i: CanvasInstruction) => void;
   newId: () => string;
   /** Receives the reply buttons the model offers. */
@@ -40,6 +42,13 @@ export type Ability = {
   tool: (deps: AbilityDeps) => AgentTool;
 };
 
+/** Why a field the model could not see whole is not rewritten, or null when it saw all of it. */
+function unseen(d: AbilityDeps, nodeId: string, before: string): string | null {
+  if (before.length <= visibleFieldChars(nodeId, d.openNodeId)) return null;
+  return nodeId === d.openNodeId
+    ? "this prompt is too long for me to rewrite safely."
+    : "this prompt is too long for me to see whole here. Ask the person to open it and ask again.";
+}
 const NOT_GENERATED = "this prompt has not been generated yet. Ask the person to press Generate first.";
 const ALREADY = "Already says that.";
 const fail = (reason: string) => `Error: ${reason}`;
@@ -61,7 +70,7 @@ const handleFor = (d: AbilityDeps, ref: string) => {
   const node = find(d, ref);
   return node ? nodeHandle(node) : ref.trim().replace(/^@/, "");
 };
-const called = (n: AppNode) => `${nodeLabel(n).name} (${nodeHandle(n)})`;
+const called = (n: AppNode) => `${cardName(n)} (${nodeHandle(n)})`;
 const nowhere = (ref: string) => fail(`there is no node called ${ref} on this canvas.`);
 
 /** A node this turn added, as the rest of the turn sees it. */
@@ -70,7 +79,7 @@ function remember(d: AbilityDeps, id: string, type: string, data: Record<string,
     id, canvas_id: "", type, position: { x: 0, y: 0 }, data, active_version_id: null, created_at: "", updated_at: "", active: null,
   };
   d.snap.nodes.push(added);
-  d.labels[id] = nodeLabel(flowNode(added)).name;
+  d.labels[id] = cardName(flowNode(added));
   return flowNode(added);
 }
 
@@ -80,7 +89,7 @@ function replaceRow(d: AbilityDeps, id: string, next: (row: NodeWithActive) => N
 }
 
 const nodeArg = z.string().min(1).max(200);
-const fieldText = z.string().trim().min(1).max(CANVAS_FIELD_MAX_CHARS);
+const fieldText = z.string().trim().min(1).max(CANVAS_OPEN_FIELD_MAX_CHARS);
 
 export const ABILITIES: readonly Ability[] = [
   {
@@ -224,8 +233,9 @@ export const ABILITIES: readonly Ability[] = [
         const row = rowOf(d, target.id)!;
         const before = promptText(row.active?.output);
         if (before === null) return fail(NOT_GENERATED);
-        // The model was shown at most this much of it: a longer prompt rewritten whole would lose its end.
-        if (before.length > CANVAS_FIELD_MAX_CHARS) return fail("this prompt is too long for me to rewrite whole. Edit it in the node.");
+        // A prompt rewritten whole that the model saw only part of would lose its end.
+        const tooLong = unseen(d, target.id, before);
+        if (tooLong) return fail(tooLong);
         if (text === before) return ALREADY;
         d.emit({ kind: "set_field", nodeId: target.id, field: "prompt.text", before, after: text });
         replaceRow(d, target.id, (r) => ({ ...r, active: { ...r.active, output: text } }));
@@ -288,7 +298,7 @@ export const ABILITIES: readonly Ability[] = [
         const handle = nodeHandle(target);
         // The runner's slots are handles (playbooks.ts); the card names the shot by that handle.
         d.emit({ kind: "start_guided", playbook: "image-for-shot", slots: { shot: handle, refs: refNodes.map((x) => nodeHandle(x.node!)) } });
-        d.labels[handle] = nodeLabel(target).name;
+        d.labels[handle] = cardName(target);
         return `Started the image-for-shot run for ${called(target)}. A prompt node is added, wired and opened; the person writes and generates the prompt next.`;
       },
     }),

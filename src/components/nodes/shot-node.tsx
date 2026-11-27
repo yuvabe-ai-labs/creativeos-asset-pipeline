@@ -5,6 +5,7 @@ import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { Clapperboard, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { shotActionPatch } from "@/lib/canvas-copilot/fields";
+import { shotCardLabel } from "@/lib/nodes/describe-node";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useCanvasStore } from "@/components/canvas/canvas-store-provider";
@@ -46,7 +47,7 @@ export function ShotNode({ id, data, selected, positionAbsoluteX, positionAbsolu
   };
   // D387 — collapsing hides this shot's own pipeline; the card stays put as a small stack.
   const collapsed = d.collapsed === true;
-  const label = `Shot${d.order ? ` ${d.order}` : ""}`;
+  const label = shotCardLabel(d.order);
   // ONE row: a Shot is one continuous take, merged at fan-out from every script row it covers
   // (BUG-004, mergeShotRows). Its `duration` states the whole take's length.
   const shot = d.script?.visual_script?.shots?.[0];

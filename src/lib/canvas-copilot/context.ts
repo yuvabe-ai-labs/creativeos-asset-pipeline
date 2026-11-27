@@ -1,7 +1,7 @@
 import { nodeRowToFlow, type AppNode, type NodeWithActive } from "@/lib/canvas-nodes";
-import { describeNode, nodeHandle, nodeLabel } from "@/lib/nodes/describe-node";
+import { describeNode, nodeHandle, nodeLabel, shotCardLabel } from "@/lib/nodes/describe-node";
 import type { ScriptDoc } from "@/lib/scripts/schema";
-import { CANVAS_FIELD_MAX_CHARS, CANVAS_KB_MAX_CHARS, CANVAS_SCRIPT_MAX_CHARS, CANVAS_SUMMARY_MAX_NODES } from "./constants";
+import { CANVAS_FIELD_MAX_CHARS, CANVAS_KB_MAX_CHARS, CANVAS_OPEN_FIELD_MAX_CHARS, CANVAS_SCRIPT_MAX_CHARS, CANVAS_SUMMARY_MAX_NODES } from "./constants";
 import { fieldOf, promptText, shotAction } from "./fields";
 import type { CanvasInstruction } from "./instructions";
 
@@ -16,6 +16,12 @@ export type InPlay = { openNodeId: string | null; selectedIds: string[]; mention
 
 /** A saved row as the canvas shows it: the active output is `data.parsed` (D19). */
 export const flowNode = (n: NodeWithActive): AppNode => nodeRowToFlow(n);
+
+/** How much of a node's field the model is shown: more for the open node, the one being worked on.
+ *  A field longer than this is never rewritten, since the model could not see its end. */
+export function visibleFieldChars(nodeId: string, openNodeId: string | null | undefined): number {
+  return nodeId === openNodeId ? CANVAS_OPEN_FIELD_MAX_CHARS : CANVAS_FIELD_MAX_CHARS;
+}
 
 const isPromptType = (type: string | undefined) => fieldOf(type) === "prompt.text";
 
@@ -34,9 +40,16 @@ export function inPlayIds(snap: CanvasSnapshot, p: InPlay): string[] {
   return ids;
 }
 
-/** Each node's plain name (`nodeLabel(...).name`), what a thread line calls it. */
+/** What a thread line calls a node: a shot as its card does ("Shot 3"), anything else (and a shot
+ *  with no order yet) by its plain name, `nodeLabel(...).name`. */
+export function cardName(node: { id: string; type?: string; data: Record<string, unknown> }): string {
+  const order = node.data?.order;
+  if (node.type === "shot" && typeof order === "number" && order > 0) return shotCardLabel(order);
+  return nodeLabel(node).name;
+}
+
 export function nodeLabels(snap: CanvasSnapshot): Record<string, string> {
-  return Object.fromEntries(snap.nodes.map((n) => [n.id, nodeLabel(flowNode(n)).name]));
+  return Object.fromEntries(snap.nodes.map((n) => [n.id, cardName(flowNode(n))]));
 }
 
 /** The ids and handles one instruction names. */
@@ -88,10 +101,11 @@ function inPlayBlock(snap: CanvasSnapshot, n: NodeWithActive, p: InPlay): string
   };
   const lines = [`${nodeHandle(n)} | ${n.type} | ${oneLine(describeNode(flowNode(n)))}${why.length ? ` | ${why.join(", ")}` : ""}`];
   const field = fieldOf(n.type);
-  if (field === "shot.action") lines.push(`  Action: ${cut(shotAction(n.data ?? {}), CANVAS_FIELD_MAX_CHARS) || "(empty)"}`);
+  const max = visibleFieldChars(n.id, p.openNodeId);
+  if (field === "shot.action") lines.push(`  Action: ${cut(shotAction(n.data ?? {}), max) || "(empty)"}`);
   if (field === "prompt.text") {
     const text = promptText(n.active?.output);
-    lines.push(`  Generated prompt: ${text === null ? "not generated yet" : cut(text, CANVAS_FIELD_MAX_CHARS)}`);
+    lines.push(`  Generated prompt: ${text === null ? "not generated yet" : cut(text, max)}`);
   }
   const from = snap.edges.filter((e) => e.target === n.id).map((e) => handleOf(e.source)).filter(Boolean);
   const to = snap.edges.filter((e) => e.source === n.id).map((e) => handleOf(e.target)).filter(Boolean);

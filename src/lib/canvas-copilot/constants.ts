@@ -22,6 +22,8 @@ export const CANVAS_CONVERSATION_WINDOW = 12;
 export const CANVAS_SUMMARY_MAX_NODES = 150;
 /** The longest text of one field the copilot may change. */
 export const CANVAS_FIELD_MAX_CHARS = 1500;
+/** The longest text of the OPEN node's field the copilot is shown, and so may rewrite whole. */
+export const CANVAS_OPEN_FIELD_MAX_CHARS = 6000;
 /** The most of the brand KB the model is shown. */
 export const CANVAS_KB_MAX_CHARS = 8000;
 /** The most of the script the model is shown. */

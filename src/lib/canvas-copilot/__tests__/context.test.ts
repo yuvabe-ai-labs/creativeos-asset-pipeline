@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CANVAS_FIELD_MAX_CHARS, CANVAS_KB_MAX_CHARS, CANVAS_SCRIPT_MAX_CHARS, CANVAS_SUMMARY_MAX_NODES } from "../constants";
+import { CANVAS_FIELD_MAX_CHARS, CANVAS_KB_MAX_CHARS, CANVAS_OPEN_FIELD_MAX_CHARS, CANVAS_SCRIPT_MAX_CHARS, CANVAS_SUMMARY_MAX_NODES } from "../constants";
 import { cardLabels, inPlayIds, nodeLabels, renderCanvasContext, renderScriptText, type InPlay } from "../context";
 import { nodeHandle } from "@/lib/nodes/describe-node";
 import { PROMPT, row, SHOT, SHOT2, shotRow, snapOf } from "./fixtures";
@@ -18,11 +18,18 @@ describe("renderCanvasContext", () => {
     expect(text).toContain("…and 150 more");
   });
 
-  it("gives an in-play prompt its generated text, cut to CANVAS_FIELD_MAX_CHARS", () => {
+  it("gives a selected prompt its generated text, cut to CANVAS_FIELD_MAX_CHARS", () => {
     const long = "a".repeat(CANVAS_FIELD_MAX_CHARS + 300);
-    const text = render(snapOf([row(PROMPT, "prompt", {}, long)]), { ...NONE, openNodeId: PROMPT });
+    const text = render(snapOf([row(PROMPT, "prompt", {}, long)]), { ...NONE, selectedIds: [PROMPT] });
     expect(text).toContain("a".repeat(CANVAS_FIELD_MAX_CHARS));
     expect(text).not.toContain("a".repeat(CANVAS_FIELD_MAX_CHARS + 1));
+  });
+
+  it("gives the open prompt its generated text up to CANVAS_OPEN_FIELD_MAX_CHARS", () => {
+    const long = "a".repeat(CANVAS_OPEN_FIELD_MAX_CHARS + 300);
+    const text = render(snapOf([row(PROMPT, "prompt", {}, long)]), { ...NONE, openNodeId: PROMPT });
+    expect(text).toContain("a".repeat(CANVAS_OPEN_FIELD_MAX_CHARS));
+    expect(text).not.toContain("a".repeat(CANVAS_OPEN_FIELD_MAX_CHARS + 1));
   });
 
   it("gives an in-play shot its action and its connections, and says a prompt is not generated yet", () => {
@@ -68,11 +75,12 @@ describe("inPlayIds", () => {
 
 describe("nodeLabels and cardLabels", () => {
   it("names each node plainly, and a card keeps only the ids its instructions use", () => {
-    const snap = snapOf([shotRow(SHOT, "", 3), row(PROMPT, "prompt", { title: "Hero prompt" })]);
+    const snap = snapOf([shotRow(SHOT, "She pours the chai", 3), shotRow(SHOT2, "Close on her smile"), row(PROMPT, "prompt", { title: "Hero prompt" })]);
     const labels = nodeLabels(snap);
-    expect(labels).toEqual({ [SHOT]: "shot 3", [PROMPT]: "Hero prompt" });
+    // A shot is called what its card is called; with no order, its plain name.
+    expect(labels).toEqual({ [SHOT]: "Shot 3", [SHOT2]: "Close on her smile", [PROMPT]: "Hero prompt" });
     const kept = cardLabels(labels, [{ kind: "set_field", nodeId: SHOT, field: "shot.action", before: "", after: "x" }]);
-    expect(kept).toEqual({ [SHOT]: "shot 3" });
+    expect(kept).toEqual({ [SHOT]: "Shot 3" });
   });
 });
 
