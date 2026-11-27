@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppNode } from "@/lib/canvas-nodes";
-import { askBlockedLine, canvasFileKind, checkCanvasImage, composerContext, VIEW_ONLY_LINE } from "../panel";
+import { askBlockedLine, canvasFileKind, checkCanvasImage, composerContext, isInsideCopilotDock, VIEW_ONLY_LINE } from "../panel";
 
 const node = (id: string, type: string, data: Record<string, unknown> = {}, selected = false) =>
   ({ id, type, position: { x: 0, y: 0 }, data, selected }) as unknown as AppNode;
@@ -27,7 +27,7 @@ describe("why a person cannot ask", () => {
 describe("what the message box says the message is about", () => {
   const shot = node("s1", "shot", { order: 3 }, true);
   const prompt = node("p1", "prompt", { title: "Kitchen" }, true);
-  const base = { nodes: [shot, prompt], focusedNodeId: null, openFocusViewIds: [] as string[] };
+  const base = { nodes: [shot, prompt], edges: [{ source: "s1", target: "p1" }], focusedNodeId: null, openFocusViewIds: [] as string[] };
 
   it("is the open node alone while one is open", () => {
     expect(composerContext({ ...base, openFocusViewIds: ["s1"] })).toEqual({ openNodeId: "s1", nodes: [{ id: "s1", label: "Shot 3", handle: "SHOT-S1" }] });
@@ -36,7 +36,7 @@ describe("what the message box says the message is about", () => {
   it("is the selected nodes when none is open", () => {
     expect(composerContext(base)).toEqual({
       openNodeId: null,
-      nodes: [{ id: "s1", label: "Shot 3", handle: "SHOT-S1" }, { id: "p1", label: "Kitchen", handle: "PRM-P1" }],
+      nodes: [{ id: "s1", label: "Shot 3", handle: "SHOT-S1" }, { id: "p1", label: "Shot 3 · Prompt", handle: "PRM-P1" }],
     });
   });
   it("ignores an open id that is not on the canvas", () => {
@@ -56,5 +56,18 @@ describe("files attached on the canvas", () => {
     expect(checkCanvasImage({ name: "a.png", size: 1000 })).toBeNull();
     expect(checkCanvasImage({ name: "a.png", size: 50 * 1024 * 1024 })).toMatch(/over the 10.0 MB limit/);
     expect(checkCanvasImage({ name: "a.gif", size: 10 })).toMatch(/not supported/);
+  });
+});
+
+describe("a key pressed in the docked copilot", () => {
+  // No DOM here: an element is anything with `closest`.
+  const el = (inDock: boolean) => ({ closest: (sel: string) => (sel === "[data-copilot-dock]" && inDock ? {} : null) }) as unknown as EventTarget;
+  it("is the copilot's, not the canvas's", () => {
+    expect(isInsideCopilotDock(el(true))).toBe(true);
+  });
+  it("is the canvas's anywhere else", () => {
+    expect(isInsideCopilotDock(el(false))).toBe(false);
+    expect(isInsideCopilotDock(null)).toBe(false);
+    expect(isInsideCopilotDock({} as EventTarget)).toBe(false); // the window or the document
   });
 });

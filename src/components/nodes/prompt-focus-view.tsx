@@ -852,7 +852,7 @@ export function PromptFocusView({
                               Clicking swaps to the raw-text editor; the header's Save flow is
                               unchanged — commit (blur / Cmd+Enter) only updates the draft. */}
                           {/* D520 / D577 — the copilot's change to this prompt shimmers in here. */}
-                          <CopilotTarget id={`${nodeId}:prompt.text`} state={copilotMark}>
+                          <CopilotTarget id={`${nodeId}:prompt.text`} state={copilotMark} className="flex flex-1 flex-col" contentClassName="flex flex-1 flex-col">
                             <EditableField
                               multiline
                               value={draft}

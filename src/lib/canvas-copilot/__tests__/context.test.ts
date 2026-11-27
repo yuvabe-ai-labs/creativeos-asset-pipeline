@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CANVAS_FIELD_MAX_CHARS, CANVAS_KB_MAX_CHARS, CANVAS_OPEN_FIELD_MAX_CHARS, CANVAS_SCRIPT_MAX_CHARS, CANVAS_SUMMARY_MAX_NODES } from "../constants";
-import { cardLabels, inPlayIds, nodeLabels, renderCanvasContext, renderScriptText, type InPlay } from "../context";
+import { cardLabels, chipLabel, inPlayIds, nodeLabels, renderCanvasContext, renderScriptText, type InPlay } from "../context";
 import { nodeHandle } from "@/lib/nodes/describe-node";
 import { PROMPT, row, SHOT, SHOT2, shotRow, snapOf } from "./fixtures";
 import type { ScriptDoc } from "@/lib/scripts/schema";
@@ -96,5 +96,26 @@ describe("renderScriptText", () => {
       { id: "s2", visual: "Close on her smile", vo: "" },
     ] } as unknown as ScriptDoc;
     expect(renderScriptText(doc)).toBe("1. Steam rises from the cup\n   Spoken: Every morning starts here.\n2. Close on her smile\n   Spoken: (none)");
+  });
+});
+
+describe("chipLabel", () => {
+  const n = (id: string, type: string, data: Record<string, unknown> = {}) => ({ id, type, data });
+  const shot = n("s1", "shot", { order: 3 });
+  const prompt = n("p1", "prompt", { title: "Kitchen" });
+  const motion = n("m1", "video-prompt");
+  const loose = n("p2", "prompt", { title: "Loose" });
+  const nodes = [shot, prompt, motion, loose];
+  const edges = [{ source: "s1", target: "p1" }, { source: "s1", target: "m1" }, { source: "p1", target: "p2" }];
+
+  it("reads a shot as its card does", () => {
+    expect(chipLabel(shot, nodes, edges)).toBe("Shot 3");
+  });
+  it("reads a node fed straight from a shot as that shot's, by its type", () => {
+    expect(chipLabel(prompt, nodes, edges)).toBe("Shot 3 · Prompt");
+    expect(chipLabel(motion, nodes, edges)).toBe("Shot 3 · Motion Prompt");
+  });
+  it("reads anything else by its plain name, even fed from a shot only through another node", () => {
+    expect(chipLabel(loose, nodes, edges)).toBe("Loose");
   });
 });

@@ -72,6 +72,10 @@ describe("the copilot docked on the canvas", () => {
     expect(section).toEqual(expect.arrayContaining(["hidden", "lg:flex", "lg:top-0", "lg:h-full", "lg:w-[29rem]"]));
   });
 
+  it("marks itself as the dock, so the canvas's keys (and React Flow's) leave it alone", () => {
+    expect(html(true)).toMatch(/<div[^>]*data-copilot-dock="true"[^>]*class="nokey contents"/);
+  });
+
   it("offers Undo on a change while the field still holds it", () => {
     thread.data = { messages: [changed], opening: null };
     storeNodes.nodes = [shotNode("She storms in")];

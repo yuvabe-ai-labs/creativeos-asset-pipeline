@@ -1,4 +1,5 @@
 import { nodeRowToFlow, type AppNode, type NodeWithActive } from "@/lib/canvas-nodes";
+import { ADD_NODE_OPTIONS } from "@/lib/canvas-node-options";
 import { describeNode, nodeHandle, nodeLabel, shotCardLabel } from "@/lib/nodes/describe-node";
 import type { ScriptDoc } from "@/lib/scripts/schema";
 import { CANVAS_FIELD_MAX_CHARS, CANVAS_KB_MAX_CHARS, CANVAS_OPEN_FIELD_MAX_CHARS, CANVAS_SCRIPT_MAX_CHARS, CANVAS_SUMMARY_MAX_NODES } from "./constants";
@@ -46,6 +47,25 @@ export function cardName(node: { id: string; type?: string; data: Record<string,
   const order = node.data?.order;
   if (node.type === "shot" && typeof order === "number" && order > 0) return shotCardLabel(order);
   return nodeLabel(node).name;
+}
+
+/** What the composer's chip calls a node (spec §6.2): a shot as its card does ("Shot 3"); a node fed
+ *  straight from a shot as that shot's, by its type ("Shot 3 · Prompt"); anything else by its plain
+ *  name. Thread lines keep cardName. */
+export function chipLabel(
+  node: { id: string; type?: string; data: Record<string, unknown> },
+  nodes: { id: string; type?: string; data: Record<string, unknown> }[],
+  edges: { source: string; target: string }[],
+): string {
+  const cardLabel = (shot: { data: Record<string, unknown> }) =>
+    shotCardLabel(typeof shot.data?.order === "number" ? shot.data.order : undefined); // shot-node.tsx's label
+  if (node.type === "shot") return cardLabel(node);
+  const typeLabel = ADD_NODE_OPTIONS.find((o) => o.type === node.type)?.label;
+  const shot = typeLabel
+    ? edges.filter((e) => e.target === node.id).map((e) => nodes.find((n) => n.id === e.source)).find((n) => n?.type === "shot")
+    : undefined;
+  if (!shot || !typeLabel) return nodeLabel(node).name;
+  return `${cardLabel(shot)} · ${typeLabel}`;
 }
 
 export function nodeLabels(snap: CanvasSnapshot): Record<string, string> {

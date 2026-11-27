@@ -105,6 +105,10 @@ export function CanvasCopilot({ canvasId, sessionId, canAsk, whyNot }: {
   };
 
   return (
+    // The dock (Task 13 reads it too). `nokey` is React Flow's class for "not the canvas's keys", so
+    // Backspace on an Undo button never deletes the selected nodes; canvas.tsx's own shortcuts check
+    // isInsideCopilotDock. `contents` keeps the shell a flex child of the editor's row.
+    <div data-copilot-dock className="nokey contents">
     <JourneyPanelShell
       foldKey={CANVAS_FOLD_KEY}
       placement="canvas"
@@ -137,5 +141,6 @@ export function CanvasCopilot({ canvasId, sessionId, canAsk, whyNot }: {
         <p className="border-t border-border p-4 text-sm text-muted-foreground">{whyNot}</p>
       )}
     </JourneyPanelShell>
+    </div>
   );
 }

@@ -2,7 +2,7 @@ import type { AppNode } from "@/lib/canvas-nodes";
 import { formatBytes } from "@/lib/kb/utils";
 import { FILE_NODE_IMAGE_SIZE_LIMIT } from "@/lib/nodes/file-constants";
 import { nodeHandle } from "@/lib/nodes/describe-node";
-import { cardName } from "./context";
+import { chipLabel } from "./context";
 import { CANVAS_IMAGE_EXTENSIONS } from "./constants";
 
 // What the copilot panel on the canvas works out from the canvas and the lock (spec §4, §6). Pure.
@@ -22,9 +22,10 @@ export type ContextNode = { id: string; label: string; handle: string };
 /** What the next message is about: the open node alone, else the selected nodes (spec §6.2). */
 export type ComposerContext = { openNodeId: string | null; nodes: ContextNode[] };
 
-const contextNode = (n: AppNode): ContextNode => ({ id: n.id, label: cardName(n), handle: nodeHandle(n) });
-
-export function composerContext(s: { nodes: AppNode[]; focusedNodeId: string | null; openFocusViewIds: string[] }): ComposerContext {
+export function composerContext(s: {
+  nodes: AppNode[]; edges: { source: string; target: string }[]; focusedNodeId: string | null; openFocusViewIds: string[];
+}): ComposerContext {
+  const contextNode = (n: AppNode): ContextNode => ({ id: n.id, label: chipLabel(n, s.nodes, s.edges), handle: nodeHandle(n) });
   const byId = (id: string | null) => (id ? s.nodes.find((n) => n.id === id) : undefined);
   // The view opened last is the one in front.
   const open = [...s.openFocusViewIds].reverse().map(byId).find(Boolean) ?? byId(s.focusedNodeId);
@@ -56,4 +57,14 @@ export function checkCanvasImage(file: { name: string; size: number }): string |
   }
   if (file.size > FILE_NODE_IMAGE_SIZE_LIMIT) return `${file.name} is over the ${formatBytes(FILE_NODE_IMAGE_SIZE_LIMIT)} limit for a picture.`;
   return null;
+}
+
+/** The docked copilot's root carries this (canvas-copilot.tsx); Task 13's detail panel reads it too. */
+export const COPILOT_DOCK_SELECTOR = "[data-copilot-dock]";
+
+/** Whether an event happened inside the docked copilot: its keys are the copilot's, never the
+ *  canvas's shortcuts. Anything without `closest` (the window, the document) is not. */
+export function isInsideCopilotDock(target: EventTarget | null): boolean {
+  const closest = (target as { closest?: (selector: string) => unknown } | null)?.closest;
+  return typeof closest === "function" && closest.call(target, COPILOT_DOCK_SELECTOR) != null;
 }

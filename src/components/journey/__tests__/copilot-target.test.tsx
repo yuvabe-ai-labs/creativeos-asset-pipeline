@@ -31,4 +31,12 @@ describe("a copilot target", () => {
     expect(out).not.toContain("bg-primary/5");
     expect(out).not.toContain("ring-primary/20");
   });
+
+  // Wrapping a field must not break its flex chain (R21): the content can carry the field's layout.
+  it("lays its content out as told", () => {
+    const out = renderToStaticMarkup(
+      <CopilotTarget id="n:prompt.text" state={{ asking: false, writing: false, version: 0, landed: null }} className="flex flex-1 flex-col" contentClassName="flex min-h-0 flex-1 flex-col"><textarea /></CopilotTarget>,
+    );
+    expect(out).toMatch(/^<div data-copilot-target="n:prompt.text" class="relative rounded-xl flex flex-1 flex-col"><div class="flex min-h-0 flex-1 flex-col"><textarea>/);
+  });
 });

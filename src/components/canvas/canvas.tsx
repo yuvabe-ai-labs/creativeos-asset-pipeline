@@ -72,7 +72,7 @@ import { GenerationTray } from "./generation-tray";
 import { CopilotPanel } from "./copilot-panel";
 import { CanvasCopilot } from "./copilot/canvas-copilot";
 import { CopilotDockProvider, useCopilotFoldShortcut } from "./copilot/copilot-dock-context";
-import { askBlockedLine } from "@/lib/canvas-copilot/panel";
+import { askBlockedLine, isInsideCopilotDock } from "@/lib/canvas-copilot/panel";
 import { LockBanner } from "./lock-banner";
 import { DeleteConfirmDialog } from "./delete-confirm-dialog";
 import { useDeleteConfirmation } from "@/hooks/use-delete-confirmation";
@@ -374,6 +374,9 @@ export function Canvas({
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (!canEditRef.current) return; // read-only: no keyboard mutations
+      // Keys pressed in the docked copilot are its own (D577): typing, or Undo focused, never
+      // duplicates, adds or opens the palette. React Flow's Delete is kept off it by `nokey`.
+      if (isInsideCopilotDock(e.target)) return;
       // A focus view owns the keyboard while it's open — read the store here rather than
       // closing over it, so the listener never re-subscribes and never goes stale.
       if (storeApi.getState().openFocusViewIds.length > 0) return;

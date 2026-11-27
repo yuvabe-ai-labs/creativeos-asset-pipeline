@@ -46,6 +46,13 @@ describe("the copilot panel's shell", () => {
     expect(section(html({ placement: "canvas" }))).toEqual(expect.arrayContaining(["lg:top-0", "lg:h-full"]));
   });
 
+  it("sits flush against the canvas's edge, with only its inner border", () => {
+    expect(section(html({ placement: "canvas" }))).toEqual(
+      expect.arrayContaining(["lg:rounded-none", "lg:border-y-0", "lg:border-l-0", "lg:shadow-none"]),
+    );
+    expect(section(html())).not.toContain("lg:rounded-none");
+  });
+
   it("refuses to fold while a turn is in flight", () => {
     expect(html({ busy: true })).toMatch(/<button[^>]*aria-label="Hide copilot"[^>]*disabled/);
   });

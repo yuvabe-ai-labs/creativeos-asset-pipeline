@@ -758,7 +758,7 @@ export function VideoPromptFocusView({
                         </p>
                       )}
                       {/* D520 / D577 — the copilot's change to this prompt shimmers in here. */}
-                      <CopilotTarget id={`${nodeId}:prompt.text`} state={copilotMark}>
+                      <CopilotTarget id={`${nodeId}:prompt.text`} state={copilotMark} className="flex flex-1 flex-col" contentClassName="flex flex-1 flex-col">
                       {omniRefs ? (
                         /* Omni: the SAME chip editor the Instruction uses, so a reference stays a
                            picture while it is being edited. A plain textarea turned every chip
