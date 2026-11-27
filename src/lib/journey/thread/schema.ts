@@ -1,16 +1,11 @@
 import { z } from "zod";
+import { canvasCardSchema, guidedNoteSchema } from "@/lib/canvas-copilot/instructions";
 
 // The shape of a copilot thread message, the same for every stage (journey map §2 and §5). A stage
 // supplies its own agent and tools; what the panel renders is always this.
 
-export const attachmentSchema = z.object({
-  kind: z.enum(["document", "image"]),
-  id: z.string().uuid(),
-  name: z.string().min(1).max(300),
-  /** An image's thumbnail; null for a document. */
-  url: z.string().nullable(),
-});
-export type Attachment = z.infer<typeof attachmentSchema>;
+import { attachmentSchema, type Attachment } from "./attachment";
+export { attachmentSchema, type Attachment };
 
 export const statusLineSchema = z.object({ text: z.string(), state: z.enum(["running", "done", "failed"]) });
 export type StatusLine = z.infer<typeof statusLineSchema>;
@@ -102,6 +97,8 @@ export const threadCardSchema = z.discriminatedUnion("kind", [
   changeCardSchema,
   brandsCardSchema,
   signalDraftCardSchema,
+  canvasCardSchema,
+  guidedNoteSchema,
 ]);
 export type ThreadCard = z.infer<typeof threadCardSchema>;
 
