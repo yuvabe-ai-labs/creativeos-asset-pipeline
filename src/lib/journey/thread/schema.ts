@@ -113,6 +113,9 @@ export type ThreadMessage = {
   /** On a pending change card, read fresh each time and never stored: the fields changed by hand
    *  since the card was made. */
   outOfDate?: string[];
+  /** The thread's stored opening line: marked, so a view never takes the oldest message it holds for
+   *  it (past THREAD_READ_LIMIT the opening is out of the window). */
+  opening?: true;
 };
 
 /** The person's message as shown while its turn is in flight, before the server has stored it. */

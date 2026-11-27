@@ -119,7 +119,9 @@ const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0,
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
 const TAGS = ["canvas", "brand_kb", "script", "avatars"] as const;
-const TAG_RE = new RegExp(`</?(${TAGS.join("|")})\\s*>`, "gi");
+// Any spelling a model might read as one of the fence tags: spaces inside the brackets, attributes,
+// self-closing, any case. The name must end there, so "<scripts>" is left alone.
+const TAG_RE = new RegExp(`<\\s*/?\\s*(${TAGS.join("|")})(?=[\\s/>])[^>]*>`, "gi");
 /** A block of data in its tag. A tag written inside the data is taken out, so the data cannot end its
  *  block early and pass for instructions. */
 function fence(tag: (typeof TAGS)[number], body: string): string {

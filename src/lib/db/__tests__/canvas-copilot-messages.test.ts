@@ -37,6 +37,16 @@ describe("canvas thread rows", () => {
     expect(eqs()).toEqual([["thread", "canvas"], ["canvas_id", "cv1"]]);
   });
 
+  it("reads which row is the stored opening, so the view need not guess by position", async () => {
+    result = { data: [
+      { id: "m2", role: "assistant", content: "A reply", card: null, attachments: [], suggestions: [], created_at: "t2", is_opening: false },
+      { id: "m1", role: "assistant", content: "Hi", card: null, attachments: [], suggestions: [], created_at: "t1", is_opening: true },
+    ], error: null };
+    const messages = await listCanvasMessages("cv1");
+    expect(ops.find(([m]) => m === "select")![1][0]).toContain("is_opening");
+    expect(messages.map((m) => m.opening)).toEqual([true, undefined]);
+  });
+
   it("writes thread and canvas_id on every row", async () => {
     await insertCanvasMessages("c1", "cv1", "u1", [{ role: "user", content: "a" }, { role: "assistant", content: "b" }]);
     const rows = ops.find(([m]) => m === "insert")![1][0] as Record<string, unknown>[];

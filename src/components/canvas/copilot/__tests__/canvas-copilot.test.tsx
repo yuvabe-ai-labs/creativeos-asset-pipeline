@@ -74,6 +74,18 @@ describe("the copilot docked on the canvas", () => {
     expect(out).toContain("Ask me to change a shot");
   });
 
+  it("draws the stored opening as the opening, and the first reply in a long thread as a reply", () => {
+    const line = canvasOpening({ id: "sc1", title: "Chai at dawn" }, "acme");
+    const stored: ThreadMessage = { id: "o1", role: "assistant", content: line, card: null, attachments: [], suggestions: [], createdAt: "", opening: true };
+    thread.data = { messages: [stored], opening: null };
+    const OPENING = "whitespace-pre-wrap px-0.5"; // CanvasOpening's own line
+    expect(html(true)).toContain(OPENING);
+    // Past 200 messages the opening is out of the window: the oldest reply is just a reply.
+    const reply: ThreadMessage = { ...stored, id: "r1", content: line, opening: undefined };
+    thread.data = { messages: [reply], opening: null };
+    expect(html(true)).not.toContain(OPENING);
+  });
+
   it("is docked full height, folds to the rail and is not drawn below lg", () => {
     const section = html(true).match(/<section[^>]*class="([^"]*)"/)![1].split(" ");
     expect(section).toEqual(expect.arrayContaining(["hidden", "lg:flex", "lg:top-0", "lg:h-full", "lg:w-[29rem]"]));

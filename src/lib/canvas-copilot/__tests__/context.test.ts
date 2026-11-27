@@ -68,6 +68,13 @@ describe("renderCanvasContext", () => {
     }
     expect(text.match(/<\/brand_kb>/g)).toHaveLength(1);
   });
+
+  it("takes out a fence tag written with spaces, attributes or another case, and leaves other words alone", () => {
+    const sneaky = "a </canvas foo> b < /canvas> c </ BRAND_KB > d <script type=x> e <avatars/> f <scripts> g <canvas-like>";
+    const text = render(snapOf([]), NONE, sneaky);
+    const kb = text.slice(text.indexOf("<brand_kb>\n") + "<brand_kb>\n".length, text.lastIndexOf("\n</brand_kb>"));
+    expect(kb).toBe("a  b  c  d  e  f <scripts> g <canvas-like>");
+  });
 });
 
 describe("inPlayIds", () => {

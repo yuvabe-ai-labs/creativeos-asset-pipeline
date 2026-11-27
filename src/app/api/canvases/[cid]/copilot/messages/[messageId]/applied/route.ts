@@ -17,10 +17,11 @@ export async function POST(req: Request, { params }: Ctx) {
     withTryCatch("Could not record what happened.", async () => {
       const body = bodySchema.safeParse(await req.json().catch(() => null));
       if (!body.success || !z.uuid().safeParse(messageId).success) return apiError("That is not a report.", 400);
-      const refused = lockRefusal(await getCanvasLockHolder(canvasId), body.data.sessionId);
+      // Independent reads, one round (rule 5); the lock still refuses before anything is written.
+      const [holder, message] = await Promise.all([getCanvasLockHolder(canvasId), getCanvasMessage(canvasId, messageId)]);
+      const refused = lockRefusal(holder, body.data.sessionId);
       if (refused) return refused;
 
-      const message = await getCanvasMessage(canvasId, messageId);
       if (!message || message.card?.kind !== "canvas") return apiError("That change is gone.", 404);
       const { card } = message;
       if (card.results !== null) return apiError("Already confirmed", 409);

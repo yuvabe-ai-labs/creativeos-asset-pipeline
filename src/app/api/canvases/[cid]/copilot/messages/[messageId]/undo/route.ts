@@ -17,10 +17,11 @@ export async function POST(req: Request, { params }: Ctx) {
       const body = bodySchema.safeParse(await req.json().catch(() => null));
       if (!body.success || !z.uuid().safeParse(messageId).success) return apiError("That is not an undo.", 400);
       const { sessionId, index } = body.data;
-      const refused = lockRefusal(await getCanvasLockHolder(canvasId), sessionId);
+      // Independent reads, one round (rule 5); the lock still refuses before anything is written.
+      const [holder, message] = await Promise.all([getCanvasLockHolder(canvasId), getCanvasMessage(canvasId, messageId)]);
+      const refused = lockRefusal(holder, sessionId);
       if (refused) return refused;
 
-      const message = await getCanvasMessage(canvasId, messageId);
       if (!message || message.card?.kind !== "canvas") return apiError("That change is gone.", 404);
       const { card } = message;
       const canUndo = card.instructions[index]?.kind === "set_field" && card.results?.[index]?.ok === true && !card.undone.includes(index);

@@ -10,7 +10,7 @@ import { changeCardSchema, ONBOARDING, threadCardSchema, type Attachment, type B
 const THREAD_READ_LIMIT = 200;
 export const UNIQUE_VIOLATION = "23505";
 
-export const COLUMNS = "id, role, content, card, attachments, suggestions, created_at";
+export const COLUMNS = "id, role, content, card, attachments, suggestions, created_at, is_opening";
 
 export type NewCopilotMessage = {
   /** Made by the caller when something else must name this message (a turn's trace, D521). */

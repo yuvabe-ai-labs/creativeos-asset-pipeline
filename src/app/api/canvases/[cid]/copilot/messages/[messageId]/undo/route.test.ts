@@ -43,6 +43,17 @@ describe("POST /api/canvases/[cid]/copilot/messages/[messageId]/undo", () => {
     vi.mocked(getCanvasMessage).mockResolvedValue(stored() as never);
   });
 
+  it("reads the lock and the message in one round, and still refuses before any write", async () => {
+    let release!: (holder: string) => void;
+    vi.mocked(getCanvasLockHolder).mockReturnValue(new Promise((resolve) => { release = resolve; }));
+    vi.mocked(getCanvasMessage).mockResolvedValue(null);
+    const pending = send({ sessionId: "s1", index: 0 });
+    await vi.waitFor(() => expect(getCanvasMessage).toHaveBeenCalled());
+    release("other");
+    expect((await pending).status).toBe(409);
+    expect(setCanvasMessageCard).not.toHaveBeenCalled();
+  });
+
   it("refuses a session that does not hold the canvas, and writes nothing", async () => {
     vi.mocked(getCanvasLockHolder).mockResolvedValue("other");
     expect((await send({ sessionId: "s1", index: 0 })).status).toBe(409);

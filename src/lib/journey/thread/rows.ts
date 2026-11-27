@@ -4,6 +4,8 @@ import { attachmentSchema, threadCardSchema, type Attachment, type ThreadMessage
 export type CopilotMessageRow = {
   id: string; role: "user" | "assistant"; content: string;
   card: unknown; attachments: unknown; suggestions: unknown; created_at: string;
+  /** The thread's stored opening (one per thread). Older reads may not select it. */
+  is_opening?: boolean | null;
 };
 
 const chipsSchema = z.array(z.string());
@@ -27,5 +29,6 @@ export function rowToThreadMessage(row: CopilotMessageRow): ThreadMessage {
     attachments,
     suggestions: suggestions.success ? suggestions.data : [],
     createdAt: row.created_at,
+    ...(row.is_opening ? { opening: true as const } : {}),
   };
 }

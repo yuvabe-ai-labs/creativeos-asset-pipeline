@@ -23,8 +23,9 @@ function latestSuggestions(messages: ThreadMessage[]): string[] {
   return last?.role === "assistant" ? last.suggestions : [];
 }
 
-/** The opening, before the first turn shown and after it stored first (spec §7). */
-const isOpening = (m: ThreadMessage, i: number) => i === 0 && m.role === "assistant" && m.card === null;
+/** The opening, before the first turn shown and after it stored first (spec §7): the stored row says
+ *  so, since a long thread's oldest message in view is not always it. */
+const isOpening = (m: ThreadMessage) => m.opening === true;
 
 /** The canvas thread itself, as the brand KB copilot draws its own (kb-copilot.tsx): loading, the
  *  opening, the messages, and while a turn runs the reply so far or the line naming what it does. */
@@ -69,8 +70,8 @@ export function CanvasThreadView({ thread, busy, progress, canvas, traceOf, onSu
         <>
           <ol className="flex flex-col gap-4 p-4" aria-live="polite">
             {state.opening && state.messages.length === 0 && <li><CanvasOpening line={state.opening} /></li>}
-            {state.messages.map((m, i) =>
-              isOpening(m, i) ? (
+            {state.messages.map((m) =>
+              isOpening(m) ? (
                 <li key={m.id}><CanvasOpening line={m.content} /></li>
               ) : (
                 <ThreadMessageItem key={m.id} message={m} canvas={canvas} footer={traceOf(m.id)} />

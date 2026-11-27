@@ -149,64 +149,6 @@ export async function withCanvas(
   return handler(canvasId, canvas as CanvasRow, acting.caller, acting.effectiveOrgId);
 }
 
-// ── Body-named canvas resolution ──────────────────────────────────────────────
-
-/** The canvas a request body names, once it is known to be in the caller's effective org. */
-export type VerifiedCanvas = {
-  id: string;
-  orgId: string;
-  clientId: string;
-  scriptId: string | null;
-};
-
-type BodyCanvasRow = {
-  client_id: string;
-  source_script_id: string | null;
-  clients: { org_id: string } | { org_id: string }[] | null;
-};
-
-// withCanvas() for routes that take the canvas id from the request BODY instead of the
-// path (the copilot routes). src/proxy.ts only requires a signed-in user, so without this
-// any caller could name another org's canvas and read its content back. Canvas -> client ->
-// org in one query, only the columns used, beside the caller (resolved once, as in withNode()).
-// Another agency's canvas or a client outside the person's list is a 404, a missing permission
-// a 403, and the impersonation write gate runs as in withCanvas().
-export async function withBodyCanvas(
-  req: Request,
-  canvasId: string,
-  guard: Guard,
-  handler: (canvas: VerifiedCanvas, caller: CallerContext) => Promise<AnyResponse | Response>,
-): Promise<AnyResponse | Response> {
-  const supabase = createServerSupabase();
-  const [{ data, error }, acting] = await Promise.all([
-    supabase
-      .from("canvases")
-      .select("client_id, source_script_id, clients!inner(org_id)")
-      .eq("id", canvasId)
-      .maybeSingle(),
-    resolveActingCaller(),
-  ]);
-  if (error) return canvasReadFailed(error);
-  if (!data) return apiError("Canvas not found.", 404);
-
-  const row = data as unknown as BodyCanvasRow;
-  const client = unwrapEmbed(row.clients);
-  if (!client || client.org_id !== acting.effectiveOrgId) {
-    return apiError("Canvas not found.", 404);
-  }
-
-  const decision = decide(acting, guard.need, row.client_id);
-  if (decision !== "allow") return denial(decision, "Canvas not found.");
-
-  const blocked = await writeGate(req, acting.impersonation);
-  if (blocked) return blocked;
-
-  return handler(
-    { id: canvasId, orgId: client.org_id, clientId: row.client_id, scriptId: row.source_script_id },
-    acting.caller,
-  );
-}
-
 // ── Node resolution ───────────────────────────────────────────────────────────
 
 type NodeWithOrgChain = NodeRow & {
