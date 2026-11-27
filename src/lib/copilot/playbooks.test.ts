@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { imageForShot, PLAYBOOKS, PLAYBOOK_NAMES, type RunContext } from "./playbooks";
 import type { CanvasSnapshot, SlotValue } from "./playbooks";
-import { resolveNodeTarget } from "./actions";
+import { resolveNodeTarget } from "@/lib/canvas-copilot/targets";
 import { nodeHandle } from "@/lib/nodes/describe-node";
 import type { AppNode } from "@/lib/canvas-nodes";
 

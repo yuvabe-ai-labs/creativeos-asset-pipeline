@@ -11,7 +11,8 @@ import {
   resolveSlotReply,
   type PlaybookRun,
 } from "@/lib/copilot/runner";
-import { COPILOT_VIEW_ONLY_REPLY, planConnections, resolveNodeTarget } from "@/lib/copilot/actions";
+import { COPILOT_VIEW_ONLY_REPLY } from "@/lib/copilot/actions";
+import { planConnections, resolveNodeTarget } from "@/lib/canvas-copilot/targets";
 
 const LIVE = new Set<PlaybookRun["status"]>(["eliciting", "running", "waiting-human"]);
 

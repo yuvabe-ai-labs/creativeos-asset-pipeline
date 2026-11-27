@@ -8,13 +8,11 @@ import {
   copilotActionChangesCanvas,
   COPILOT_VIEW_ONLY_REPLY,
   mergeMentionedIds,
-  resolveScriptTarget,
-  resolveNodeTarget,
   fileNameToTitle,
   scriptCreatedMessage,
-  planConnections,
   type CopilotAction,
 } from "@/lib/copilot/actions";
+import { planConnections, resolveNodeTarget, resolveScriptTarget } from "@/lib/canvas-copilot/targets";
 import type { AppNode } from "@/lib/canvas-nodes";
 import { CURRENT_GROUPING_VERSION } from "@/lib/nodes/group-shots";
 import { parseScriptNode } from "@/lib/nodes/parse-script-node";
