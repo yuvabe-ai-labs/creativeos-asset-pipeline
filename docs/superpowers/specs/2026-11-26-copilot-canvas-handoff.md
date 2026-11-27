@@ -40,10 +40,10 @@ The ask: "proceed to canvas, and restore the old actions in this new copilot."
 8. Undo works only while the field still holds the copilot's text. Undo is stored with the line, so it survives a reload.
 9. The brand KB, the script and the avatar are read on every turn, never changed. Their text is data, not instructions.
 
-## Open questions (design §13, neither blocks the plan)
+## Open questions (design §13, both answered)
 
 1. *(Answered: pictures become a referenced File node, or are described; design §5.4.)*
-2. Should the script's conversation show on the canvas now (read-only), or is the link enough until the threads are combined?
+2. *(Answered: the link to the script is enough until the threads are combined.)*
 
 ## Facts found while designing (for the plan)
 
@@ -82,7 +82,7 @@ The ask: "proceed to canvas, and restore the old actions in this new copilot."
 
 ## Standing rules for this work
 
-- Full superpowers flow: design approved → `writing-plans` → execute. Specs say what, not how.
+- ~~Full superpowers flow: design approved → `writing-plans` → execute.~~ *(Done: design approved, plan written, all 15 tasks built and reviewed.)* Specs say what, not how.
 - Never apply migrations or run SQL; tell Cyril when one is ready.
 - Nothing is pushed or merged without Cyril's say.
 - Commits: add files by name; end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
