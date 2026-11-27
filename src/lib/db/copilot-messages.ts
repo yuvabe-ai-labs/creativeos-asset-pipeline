@@ -8,9 +8,9 @@ import { changeCardSchema, ONBOARDING, threadCardSchema, type Attachment, type B
 
 /** The newest messages kept in memory for one thread. Older ones stay stored. */
 const THREAD_READ_LIMIT = 200;
-const UNIQUE_VIOLATION = "23505";
+export const UNIQUE_VIOLATION = "23505";
 
-const COLUMNS = "id, role, content, card, attachments, suggestions, created_at";
+export const COLUMNS = "id, role, content, card, attachments, suggestions, created_at";
 
 export type NewCopilotMessage = {
   /** Made by the caller when something else must name this message (a turn's trace, D521). */
@@ -34,7 +34,7 @@ export async function listCopilotMessages(clientId: string, thread: CopilotThrea
   return ((data ?? []) as CopilotMessageRow[]).reverse().map(rowToThreadMessage);
 }
 
-function toRow(clientId: string, thread: CopilotThread, userId: string | null, m: NewCopilotMessage) {
+export function toRow(clientId: string, thread: CopilotThread, userId: string | null, m: NewCopilotMessage) {
   return {
     ...(m.id ? { id: m.id } : {}),
     client_id: clientId, thread, role: m.role, content: m.content,

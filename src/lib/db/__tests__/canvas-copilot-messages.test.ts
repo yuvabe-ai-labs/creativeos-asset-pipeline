@@ -1,0 +1,69 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+const ops: Array<[string, unknown[]]> = [];
+let result: { data?: unknown; error?: unknown } = { data: [], error: null };
+let insertResult: { error: unknown } = { error: null };
+vi.mock("@/lib/supabase/server", () => ({
+  createServerSupabase: () => ({
+    from(table: string) {
+      ops.push(["from", [table]]);
+      const b: Record<string, unknown> = {};
+      for (const m of ["select", "eq", "order", "limit", "update"]) b[m] = (...a: unknown[]) => { ops.push([m, a]); return b; };
+      b.insert = (...a: unknown[]) => { ops.push(["insert", a]); return Promise.resolve(insertResult); };
+      b.maybeSingle = async () => result;
+      (b as { then: unknown }).then = (resolve: (v: unknown) => unknown) => resolve(result);
+      return b;
+    },
+  }),
+}));
+
+import {
+  getCanvasMessage, insertCanvasMessages, insertCanvasOpeningIfEmpty, listCanvasMessages, setCanvasMessageCard,
+} from "../canvas-copilot-messages";
+
+const eqs = () => ops.filter(([m]) => m === "eq").map(([, a]) => a);
+
+beforeEach(() => {
+  ops.length = 0;
+  result = { data: [], error: null };
+  insertResult = { error: null };
+});
+
+describe("canvas thread rows", () => {
+  it("lists one canvas's thread only", async () => {
+    await listCanvasMessages("cv1");
+    expect(eqs()).toEqual([["thread", "canvas"], ["canvas_id", "cv1"]]);
+  });
+
+  it("writes thread and canvas_id on every row", async () => {
+    await insertCanvasMessages("c1", "cv1", "u1", [{ role: "user", content: "a" }, { role: "assistant", content: "b" }]);
+    const rows = ops.find(([m]) => m === "insert")![1][0] as Record<string, unknown>[];
+    expect(rows.map((r) => [r.thread, r.canvas_id, r.client_id])).toEqual([["canvas", "cv1", "c1"], ["canvas", "cv1", "c1"]]);
+    expect(rows.map((r) => r.created_by)).toEqual(["u1", null]);
+  });
+
+  it("stores the opening only when empty, scoped to the canvas", async () => {
+    expect(await insertCanvasOpeningIfEmpty("c1", "cv1", "hi")).toBe(true);
+    expect(eqs()).toEqual([["thread", "canvas"], ["canvas_id", "cv1"]]);
+    const row = ops.find(([m]) => m === "insert")![1][0] as Record<string, unknown>;
+    expect(row).toMatchObject({ thread: "canvas", canvas_id: "cv1", is_opening: true });
+  });
+
+  it("returns false when a message exists or a race loses", async () => {
+    result = { data: [{ id: "x" }], error: null };
+    expect(await insertCanvasOpeningIfEmpty("c1", "cv1", "hi")).toBe(false);
+    result = { data: [], error: null };
+    insertResult = { error: { code: "23505" } };
+    expect(await insertCanvasOpeningIfEmpty("c1", "cv1", "hi")).toBe(false);
+  });
+
+  it("reads and updates one message within its canvas", async () => {
+    await getCanvasMessage("cv1", "m1");
+    expect(eqs()).toEqual([["id", "m1"], ["canvas_id", "cv1"], ["thread", "canvas"]]);
+    ops.length = 0;
+    await setCanvasMessageCard("cv1", "m1", { kind: "brands", status: "pending", focus: null, jobId: null, brands: [] } as never);
+    expect(eqs()).toEqual([["id", "m1"], ["canvas_id", "cv1"], ["thread", "canvas"]]);
+  });
+});
