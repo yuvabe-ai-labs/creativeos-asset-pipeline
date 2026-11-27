@@ -24,7 +24,8 @@ import { runKbTurn, type KbActions, type KbReview, type KbSaved } from "@/lib/jo
 import { traceRecorder } from "@/lib/journey/trace/recorder";
 import { loadThread } from "@/lib/journey/thread/load";
 import { ONBOARDING, VIRTUAL_OPENING_ID, type Attachment, type BrandsCard, type ChangeCard, type ThreadMessage } from "@/lib/journey/thread/schema";
-import { ndjsonTurn, type KbTurnEvent } from "@/lib/journey/thread/turn-events";
+import type { KbTurnEvent } from "@/lib/journey/thread/turn-events";
+import { ndjsonTurn } from "@/lib/journey/thread/ndjson-turn";
 import type { TraceableBrandKB } from "@/lib/kb/schema";
 import { startKBBuild } from "@/lib/kb/start-build";
 import { startImageAnalysisQuietly } from "@/lib/image-analysis/start";
