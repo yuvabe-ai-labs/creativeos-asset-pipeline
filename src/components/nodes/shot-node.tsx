@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { Clapperboard, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { shotActionPatch } from "@/lib/canvas-copilot/fields";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useCanvasStore } from "@/components/canvas/canvas-store-provider";
@@ -52,12 +53,7 @@ export function ShotNode({ id, data, selected, positionAbsoluteX, positionAbsolu
   const description = shot?.description ?? "";
 
   function setDescription(value: string) {
-    const base = d.script ?? {};
-    const vs = base.visual_script ?? {};
-    const next = (vs.shots?.length ? vs.shots : [{}]).map((s, i) =>
-      i === 0 ? { ...s, description: value } : s,
-    );
-    updateNodeData(id, { script: { ...base, visual_script: { ...vs, shots: next } } });
+    updateNodeData(id, shotActionPatch(d, value));
   }
 
   // Open the Composer when opened locally (double-click / Compose) OR when something points

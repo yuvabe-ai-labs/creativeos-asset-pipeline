@@ -19,7 +19,8 @@ import {
 } from "@xyflow/react";
 import { useShallow } from "zustand/react/shallow";
 import { toast } from "sonner";
-import { canAcceptIncoming, canConnect, canDuplicateNode, flowToPersisted, type AppNode } from "@/lib/canvas-nodes";
+import { handDrawnRefusal } from "@/lib/canvas-copilot/connection-rules";
+import { canDuplicateNode, flowToPersisted, type AppNode } from "@/lib/canvas-nodes";
 import { addNodeRefusal } from "@/lib/editor/rules";
 import { saveCanvasNodesAction } from "@/lib/actions/nodes";
 import { readClipboardImage, clipboardHasImage } from "@/lib/nodes/clipboard-image";
@@ -410,37 +411,7 @@ export function Canvas({
       const source = nodes.find((n) => n.id === connection.source);
       const target = nodes.find((n) => n.id === connection.target);
       if (!source || !target) return false;
-      if (!canConnect(source.type ?? "", target.type ?? "")) return false;
-      const incoming = edges.filter((e) => e.target === connection.target).length;
-      if (!canAcceptIncoming(target.type ?? "", incoming)) return false;
-      // script → prompt: one script can only wire to a single prompt
-      if (source.type === "script" && target.type === "prompt") {
-        const alreadyConnected = edges.some(
-          (e) =>
-            e.source === connection.source &&
-            nodes.find((n) => n.id === e.target)?.type === "prompt",
-        );
-        if (alreadyConnected) return false;
-      }
-      // shot → prompt: only one shot input per prompt
-      if (source.type === "shot" && target.type === "prompt") {
-        const alreadyShotConnected = edges.some(
-          (e) =>
-            e.target === connection.target &&
-            nodes.find((n) => n.id === e.source)?.type === "shot",
-        );
-        if (alreadyShotConnected) return false;
-      }
-      // file → prompt: max 5 file inputs per prompt node
-      if (source.type === "file" && target.type === "prompt") {
-        const fileInputCount = edges.filter(
-          (e) =>
-            e.target === connection.target &&
-            nodes.find((n) => n.id === e.source)?.type === "file",
-        ).length;
-        if (fileInputCount >= 5) return false;
-      }
-      return true;
+      return handDrawnRefusal(source, target, nodes, edges) === null;
     },
     [nodes, edges],
   );

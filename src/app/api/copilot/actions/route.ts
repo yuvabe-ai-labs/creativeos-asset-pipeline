@@ -1,4 +1,5 @@
 import { apiError, apiOk, withBodyCanvas } from "@/lib/api/route-helpers";
+import { ADDABLE_NODE_TYPES } from "@/lib/canvas-copilot/constants";
 import { createOpenAI } from "@/lib/openai/server";
 import { buildCopilotContext } from "@/lib/copilot/context";
 import { copilotRecordFor } from "@/lib/copilot/record-for";
@@ -14,20 +15,6 @@ import { normalizeSlots } from "@/lib/copilot/runner";
 // Note the shift from CALL 2: response_format forces a shape WE picked. A tool offers
 // a shape the model may CHOOSE. Same structured-output machinery, opposite initiative.
 
-// Node types the copilot may add. A curated, additive subset — the types whose
-// creation is a plain addNode(type). file/draw open their editors on create, so the
-// user lands in the upload/draw surface. kb/shot stay excluded (they need context —
-// a client KB, a parsed script — a bare "add" can't supply).
-const ADDABLE_NODE_TYPES = [
-  "text",
-  "script",
-  "prompt",
-  "image-gen",
-  "video-prompt",
-  "video-gen",
-  "file",
-  "draw",
-] as const;
 
 // The run_playbook tool's slot schema is built FROM the registry: every registered
 // playbook contributes its slot keys, typed by kind. The model fills only what the
