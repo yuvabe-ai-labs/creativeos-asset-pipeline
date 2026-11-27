@@ -1583,3 +1583,27 @@ select pg_get_function_identity_arguments(oid) from pg_proc where proname = 'rep
 -- expect 1 row: true (a row inside the 2-minute lead is refused)
 select prosrc like '%interval ''2 minutes''%' as has_lead from pg_proc where proname = 'replace_credit_settings';
 ```
+
+
+## Migration 0090 — a copilot thread for each canvas (D573, 2026-11-27)
+
+`supabase/migrations/0090_canvas_copilot_thread.sql`. Paste into the Supabase SQL editor → Run, after 0089.
+Apply before the canvas copilot code deploys. It does three things:
+- `client_copilot_messages` and `copilot_turn_traces` each gain a nullable `canvas_id` (a foreign key to `canvases`, deleted with the canvas). The `thread` check now allows `onboarding` and `canvas`, and a `*_canvas_pair_check` makes a canvas thread always carry a `canvas_id` and an onboarding thread never.
+- Two partial indexes read one canvas's thread and turns: `client_copilot_messages_canvas_idx` and `copilot_turn_traces_canvas_idx`.
+- The unique opening index on `client_copilot_messages` is dropped and recreated with the canvas in the key, so each canvas gets its own opening message.
+
+**Safe to re-run:** no. The `add column` and `add constraint` statements fail the second time. Run it once.
+**Ordering:** apply before deploying the canvas copilot code. Existing rows are all onboarding with a null `canvas_id`, so the new checks hold for them.
+
+```sql
+-- expect 2 rows (client_copilot_messages, copilot_turn_traces), both uuid, nullable
+select table_name, data_type, is_nullable from information_schema.columns
+where table_schema = 'public' and column_name = 'canvas_id'
+  and table_name in ('client_copilot_messages', 'copilot_turn_traces');
+-- expect 2 rows: the two canvas_pair_check constraints
+select conname from pg_constraint where conname like '%canvas_pair_check';
+-- expect 3 rows: the two canvas indexes and the recreated opening index
+select indexname from pg_indexes
+where indexname in ('client_copilot_messages_canvas_idx', 'copilot_turn_traces_canvas_idx', 'client_copilot_messages_opening_idx');
+```
