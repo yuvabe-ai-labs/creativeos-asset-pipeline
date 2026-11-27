@@ -18,7 +18,8 @@ import { SHOT_ROLES, DEFAULT_SHOT_ROLE } from "@/lib/nodes/shot-roles";
 import { type ShotComposeIdea } from "@/lib/nodes/shot-compose";
 import type { ReelScript } from "@/lib/nodes/reel-script";
 import { DEFAULT_PARSE_SLICES, type KBSliceKey } from "@/lib/kb/parse-context";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SheetTitle } from "@/components/ui/sheet";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import { EditableField } from "./editable-field";
 import { CopilotTarget } from "@/components/journey/copilot-target";
 import { useCopilotMark } from "@/components/canvas/copilot/use-copilot-mark";
@@ -214,10 +215,8 @@ export function ShotComposeSheet({ nodeId, open, onOpenChange }: Props) {
 
   return (
     <TooltipProvider>
-      <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
+      <NodeFocusSheet open={open} onOpenChange={onOpenChange}>
+      <NodeFocusSheetContent
         className="gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]"
       >
         {/* header */}
@@ -418,8 +417,8 @@ export function ShotComposeSheet({ nodeId, open, onOpenChange }: Props) {
             </div>
           </div>
         </div>
-        </SheetContent>
-      </Sheet>
+        </NodeFocusSheetContent>
+      </NodeFocusSheet>
     </TooltipProvider>
   );
 }

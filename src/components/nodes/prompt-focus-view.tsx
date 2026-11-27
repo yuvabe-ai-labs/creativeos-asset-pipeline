@@ -16,7 +16,8 @@ import {
   History,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SheetTitle } from "@/components/ui/sheet";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -590,16 +591,14 @@ export function PromptFocusView({
     <div className="max-w-[65ch] rounded-xl p-4 text-base leading-7">{renderBeats(v.output ?? "")}</div>
   );
   return (
-    <Sheet
+    <NodeFocusSheet
       open={open}
       onOpenChange={(next) => {
         if (next) onOpenChange(true);
         else requestClose();
       }}
     >
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
+      <NodeFocusSheetContent
         className="gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]"
       >
         {/* Header */}
@@ -962,7 +961,7 @@ export function PromptFocusView({
             )}
           </div>
         </div>
-      </SheetContent>
+      </NodeFocusSheetContent>
 
       <AlertDialog
         open={!!confirm}
@@ -990,6 +989,6 @@ export function PromptFocusView({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Sheet>
+    </NodeFocusSheet>
   );
 }

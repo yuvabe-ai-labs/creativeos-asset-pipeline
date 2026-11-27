@@ -36,7 +36,8 @@ import {
 } from "@/components/ui/tooltip";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SheetTitle } from "@/components/ui/sheet";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import { EditableField } from "./editable-field";
 import { GenerationErrorBadge } from "./generation-error-badge";
 import { normalizeTitle } from "@/lib/nodes/title";
@@ -1674,10 +1675,8 @@ export function VideoGenFocusView({
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
+    <NodeFocusSheet open={open} onOpenChange={onOpenChange}>
+      <NodeFocusSheetContent
         className="gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]"
       >
         {/* Header */}
@@ -2657,7 +2656,7 @@ export function VideoGenFocusView({
 
           </AlertDialogContent>
         </AlertDialog>
-      </SheetContent>
-    </Sheet>
+      </NodeFocusSheetContent>
+    </NodeFocusSheet>
   );
 }

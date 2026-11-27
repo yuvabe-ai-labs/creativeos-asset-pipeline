@@ -20,7 +20,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SheetTitle } from "@/components/ui/sheet";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import { parseAspectRatio } from "@/lib/canvas/media-fit";
 import { FullScreenImageZoom } from "@/components/shared/full-screen-image-zoom";
 import { EditableField } from "./editable-field";
@@ -1062,10 +1063,8 @@ export function ImageGenFocusView({
   );
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
+    <NodeFocusSheet open={open} onOpenChange={onOpenChange}>
+      <NodeFocusSheetContent
         className="gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]"
       >
         {/* Header */}
@@ -1706,7 +1705,7 @@ export function ImageGenFocusView({
             onDownload={handleDownload}
           />
         )}
-      </SheetContent>
-    </Sheet>
+      </NodeFocusSheetContent>
+    </NodeFocusSheet>
   );
 }

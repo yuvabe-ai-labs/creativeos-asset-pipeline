@@ -6,7 +6,8 @@ import { flushSync } from "react-dom";
 import { ArrowLeft, Redo2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import type Konva from "konva";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SheetTitle } from "@/components/ui/sheet";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { isEditableTarget } from "@/lib/canvas-node-options";
@@ -492,10 +493,8 @@ export function PostFocusView({
   }, [stageRef, canEdit, selectLayer, onPatch, onOpenChange]);
 
   return (
-    <Sheet open={open} onOpenChange={(next) => { if (next) onOpenChange(true); else closeWithThumbnail(); }}>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
+    <NodeFocusSheet open={open} onOpenChange={(next) => { if (next) onOpenChange(true); else closeWithThumbnail(); }}>
+      <NodeFocusSheetContent
         className="gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]"
       >
         <div className="shrink-0 border-b">
@@ -750,7 +749,7 @@ export function PostFocusView({
           </div>
           )}
         </div>
-      </SheetContent>
-    </Sheet>
+      </NodeFocusSheetContent>
+    </NodeFocusSheet>
   );
 }
