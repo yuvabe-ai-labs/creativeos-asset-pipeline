@@ -118,9 +118,11 @@ export type ThreadMessage = {
   outOfDate?: string[];
 };
 
-/** Which saved thread of a client. Only the onboarding thread lives in this store (D508). */
-export type CopilotThread = "onboarding";
+/** Which saved thread of a client (D508). The onboarding thread belongs to the client alone; a
+ *  canvas thread is keyed by `canvas_id` as well (D573). */
+export type CopilotThread = "onboarding" | "canvas";
 export const ONBOARDING: CopilotThread = "onboarding";
+export const CANVAS: CopilotThread = "canvas";
 
 /** The id of a thread's opening line while it is only shown, not yet stored. */
 export const VIRTUAL_OPENING_ID = "opening";
