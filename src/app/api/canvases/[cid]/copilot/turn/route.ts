@@ -7,6 +7,7 @@ import {
 import { cardLabels, inPlayIds, nodeLabels, renderCanvasContext, type InPlay } from "@/lib/canvas-copilot/context";
 import type { CanvasInstruction } from "@/lib/canvas-copilot/instructions";
 import { loadCanvasTurnContext } from "@/lib/canvas-copilot/load";
+import { lockRefusal } from "@/lib/canvas-copilot/lock";
 import { canvasOpening } from "@/lib/canvas-copilot/opening";
 import { runCanvasTurn } from "@/lib/canvas-copilot/turn";
 import { getCanvasLockHolder } from "@/lib/db/canvas-lock";
@@ -90,7 +91,8 @@ export async function POST(req: Request, { params }: Ctx) {
         getClientById(clientId),
       ]);
       // Only the session that holds the canvas acts (spec §11), and nothing is stored for any other.
-      if (holder !== sessionId) return apiError("Someone else has this canvas open.", 409);
+      const refused = lockRefusal(holder, sessionId);
+      if (refused) return refused;
       const { snap, kb, script, avatars } = loaded;
 
       // The opening was only shown until now; keep it, so the thread reads the same later.
