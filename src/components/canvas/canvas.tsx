@@ -69,7 +69,6 @@ import { AutosaveFlushProvider } from "./autosave-flush-context";
 import { CanvasIdProvider } from "./canvas-id-context";
 import { ClientIdProvider, ClientSlugProvider } from "./client-id-context";
 import { GenerationTray } from "./generation-tray";
-import { CopilotPanel } from "./copilot-panel";
 import { CanvasCopilot } from "./copilot/canvas-copilot";
 import { CopilotDockProvider, useCopilotFoldShortcut } from "./copilot/copilot-dock-context";
 import { askBlockedLine, isInsideCopilotDock } from "@/lib/canvas-copilot/panel";
@@ -630,8 +629,6 @@ export function Canvas({
       </ReactFlow>
 
       <GenerationTray canvasId={canvasId} />
-      {/* The old floating copilot, kept until Task 14 retires it; it no longer opens on Ctrl+Space. */}
-      <CopilotPanel canvasId={canvasId} />
     </div>
     </CopilotDockProvider>
     </div>

@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef } from "react";
 import { useReactFlow, useStoreApi, type NodeChange } from "@xyflow/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCanvasStoreApi } from "@/components/canvas/canvas-store-provider";
 import { usePlaybookRunner } from "@/components/canvas/use-playbook-runner";
 import { setActiveVersionOutput } from "@/hooks/queries/node-versions";
 import { saveCanvasNodesAction, savePromptOutputAction } from "@/lib/actions/nodes";
+import type { GuidedNote } from "@/lib/canvas-copilot/instructions";
 import { flowToPersisted, type AppNode } from "@/lib/canvas-nodes";
 import { parseScriptNode } from "@/lib/nodes/parse-script-node";
 import { fileNodeService } from "@/services/file-node.service";
@@ -16,20 +16,17 @@ import type { ApplyDeps } from "./apply-instruction";
 const HALF_NODE = { x: 120, y: 60 };
 /** How far to the left of the node it is for a new node lands: an input sits before what it feeds. */
 const BESIDE_X = 360;
-const START_GUIDED_FAILED = "The image-for-shot run could not start.";
 
 /** The editor's side of the copilot's instructions (D574): the store, the viewport and the same
  *  saves a person's clicks use, gathered for applyInstruction. What each is follows the old copilot
- *  (use-copilot-chat.ts) and the canvas's image paste (canvas.tsx). */
-export function useCanvasApplyDeps(canvasId: string): ApplyDeps {
+ *  and the canvas's image paste (canvas.tsx). The guided run's runner lives here too: what it does
+ *  after a person's step reaches the thread through `onNote` (D575). */
+export function useCanvasApplyDeps(canvasId: string, onNote: (note: GuidedNote) => void): ApplyDeps {
   const store = useCanvasStoreApi();
   const flow = useStoreApi();
   const { setCenter, screenToFlowPosition } = useReactFlow();
   const queryClient = useQueryClient();
-  // What the runner says while starting (a refusal, or the question it would ask), caught so it can
-  // come back as the instruction's result. Its later narration has no place here until Task 12.
-  const said = useRef<string[]>([]);
-  const runner = usePlaybookRunner((text) => void said.current.push(text));
+  const runner = usePlaybookRunner(onNote);
 
   // The middle of the canvas on screen, right of the docked copilot.
   const viewportCentre = () => {
@@ -72,18 +69,7 @@ export function useCanvasApplyDeps(canvasId: string): ApplyDeps {
       return { fileUrl: r.fileUrl, filename: r.filename, fileExt: r.fileExt, fileKind: "image" };
     },
     parseScript: (nodeId, source) => parseScriptNode(nodeId, source),
-    // R4 — an adapter until Task 12 rewrites the runner to return its refusal: a run that did not
-    // start (or only got as far as asking for a slot) comes back as what the runner said.
-    startGuided: (slots) => {
-      said.current = [];
-      const before = store.getState().playbookRun;
-      runner.startPlaybook("image-for-shot", slots);
-      const run = store.getState().playbookRun;
-      if (run && run !== before && (run.status === "running" || run.status === "waiting-human" || run.status === "done")) return null;
-      // A run left asking for a slot cannot be answered from this panel: take it back.
-      if (run && run !== before && run.status === "eliciting") store.getState().setPlaybookRun(before);
-      return said.current.at(-1) ?? START_GUIDED_FAILED;
-    },
+    startGuided: (slots) => runner.startPlaybook("image-for-shot", slots),
     cancelGuided: () => runner.cancelRun(),
   };
 }

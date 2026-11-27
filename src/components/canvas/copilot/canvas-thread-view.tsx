@@ -12,6 +12,7 @@ import type { useCanvasThread } from "@/hooks/queries/canvas-copilot";
 import type { ThreadMessage } from "@/lib/journey/thread/schema";
 import type { TurnProgress } from "@/lib/journey/thread/turn-progress";
 import { CanvasOpening } from "./canvas-opening";
+import type { PanelOffer } from "./use-guided-notes";
 
 /** What the line says while the copilot is thinking, before or between the steps it names. */
 const WORKING = "Working on it…";
@@ -27,7 +28,7 @@ const isOpening = (m: ThreadMessage, i: number) => i === 0 && m.role === "assist
 
 /** The canvas thread itself, as the brand KB copilot draws its own (kb-copilot.tsx): loading, the
  *  opening, the messages, and while a turn runs the reply so far or the line naming what it does. */
-export function CanvasThreadView({ thread, busy, progress, canvas, traceOf, onSuggest }: {
+export function CanvasThreadView({ thread, busy, progress, canvas, traceOf, onSuggest, offer = null }: {
   thread: ReturnType<typeof useCanvasThread>;
   busy: boolean;
   progress: TurnProgress;
@@ -35,6 +36,8 @@ export function CanvasThreadView({ thread, busy, progress, canvas, traceOf, onSu
   traceOf: (messageId: string) => ReactNode;
   /** Null when this session cannot ask: the choices are not drawn. */
   onSuggest: ((text: string) => void) | null;
+  /** A chip of the panel's own beside the reply's choices ("Start it again" after a stopped run). */
+  offer?: PanelOffer | null;
 }) {
   const state = thread.data;
   const draft = progress.text;
@@ -81,13 +84,18 @@ export function CanvasThreadView({ thread, busy, progress, canvas, traceOf, onSu
             {busy && !draft && <li><ThreadStatusLines lines={working} live /></li>}
           </ol>
           {/* Under the newest reply, so the choices sit right below the question they answer. */}
-          {!busy && onSuggest && suggestions.length > 0 && (
+          {!busy && onSuggest && (suggestions.length > 0 || offer) && (
             <div aria-label="Suggestions" className="-mt-1 flex flex-wrap gap-1.5 px-4 pb-4">
               {suggestions.map((s) => (
                 <Button key={s} variant="outline" size="xs" className={REPLY_CHIP_CLASS} onClick={() => onSuggest(s)}>
                   {s}
                 </Button>
               ))}
+              {offer && (
+                <Button variant="outline" size="xs" className={REPLY_CHIP_CLASS} onClick={() => onSuggest(offer.send)}>
+                  {offer.label}
+                </Button>
+              )}
             </div>
           )}
         </>

@@ -12,7 +12,7 @@ import type { ParseResult } from "@/lib/nodes/parse-script-node";
 // this carries each one out through the same store actions a person's clicks use, so saving, the
 // lock and the page's display work unchanged. Every side effect outside the store is injected, so
 // the panel wires real ones and the tests fake them. What each kind does is the old copilot's
-// recipe (use-copilot-chat.ts) and the canvas's image paste (canvas.tsx), moved here.
+// recipe (its use-copilot-chat.ts, since removed) and the canvas's image paste (canvas.tsx), moved here.
 
 export type ApplyDeps = {
   store: CanvasStore; // useCanvasStoreApi()

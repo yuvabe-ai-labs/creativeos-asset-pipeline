@@ -13,6 +13,7 @@ const storeNodes: { nodes: unknown[] } = { nodes: [] };
 vi.mock("@/hooks/queries/canvas-copilot", () => ({
   useCanvasThread: () => ({ data: thread.data, isPending: !thread.data, isError: false, refetch: vi.fn() }),
   useUndoCanvasChange: () => ({ mutate: vi.fn(), isPending: false }),
+  usePostGuidedNote: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("../use-canvas-copilot-turn", () => ({
   useCanvasCopilotTurn: () => ({ send: vi.fn(), progress: { step: null, text: "" }, busy: false }),
@@ -88,6 +89,26 @@ describe("the copilot docked on the canvas", () => {
     thread.data = { messages: [changed], opening: null };
     storeNodes.nodes = [shotNode("Someone typed this")];
     expect(html(true)).toContain("Changed since; can&#x27;t undo");
+  });
+
+  it("offers to start a stopped run again while its stopped line is the newest", () => {
+    const start: ThreadMessage = {
+      ...changed, id: "m2", content: "",
+      card: {
+        kind: "canvas",
+        instructions: [{ kind: "start_guided", playbook: "image-for-shot", slots: { shot: "SHOT-1A2B", refs: [] } }],
+        labels: { "SHOT-1A2B": "Shot 3" }, results: [{ ok: true }], undone: [],
+      },
+    };
+    const stopped: ThreadMessage = {
+      ...changed, id: "m3", content: "Image for a shot stopped: Prompt generated",
+      card: { kind: "guided", step: "stopped", playbook: "image-for-shot", label: "Prompt generated", handles: [] },
+    };
+    thread.data = { messages: [start, stopped], opening: null };
+    expect(html(true)).toMatch(/<button[^>]*>Start it again<\/button>/);
+    expect(html(false, "x")).not.toContain("Start it again");
+    thread.data = { messages: [start], opening: null };
+    expect(html(true)).not.toContain("Start it again");
   });
 
   it("offers no Undo to a session that cannot change the canvas", () => {

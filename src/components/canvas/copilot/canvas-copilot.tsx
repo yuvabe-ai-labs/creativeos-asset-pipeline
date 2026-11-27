@@ -21,6 +21,7 @@ import { CanvasThreadView } from "./canvas-thread-view";
 import { CANVAS_FOLD_KEY } from "./copilot-dock-context";
 import { useCanvasApplyDeps } from "./use-canvas-apply-deps";
 import { useCanvasCopilotTurn } from "./use-canvas-copilot-turn";
+import { useGuidedNotes } from "./use-guided-notes";
 
 /** The copilot docked on the left of the canvas editor (D577, spec §4): the same panel as on the
  *  brand KB and a script, with the canvas's own saved thread (D573). It acts only for a person with
@@ -39,7 +40,8 @@ export function CanvasCopilot({ canvasId, sessionId, canAsk, whyNot }: {
   const storeApi = useCanvasStoreApi();
   const flushAutosave = useFlushAutosave();
   const thread = useCanvasThread(canvasId);
-  const deps = useCanvasApplyDeps(canvasId);
+  const guided = useGuidedNotes({ canvasId, sessionId, canAsk, thread });
+  const deps = useCanvasApplyDeps(canvasId, guided.onNote);
   const turn = useCanvasCopilotTurn(canvasId, deps, sessionId);
   const recordUndo = useUndoCanvasChange(canvasId);
   const [undoing, setUndoing] = useState(false);
@@ -128,7 +130,7 @@ export function CanvasCopilot({ canvasId, sessionId, canAsk, whyNot }: {
       {developer && view === "turns" ? (
         <TurnList clientId={clientId} canvasId={canvasId} />
       ) : (
-        <CanvasThreadView thread={thread} busy={turn.busy} progress={turn.progress} canvas={canvas} traceOf={traceOf} onSuggest={canAsk ? suggest : null} />
+        <CanvasThreadView thread={thread} busy={turn.busy} progress={turn.progress} canvas={canvas} traceOf={traceOf} onSuggest={canAsk ? suggest : null} offer={guided.offer} />
       )}
       {canAsk ? (
         <CanvasCopilotComposer

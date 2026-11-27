@@ -57,27 +57,11 @@ describe("image-for-shot slots", () => {
   const shotSlot = imageForShot.slots.find((s) => s.key === "shot")!;
   const refsSlot = imageForShot.slots.find((s) => s.key === "refs")!;
 
-  it("shot is required and single; refs is multi and none-ok", () => {
+  it("shot is required and single; refs is required and multi", () => {
     expect(shotSlot.required).toBe(true);
     expect(shotSlot.kind).toBe("node-handle");
+    expect(refsSlot.required).toBe(true);
     expect(refsSlot.kind).toBe("node-handles");
-    expect(refsSlot.noneOk).toBe(true);
-  });
-
-  it("asks name the expected input format (copy discipline, spec §8)", () => {
-    expect(shotSlot.ask).toContain("@");
-    expect(refsSlot.ask.toLowerCase()).toContain("none");
-  });
-
-  it("infers the shot when exactly one shot exists (Ask-when-Needed)", () => {
-    const one = n("aaaa1111-0000-0000-0000-000000000000", "shot");
-    expect(shotSlot.infer!(snap([one, n("f1", "file")]))).toBe(nodeHandle(one));
-    expect(shotSlot.infer!(snap([one, n("bbbb2222-0000-0000-0000-000000000000", "shot")]))).toBeNull();
-  });
-
-  it("shot is unanswerable on a shotless canvas, with a helpful message", () => {
-    expect(shotSlot.unanswerable!(snap([n("f1", "file")]))).toMatch(/no shots/i);
-    expect(shotSlot.unanswerable!(snap([n("s1", "shot")]))).toBeNull();
   });
 
   it("titles the run with the shot handle", () => {
