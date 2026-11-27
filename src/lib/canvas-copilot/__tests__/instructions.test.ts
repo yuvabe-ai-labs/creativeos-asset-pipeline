@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  canvasCardSchema, guidedNoteLine, instructionLine, undoState,
+  canvasCardSchema, guidedNoteLine, instructionLine, instructionResultSchema, undoState,
   type CanvasCard, type CanvasInstruction,
 } from "../instructions";
 import { threadCardSchema } from "@/lib/journey/thread/schema";
@@ -65,11 +65,18 @@ describe("thread card", () => {
   it("accepts a canvas card and a guided note", () => {
     expect(canvasCardSchema.safeParse(card).success).toBe(true);
     expect(threadCardSchema.parse(card)).toEqual(card);
-    const note = { kind: "guided", step: "done", playbook: "image-for-shot", label: "Done", handles: ["a"] };
+    const note = { kind: "guided", step: "done", playbook: "image-for-shot", label: "Image generated", handles: ["SHOT-08F1"] };
     expect(threadCardSchema.parse(note)).toEqual(note);
   });
   it("round-trips through rowToThreadMessage", () => {
     const m = rowToThreadMessage({ id: "1", role: "assistant", content: "", card, attachments: [], suggestions: [], created_at: "t" });
     expect(m.card).toEqual(card);
+  });
+});
+
+describe("instructionResultSchema", () => {
+  it("caps a failure reason at 300 characters", () => {
+    expect(instructionResultSchema.safeParse({ ok: false, reason: "x".repeat(300) }).success).toBe(true);
+    expect(instructionResultSchema.safeParse({ ok: false, reason: "x".repeat(301) }).success).toBe(false);
   });
 });

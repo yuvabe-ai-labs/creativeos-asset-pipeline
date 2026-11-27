@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { attachmentSchema } from "@/lib/journey/thread/attachment";
 import { ADD_NODE_OPTIONS } from "@/lib/canvas-node-options";
+import { imageForShot } from "@/lib/copilot/playbooks";
 import { ADDABLE_NODE_TYPES } from "./constants";
 
 /** What the copilot's server asks the browser to do on the canvas, one small step each. */
@@ -20,7 +21,7 @@ export type CanvasInstruction = z.infer<typeof canvasInstructionSchema>;
 /** What the browser reports back for one instruction. */
 export const instructionResultSchema = z.union([
   z.object({ ok: z.literal(true) }),
-  z.object({ ok: z.literal(false), reason: z.string() }),
+  z.object({ ok: z.literal(false), reason: z.string().max(300) }),
 ]);
 export type InstructionResult = z.infer<typeof instructionResultSchema>;
 
@@ -35,13 +36,18 @@ export const canvasCardSchema = z.object({
 });
 export type CanvasCard = z.infer<typeof canvasCardSchema>;
 
+/** The only labels a note may carry: the playbook's own, never browser text. */
+const PLAYBOOK_STEP_LABELS: ReadonlySet<string> = new Set(imageForShot.steps.map((st) => st.label));
+const HANDLE = /^[A-Z]+-[0-9A-F]{4}$/;
+
 export const guidedNoteSchema = z.object({
   kind: z.literal("guided"),
   step: z.enum(["advanced", "done", "cancelled", "stopped"]),
   playbook: z.literal("image-for-shot"),
   /** The step's label from playbooks.ts, e.g. "Prompt generated". */
-  label: z.string(),
-  handles: z.array(z.string()),
+  label: z.string().refine((l) => PLAYBOOK_STEP_LABELS.has(l), "Not a step of this playbook"),
+  /** Node handles as nodeHandle makes them, e.g. "SHOT-08F1". */
+  handles: z.array(z.string().regex(HANDLE)).max(10),
 });
 export type GuidedNote = z.infer<typeof guidedNoteSchema>;
 
