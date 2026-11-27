@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { connectionRefusal } from "../connection-rules";
+import { connectionRefusal, handDrawnRefusal } from "../connection-rules";
+import { CONNECT_WHILE_GENERATING, CONNECT_WITHOUT_TAKE } from "@/lib/editor/rules";
 
 const n = (id: string, type: string) => ({ id, type, data: {} });
 
@@ -23,9 +24,21 @@ describe("connectionRefusal", () => {
     const nodes = [n("p", "prompt"), n("s", "shot")];
     expect(connectionRefusal(nodes[0], nodes[1], nodes, [])).toBe("That connection isn't allowed.");
   });
-  it("refuses a loop", () => {
-    const nodes = [n("a", "text"), n("b", "text")];
-    const r = connectionRefusal(nodes[1], nodes[0], nodes, [{ source: "a", target: "b" }]);
-    expect(r === null || /loop|allowed/.test(r)).toBe(true);
+  it("refuses a loop with the exact sentence", () => {
+    const nodes = [n("a", "prompt"), n("b", "prompt"), n("c", "prompt")];
+    const edges = [{ source: "a", target: "b" }, { source: "b", target: "c" }];
+    expect(connectionRefusal(nodes[2], nodes[0], nodes, edges)).toBe("That connection would create a loop.");
+  });
+  it("leaves the cycle to connectionRefusal: the drag check stays permissive", () => {
+    const nodes = [n("a", "prompt"), n("b", "prompt"), n("c", "prompt")];
+    const edges = [{ source: "a", target: "b" }, { source: "b", target: "c" }];
+    expect(handDrawnRefusal(nodes[2], nodes[0], nodes, edges)).toBeNull();
+  });
+  it("refuses an Editor connection from a clip with no take, or one still generating", () => {
+    const nodes = [n("v", "video-gen"), n("e", "editor")];
+    expect(connectionRefusal(nodes[0], nodes[1], nodes, [])).toBe(CONNECT_WITHOUT_TAKE);
+    const done = [{ id: "v", type: "video-gen", data: { parsed: "https://s/a.mp4" } }, nodes[1]];
+    expect(connectionRefusal(done[0], done[1], done, [])).toBeNull();
+    expect(connectionRefusal(done[0], done[1], done, [], () => true)).toBe(CONNECT_WHILE_GENERATING);
   });
 });
