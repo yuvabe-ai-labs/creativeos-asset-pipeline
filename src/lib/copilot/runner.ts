@@ -1,5 +1,8 @@
 import type { Playbook, PlaybookStep, RunContext, SlotSpec, SlotValue } from "./playbooks";
 
+// One short line for a person who may start a run but cannot change this canvas.
+export const COPILOT_VIEW_ONLY_REPLY = "This canvas is view only for you, so I can't change it.";
+
 // The pure half of the playbook runner (spec §2.3, §5): frame completeness, the start, the
 // advance decision and the advance itself, all functions of their inputs, unit-tested, no
 // store/fetch/React anywhere. The copilot gathers every slot before it starts a run (D575), so

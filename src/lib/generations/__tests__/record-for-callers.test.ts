@@ -73,7 +73,7 @@ describe("every production caller names whom the cost is recorded for", () => {
       const src = readFileSync(path.join(root, f), "utf8");
       return { f, calls: count(src, /\.(chat\.completions|responses)\.(create|parse|stream)\(/g), records: count(src, /(?<![\w$])openAiCost\(/g) };
     })];
-    expect(free.length).toBeGreaterThanOrEqual(11);
+    expect(free.length).toBeGreaterThanOrEqual(9); // was 11 before the three floating-copilot routes were retired (D577)
     expect(free.filter((s) => s.records !== s.calls).map((s) => `${s.f}: ${s.calls} calls, ${s.records} records`)).toEqual([]);
     expect(sites.filter((s) => PAID.has(s.f) && s.records > 0).map((s) => s.f)).toEqual([]);
   });
