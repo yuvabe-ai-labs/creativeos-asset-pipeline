@@ -24,6 +24,8 @@ describe("canvasCopilotKeys", () => {
   it("keys the thread under the canvas", () => {
     expect(canvasCopilotKeys.all("cv1")).toEqual(["canvas-copilot", "cv1"]);
     expect(canvasCopilotKeys.thread("cv1")).toEqual(["canvas-copilot", "cv1", "thread"]);
+    // The turn in flight, found by key from any mount of the panel (review fix).
+    expect(canvasCopilotKeys.turn("cv1")).toEqual(["canvas-copilot", "cv1", "turn"]);
   });
 });
 

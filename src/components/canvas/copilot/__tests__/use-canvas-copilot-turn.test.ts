@@ -7,7 +7,7 @@ import { NO_PROGRESS } from "@/lib/journey/thread/turn-progress";
 // The hook file imports the browser's services and the store; only its pure parts are tested here.
 vi.mock("@/services/canvas-copilot.service", () => ({ canvasCopilotService: {} }));
 
-import { canvasProgressAfter, carryOutTurn, consumeTurn, eventQueue } from "../use-canvas-copilot-turn";
+import { canvasProgressAfter, cardToConfirm, carryOutTurn, consumeTurn, eventQueue } from "../use-canvas-copilot-turn";
 
 const openA: CanvasInstruction = { kind: "open_node", nodeId: "a" };
 const openB: CanvasInstruction = { kind: "open_node", nodeId: "b" };
@@ -168,6 +168,22 @@ describe("carryOutTurn", () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
+  it("never confirms another turn's card that landed after this turn's (review fix)", async () => {
+    const other: CanvasInstruction = { kind: "open_node", nodeId: "z" };
+    const confirm = vi.fn(async () => {});
+    await carryOutTurn({
+      flush: async () => {},
+      stream: async (onEvent) => {
+        onEvent({ type: "instruction", instruction: openA });
+        onEvent({ type: "state", messages: [card("mine", [openA]), card("theirs", [other])] });
+      },
+      apply: async () => OK,
+      land: () => {},
+      confirm,
+    });
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
   it("passes each event on as it arrives, for the status line", async () => {
     const seen: string[] = [];
     await carryOutTurn({
@@ -212,6 +228,34 @@ describe("canvasProgressAfter", () => {
     expect(written).toEqual({ step: null, text: "Done" });
     expect(canvasProgressAfter(written, { type: "instruction", instruction: openA })).toBe(written);
     expect(canvasProgressAfter(written, { type: "reset" })).toEqual(NO_PROGRESS);
-    expect(canvasProgressAfter(written, { type: "state", messages: [] })).toEqual(NO_PROGRESS);
+  });
+
+  it("keeps the status line while queued instructions are still being applied after the thread arrived (R19-a)", () => {
+    const stepped = canvasProgressAfter(NO_PROGRESS, { type: "step", text: "Reading the script…" });
+    expect(canvasProgressAfter(stepped, { type: "state", messages: [] })).toBe(stepped);
+    expect(canvasProgressAfter(stepped, { type: "error", message: "No." })).toBe(stepped);
+  });
+});
+
+describe("cardToConfirm", () => {
+  it("accepts the newest canvas card when it holds exactly this turn's instructions", () => {
+    expect(cardToConfirm([message({ id: "reply" }), card("mine", [openA, openB])], [openA, openB])).toBe("mine");
+  });
+
+  it("refuses a newer card with as many instructions but different ones: another turn's card", () => {
+    const other: CanvasInstruction = { kind: "open_node", nodeId: "z" };
+    expect(cardToConfirm([card("mine", [openA]), card("theirs", [other])], [openA])).toBeNull();
+  });
+
+  it("matches whatever order the stored card's keys come back in", () => {
+    const set: CanvasInstruction = { kind: "set_field", nodeId: "a", field: "prompt.text", before: "x", after: "y" };
+    const stored = { after: "y", before: "x", field: "prompt.text", nodeId: "a", kind: "set_field" } as CanvasInstruction;
+    expect(cardToConfirm([card("mine", [stored])], [set])).toBe("mine");
+  });
+
+  it("refuses a card already confirmed, and a thread with none", () => {
+    const confirmed = { ...card("c", [openA]), card: { kind: "canvas" as const, instructions: [openA], labels: {}, results: [OK], undone: [] } };
+    expect(cardToConfirm([confirmed], [openA])).toBeNull();
+    expect(cardToConfirm([message({})], [openA])).toBeNull();
   });
 });

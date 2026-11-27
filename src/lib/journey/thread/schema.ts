@@ -115,6 +115,11 @@ export type ThreadMessage = {
   outOfDate?: string[];
 };
 
+/** The person's message as shown while its turn is in flight, before the server has stored it. */
+export function pendingUserMessage(text: string, attachments: Attachment[]): ThreadMessage {
+  return { id: `pending-${Date.now()}`, role: "user", content: text, card: null, attachments, suggestions: [], createdAt: new Date().toISOString() };
+}
+
 /** Which saved thread of a client (D508). The onboarding thread belongs to the client alone; a
  *  canvas thread is keyed by `canvas_id` as well (D573). */
 export type CopilotThread = "onboarding" | "canvas";

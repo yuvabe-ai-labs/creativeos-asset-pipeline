@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useFlushAutosave } from "@/components/canvas/autosave-flush-context";
 import { refreshCanvasTurnLinesSoon } from "@/hooks/queries/copilot-traces";
@@ -85,13 +85,23 @@ export async function consumeTurn(
   throw new Error(COULD_NOT_ANSWER);
 }
 
+/** JSON with every object's keys sorted: a stored card comes back from jsonb and the schema with
+ *  its keys in another order than they were streamed in. */
+function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v);
+}
+
 /** The card this turn's instructions were stored on: the newest canvas card, while it is still
- *  unconfirmed and holds as many instructions as were carried out. Null otherwise. */
-function cardToConfirm(messages: ThreadMessage[], results: InstructionResult[]): string | null {
+ *  unconfirmed and holds exactly the instructions this turn received. Null otherwise, so a card of
+ *  another turn that landed after this one is never confirmed with this turn's results (review fix). */
+export function cardToConfirm(messages: ThreadMessage[], instructions: CanvasInstruction[]): string | null {
   const newest = messages.findLast((m) => m.card?.kind === "canvas");
   const card = newest?.card as CanvasCard | undefined;
-  if (!newest || !card || card.results !== null || card.instructions.length !== results.length) return null;
-  return newest.id;
+  if (!newest || !card || card.results !== null) return null;
+  return canonicalJson(card.instructions) === canonicalJson(instructions) ? newest.id : null;
 }
 
 export type TurnLoop = {
@@ -114,11 +124,14 @@ export type TurnLoop = {
 export async function carryOutTurn(loop: TurnLoop): Promise<void> {
   await loop.flush();
   const queue = eventQueue<CanvasTurnEvent>();
+  // What this turn was sent, to find its own card afterwards.
+  const instructions: CanvasInstruction[] = [];
   // Read and carried out side by side: words reach the status line while an instruction is still
   // being applied. The reading never rejects; its failure reaches the loop through the queue.
   void loop
     .stream((event) => {
       loop.onEvent?.(event);
+      if (event.type === "instruction") instructions.push(event.instruction);
       queue.push(event);
     })
     .then(queue.end, queue.fail);
@@ -126,12 +139,13 @@ export async function carryOutTurn(loop: TurnLoop): Promise<void> {
   await loop.land(messages);
   if (results.length === 0) return;
   await loop.flush();
-  const cardId = cardToConfirm(messages, results);
+  const cardId = cardToConfirm(messages, instructions);
   if (cardId) await loop.confirm(cardId, results);
 }
 
-/** What the status line shows after an event: steps and words fold in; once the thread has landed
- *  the reply is in it, so nothing more is shown. */
+/** What the status line shows after an event: steps and words fold in. The last line (`state` or
+ *  `error`) leaves it as it is: it is read while queued instructions may still be being applied, so
+ *  the line stays until the thread lands (`land`) or the turn ends. */
 export function canvasProgressAfter(progress: TurnProgress, event: CanvasTurnEvent): TurnProgress {
   switch (event.type) {
     case "step":
@@ -140,7 +154,6 @@ export function canvasProgressAfter(progress: TurnProgress, event: CanvasTurnEve
       return applyTurnEvent(progress, event);
     case "state":
     case "error":
-      return NO_PROGRESS;
     case "instruction":
       return progress;
   }
@@ -163,17 +176,20 @@ const bodyOf = (input: CanvasTurnInput, sessionId: string): CanvasTurnBody => ({
 });
 
 /** The canvas copilot's turn. `deps` carry the instructions out on this canvas (built by the panel);
- *  `sessionId` is the session that holds the canvas. One turn at a time: a send while one runs is
- *  ignored, and a turn is never retried, since a retry would carry its instructions out twice. */
+ *  `sessionId` is the session that holds the canvas. One turn per canvas at a time, whichever mount of
+ *  the panel started it: the turn is found by its mutation key, so a panel closed and opened again
+ *  mid-turn is busy too (review fix). A send while one runs is ignored, and a turn is never retried,
+ *  since a retry would carry its instructions out twice. */
 export function useCanvasCopilotTurn(canvasId: string, deps: ApplyDeps, sessionId: string) {
   const queryClient = useQueryClient();
   const flushAutosave = useFlushAutosave();
   const confirm = useConfirmCanvasChanges(canvasId);
   const [progress, setProgress] = useState<TurnProgress>(NO_PROGRESS);
-  // Set at once, not on the next render, so a double press cannot send twice.
-  const inFlight = useRef(false);
+  const mutationKey = canvasCopilotKeys.turn(canvasId);
+  const busy = useIsMutating({ mutationKey }) > 0;
 
-  const mutation = useMutation({
+  const { mutate } = useMutation({
+    mutationKey,
     retry: false,
     mutationFn: async (input: CanvasTurnInput) => {
       const key = canvasCopilotKeys.thread(canvasId);
@@ -190,6 +206,7 @@ export function useCanvasCopilotTurn(canvasId: string, deps: ApplyDeps, sessionI
           onEvent: (event) => setProgress((current) => canvasProgressAfter(current, event)),
           land: async (messages) => {
             landed = true;
+            setProgress(NO_PROGRESS);
             await updateCanvasThread(queryClient, canvasId, (t) => threadWithMessages(t, messages));
           },
           confirm: (messageId, results) => confirm.mutateAsync({ messageId, sessionId, results }),
@@ -201,7 +218,6 @@ export function useCanvasCopilotTurn(canvasId: string, deps: ApplyDeps, sessionI
         void queryClient.invalidateQueries({ queryKey: key });
         throw e;
       } finally {
-        inFlight.current = false;
         setProgress(NO_PROGRESS);
         // The turn's trace (D521), for the Turns list when it is on screen.
         refreshCanvasTurnLinesSoon(queryClient, canvasId);
@@ -210,15 +226,15 @@ export function useCanvasCopilotTurn(canvasId: string, deps: ApplyDeps, sessionI
     onError: (e) => toast.error(e instanceof Error && e.message ? e.message : COULD_NOT_ANSWER),
   });
 
-  const { mutate } = mutation;
   const send = useCallback(
     (input: CanvasTurnInput) => {
-      if (inFlight.current) return;
-      inFlight.current = true;
+      // Read from the cache, not the last render: a mutation is pending the moment `mutate` returns,
+      // so a double press cannot send twice either.
+      if (queryClient.isMutating({ mutationKey: canvasCopilotKeys.turn(canvasId) }) > 0) return;
       mutate(input);
     },
-    [mutate],
+    [queryClient, canvasId, mutate],
   );
 
-  return { send, progress, busy: mutation.isPending };
+  return { send, progress, busy };
 }
