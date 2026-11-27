@@ -4,7 +4,7 @@ import { toResponseInputItems } from "openai/lib/responses/ResponseInputItems";
 import type { FunctionTool, ResponseInputItem } from "openai/resources/responses/responses";
 import { createOpenAI } from "@/lib/openai/server";
 import { openAiCost, recordAfterResponse, type RecordFor } from "@/lib/generations/record-for";
-import { toolDefinitions, type AgentModel, type ToolCall } from "./agent";
+import { toolDefinitions, type AgentMessage, type AgentModel, type ToolCall } from "./agent";
 
 // The OpenAI adapter for the shared agent loop (D509): Responses API function tools. This is the
 // thin edge the loop's tests do not cover; everything that decides anything lives in agent.ts.
@@ -17,6 +17,22 @@ function parseArgs(raw: string): unknown {
     // The tool's own schema rejects this and the model is told why.
     return {};
   }
+}
+
+/** The conversation as the Responses API takes it. A message with no images is plain text, as it
+ *  always was; one with images is its words plus one input_image part per URL (ResponseInputImage). */
+export function responsesInput(messages: AgentMessage[]): ResponseInputItem[] {
+  return messages.map((m) =>
+    m.images && m.images.length > 0
+      ? {
+          role: m.role,
+          content: [
+            { type: "input_text" as const, text: m.content },
+            ...m.images.map((url) => ({ type: "input_image" as const, image_url: url, detail: "auto" as const })),
+          ],
+        }
+      : { role: m.role, content: m.content },
+  );
 }
 
 /** How long one model call may take. Five of them (four rounds and the forced answer) must fit
@@ -67,7 +83,7 @@ export function openaiAgentModel(modelId: string, recordFor?: RecordFor): AgentM
     const body = {
       model: modelId,
       instructions: system,
-      input: [...messages.map((m) => ({ role: m.role, content: m.content })), ...carried],
+      input: [...responsesInput(messages), ...carried],
       // The loop takes the tools away to force an answer. Earlier calls in the input still refer to
       // them, so they stay declared and the model is told to call none.
       ...(functionTools.length > 0 ? { tools: functionTools } : lastTools.length > 0 ? { tools: lastTools, tool_choice: "none" as const } : {}),

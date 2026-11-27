@@ -24,7 +24,8 @@ export type AgentTool = {
  *  no listener runs exactly the same. `reset` means the words sent so far are not the reply after
  *  all, because the model went on to ask for a tool. */
 export type AgentEvents = { text?: (delta: string) => void; reset?: () => void; step?: (label: string) => void };
-export type AgentMessage = { role: "user" | "assistant"; content: string };
+/** `images` are public https URLs, only on a user message: the model looks at them with the words. */
+export type AgentMessage = { role: "user" | "assistant"; content: string; images?: string[] };
 export type ToolCall = { id: string; name: string; args: unknown };
 export type ToolResult = { id: string; output: string };
 export type AgentRound = { calls: ToolCall[]; results: ToolResult[] };
