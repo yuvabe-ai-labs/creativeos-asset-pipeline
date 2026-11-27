@@ -1,0 +1,134 @@
+import { nodeRowToFlow, type AppNode, type NodeWithActive } from "@/lib/canvas-nodes";
+import { describeNode, nodeHandle, nodeLabel } from "@/lib/nodes/describe-node";
+import type { ScriptDoc } from "@/lib/scripts/schema";
+import { CANVAS_FIELD_MAX_CHARS, CANVAS_KB_MAX_CHARS, CANVAS_SCRIPT_MAX_CHARS, CANVAS_SUMMARY_MAX_NODES } from "./constants";
+import { fieldOf, promptText, shotAction } from "./fields";
+import type { CanvasInstruction } from "./instructions";
+
+// What the canvas copilot's model reads on a turn (spec §5, §11): the canvas summarised, full fields
+// only for the nodes in play, and the brand KB, script and avatars, each bounded and fenced as data.
+// Pure.
+
+/** The saved canvas as a turn reads it. */
+export type CanvasSnapshot = { nodes: NodeWithActive[]; edges: { id: string; source: string; target: string }[] };
+/** The nodes the person is pointing at: open, selected, or @-mentioned. */
+export type InPlay = { openNodeId: string | null; selectedIds: string[]; mentionedIds: string[] };
+
+/** A saved row as the canvas shows it: the active output is `data.parsed` (D19). */
+export const flowNode = (n: NodeWithActive): AppNode => nodeRowToFlow(n);
+
+const isPromptType = (type: string | undefined) => fieldOf(type) === "prompt.text";
+
+/** The in-play ids that are on this canvas (an id from elsewhere is dropped), then the shot wired
+ *  into each in-play prompt, so "make it moodier" on a prompt also reads its shot. */
+export function inPlayIds(snap: CanvasSnapshot, p: InPlay): string[] {
+  const byId = new Map(snap.nodes.map((n) => [n.id, n]));
+  const asked = [p.openNodeId, ...p.selectedIds, ...p.mentionedIds].filter((id): id is string => !!id && byId.has(id));
+  const ids = [...new Set(asked)];
+  for (const id of [...ids]) {
+    if (!isPromptType(byId.get(id)?.type)) continue;
+    for (const e of snap.edges) {
+      if (e.target === id && byId.get(e.source)?.type === "shot" && !ids.includes(e.source)) ids.push(e.source);
+    }
+  }
+  return ids;
+}
+
+/** Each node's plain name (`nodeLabel(...).name`), what a thread line calls it. */
+export function nodeLabels(snap: CanvasSnapshot): Record<string, string> {
+  return Object.fromEntries(snap.nodes.map((n) => [n.id, nodeLabel(flowNode(n)).name]));
+}
+
+/** The ids and handles one instruction names. */
+function namedBy(i: CanvasInstruction): string[] {
+  switch (i.kind) {
+    case "add_node": return [i.id, ...(i.near ? [i.near] : [])];
+    case "create_script_node": return [i.id];
+    case "parse_script": case "open_node": case "set_field": return [i.nodeId];
+    case "connect": return [...i.from, i.to];
+    case "add_reference": return [i.id, i.to];
+    case "start_guided": return Object.values(i.slots).flat();
+    case "cancel_guided": return [];
+  }
+}
+
+/** The labels a card keeps: only those its instructions name. */
+export function cardLabels(labels: Record<string, string>, instructions: CanvasInstruction[]): Record<string, string> {
+  const kept: Record<string, string> = {};
+  for (const key of instructions.flatMap(namedBy)) if (Object.hasOwn(labels, key)) kept[key] = labels[key];
+  return kept;
+}
+
+/** The script page's shots: number, action, spoken line. */
+export function renderScriptText(doc: ScriptDoc): string {
+  return doc.shots.map((s, i) => `${i + 1}. ${s.visual.trim()}\n   Spoken: ${s.vo.trim() || "(none)"}`).join("\n");
+}
+
+const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}… (cut)` : text);
+const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
+const TAGS = ["canvas", "brand_kb", "script", "avatars"] as const;
+const TAG_RE = new RegExp(`</?(${TAGS.join("|")})\\s*>`, "gi");
+/** A block of data in its tag. A tag written inside the data is taken out, so the data cannot end its
+ *  block early and pass for instructions. */
+function fence(tag: (typeof TAGS)[number], body: string): string {
+  return `<${tag}>\n${body.replace(TAG_RE, "")}\n</${tag}>`;
+}
+
+function summaryLine(n: NodeWithActive): string {
+  const flow = flowNode(n);
+  return `${nodeHandle(flow)} | ${flow.type} | ${oneLine(describeNode(flow))} | ${n.id}`;
+}
+
+function inPlayBlock(snap: CanvasSnapshot, n: NodeWithActive, p: InPlay): string {
+  const why = [n.id === p.openNodeId && "open", p.selectedIds.includes(n.id) && "selected", p.mentionedIds.includes(n.id) && "mentioned"].filter(Boolean);
+  const handleOf = (id: string) => {
+    const other = snap.nodes.find((m) => m.id === id);
+    return other ? `${nodeHandle(other)} (${other.type})` : null;
+  };
+  const lines = [`${nodeHandle(n)} | ${n.type} | ${oneLine(describeNode(flowNode(n)))}${why.length ? ` | ${why.join(", ")}` : ""}`];
+  const field = fieldOf(n.type);
+  if (field === "shot.action") lines.push(`  Action: ${cut(shotAction(n.data ?? {}), CANVAS_FIELD_MAX_CHARS) || "(empty)"}`);
+  if (field === "prompt.text") {
+    const text = promptText(n.active?.output);
+    lines.push(`  Generated prompt: ${text === null ? "not generated yet" : cut(text, CANVAS_FIELD_MAX_CHARS)}`);
+  }
+  const from = snap.edges.filter((e) => e.target === n.id).map((e) => handleOf(e.source)).filter(Boolean);
+  const to = snap.edges.filter((e) => e.source === n.id).map((e) => handleOf(e.target)).filter(Boolean);
+  if (from.length) lines.push(`  Fed by: ${from.join(", ")}`);
+  if (to.length) lines.push(`  Feeds: ${to.join(", ")}`);
+  return lines.join("\n");
+}
+
+function canvasText(snap: CanvasSnapshot, p: InPlay): string {
+  if (snap.nodes.length === 0) return "The canvas is empty.";
+  const listed = snap.nodes.slice(0, CANVAS_SUMMARY_MAX_NODES).map(summaryLine);
+  const more = snap.nodes.length - listed.length;
+  const parts = [
+    `Nodes on this canvas (${snap.nodes.length}), one per line as handle | type | name | id:`,
+    ...listed,
+    ...(more > 0 ? [`…and ${more} more`] : []),
+  ];
+  const ids = inPlayIds(snap, p);
+  const byId = new Map(snap.nodes.map((n) => [n.id, n]));
+  parts.push("");
+  parts.push(ids.length
+    ? `The nodes in play (open, selected, mentioned, or the shot of one of those prompts), with their fields:\n${ids.map((id) => inPlayBlock(snap, byId.get(id)!, p)).join("\n")}`
+    : "No node is open, selected or mentioned.");
+  return parts.join("\n");
+}
+
+/** Everything the model reads about this canvas, in fenced data blocks. */
+export function renderCanvasContext(input: {
+  snap: CanvasSnapshot; inPlay: InPlay; kb: string; script: { title: string; text: string } | null; avatars: string;
+}): string {
+  const script = input.script
+    ? `This canvas was made from the script “${input.script.title}”. Its shots:\n${cut(input.script.text, CANVAS_SCRIPT_MAX_CHARS)}`
+    : "This canvas was not made from a script.";
+  return [
+    fence("canvas", canvasText(input.snap, input.inPlay)),
+    fence("brand_kb", cut(input.kb, CANVAS_KB_MAX_CHARS) || "This client has no approved brand KB."),
+    fence("script", script),
+    fence("avatars", input.avatars || "The client has no saved avatars."),
+  ].join("\n\n");
+}

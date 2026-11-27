@@ -1,9 +1,14 @@
-import { KB_COPILOT_MODEL } from "@/lib/journey/kb-copilot/constants";
+import { KB_COPILOT_MODEL, KB_TURN_FAILED_REPLY } from "@/lib/journey/kb-copilot/constants";
 import { MAX_PASTE_CHARS } from "@/lib/scripts/copilot/constants";
 import { FILE_NODE_IMAGE_EXTENSIONS } from "@/lib/nodes/file-constants";
 
 /** The model that drives the canvas copilot: the same quick model the KB chat uses. */
 export const CANVAS_COPILOT_MODEL = KB_COPILOT_MODEL;
+
+/** What a turn that failed before changing anything says. */
+export const CANVAS_TURN_FAILED_REPLY = KB_TURN_FAILED_REPLY;
+/** What a turn that failed after asking for changes says: its card below lists them. */
+export const CANVAS_TURN_FAILED_AFTER_CHANGE_REPLY = "Something went wrong on my side partway through. The changes below are all I made. Try again for the rest.";
 
 /** The longest message a person can send in one turn. */
 export const CANVAS_TURN_MAX_CHARS = 4000;

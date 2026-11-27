@@ -19,6 +19,7 @@ import {
   pathForAvatarGenerated,
   pathForScriptPanel,
   pathForDubbing,
+  canvasCopilotPrefix,
 } from "./paths";
 
 describe("sanitizeSlug", () => {
@@ -256,6 +257,12 @@ describe("pathForClientReviewCut", () => {
   it("prefix is what the finalize route checks against", () => {
     const args = { clientId: "c", canvasId: "cv", nodeId: "n" };
     expect(pathForClientReviewCut({ ...args, ext: "mov" }).startsWith(clientReviewPrefix(args))).toBe(true);
+  });
+});
+
+describe("canvasCopilotPrefix", () => {
+  it("keeps a canvas copilot's pictures under that canvas", () => {
+    expect(canvasCopilotPrefix("c1", "cv1")).toBe("clients/c1/canvases/cv1/copilot/");
   });
 });
 
