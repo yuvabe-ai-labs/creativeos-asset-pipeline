@@ -9,7 +9,7 @@ import { addNodeRefusal } from "@/lib/editor/rules";
 import { nodeHandle } from "@/lib/nodes/describe-node";
 import { ADDABLE_NODE_TYPES, CANVAS_OPEN_FIELD_MAX_CHARS, CANVAS_SCRIPT_FILE_MAX_CHARS } from "./constants";
 import { connectionRefusal } from "./connection-rules";
-import { cardName, flowNode, visibleFieldChars, type CanvasSnapshot } from "./context";
+import { cardName, flowNode, SHOT_NAME, visibleFieldChars, type CanvasSnapshot } from "./context";
 import { fieldOf, promptText, shotAction, shotActionPatch } from "./fields";
 import type { CanvasInstruction } from "./instructions";
 import { planConnections, resolveNodeTarget, resolveScriptTarget } from "./targets";
@@ -74,8 +74,6 @@ const isAddable = (type: string): type is (typeof ADDABLE_NODE_TYPES)[number] =>
 // asked for. Reads are made when a tool runs, never when it is built.
 const nodesOf = (d: AbilityDeps): AppNode[] => d.snap.nodes.map(flowNode);
 const rowOf = (d: AbilityDeps, id: string) => d.snap.nodes.find((n) => n.id === id) ?? null;
-
-const SHOT_NAME = /^shot\s*(\d+)$/i;
 
 /** The node the model named: by its exact id; a shot by the name its card shows ("Shot 3"); else
  *  by handle, with or without its "@". An id is never shortened to a handle, which two nodes can

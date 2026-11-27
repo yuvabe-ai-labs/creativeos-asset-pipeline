@@ -34,6 +34,7 @@ const MAX_REASON = 300; // instructionResultSchema's cap
 const OK: InstructionResult = { ok: true };
 export const NODE_GONE = "That node is no longer on the canvas.";
 export const CHANGED_SINCE = "It has changed since.";
+export const CHANGED_WHILE_WORKING = "It changed while I was working; ask again.";
 
 const fail = (reason: string): InstructionResult => ({ ok: false, reason: reason.slice(0, MAX_REASON) });
 /** A thrown error as a result, within the schema's cap. */
@@ -102,8 +103,13 @@ async function run(i: CanvasInstruction, deps: ApplyDeps): Promise<InstructionRe
       const node = nodeById(store, i.nodeId);
       if (!node) return fail(NODE_GONE);
       if (fieldOf(node.type) !== i.field) return fail("That node has no such field.");
+      const current = currentFieldValue(i, store);
       // Nothing changes: no write, no save, no mark (D528 marks only a changed value).
-      if (currentFieldValue(i, store) === i.after) return OK;
+      if (current === i.after) return OK;
+      // Typed by hand while the model ran: the person's text wins, since Undo could only put back
+      // the older text the server read (spec §3). An unsaved draft in an open editor is local
+      // state, not the store, so D520 still lets the copilot's change replace it.
+      if (current !== i.before) return fail(CHANGED_WHILE_WORKING);
       return writeField(i.nodeId, i.field, i.after, deps);
     }
     case "add_reference":

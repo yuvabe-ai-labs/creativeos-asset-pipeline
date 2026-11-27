@@ -26,6 +26,24 @@ export function visibleFieldChars(nodeId: string, openNodeId: string | null | un
 
 const isPromptType = (type: string | undefined) => fieldOf(type) === "prompt.text";
 
+// A shot as people name it: "Shot 3", the number its card shows.
+const SHOT_N = String.raw`shot\s*(\d+)`;
+/** A whole reference that names a shot ("Shot 3"), as a tool's node argument may. */
+export const SHOT_NAME = new RegExp(`^${SHOT_N}$`, "i");
+const SHOT_IN_TEXT = new RegExp(`\\b${SHOT_N}\\b`, "gi");
+
+/** The shots a message names as "shot N" (spec §11: the shot asked about is in play). A number
+ *  only counts when exactly one shot on the canvas has it. */
+export function namedShotIds(text: string, nodes: { id: string; type?: string; data?: Record<string, unknown> | null }[]): string[] {
+  const ids: string[] = [];
+  for (const [, n] of text.matchAll(SHOT_IN_TEXT)) {
+    const order = Number(n);
+    const matches = nodes.filter((node) => node.type === "shot" && node.data?.order === order);
+    if (matches.length === 1 && !ids.includes(matches[0].id)) ids.push(matches[0].id);
+  }
+  return ids;
+}
+
 /** The in-play ids that are on this canvas (an id from elsewhere is dropped), then the shot wired
  *  into each in-play prompt, so "make it moodier" on a prompt also reads its shot. */
 export function inPlayIds(snap: CanvasSnapshot, p: InPlay): string[] {

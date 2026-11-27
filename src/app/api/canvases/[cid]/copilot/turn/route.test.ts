@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { PICTURE, PROMPT, row, snapOf } from "@/lib/canvas-copilot/__tests__/fixtures";
+import { PICTURE, PROMPT, row, SHOT, shotRow, snapOf } from "@/lib/canvas-copilot/__tests__/fixtures";
 
 vi.mock("server-only", () => ({}));
 // The route asks the platform to see the turn through after the answer has gone; the tests keep
@@ -109,6 +109,20 @@ describe("POST /api/canvases/[cid]/copilot/turn", () => {
     });
     expect(insertCanvasOpeningIfEmpty).toHaveBeenCalledWith("cl1", "cv1", expect.stringContaining("Ask me to change"));
     expect(vi.mocked(insertTurnTrace).mock.calls[0][0]).toMatchObject({ clientId: "cl1", canvasId: "cv1", messageId: reply.id, createdBy: "u1" });
+  });
+
+  it("counts a shot the message names as \"shot N\" as in play, so its action can be changed", async () => {
+    vi.mocked(loadCanvasTurnContext).mockResolvedValue({
+      snap: snapOf([shotRow(SHOT, "She pours the chai", 3)]), kb: "Brand", script: null, avatars: "",
+    });
+    const shotModel: AgentModel = async ({ rounds }) => rounds.length === 0
+      ? { text: "", calls: [{ id: "c1", name: "set_shot_action", args: { node: "Shot 3", text: "She holds the cup" } }] }
+      : { text: "Sent.", calls: [] };
+    vi.mocked(openaiAgentModel).mockReturnValue(shotModel);
+    const { events } = await send(body({ text: "In shot 3 the avatar holds the cup", openNodeId: null }));
+    expect(events.find((e) => e.type === "instruction")?.instruction).toEqual({
+      kind: "set_field", nodeId: SHOT, field: "shot.action", before: "She pours the chai", after: "She holds the cup",
+    });
   });
 
   it("records the model's cost for the agency and client", async () => {

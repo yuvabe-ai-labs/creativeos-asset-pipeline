@@ -108,6 +108,21 @@ describe("applyInstruction: set_field", () => {
     expect(store.getState().copilotMarks.s1).toBeUndefined();
   });
 
+  it("refuses, writing nothing, a field edited by hand after the server read it", async () => {
+    const { store, deps, log } = setup([shot("s1", "Typed while it ran"), prompt("p1")]);
+    const nodes = store.getState().nodes;
+    const shotChange: CanvasInstruction = { kind: "set_field", nodeId: "s1", field: "shot.action", before: "She pours coffee", after: "She pours tea" };
+    const r = await applyInstruction(shotChange, deps);
+    expect(r).toEqual({ ok: false, reason: "It changed while I was working; ask again." });
+    expect(store.getState().nodes).toBe(nodes);
+    expect(store.getState().copilotMarks.s1).toBeUndefined();
+    const promptChange: CanvasInstruction = { kind: "set_field", nodeId: "p1", field: "prompt.text", before: "An older kitchen", after: "x" };
+    expect((await applyInstruction(promptChange, deps)).ok).toBe(false);
+    expect(log).toEqual([]);
+    expect(dataOf(store, "p1").parsed).toBe("A sunlit kitchen");
+    expect(deps.reveal).not.toHaveBeenCalled();
+  });
+
   it("cuts a long error message to the schema's 300 characters", async () => {
     const { deps } = setup([prompt("p1")], [], {
       savePromptOutput: vi.fn(async () => {

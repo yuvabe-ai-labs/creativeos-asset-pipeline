@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CANVAS_FIELD_MAX_CHARS, CANVAS_KB_MAX_CHARS, CANVAS_OPEN_FIELD_MAX_CHARS, CANVAS_SCRIPT_MAX_CHARS, CANVAS_SUMMARY_MAX_NODES } from "../constants";
-import { cardLabels, chipLabel, inPlayIds, nodeLabels, renderCanvasContext, renderScriptText, type InPlay } from "../context";
+import { cardLabels, chipLabel, inPlayIds, namedShotIds, nodeLabels, renderCanvasContext, renderScriptText, type InPlay } from "../context";
 import { nodeHandle } from "@/lib/nodes/describe-node";
 import { PROMPT, row, SHOT, SHOT2, shotRow, snapOf } from "./fixtures";
 import type { ScriptDoc } from "@/lib/scripts/schema";
@@ -117,5 +117,27 @@ describe("chipLabel", () => {
   });
   it("reads anything else by its plain name, even fed from a shot only through another node", () => {
     expect(chipLabel(loose, nodes, edges)).toBe("Loose");
+  });
+});
+
+describe("namedShotIds", () => {
+  const nodes = [shotRow(SHOT, "She pours the chai", 3), shotRow(SHOT2, "He sips", 4), row(PROMPT, "prompt", { order: 5 })];
+
+  it("finds the shot a message names as \"shot N\", in any case and spacing", () => {
+    expect(namedShotIds("In shot 3 the avatar holds the cup", nodes)).toEqual([SHOT]);
+    expect(namedShotIds("Shot3 and SHOT  4 please", nodes)).toEqual([SHOT, SHOT2]);
+  });
+  it("finds nothing for a number no shot has, a node that is not a shot, or a word that only ends in shot", () => {
+    expect(namedShotIds("shot 9", nodes)).toEqual([]);
+    expect(namedShotIds("shot 5", nodes)).toEqual([]);
+    expect(namedShotIds("the screenshot 3 is off", nodes)).toEqual([]);
+    expect(namedShotIds("no shots here", nodes)).toEqual([]);
+  });
+  it("finds nothing when two shots share the number", () => {
+    const twins = [shotRow(SHOT, "a", 3), shotRow(SHOT2, "b", 3)];
+    expect(namedShotIds("shot 3", twins)).toEqual([]);
+  });
+  it("names a shot once however often it is named", () => {
+    expect(namedShotIds("shot 3, yes shot 3", nodes)).toEqual([SHOT]);
   });
 });
