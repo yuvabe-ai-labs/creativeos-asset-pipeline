@@ -22,7 +22,7 @@ const PLACEMENT = {
  *  script): the card, its header, the fold and the rail. What goes inside is the page's own. From lg
  *  up it folds to a rail, remembered under `foldKey` in this browser. */
 export function JourneyPanelShell({
-  foldKey, foldedByDefault = false, waitingLine, busy = false, back, placement = "frame", narrow = "hidden", children, actions,
+  foldKey, foldedByDefault = false, waitingLine, busy = false, back, placement = "frame", narrow = "hidden", children, actions, className,
 }: {
   foldKey: string;
   /** How a panel never folded in this browser starts. */
@@ -40,6 +40,8 @@ export function JourneyPanelShell({
   children: ReactNode;
   /** Controls in the header, before the fold (the developer switch, D521). */
   actions?: ReactNode;
+  /** Merged last onto the panel (the canvas lifts its dock above an open detail panel's overlay). */
+  className?: string;
 }) {
   const [collapsed, setCollapsed] = useCopilotCollapsed(foldKey, foldedByDefault);
 
@@ -52,6 +54,7 @@ export function JourneyPanelShell({
         PLACEMENT[placement],
         "transition-[width] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         collapsed ? "lg:w-12" : "lg:w-[29rem]",
+        className,
       )}
     >
       {collapsed && <JourneyRail line={waitingLine} onExpand={() => setCollapsed(false)} />}

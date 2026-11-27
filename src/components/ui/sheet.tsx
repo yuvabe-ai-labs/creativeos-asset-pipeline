@@ -42,18 +42,15 @@ function SheetContent({
   side = "right",
   showCloseButton = true,
   noOverlay = false,
-  overlayProps,
   ...props
 }: SheetPrimitive.Popup.Props & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
   noOverlay?: boolean
-  /** Merged onto the overlay (its className through `cn`). */
-  overlayProps?: SheetPrimitive.Backdrop.Props
 }) {
   return (
     <SheetPortal>
-      {!noOverlay && <SheetOverlay {...overlayProps} />}
+      {!noOverlay && <SheetOverlay />}
       <SheetPrimitive.Popup
         data-slot="sheet-content"
         data-side={side}

@@ -11,6 +11,7 @@ import { DeveloperSwitch } from "@/components/journey/traces/developer-switch";
 import { ReplyTrace } from "@/components/journey/traces/reply-trace";
 import { TurnList } from "@/components/journey/traces/turn-list";
 import { useCanvasThread, useUndoCanvasChange } from "@/hooks/queries/canvas-copilot";
+import { useAnyFocusViewOpen } from "@/hooks/use-focus-view-open";
 import { useTurnLines } from "@/hooks/queries/copilot-traces";
 import { useCopilotDeveloper } from "@/hooks/use-copilot-developer";
 import { undoState, type CanvasCard, type UndoState } from "@/lib/canvas-copilot/instructions";
@@ -38,6 +39,7 @@ export function CanvasCopilot({ canvasId, sessionId, canAsk, whyNot }: {
 }) {
   const clientId = useClientId();
   const storeApi = useCanvasStoreApi();
+  const nodeOpen = useAnyFocusViewOpen();
   const flushAutosave = useFlushAutosave();
   const thread = useCanvasThread(canvasId);
   const guided = useGuidedNotes({ canvasId, sessionId, canAsk, thread });
@@ -114,6 +116,10 @@ export function CanvasCopilot({ canvasId, sessionId, canAsk, whyNot }: {
     <JourneyPanelShell
       foldKey={CANVAS_FOLD_KEY}
       placement="canvas"
+      // A node's detail panel and its overlay sit at z-50 (portaled to <body>); while one is open the
+      // dock rises above the overlay, so it is never dimmed and a press on it never reaches the overlay.
+      // Only then: at z-60 the dock would cover its own tooltips (z-50 portals).
+      className={nodeOpen ? "lg:z-[60]" : undefined}
       narrow="hidden"
       waitingLine={null}
       busy={turn.busy}
