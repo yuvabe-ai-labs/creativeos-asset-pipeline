@@ -268,6 +268,16 @@ export function canvasCopilotPrefix(clientId: string, canvasId: string): string 
   return `clients/${clientId}/canvases/${canvasId}/copilot/`;
 }
 
+/** D576 — one picture attached in a canvas copilot's chat, named by the id the sign route minted. */
+export function pathForCanvasCopilotImage(args: {
+  clientId: string;
+  canvasId: string;
+  id: string;
+  ext: string;
+}): string {
+  return `${canvasCopilotPrefix(args.clientId, args.canvasId)}${args.id}.${args.ext}`;
+}
+
 export function clientReviewPrefix(args: {
   clientId: string;
   canvasId: string;
