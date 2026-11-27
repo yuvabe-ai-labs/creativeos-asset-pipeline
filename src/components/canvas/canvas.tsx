@@ -70,6 +70,9 @@ import { CanvasIdProvider } from "./canvas-id-context";
 import { ClientIdProvider, ClientSlugProvider } from "./client-id-context";
 import { GenerationTray } from "./generation-tray";
 import { CopilotPanel } from "./copilot-panel";
+import { CanvasCopilot } from "./copilot/canvas-copilot";
+import { CopilotDockProvider, useCopilotFoldShortcut } from "./copilot/copilot-dock-context";
+import { askBlockedLine } from "@/lib/canvas-copilot/panel";
 import { LockBanner } from "./lock-banner";
 import { DeleteConfirmDialog } from "./delete-confirm-dialog";
 import { useDeleteConfirmation } from "@/hooks/use-delete-confirmation";
@@ -182,6 +185,11 @@ export function Canvas({
   const permissions = useClientPermissions(clientId);
   const { canEdit, viewOnly, heldByName, canTakeOver, sessionId, takeOver, reportLockLost } =
     useCanvasLock(canvasId, { acquire: permissions.edit });
+  // D577 — the docked copilot asks and acts only for a person with Generate, in the session that
+  // holds the canvas; anyone else reads its thread and is told why (spec §4.5). Ctrl+Space folds it.
+  const canAsk = permissions.generate && canEdit;
+  const whyNotAsk = askBlockedLine({ generate: permissions.generate, canEdit, viewOnly, heldByName });
+  useCopilotFoldShortcut(canvasId);
 
   // R8.3: keep every node's ApprovalBadge live while the canvas is open, so a reviewer's
   // decision made elsewhere lands here without a reload.
@@ -470,7 +478,10 @@ export function Canvas({
     <CanvasEditableProvider value={canEdit}>
     <AutosaveFlushProvider>
     <ShotHiddenCountProvider value={collapse.hiddenCounts}>
-    <div className="absolute inset-0 bg-[var(--neutral-50)]">
+    <div className="absolute inset-0 flex bg-[var(--neutral-50)]">
+    <CopilotDockProvider>
+    <CanvasCopilot canvasId={canvasId} clientSlug={clientSlug} sessionId={sessionId} canAsk={canAsk} whyNot={whyNotAsk} />
+    <div className="relative min-w-0 flex-1">
       <CanvasAutosave
         canvasId={canvasId}
         sessionId={sessionId}
@@ -616,7 +627,10 @@ export function Canvas({
       </ReactFlow>
 
       <GenerationTray canvasId={canvasId} />
+      {/* The old floating copilot, kept until Task 14 retires it; it no longer opens on Ctrl+Space. */}
       <CopilotPanel canvasId={canvasId} />
+    </div>
+    </CopilotDockProvider>
     </div>
     </ShotHiddenCountProvider>
     </AutosaveFlushProvider>

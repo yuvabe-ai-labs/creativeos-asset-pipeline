@@ -1,0 +1,141 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useFlushAutosave } from "@/components/canvas/autosave-flush-context";
+import { useCanvasStoreApi } from "@/components/canvas/canvas-store-provider";
+import { useClientId } from "@/components/canvas/client-id-context";
+import { JourneyPanelShell } from "@/components/journey/journey-panel-shell";
+import { DeveloperSwitch } from "@/components/journey/traces/developer-switch";
+import { ReplyTrace } from "@/components/journey/traces/reply-trace";
+import { TurnList } from "@/components/journey/traces/turn-list";
+import { useCanvasThread, useUndoCanvasChange } from "@/hooks/queries/canvas-copilot";
+import { useTurnLines } from "@/hooks/queries/copilot-traces";
+import { useCopilotDeveloper } from "@/hooks/use-copilot-developer";
+import { undoState, type CanvasCard, type UndoState } from "@/lib/canvas-copilot/instructions";
+import { composerContext } from "@/lib/canvas-copilot/panel";
+import { currentFieldValue, undoInstruction } from "./apply-instruction";
+import { CanvasCopilotComposer } from "./canvas-copilot-composer";
+import { CanvasThreadView } from "./canvas-thread-view";
+import { CANVAS_FOLD_KEY } from "./copilot-dock-context";
+import { useCanvasApplyDeps } from "./use-canvas-apply-deps";
+import { useCanvasCopilotTurn } from "./use-canvas-copilot-turn";
+
+/** The copilot docked on the left of the canvas editor (D577, spec §4): the same panel as on the
+ *  brand KB and a script, with the canvas's own saved thread (D573). It acts only for a person with
+ *  Generate, in the session that holds the canvas (`canAsk`); anyone else reads the thread and is
+ *  told why they cannot ask (`whyNot`). */
+export function CanvasCopilot({ canvasId, sessionId, canAsk, whyNot }: {
+  canvasId: string;
+  /** The client the canvas belongs to (the thread's links are built by the server, D573). */
+  clientSlug: string;
+  /** The session that holds the canvas: every write names it (spec §11). */
+  sessionId: string;
+  canAsk: boolean;
+  whyNot: string | null;
+}) {
+  const clientId = useClientId();
+  const storeApi = useCanvasStoreApi();
+  const flushAutosave = useFlushAutosave();
+  const thread = useCanvasThread(canvasId);
+  const deps = useCanvasApplyDeps(canvasId);
+  const turn = useCanvasCopilotTurn(canvasId, deps, sessionId);
+  const recordUndo = useUndoCanvasChange(canvasId);
+  const [undoing, setUndoing] = useState(false);
+
+  const cardOf = (messageId: string): CanvasCard | null => {
+    const card = thread.data?.messages.find((m) => m.id === messageId)?.card;
+    return card?.kind === "canvas" ? card : null;
+  };
+  // Undo (spec §5.2): read against the field as it is now; only a session that may change the
+  // canvas is offered it.
+  const canvas = {
+    busy: turn.busy || undoing || recordUndo.isPending,
+    undo: (messageId: string, index: number): UndoState => {
+      const card = cardOf(messageId);
+      const instruction = card?.instructions[index];
+      if (!card || instruction?.kind !== "set_field") return "none";
+      const state = undoState(card, index, currentFieldValue(instruction, storeApi));
+      return state === "available" && !canAsk ? "none" : state;
+    },
+    // The editor puts the field back (and marks and shows it, as a change does), the canvas is saved,
+    // then the thread records it: only an undo that really happened is recorded.
+    onUndo: async (messageId: string, index: number) => {
+      const instruction = cardOf(messageId)?.instructions[index];
+      if (!canAsk || instruction?.kind !== "set_field") return;
+      setUndoing(true);
+      try {
+        const result = await undoInstruction(instruction, deps);
+        if (!result.ok) {
+          toast.error(result.reason);
+          return;
+        }
+        await flushAutosave();
+        await recordUndo.mutateAsync({ messageId, sessionId, index });
+      } catch (e) {
+        toast.error(e instanceof Error && e.message ? e.message : "Could not record the undo.");
+      } finally {
+        setUndoing(false);
+      }
+    },
+  };
+
+  // The developer switch (turn traces, D521): off, nothing below is read or shown.
+  const [developer, setDeveloper] = useCopilotDeveloper();
+  const [view, setView] = useState<"chat" | "turns">("chat");
+  const turnLines = useTurnLines(clientId, developer, canvasId);
+  const lineByMessage = useMemo(
+    () => new Map((turnLines.data ?? []).flatMap((l) => (l.messageId ? [[l.messageId, l] as const] : []))),
+    [turnLines.data],
+  );
+  const traceOf = (messageId: string) => {
+    const line = developer ? lineByMessage.get(messageId) : undefined;
+    return line ? <ReplyTrace clientId={clientId} canvasId={canvasId} line={line} /> : undefined;
+  };
+
+  // A suggestion is a message of its own, about what the person has in front of them now.
+  const suggest = (text: string) => {
+    const context = composerContext(storeApi.getState());
+    turn.send({
+      text, images: [], scriptFile: null, mentionedIds: [],
+      openNodeId: context.openNodeId,
+      selectedIds: context.openNodeId ? [] : context.nodes.map((n) => n.id),
+    });
+  };
+
+  return (
+    <JourneyPanelShell
+      foldKey={CANVAS_FOLD_KEY}
+      placement="canvas"
+      narrow="hidden"
+      waitingLine={null}
+      busy={turn.busy}
+      actions={<DeveloperSwitch checked={developer} onChange={setDeveloper} />}
+    >
+      {developer && (
+        <Tabs value={view} onValueChange={(v) => setView(v as "chat" | "turns")} className="border-b border-border px-4 py-2">
+          <TabsList>
+            <TabsTrigger value="chat">Chat</TabsTrigger>
+            <TabsTrigger value="turns">Turns</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
+      {developer && view === "turns" ? (
+        <TurnList clientId={clientId} canvasId={canvasId} />
+      ) : (
+        <CanvasThreadView thread={thread} busy={turn.busy} progress={turn.progress} canvas={canvas} traceOf={traceOf} onSuggest={canAsk ? suggest : null} />
+      )}
+      {canAsk ? (
+        <CanvasCopilotComposer
+          canvasId={canvasId}
+          sessionId={sessionId}
+          busy={turn.busy || !thread.data}
+          onSend={(input, onError) => turn.send(input, { onError })}
+        />
+      ) : (
+        <p className="border-t border-border p-4 text-sm text-muted-foreground">{whyNot}</p>
+      )}
+    </JourneyPanelShell>
+  );
+}

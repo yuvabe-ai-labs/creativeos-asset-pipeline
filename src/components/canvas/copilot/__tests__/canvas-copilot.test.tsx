@@ -1,0 +1,94 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { ThreadMessage } from "@/lib/journey/thread/schema";
+import type { CanvasThread } from "@/services/canvas-copilot.service";
+import { canvasOpening } from "@/lib/canvas-copilot/opening";
+import { CanvasCopilot } from "../canvas-copilot";
+
+// The panel's data comes from hooks that need the query client, the store and React Flow; this is
+// about what the panel draws from them.
+const thread: { data: CanvasThread | undefined } = { data: undefined };
+const storeNodes: { nodes: unknown[] } = { nodes: [] };
+
+vi.mock("@/hooks/queries/canvas-copilot", () => ({
+  useCanvasThread: () => ({ data: thread.data, isPending: !thread.data, isError: false, refetch: vi.fn() }),
+  useUndoCanvasChange: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock("../use-canvas-copilot-turn", () => ({
+  useCanvasCopilotTurn: () => ({ send: vi.fn(), progress: { step: null, text: "" }, busy: false }),
+}));
+vi.mock("../use-canvas-apply-deps", () => ({ useCanvasApplyDeps: () => ({}) }));
+vi.mock("@/components/canvas/canvas-store-provider", () => ({
+  useCanvasStoreApi: () => ({ getState: () => ({ nodes: storeNodes.nodes }) }),
+  useCanvasStore: (select: (s: unknown) => unknown) => select({ nodes: storeNodes.nodes, focusedNodeId: null, openFocusViewIds: [] }),
+}));
+vi.mock("@/components/canvas/client-id-context", () => ({ useClientId: () => "c1" }));
+vi.mock("@/hooks/queries/copilot-traces", () => ({ useTurnLines: () => ({ data: [] }) }));
+vi.mock("../canvas-copilot-composer", () => ({ CanvasCopilotComposer: () => <textarea data-composer /> }));
+
+const SHOT = "s1";
+const shotNode = (action: string) => ({
+  id: SHOT, type: "shot", position: { x: 0, y: 0 },
+  data: { order: 3, script: { visual_script: { shots: [{ description: action }] } } },
+});
+const changed: ThreadMessage = {
+  id: "m1", role: "assistant", content: "Made it more dramatic.", attachments: [], suggestions: [], createdAt: "2026-11-27T00:00:00Z",
+  card: {
+    kind: "canvas",
+    instructions: [{ kind: "set_field", nodeId: SHOT, field: "shot.action", before: "She walks in", after: "She storms in" }],
+    labels: { [SHOT]: "Shot 3" },
+    results: [{ ok: true }],
+    undone: [],
+  },
+};
+
+const html = (canAsk: boolean, whyNot: string | null = null) =>
+  renderToStaticMarkup(<CanvasCopilot canvasId="cv1" clientSlug="acme" sessionId="sess" canAsk={canAsk} whyNot={whyNot} />);
+
+beforeEach(() => {
+  thread.data = { messages: [], opening: canvasOpening({ id: "sc1", title: "Chai at dawn" }, "acme") };
+  storeNodes.nodes = [];
+});
+
+describe("the copilot docked on the canvas", () => {
+  it("says why the person cannot ask, in place of the message box", () => {
+    const out = html(false, "Anupama has this canvas open. You can ask the copilot once it's yours.");
+    expect(out).toContain("Anupama has this canvas open. You can ask the copilot once it&#x27;s yours.");
+    expect(out).not.toContain("<textarea");
+  });
+
+  it("has the message box for the session that holds the canvas", () => {
+    expect(html(true)).toContain("<textarea");
+  });
+
+  it("opens an empty thread with what it can do, linking the script", () => {
+    const out = html(true);
+    expect(out).toMatch(/This canvas was made from <a[^>]*href="\/clients\/acme\/scripts\/sc1"[^>]*>“Chai at dawn”<\/a>/);
+    expect(out).toContain("Ask me to change a shot");
+  });
+
+  it("is docked full height, folds to the rail and is not drawn below lg", () => {
+    const section = html(true).match(/<section[^>]*class="([^"]*)"/)![1].split(" ");
+    expect(section).toEqual(expect.arrayContaining(["hidden", "lg:flex", "lg:top-0", "lg:h-full", "lg:w-[29rem]"]));
+  });
+
+  it("offers Undo on a change while the field still holds it", () => {
+    thread.data = { messages: [changed], opening: null };
+    storeNodes.nodes = [shotNode("She storms in")];
+    const out = html(true);
+    expect(out).toContain("Changed Shot 3&#x27;s action");
+    expect(out).toMatch(/<button[^>]*>Undo<\/button>/);
+  });
+
+  it("says a change cannot be undone once the field has moved on", () => {
+    thread.data = { messages: [changed], opening: null };
+    storeNodes.nodes = [shotNode("Someone typed this")];
+    expect(html(true)).toContain("Changed since; can&#x27;t undo");
+  });
+
+  it("offers no Undo to a session that cannot change the canvas", () => {
+    thread.data = { messages: [changed], opening: null };
+    storeNodes.nodes = [shotNode("She storms in")];
+    expect(html(false, "x")).not.toContain(">Undo<");
+  });
+});

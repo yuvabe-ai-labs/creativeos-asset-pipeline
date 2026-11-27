@@ -42,6 +42,10 @@ describe("the copilot panel's shell", () => {
     expect(section(html({ placement: "page" }))).toContain("lg:top-6");
   });
 
+  it("fills the height of the canvas editor it is docked in", () => {
+    expect(section(html({ placement: "canvas" }))).toEqual(expect.arrayContaining(["lg:top-0", "lg:h-full"]));
+  });
+
   it("refuses to fold while a turn is in flight", () => {
     expect(html({ busy: true })).toMatch(/<button[^>]*aria-label="Hide copilot"[^>]*disabled/);
   });

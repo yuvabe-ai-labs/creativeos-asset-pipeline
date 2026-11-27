@@ -29,6 +29,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { AddConnection } from "./add-connection";
 import { EditableField } from "./editable-field";
+import { CopilotTarget } from "@/components/journey/copilot-target";
+import { useCopilotMark } from "@/components/canvas/copilot/use-copilot-mark";
 import { GenerationErrorBadge } from "./generation-error-badge";
 import { MentionInstructionEditor } from "./mention-instruction-editor";
 import { normalizeTitle } from "@/lib/nodes/title";
@@ -164,6 +166,7 @@ export function PromptFocusView({
   const versionsQuery = useNodeVersions<VersionSummary>(nodeId, open);
   const refreshVersions = useRefreshNodeVersions<VersionSummary>(nodeId);
   const setActiveVersionOutput = useSetActiveVersionOutput(nodeId);
+  const copilotMark = useCopilotMark(nodeId);
   const setActiveVersionId = useSetActiveNodeVersion(nodeId);
   const versions = useMemo(() => versionsQuery.data?.versions ?? [], [versionsQuery.data]);
   const activeVersionId = versionsQuery.data?.activeVersionId ?? null;
@@ -848,16 +851,19 @@ export function PromptFocusView({
                               stable order, so sentence ≈ section), measure capped at 65ch.
                               Clicking swaps to the raw-text editor; the header's Save flow is
                               unchanged — commit (blur / Cmd+Enter) only updates the draft. */}
-                          <EditableField
-                            multiline
-                            value={draft}
-                            onCommit={setDraft}
-                            live
-                            readOnly={!editable}
-                            placeholder="Empty — click to edit"
-                            renderDisplay={renderBeats}
-                            className="min-h-64 max-w-[65ch] flex-1 resize-none overflow-y-auto rounded-xl p-4 text-base leading-7 [field-sizing:fixed]"
-                          />
+                          {/* D520 / D577 — the copilot's change to this prompt shimmers in here. */}
+                          <CopilotTarget id={`${nodeId}:prompt.text`} state={copilotMark}>
+                            <EditableField
+                              multiline
+                              value={draft}
+                              onCommit={setDraft}
+                              live
+                              readOnly={!editable}
+                              placeholder="Empty — click to edit"
+                              renderDisplay={renderBeats}
+                              className="min-h-64 max-w-[65ch] flex-1 resize-none overflow-y-auto rounded-xl p-4 text-base leading-7 [field-sizing:fixed]"
+                            />
+                          </CopilotTarget>
                         </>
                       )}
                         </>

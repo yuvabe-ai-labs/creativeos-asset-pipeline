@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import type { AppNode } from "@/lib/canvas-nodes";
+import { askBlockedLine, canvasFileKind, checkCanvasImage, composerContext, VIEW_ONLY_LINE } from "../panel";
+
+const node = (id: string, type: string, data: Record<string, unknown> = {}, selected = false) =>
+  ({ id, type, position: { x: 0, y: 0 }, data, selected }) as unknown as AppNode;
+
+describe("why a person cannot ask", () => {
+  const can = { generate: true, canEdit: true, viewOnly: false, heldByName: null };
+  it("is nothing for the session that holds the canvas, with Generate", () => {
+    expect(askBlockedLine(can)).toBeNull();
+  });
+  it("says reading is fine but asking needs edit access, without Generate", () => {
+    expect(askBlockedLine({ ...can, generate: false, canEdit: false, viewOnly: true })).toBe(VIEW_ONLY_LINE);
+    expect(VIEW_ONLY_LINE).toBe("You can read this conversation. Asking the copilot needs edit access to this client.");
+  });
+  it("names who has the canvas open", () => {
+    expect(askBlockedLine({ ...can, canEdit: false, heldByName: "Anupama" })).toBe(
+      "Anupama has this canvas open. You can ask the copilot once it's yours.",
+    );
+  });
+  it("still says why when the holder has no name", () => {
+    expect(askBlockedLine({ ...can, canEdit: false })).toBe("Someone else has this canvas open. You can ask the copilot once it's yours.");
+  });
+});
+
+describe("what the message box says the message is about", () => {
+  const shot = node("s1", "shot", { order: 3 }, true);
+  const prompt = node("p1", "prompt", { title: "Kitchen" }, true);
+  const base = { nodes: [shot, prompt], focusedNodeId: null, openFocusViewIds: [] as string[] };
+
+  it("is the open node alone while one is open", () => {
+    expect(composerContext({ ...base, openFocusViewIds: ["s1"] })).toEqual({ openNodeId: "s1", nodes: [{ id: "s1", label: "Shot 3", handle: "SHOT-S1" }] });
+    expect(composerContext({ ...base, focusedNodeId: "p1" }).openNodeId).toBe("p1");
+  });
+  it("is the selected nodes when none is open", () => {
+    expect(composerContext(base)).toEqual({
+      openNodeId: null,
+      nodes: [{ id: "s1", label: "Shot 3", handle: "SHOT-S1" }, { id: "p1", label: "Kitchen", handle: "PRM-P1" }],
+    });
+  });
+  it("ignores an open id that is not on the canvas", () => {
+    expect(composerContext({ ...base, openFocusViewIds: ["gone"] }).openNodeId).toBeNull();
+  });
+});
+
+describe("files attached on the canvas", () => {
+  it("are pictures a File node takes, or a script as text", () => {
+    expect(canvasFileKind("a.PNG")).toBe("image");
+    expect(canvasFileKind("a.webp")).toBe("image");
+    expect(canvasFileKind("reel.md")).toBe("script");
+    expect(canvasFileKind("reel.txt")).toBe("script");
+    expect(canvasFileKind("deck.pdf")).toBeNull();
+  });
+  it("refuse a picture over the File node's limit, or not a picture", () => {
+    expect(checkCanvasImage({ name: "a.png", size: 1000 })).toBeNull();
+    expect(checkCanvasImage({ name: "a.png", size: 50 * 1024 * 1024 })).toMatch(/over the 10.0 MB limit/);
+    expect(checkCanvasImage({ name: "a.gif", size: 10 })).toMatch(/not supported/);
+  });
+});

@@ -20,6 +20,8 @@ import type { ReelScript } from "@/lib/nodes/reel-script";
 import { DEFAULT_PARSE_SLICES, type KBSliceKey } from "@/lib/kb/parse-context";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { EditableField } from "./editable-field";
+import { CopilotTarget } from "@/components/journey/copilot-target";
+import { useCopilotMark } from "@/components/canvas/copilot/use-copilot-mark";
 import {
   Select,
   SelectContent,
@@ -76,6 +78,7 @@ export function ShotComposeSheet({ nodeId, open, onOpenChange }: Props) {
   );
 
   const seedDescription = currentScript?.visual_script?.shots?.[0]?.description ?? "";
+  const copilotMark = useCopilotMark(nodeId);
 
   // Connected image references wired into the Shot's image handle — surfaced as
   // "composition references" (the same edges+nodes store derivation other nodes use).
@@ -284,13 +287,16 @@ export function ShotComposeSheet({ nodeId, open, onOpenChange }: Props) {
                 <SectionLabel icon={Clapperboard} className="mb-2">
                   Current shot
                 </SectionLabel>
-                <EditableField
-                  value={seedDescription}
-                  onCommit={setShotDescription}
-                  multiline
-                  placeholder="Describe this shot…"
-                  className="text-sm leading-relaxed text-foreground/80"
-                />
+                {/* D520 / D577 — the copilot's change to this shot's action shimmers in here. */}
+                <CopilotTarget id={`${nodeId}:shot.action`} state={copilotMark}>
+                  <EditableField
+                    value={seedDescription}
+                    onCommit={setShotDescription}
+                    multiline
+                    placeholder="Describe this shot…"
+                    className="text-sm leading-relaxed text-foreground/80"
+                  />
+                </CopilotTarget>
               </div>
 
               {referenceImages.length > 0 && (

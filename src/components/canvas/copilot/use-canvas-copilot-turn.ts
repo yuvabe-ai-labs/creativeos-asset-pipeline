@@ -19,6 +19,15 @@ import { applyInstruction, failFrom, type ApplyDeps } from "./apply-instruction"
 // (carryOutTurn), so it is tested without a browser.
 
 const COULD_NOT_ANSWER = "The copilot could not answer.";
+/** A turn that failed after the canvas was sent changes: it did not fail to do anything. */
+export const STOPPED_PARTWAY = "The copilot stopped partway; the thread shows what reached the canvas.";
+
+/** What the toast says when a turn fails: its own words, unless instructions had already reached the
+ *  editor, when "could not answer" would read as nothing happened. */
+export function turnFailure(e: unknown, instructionsSent: number): Error {
+  if (instructionsSent > 0) return new Error(STOPPED_PARTWAY);
+  return e instanceof Error && e.message ? e : new Error(COULD_NOT_ANSWER);
+}
 
 /** A queue that a callback fills and a `for await` drains, in order. What was pushed before a
  *  failure is still handed out; the failure is thrown after it. */
@@ -198,12 +207,16 @@ export function useCanvasCopilotTurn(canvasId: string, deps: ApplyDeps, sessionI
       const previous = queryClient.getQueryData<CanvasThread>(key);
       if (previous) queryClient.setQueryData<CanvasThread>(key, withPendingCanvasMessage(previous, input.text, input.images));
       let landed = false;
+      let sent = 0;
       try {
         await carryOutTurn({
           flush: flushAutosave,
           stream: (onEvent) => canvasCopilotService.turn(canvasId, bodyOf(input, sessionId), onEvent),
           apply: (i) => applyInstruction(i, deps),
-          onEvent: (event) => setProgress((current) => canvasProgressAfter(current, event)),
+          onEvent: (event) => {
+            if (event.type === "instruction") sent += 1;
+            setProgress((current) => canvasProgressAfter(current, event));
+          },
           land: async (messages) => {
             landed = true;
             setProgress(NO_PROGRESS);
@@ -216,7 +229,7 @@ export function useCanvasCopilotTurn(canvasId: string, deps: ApplyDeps, sessionI
         // (the server may have kept the message before it failed).
         if (!landed && previous) queryClient.setQueryData(key, previous);
         void queryClient.invalidateQueries({ queryKey: key });
-        throw e;
+        throw turnFailure(e, sent);
       } finally {
         setProgress(NO_PROGRESS);
         // The turn's trace (D521), for the Turns list when it is on screen.
@@ -226,12 +239,14 @@ export function useCanvasCopilotTurn(canvasId: string, deps: ApplyDeps, sessionI
     onError: (e) => toast.error(e instanceof Error && e.message ? e.message : COULD_NOT_ANSWER),
   });
 
+  /** `onError` hears a turn that failed: `partway` when the canvas had already been sent changes, so
+   *  the message must not be offered again as if nothing happened. */
   const send = useCallback(
-    (input: CanvasTurnInput) => {
+    (input: CanvasTurnInput, options?: { onError?: (partway: boolean) => void }) => {
       // Read from the cache, not the last render: a mutation is pending the moment `mutate` returns,
       // so a double press cannot send twice either.
       if (queryClient.isMutating({ mutationKey: canvasCopilotKeys.turn(canvasId) }) > 0) return;
-      mutate(input);
+      mutate(input, { onError: (e) => options?.onError?.(e.message === STOPPED_PARTWAY) });
     },
     [queryClient, canvasId, mutate],
   );

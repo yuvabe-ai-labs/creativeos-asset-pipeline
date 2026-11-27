@@ -9,11 +9,12 @@ import { useCopilotCollapsed } from "@/hooks/use-copilot-collapsed";
 import { cn } from "@/lib/utils";
 import { JourneyRail } from "./journey-rail";
 
-/** Where the panel sticks: under the client frame's header, or near the top of a page that has no
- *  frame (a script's page). */
+/** Where the panel sticks: under the client frame's header, near the top of a page that has no
+ *  frame (a script's page), or the full height of the canvas editor it is docked in (D577). */
 const PLACEMENT = {
   frame: "lg:top-20 lg:h-[calc(100vh-6.5rem)]",
   page: "lg:top-6 lg:h-[calc(100vh-12rem)]",
+  canvas: "lg:top-0 lg:h-full",
 } as const;
 
 /** The copilot panel, the same on every page that has one (the brand KB, the stage guides, a

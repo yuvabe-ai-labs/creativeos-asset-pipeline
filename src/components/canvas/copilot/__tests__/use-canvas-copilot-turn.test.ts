@@ -7,7 +7,7 @@ import { NO_PROGRESS } from "@/lib/journey/thread/turn-progress";
 // The hook file imports the browser's services and the store; only its pure parts are tested here.
 vi.mock("@/services/canvas-copilot.service", () => ({ canvasCopilotService: {} }));
 
-import { canvasProgressAfter, cardToConfirm, carryOutTurn, consumeTurn, eventQueue } from "../use-canvas-copilot-turn";
+import { canvasProgressAfter, cardToConfirm, carryOutTurn, consumeTurn, eventQueue, STOPPED_PARTWAY, turnFailure } from "../use-canvas-copilot-turn";
 
 const openA: CanvasInstruction = { kind: "open_node", nodeId: "a" };
 const openB: CanvasInstruction = { kind: "open_node", nodeId: "b" };
@@ -257,5 +257,16 @@ describe("cardToConfirm", () => {
     const confirmed = { ...card("c", [openA]), card: { kind: "canvas" as const, instructions: [openA], labels: {}, results: [OK], undone: [] } };
     expect(cardToConfirm([confirmed], [openA])).toBeNull();
     expect(cardToConfirm([message({})], [openA])).toBeNull();
+  });
+});
+
+describe("turnFailure", () => {
+  it("never reads as nothing happened once the canvas was sent changes", () => {
+    expect(turnFailure(new Error("The copilot could not answer."), 2).message).toBe(STOPPED_PARTWAY);
+    expect(STOPPED_PARTWAY).toBe("The copilot stopped partway; the thread shows what reached the canvas.");
+  });
+  it("keeps the turn's own words when nothing reached the canvas", () => {
+    expect(turnFailure(new Error("Keep a script file under 30,000 characters."), 0).message).toBe("Keep a script file under 30,000 characters.");
+    expect(turnFailure("boom", 0).message).toBe("The copilot could not answer.");
   });
 });

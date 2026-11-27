@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ClipboardEvent, type DragEvent } from "react";
+import { useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { ArrowUp, Paperclip } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
@@ -12,7 +12,9 @@ import { ThreadAttachmentChip } from "./thread-attachment-chip";
  *  box or pasted, and upload at once. What it accepts and where a file goes is the stage's. The
  *  text and the attachments are held by the stage's panel, which clears them once a message is
  *  really sent and puts them back if it was not. */
-export function ThreadComposer({ busy, placeholder, accept, maxChars, text, onTextChange, attachments, onSend }: {
+export function ThreadComposer({
+  busy, placeholder, accept, maxChars, text, onTextChange, attachments, onSend, context, extraReady = false, textareaRef, onKeyDown,
+}: {
   busy: boolean;
   placeholder: string;
   /** The file picker's accept list. */
@@ -22,11 +24,18 @@ export function ThreadComposer({ busy, placeholder, accept, maxChars, text, onTe
   onTextChange: (text: string) => void;
   attachments: ThreadAttachments;
   onSend: () => void;
+  /** Inside the box, above the text: what the message is about (the canvas's open node). */
+  context?: ReactNode;
+  /** Something besides text and uploaded files is ready to go (the canvas's script file). */
+  extraReady?: boolean;
+  textareaRef?: Ref<HTMLTextAreaElement>;
+  /** Runs before the box's own keys; a key it prevents is not handled here (a picker owns it). */
+  onKeyDown?: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
 }) {
   const picker = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const tooLong = text.length > maxChars;
-  const canSend = !busy && !attachments.busy && !tooLong && (text.trim().length > 0 || attachments.ready.length > 0);
+  const canSend = !busy && !attachments.busy && !tooLong && (text.trim().length > 0 || attachments.ready.length > 0 || extraReady);
 
   const send = () => {
     if (canSend) onSend();
@@ -68,14 +77,20 @@ export function ThreadComposer({ busy, placeholder, accept, maxChars, text, onTe
         </div>
       )}
       <InputGroup className={cn(over && "border-primary/50 bg-primary/5")}>
+        {context && <InputGroupAddon align="block-start" className="flex-wrap">{context}</InputGroupAddon>}
         <InputGroupTextarea
+          ref={textareaRef}
           rows={2}
           value={text}
           placeholder={placeholder}
           className="max-h-36 overflow-y-auto"
           onChange={(e) => onTextChange(e.target.value)}
           onPaste={onPaste}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
+          onKeyDown={(e) => {
+            onKeyDown?.(e);
+            if (e.defaultPrevented) return;
+            if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+          }}
         />
         <InputGroupAddon align="block-end">
           <InputGroupButton size="icon-xs" aria-label="Attach files" onClick={() => picker.current?.click()}>

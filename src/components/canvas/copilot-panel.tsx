@@ -24,18 +24,8 @@ export function CopilotPanel({ canvasId }: { canvasId: string }) {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [messages, thinking]);
 
-  // Ctrl+Space toggles the copilot from anywhere on the canvas — the command-bar
-  // launcher (like Cmd+K palettes). `e.code` because `e.key` for Space is " ".
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.code === "Space" && !e.repeat) {
-        e.preventDefault();
-        setOpen((o) => !o);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  // Ctrl+Space now folds the copilot docked on the left (D577, copilot-dock-context.tsx); this
+  // panel no longer listens for it, so it stays closed until Task 14 removes it.
 
   if (!open) {
     /* Copilot button removed temporarily for positioning issues.
