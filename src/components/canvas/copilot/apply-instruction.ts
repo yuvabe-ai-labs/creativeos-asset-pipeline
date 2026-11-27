@@ -36,7 +36,8 @@ export const NODE_GONE = "That node is no longer on the canvas.";
 export const CHANGED_SINCE = "It has changed since.";
 
 const fail = (reason: string): InstructionResult => ({ ok: false, reason: reason.slice(0, MAX_REASON) });
-const failFrom = (e: unknown) => fail(e instanceof Error && e.message ? e.message : "Something went wrong on the canvas.");
+/** A thrown error as a result, within the schema's cap. */
+export const failFrom = (e: unknown) => fail(e instanceof Error && e.message ? e.message : "Something went wrong on the canvas.");
 const nodeById = (store: CanvasStore, id: string): AppNode | undefined =>
   store.getState().nodes.find((n) => n.id === id);
 

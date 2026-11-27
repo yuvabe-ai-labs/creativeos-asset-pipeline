@@ -342,6 +342,14 @@ export function extForContentType(contentType: string): string {
   return MEDIA_EXT_BY_TYPE[contentType.split(";")[0].trim().toLowerCase()] ?? "bin";
 }
 
+/** The content type a file extension is stored under, the reverse of extForContentType ("jpeg"
+ *  reads as "jpg"); "" when unknown. For a browser that gave a file no type (R17). */
+export function contentTypeForExt(ext: string): string {
+  const lower = ext.toLowerCase();
+  const canonical = lower === "jpeg" ? "jpg" : lower;
+  return Object.entries(MEDIA_EXT_BY_TYPE).find(([, e]) => e === canonical)?.[0] ?? "";
+}
+
 /** D338 — a storyboard panel take, under its script, one folder per shot. A shot id is the
  *  script's own text, so it is slugged before it becomes a folder. */
 /** D446 — where a script keeps its own product images and location plates. */
