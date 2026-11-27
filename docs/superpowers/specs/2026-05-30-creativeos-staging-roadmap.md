@@ -9557,7 +9557,7 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 
 **Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
 
-### D574 — Canvas changes are instructions the editor applies and confirms; a card says "done" only from confirmed results *(recorded 2026-11-27; refines D514)*
+### D574 — Canvas changes are instructions the editor applies and confirms; a card says "done" only from confirmed results *(recorded 2026-11-27; builds on D514)*
 
 **Decision.** The shared agent loop decides, and each canvas change is streamed to the browser as a small instruction (NDJSON, through one server-only `ndjsonTurn` helper that the KB route shares). The editor applies each instruction exactly once through the canvas store, and confirms the results to the server. A turn confirms only a stored card whose instructions equal its own, compared as canonical (sorted-key) JSON, so a retry or a second turn can't confirm the wrong card. Until then the card reads "Not confirmed on the canvas"; tool results given to the model say "Sent to the canvas", never "done". The copilot rewrites a field only if it was shown that field this turn.
 
@@ -9589,7 +9589,7 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 
 ### D577 — The copilot is docked left on the canvas editor; node detail panels open beside it, modal to the canvas only *(recorded 2026-11-27; refines D138)*
 
-**Decision.** The copilot is a panel docked on the left of the canvas editor, open by default; Ctrl+Space folds it, and the old floating copilot is retired. A node's detail panel opens beside the dock through one shared `NodeFocusSheet`, using Base UI `modal="trap-focus"`: it gets no internal backdrop and no scroll lock, Tab stays inside the panel, and a click into the composer keeps its focus (checked in `@base-ui/react` 1.5.0: `DialogPortal.js`, `DialogPopup.js`, `FloatingFocusManager.js`, `useDialogRoot.js`). The dim covers the whole window, and the dock is lifted above it only while a panel is open and drops back under the panel's own dialogs (CSS `:has` on `data-nested-dialog-open`). The canvas area goes `inert` while a panel is open. Escape typed in the dock and presses in it don't close the panel; a node the copilot opens leaves focus in the composer.
+**Decision.** The copilot is a panel docked on the left of the canvas editor, open by default; Ctrl+Space folds it, and the old floating copilot is retired. A node's detail panel opens beside the dock through one shared `NodeFocusSheet`, using Base UI `modal="trap-focus"`: it gets no internal backdrop and no scroll lock, Tab stays inside the panel, and a click into the composer keeps its focus (checked in `@base-ui/react` 1.5.0: `DialogPortal.js`, `DialogPopup.js`, `FloatingFocusManager.js`, `useDialogRoot.js`). The dim covers the whole window, and the dock is lifted above it only while a panel is open and drops back under the panel's own dialogs (CSS `:has` on `data-nested-dialog-open`). It keeps D138's z-50 blocker layering; the dock drops below a panel's own dialogs. The canvas area goes `inert` while a panel is open. Escape typed in the dock and presses in it don't close the panel; a node the copilot opens leaves focus in the composer.
 
 **Why.** "Modal to the canvas, not to the copilot": someone mid-sentence in the composer must be able to keep typing, and use Undo, while a panel is open. The full-window dim keeps the header's unsaved-changes confirm from being skipped.
 

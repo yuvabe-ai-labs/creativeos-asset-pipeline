@@ -7,9 +7,9 @@ Use this to pick the conversation up in a new session. Read it together with the
 
 - **Worktree:** `.claude/worktrees/market-research`. **Branch:** `feat/copilot-canvas`, cut from `origin/staging` at `2e574837`.
 - **The design is committed** at `27b1dabb` (`docs(copilot-canvas): piece 6 design…`). It is local only, not pushed.
-- **Waiting on:** Cyril's approval of the design. Next comes `superpowers:writing-plans`. **No code yet.**
+- **Now (2026-11-27):** the design was approved and is built on `feat/copilot-canvas`, not pushed. It waits on Cyril applying migration 0090 and on the manual QA (see "Built" below). *(Superseded 2026-11-27: this line used to read "Waiting on Cyril's approval of the design. No code yet.")*
 - **origin/staging is at `2e574837`.** It holds piece 3, the Start-build fix, and D533 likely answers (compliance left out, cost recorded per D560).
-- **Next free ADR number: D573.** Staging billing used D551–D572.
+- **Next free ADR number: D578.** D573–D577 are this piece's; staging billing used D551–D572. *(Superseded 2026-11-27: was D573.)*
 
 ## What Cyril asked for and decided
 
@@ -108,8 +108,9 @@ I offered these and they were not started:
 ## To resume
 
 Say: *"Read docs/superpowers/specs/2026-11-26-copilot-canvas-handoff.md and the design, then continue."*
-- If Cyril approves the design, invoke `superpowers:writing-plans` on it.
-- If he changes it, edit the design first and recommit it.
+- The design is approved and built (see "Built (2026-11-27)" below). Next: Cyril applies migration 0090, then runs the manual QA checklist there.
+- After QA, decide what to push. The next piece is the shot ↔ script sync.
+- *(Superseded 2026-11-27: this used to say to invoke `superpowers:writing-plans` once the design was approved.)*
 
 ---
 
@@ -203,4 +204,4 @@ Each is in the ledger, `.superpowers/sdd/2026-11-27-copilot-canvas/progress.md`,
 
 ### What's next
 
-**Shot ↔ script sync.** The copilot changes a shot's action, but not the script it came from. The next piece keeps the two in step. It should also settle the second open question in design §13: whether the script's conversation shows on the canvas, and combining the two threads (design §9; D573's single table allows it). Next free ADR number: D578.
+**Shot ↔ script sync.** The copilot changes a shot's action, but not the script it came from. The next piece keeps the two in step. When the two threads are combined, the script's conversation can show above the canvas's, read-only (design §9; D573's single table allows it). Next free ADR number: D578.
