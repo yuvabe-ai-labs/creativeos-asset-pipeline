@@ -48,6 +48,8 @@ export function JourneyPanelShell({
   return (
     <section
       aria-label="Copilot"
+      // The canvas's docked copilot, for globals.css (it drops under a detail panel's own dialog).
+      data-copilot-dock-section={placement === "canvas" ? "" : undefined}
       className={cn(
         "shrink-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card lg:sticky lg:flex",
         narrow === "hidden" ? "hidden" : "flex min-h-[32rem]",

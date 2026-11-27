@@ -483,7 +483,11 @@ export function Canvas({
     <div className="absolute inset-0 flex bg-[var(--neutral-50)]">
     <CopilotDockProvider>
     <CanvasCopilot canvasId={canvasId} clientSlug={clientSlug} sessionId={sessionId} canAsk={canAsk} whyNot={whyNotAsk} />
-    <div className="relative min-w-0 flex-1">
+    {/* Inert while a node's detail panel is open (spec §6.1): the overlay already blocks the pointer,
+        and this stops Tab from the copilot (a trap-focus panel leaves it reachable) landing on the
+        canvas, where React Flow's arrow keys would move a node. Only this column: the dock stays
+        live, and the panel itself is portaled to <body>. */}
+    <div className="relative min-w-0 flex-1" inert={anyFocusViewOpen}>
       <CanvasAutosave
         canvasId={canvasId}
         sessionId={sessionId}

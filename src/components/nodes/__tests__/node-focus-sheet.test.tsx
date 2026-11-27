@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { closesNodeFocusSheet, dockOffset, takesInitialFocus } from "../node-focus-sheet";
 
@@ -56,5 +57,26 @@ describe("where a node's detail panel starts", () => {
   });
   it("to the right of the folded rail", () => {
     expect(dockOffset("3rem").style).toEqual({ "--dock": "3rem" });
+  });
+});
+
+// The dock drops under a dialog the panel opens (the dirty-confirm) through one globals.css rule
+// keyed on three attributes in three places; this keeps them from drifting apart (R25).
+describe("the copilot dock under a detail panel's own dialog", () => {
+  const read = (path: string) => readFileSync(path, "utf8");
+  it("is one unlayered rule on the panel's nested-dialog flag and the dock section", () => {
+    // At the start of a line: unlayered and unnested, so it beats the lg:z-[60] utility.
+    expect(read("src/app/globals.css")).toMatch(
+      /^body:has\(\[data-node-focus-sheet\]\[data-nested-dialog-open\]\) \[data-copilot-dock-section\] \{\s*z-index: auto;\s*\}/m,
+    );
+  });
+  it("keys on the attribute Base UI really sets on a dialog popup with a nested dialog open", () => {
+    expect(read("node_modules/@base-ui/react/esm/dialog/popup/DialogPopupDataAttributes.js")).toContain(
+      'DialogPopupDataAttributes["nestedDialogOpen"] = "data-nested-dialog-open"',
+    );
+  });
+  it("finds the panel and the docked copilot by their stable attributes", () => {
+    expect(read("src/components/nodes/node-focus-sheet.tsx").match(/data-node-focus-sheet=""/g)).toHaveLength(2);
+    expect(read("src/components/journey/journey-panel-shell.tsx")).toContain('data-copilot-dock-section={placement === "canvas" ? "" : undefined}');
   });
 });

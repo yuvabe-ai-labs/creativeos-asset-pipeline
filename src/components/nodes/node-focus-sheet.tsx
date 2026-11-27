@@ -64,18 +64,31 @@ export function NodeFocusSheet({ open, onOpenChange, children }: { open: boolean
   );
 }
 
-/** The bottom sheet itself, ~92vh tall, beside the copilot. Each view adds its own classes. */
-export function NodeFocusSheetContent({ className, children }: { className?: string; children: ReactNode }) {
+/** The panel itself, with a stable `data-node-focus-sheet` hook: globals.css drops the copilot dock
+ *  back under the dialog layer while this panel has a dialog of its own open (a dirty-confirm).
+ *  - `bottom` (every focus view): ~92vh tall, beside the copilot. Each view adds its own classes.
+ *  - `right` (the Brand KB node): SheetContent's own right sheet, close button included. At most
+ *    `sm:max-w-md` (28rem) wide, so from lg (64rem) up it never reaches the 29rem dock: no offset. */
+export function NodeFocusSheetContent({ side = "bottom", className, children }: { side?: "bottom" | "right"; className?: string; children: ReactNode }) {
   const dock = dockOffset(useCopilotDockInset());
   const popupRef = useRef<HTMLDivElement>(null);
+  // Base UI's default, unless focus is in the copilot: the popup itself on touch (no virtual
+  // keyboard), else its first tabbable.
+  const initialFocus = (type: string) => (!takesInitialFocus(document.activeElement) ? false : type === "touch" ? popupRef.current : true);
+  if (side === "right") {
+    return (
+      <SheetContent ref={popupRef} data-node-focus-sheet="" side="right" initialFocus={initialFocus} className={className}>
+        {children}
+      </SheetContent>
+    );
+  }
   return (
     <SheetContent
       ref={popupRef}
+      data-node-focus-sheet=""
       side="bottom"
       showCloseButton={false}
-      // Base UI's default, unless focus is in the copilot: the popup itself on touch (no virtual
-      // keyboard), else its first tabbable.
-      initialFocus={(type) => (!takesInitialFocus(document.activeElement) ? false : type === "touch" ? popupRef.current : true)}
+      initialFocus={initialFocus}
       style={dock.style}
       className={cn("gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]", dock.className, className)}
     >
