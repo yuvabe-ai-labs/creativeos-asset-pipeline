@@ -18,6 +18,11 @@ describe("renderCanvasContext", () => {
     expect(text).toContain("…and 150 more");
   });
 
+  it("names a shot in the summary as its card does, so \"Shot 3\" can be found", () => {
+    const text = render(snapOf([shotRow(SHOT, "She pours the chai", 3)]));
+    expect(text).toContain(`${nodeHandle({ id: SHOT, type: "shot" })} | shot | Shot 3: She pours the chai | ${SHOT}`);
+  });
+
   it("gives a selected prompt its generated text, cut to CANVAS_FIELD_MAX_CHARS", () => {
     const long = "a".repeat(CANVAS_FIELD_MAX_CHARS + 300);
     const text = render(snapOf([row(PROMPT, "prompt", {}, long)]), { ...NONE, selectedIds: [PROMPT] });

@@ -7,8 +7,8 @@ export const CANVAS_COPILOT_MODEL = KB_COPILOT_MODEL;
 
 /** What a turn that failed before changing anything says. */
 export const CANVAS_TURN_FAILED_REPLY = KB_TURN_FAILED_REPLY;
-/** What a turn that failed after asking for changes says: its card below lists them. */
-export const CANVAS_TURN_FAILED_AFTER_CHANGE_REPLY = "Something went wrong on my side partway through. The changes below are all I made. Try again for the rest.";
+/** What a turn that failed after sending changes says: its card below says which ones landed. */
+export const CANVAS_TURN_FAILED_AFTER_CHANGE_REPLY = "Something went wrong on my side partway through. The changes I sent to the canvas are below, with whether each one landed. Try again for the rest.";
 
 /** The longest message a person can send in one turn. */
 export const CANVAS_TURN_MAX_CHARS = 4000;

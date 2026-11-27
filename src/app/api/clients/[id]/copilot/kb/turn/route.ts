@@ -1,5 +1,4 @@
 import { revalidatePath } from "next/cache";
-import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, withClient, withTryCatch } from "@/lib/api/route-helpers";
 import { IMPORT_SOURCES } from "@/lib/asset-import/constants";
@@ -25,7 +24,7 @@ import { runKbTurn, type KbActions, type KbReview, type KbSaved } from "@/lib/jo
 import { traceRecorder } from "@/lib/journey/trace/recorder";
 import { loadThread } from "@/lib/journey/thread/load";
 import { ONBOARDING, VIRTUAL_OPENING_ID, type Attachment, type BrandsCard, type ChangeCard, type ThreadMessage } from "@/lib/journey/thread/schema";
-import { NDJSON_HEADERS, type KbTurnEvent } from "@/lib/journey/thread/turn-events";
+import { ndjsonTurn, type KbTurnEvent } from "@/lib/journey/thread/turn-events";
 import type { TraceableBrandKB } from "@/lib/kb/schema";
 import { startKBBuild } from "@/lib/kb/start-build";
 import { startImageAnalysisQuietly } from "@/lib/image-analysis/start";
@@ -98,19 +97,6 @@ export async function POST(req: Request, { params }: Ctx) {
           })
         : null;
 
-      // From here the answer is a stream of event lines (D514): what the copilot does is sent as it
-      // happens, and the last line is the whole thread, as the turn used to answer in one piece.
-      // A line that cannot be sent (the browser has gone) is dropped; it never stops the turn.
-      const encoder = new TextEncoder();
-      let controller: ReadableStreamDefaultController<Uint8Array> | null = null;
-      const emit = (event: KbTurnEvent) => {
-        try {
-          controller?.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
-        } catch {
-          // Nobody is reading any more.
-        }
-      };
-
       // What this turn's trace keeps (D521): filled in as the turn runs, stored once it is over.
       const recorder = traceRecorder();
       const began = Date.now();
@@ -121,7 +107,9 @@ export async function POST(req: Request, { params }: Ctx) {
         written: string[];
       } = { replyId: null, reply: "", error: null, walk: null, pending: null, added: [], card: false, askedAgain: false, written: [] };
 
-      const turn = async () => {
+      // From here the answer is a stream of event lines (D514, ndjsonTurn): what the copilot does is
+      // sent as it happens, and the last line is the whole thread, as the turn used to answer in one piece.
+      const turn = async (emit: (event: KbTurnEvent) => void) => {
         try {
           // The review walk as the thread stood before this message. A question only counts as waiting
           // while its field is still unreviewed: one settled by hand on the page is no longer asked.
@@ -270,12 +258,6 @@ export async function POST(req: Request, { params }: Ctx) {
           console.error("[kb-copilot] turn could not finish", e);
           kept.error ??= e instanceof Error ? e.message : String(e);
           emit({ type: "error", error: "The copilot could not answer." });
-        } finally {
-          try {
-            controller?.close();
-          } catch {
-            // Already closed by the browser going away.
-          }
         }
       };
 
@@ -305,16 +287,7 @@ export async function POST(req: Request, { params }: Ctx) {
         }
       };
 
-      const stream = new ReadableStream<Uint8Array>({
-        start(c) {
-          controller = c;
-        },
-      });
-      // The turn is seen through even if the browser leaves in the middle of it: a reply is never
-      // lost to a closed tab.
-      const work = Promise.all([turn().then(keepTrace), study, proposing]);
-      after(() => work);
-      return new NextResponse(stream, { headers: NDJSON_HEADERS });
+      return ndjsonTurn(turn, { afterwards: keepTrace, alongside: [study, proposing] });
     }),
   );
 }

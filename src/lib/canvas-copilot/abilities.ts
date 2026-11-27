@@ -31,6 +31,11 @@ export type AbilityDeps = {
   messageText: string;
   /** The node open beside the copilot: its field is shown longer (visibleFieldChars). */
   openNodeId?: string | null;
+  /** The nodes whose fields the model was shown this turn (inPlayIds). Only these, and fields
+   *  this turn wrote, are ever rewritten: every other node it saw as one summary line. */
+  shownIds: string[];
+  /** The nodes whose field this turn has already written. Kept by the tools. */
+  written?: string[];
   emit: (i: CanvasInstruction) => void;
   newId: () => string;
   /** Receives the reply buttons the model offers. */
@@ -42,13 +47,23 @@ export type Ability = {
   tool: (deps: AbilityDeps) => AgentTool;
 };
 
-/** Why a field the model could not see whole is not rewritten, or null when it saw all of it. */
-function unseen(d: AbilityDeps, nodeId: string, before: string): string | null {
+const CANT_SEE = "I can't see that node's text here. Ask the person to open it or @-mention it, then ask again.";
+
+/** Why a field is not rewritten because the model did not see all of it, or null when it did: a
+ *  whole rewrite of a field seen in part (or only as a summary line) would lose the rest. A field
+ *  this turn wrote was written whole by the model, so it is known. */
+function unseen(d: AbilityDeps, nodeId: string, before: string, what: "prompt" | "shot's action"): string | null {
+  if (d.written?.includes(nodeId)) return null;
+  if (!d.shownIds.includes(nodeId)) return CANT_SEE;
   if (before.length <= visibleFieldChars(nodeId, d.openNodeId)) return null;
   return nodeId === d.openNodeId
-    ? "this prompt is too long for me to rewrite safely."
-    : "this prompt is too long for me to see whole here. Ask the person to open it and ask again.";
+    ? `this ${what} is too long for me to rewrite safely.`
+    : `this ${what} is too long for me to see whole here. Ask the person to open it and ask again.`;
 }
+
+/** What a tool says once its instruction is sent: the editor has not carried it out yet, and the
+ *  card under the reply says whether it did (spec §11: never claim a change the canvas lacks). */
+const sentToCanvas = (what: string) => `Sent to the canvas: ${what}. The card below shows whether it landed.`;
 const NOT_GENERATED = "this prompt has not been generated yet. Ask the person to press Generate first.";
 const ALREADY = "Already says that.";
 const fail = (reason: string) => `Error: ${reason}`;
@@ -60,16 +75,24 @@ const isAddable = (type: string): type is (typeof ADDABLE_NODE_TYPES)[number] =>
 const nodesOf = (d: AbilityDeps): AppNode[] => d.snap.nodes.map(flowNode);
 const rowOf = (d: AbilityDeps, id: string) => d.snap.nodes.find((n) => n.id === id) ?? null;
 
-/** The node the model named, by id or by handle, with or without its "@". */
-function find(d: AbilityDeps, ref: string): AppNode | null {
+const SHOT_NAME = /^shot\s*(\d+)$/i;
+
+/** The node the model named: by its exact id; a shot by the name its card shows ("Shot 3"); else
+ *  by handle, with or without its "@". An id is never shortened to a handle, which two nodes can
+ *  share. */
+function findIn(nodes: AppNode[], ref: string): AppNode | null {
   const want = ref.trim().replace(/^@/, "");
-  const nodes = nodesOf(d);
-  return nodes.find((n) => n.id === want) ?? resolveNodeTarget(nodes, want);
+  const byId = nodes.find((n) => n.id === want);
+  if (byId) return byId;
+  const shot = SHOT_NAME.exec(want);
+  if (shot) {
+    const order = Number(shot[1]);
+    const matches = nodes.filter((n) => n.type === "shot" && (n.data as { order?: unknown }).order === order);
+    return matches.length === 1 ? matches[0] : null;
+  }
+  return resolveNodeTarget(nodes, want);
 }
-const handleFor = (d: AbilityDeps, ref: string) => {
-  const node = find(d, ref);
-  return node ? nodeHandle(node) : ref.trim().replace(/^@/, "");
-};
+const find = (d: AbilityDeps, ref: string) => findIn(nodesOf(d), ref);
 const called = (n: AppNode) => `${cardName(n)} (${nodeHandle(n)})`;
 const nowhere = (ref: string) => fail(`there is no node called ${ref} on this canvas.`);
 
@@ -109,7 +132,7 @@ export const ABILITIES: readonly Ability[] = [
         const review = type === "client-review" ? soleClientReviewId(nodes) : null;
         if (review) {
           d.emit({ kind: "open_node", nodeId: review });
-          return `The canvas already has a Client review node, so it is opened instead: ${called(nodes.find((n) => n.id === review)!)}.`;
+          return `The canvas already has a Client review node, so it is opened instead. ${sentToCanvas(`open ${called(nodes.find((n) => n.id === review)!)}`)}`;
         }
         const refusal = addNodeRefusal(type, nodes);
         if (refusal) return fail(refusal);
@@ -118,7 +141,7 @@ export const ABILITIES: readonly Ability[] = [
         const id = d.newId();
         d.emit({ kind: "add_node", id, type, ...(title ? { title } : {}), ...(beside ? { near: beside.id } : {}) });
         const added = remember(d, id, type, title ? { title } : {});
-        return `Added a ${typeLabel(type)} node, ${called(added)}, and opened it.`;
+        return sentToCanvas(`add a ${typeLabel(type)} node, ${called(added)}, and open it`);
       },
     }),
   },
@@ -136,7 +159,7 @@ export const ABILITIES: readonly Ability[] = [
         const id = d.newId();
         d.emit({ kind: "create_script_node", id, title, source });
         const added = remember(d, id, "script", { title, source });
-        return `Added the Script node ${called(added)}. Offer to split it into shots (parse_script with node ${nodeHandle(added)}).`;
+        return `${sentToCanvas(`add the Script node ${called(added)}`)} Offer to split it into shots (parse_script with node ${nodeHandle(added)}).`;
       },
     }),
   },
@@ -156,7 +179,7 @@ export const ABILITIES: readonly Ability[] = [
         const source = (target.data as { source?: unknown }).source;
         if (typeof source !== "string" || !source.trim()) return fail(`${called(target)} has no script text to split yet.`);
         d.emit({ kind: "parse_script", nodeId: target.id });
-        return `Splitting ${called(target)} into shots on the canvas.`;
+        return sentToCanvas(`split ${called(target)} into shots`);
       },
     }),
   },
@@ -171,7 +194,7 @@ export const ABILITIES: readonly Ability[] = [
         const target = find(d, node);
         if (!target) return nowhere(node);
         d.emit({ kind: "open_node", nodeId: target.id });
-        return `Opened ${called(target)}.`;
+        return sentToCanvas(`open ${called(target)}`);
       },
     }),
   },
@@ -183,7 +206,8 @@ export const ABILITIES: readonly Ability[] = [
       schema: z.object({ from: z.array(nodeArg).min(1).max(20), to: nodeArg }),
       run: async (args) => {
         const { from, to } = args as { from: string[]; to: string };
-        const plan = planConnections(from.map((r) => handleFor(d, r)), handleFor(d, to), nodesOf(d), d.snap.edges);
+        const nodes = nodesOf(d);
+        const plan = planConnections(from, to, nodes, d.snap.edges, undefined, (ref) => findIn(nodes, ref));
         if (!plan.target) return nowhere(to);
         const target = plan.target;
         const refused = [
@@ -194,8 +218,9 @@ export const ABILITIES: readonly Ability[] = [
         const ids = plan.wired.map((w) => w.sourceId);
         d.emit({ kind: "connect", from: ids, to: target.id });
         for (const source of ids) d.snap.edges.push({ id: `copilot-${source}-${target.id}`, source, target: target.id });
-        const wired = `Connected ${plan.wired.map((w) => w.handle).join(", ")} to ${called(target)}.`;
-        return refused.length ? `${wired} Not connected: ${refused.join(" ")}` : wired;
+        const names = ids.map((id) => called(nodes.find((n) => n.id === id)!));
+        const wired = sentToCanvas(`connect ${names.join(", ")} to ${called(target)}`);
+        return refused.length ? `${wired} Not sent: ${refused.join(" ")}` : wired;
       },
     }),
   },
@@ -212,10 +237,13 @@ export const ABILITIES: readonly Ability[] = [
         if (fieldOf(target.type) !== "shot.action") return fail(`${called(target)} is not a Shot node.`);
         const row = rowOf(d, target.id)!;
         const before = shotAction(row.data ?? {});
+        const hidden = unseen(d, target.id, before, "shot's action");
+        if (hidden) return fail(hidden);
         if (text === before) return ALREADY;
         d.emit({ kind: "set_field", nodeId: target.id, field: "shot.action", before, after: text });
         replaceRow(d, target.id, (r) => ({ ...r, data: { ...r.data, ...shotActionPatch(r.data ?? {}, text) } }));
-        return `Changed ${called(target)}'s action.`;
+        d.written?.push(target.id);
+        return sentToCanvas(`change ${called(target)}'s action`);
       },
     }),
   },
@@ -233,13 +261,13 @@ export const ABILITIES: readonly Ability[] = [
         const row = rowOf(d, target.id)!;
         const before = promptText(row.active?.output);
         if (before === null) return fail(NOT_GENERATED);
-        // A prompt rewritten whole that the model saw only part of would lose its end.
-        const tooLong = unseen(d, target.id, before);
-        if (tooLong) return fail(tooLong);
+        const hidden = unseen(d, target.id, before, "prompt");
+        if (hidden) return fail(hidden);
         if (text === before) return ALREADY;
         d.emit({ kind: "set_field", nodeId: target.id, field: "prompt.text", before, after: text });
         replaceRow(d, target.id, (r) => ({ ...r, active: { ...r.active, output: text } }));
-        return `Changed ${called(target)}'s prompt.`;
+        d.written?.push(target.id);
+        return sentToCanvas(`change ${called(target)}'s prompt`);
       },
     }),
   },
@@ -261,7 +289,7 @@ export const ABILITIES: readonly Ability[] = [
         d.emit({ kind: "add_reference", id, attachment, to: target.id });
         remember(d, id, "file", { filename: attachment.name });
         d.snap.edges.push({ id: `copilot-${id}-${target.id}`, source: id, target: target.id });
-        return `Added ${attachment.name} as a reference for ${called(target)}.`;
+        return sentToCanvas(`add ${attachment.name} as a reference for ${called(target)}`);
       },
     }),
   },
@@ -299,7 +327,7 @@ export const ABILITIES: readonly Ability[] = [
         // The runner's slots are handles (playbooks.ts); the card names the shot by that handle.
         d.emit({ kind: "start_guided", playbook: "image-for-shot", slots: { shot: handle, refs: refNodes.map((x) => nodeHandle(x.node!)) } });
         d.labels[handle] = cardName(target);
-        return `Started the image-for-shot run for ${called(target)}. A prompt node is added, wired and opened; the person writes and generates the prompt next.`;
+        return `${sentToCanvas(`start the image-for-shot run for ${called(target)}`)} Its first steps add a prompt node, wire it and open it; then the person writes and generates the prompt.`;
       },
     }),
   },
@@ -311,7 +339,7 @@ export const ABILITIES: readonly Ability[] = [
       schema: z.object({}),
       run: async () => {
         d.emit({ kind: "cancel_guided" });
-        return "Stopped the image-for-shot run.";
+        return sentToCanvas("stop the image-for-shot run");
       },
     }),
   },
@@ -324,6 +352,6 @@ export const ABILITIES: readonly Ability[] = [
 
 /** This turn's tools. Each sees the canvas as the turn has changed it so far. */
 export function canvasTools(deps: AbilityDeps): Record<string, AgentTool> {
-  const live: AbilityDeps = { ...deps, snap: { nodes: [...deps.snap.nodes], edges: [...deps.snap.edges] } };
+  const live: AbilityDeps = { ...deps, snap: { nodes: [...deps.snap.nodes], edges: [...deps.snap.edges] }, written: [...(deps.written ?? [])] };
   return Object.fromEntries(ABILITIES.map((a) => [a.name, a.tool(live)]));
 }

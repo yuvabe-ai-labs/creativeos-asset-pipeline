@@ -32,7 +32,7 @@ describe("runCanvasTurn", () => {
     const history = Array.from({ length: CANVAS_CONVERSATION_WINDOW + 3 }, (_, i) => msg(i));
     const result = await runCanvasTurn({
       context: "<canvas>…</canvas>", history, text: "warmer, please", images: [picture],
-      deps: { snap, labels: nodeLabels(snap), images: [picture], scriptFile: null, messageText: "warmer, please", newId: () => crypto.randomUUID() },
+      deps: { snap, labels: nodeLabels(snap), images: [picture], scriptFile: null, messageText: "warmer, please", shownIds: [PROMPT], newId: () => crypto.randomUUID() },
       model, on: { instruction },
     });
 
@@ -59,7 +59,7 @@ describe("runCanvasTurn", () => {
     };
     await runCanvasTurn({
       context: "", history: [msg(0), card], text: "hi", images: [],
-      deps: { snap, labels: {}, images: [], scriptFile: null, messageText: "hi", newId: () => "x" },
+      deps: { snap, labels: {}, images: [], scriptFile: null, messageText: "hi", shownIds: [], newId: () => "x" },
       model,
     });
     expect(seen[0].messages.map((m) => m.content)).toEqual(["message 0", "Opened Hero", "hi"]);

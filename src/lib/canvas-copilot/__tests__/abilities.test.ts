@@ -19,7 +19,8 @@ function setup(over: Partial<AbilityDeps> = {}, nodes = [
   const emitted: CanvasInstruction[] = [];
   const snap = snapOf(nodes, edges);
   const deps: AbilityDeps = {
-    snap, labels: nodeLabels(snap), images: [picture], scriptFile: null, messageText: "",
+    // Unless a test says otherwise, every node's field was shown to the model.
+    snap, labels: nodeLabels(snap), images: [picture], scriptFile: null, messageText: "", shownIds: nodes.map((n) => n.id),
     emit: (i) => emitted.push(i), newId: () => NEW_ID, ...over,
   };
   const tools = canvasTools(deps);
@@ -125,6 +126,58 @@ describe("canvas abilities", () => {
     const t = setup({ openNodeId: PROMPT }, [row(PROMPT, "prompt", {}, "w".repeat(CANVAS_OPEN_FIELD_MAX_CHARS + 1))]);
     expect(await t.run("set_prompt", { node: PROMPT, text: "short" })).toBe("Error: this prompt is too long for me to rewrite safely.");
     expect(t.emitted).toEqual([]);
+  });
+
+  const CANT_SEE = "Error: I can't see that node's text here. Ask the person to open it or @-mention it, then ask again.";
+
+  it("set_prompt refuses a prompt whose text the model was not shown, and accepts one in play", async () => {
+    const hidden = setup({ shownIds: [] });
+    expect(await hidden.run("set_prompt", { node: PROMPT, text: "Golden hour" })).toBe(CANT_SEE);
+    expect(hidden.emitted).toEqual([]);
+    const inPlay = setup({ shownIds: [PROMPT] });
+    expect(await inPlay.run("set_prompt", { node: PROMPT, text: "Golden hour" })).toMatch(/^Sent to the canvas: /);
+    expect(inPlay.emitted).toHaveLength(1);
+  });
+
+  it("set_shot_action refuses a shot whose action the model was not shown", async () => {
+    const t = setup({ shownIds: [PROMPT] });
+    expect(await t.run("set_shot_action", { node: SHOT, text: "Wide on the stall" })).toBe(CANT_SEE);
+    expect(t.emitted).toEqual([]);
+  });
+
+  it("set_shot_action refuses an in-play shot, not open, whose action is longer than it was shown", async () => {
+    const t = setup({ shownIds: [SHOT] }, [shotRow(SHOT, "x".repeat(1600), 1)]);
+    expect(await t.run("set_shot_action", { node: SHOT, text: "short" }))
+      .toBe("Error: this shot's action is too long for me to see whole here. Ask the person to open it and ask again.");
+  });
+
+  it("a field written earlier in the turn can be written again, whatever its length", async () => {
+    const t = setup({ shownIds: [PROMPT] });
+    const long = "g".repeat(3000);
+    await t.run("set_prompt", { node: PROMPT, text: long });
+    await t.run("set_prompt", { node: PROMPT, text: `${long}, dusk` });
+    expect(t.emitted.map((i) => (i.kind === "set_field" ? i.before.length : 0))).toEqual(["A steel tumbler, morning light".length, 3000]);
+  });
+
+  it("words what it did as sent to the canvas, for the card to confirm", async () => {
+    const t = setup();
+    const out = await t.run("set_prompt", { node: PROMPT, text: "Golden hour" });
+    expect(out).toMatch(/^Sent to the canvas: change .+'s prompt\. The card below shows whether it landed\.$/);
+  });
+
+  it("finds a shot by the name its card shows, Shot N", async () => {
+    const t = setup();
+    await t.run("open_node", { node: "Shot 2" });
+    await t.run("open_node", { node: "shot 1" });
+    expect(t.emitted).toEqual([{ kind: "open_node", nodeId: SHOT2 }, { kind: "open_node", nodeId: SHOT }]);
+  });
+
+  it("connect_nodes by id wires the node with that id, not another with the same handle", async () => {
+    const first = "abcd0000-0000-4000-8000-000000000001";
+    const second = "abcd0000-0000-4000-8000-000000000002";
+    const t = setup({}, [shotRow(SHOT, "a", 1), row(first, "prompt"), row(second, "prompt")]);
+    await t.run("connect_nodes", { from: [SHOT], to: second });
+    expect(t.emitted).toEqual([{ kind: "connect", from: [SHOT], to: second }]);
   });
 
   it("add_reference emits one add_reference for an attached picture", async () => {

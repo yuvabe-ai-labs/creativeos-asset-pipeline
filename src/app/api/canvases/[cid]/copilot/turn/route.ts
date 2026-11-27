@@ -1,4 +1,3 @@
-import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, withCanvas, withTryCatch } from "@/lib/api/route-helpers";
 import {
@@ -17,7 +16,7 @@ import { insertTurnTrace } from "@/lib/db/copilot-traces";
 import { openaiAgentModel } from "@/lib/journey/agent-model";
 import { kbTraceRow, kbTurnMarks } from "@/lib/journey/kb-copilot/trace";
 import { VIRTUAL_OPENING_ID, type Attachment, type ThreadMessage } from "@/lib/journey/thread/schema";
-import { NDJSON_HEADERS, type CanvasTurnEvent } from "@/lib/journey/thread/turn-events";
+import { ndjsonTurn, type CanvasTurnEvent } from "@/lib/journey/thread/turn-events";
 import { traceRecorder } from "@/lib/journey/trace/recorder";
 import { nodeHandle, resolveMentions } from "@/lib/nodes/describe-node";
 import { publicUrlFor } from "@/lib/storage/gcs";
@@ -107,18 +106,8 @@ export async function POST(req: Request, { params }: Ctx) {
       const inPlay: InPlay = { openNodeId, selectedIds, mentionedIds: [...mentionedIds, ...resolveMentions(text, snap.nodes)] };
       const context = renderCanvasContext({ snap, inPlay, kb, script, avatars });
       const labels = nodeLabels(snap);
-
-      // From here the answer is a stream of event lines (D514). A line that cannot be sent (the
-      // browser has gone) is dropped; it never stops the turn.
-      const encoder = new TextEncoder();
-      let controller: ReadableStreamDefaultController<Uint8Array> | null = null;
-      const emit = (event: CanvasTurnEvent) => {
-        try {
-          controller?.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
-        } catch {
-          // Nobody is reading any more.
-        }
-      };
+      // The nodes whose fields the model is shown: the only ones it may rewrite (abilities.ts).
+      const shown = inPlayIds(snap, inPlay);
 
       // What this turn's trace keeps (D521): filled in as the turn runs, stored once it is over.
       const recorder = traceRecorder();
@@ -128,13 +117,14 @@ export async function POST(req: Request, { params }: Ctx) {
       const sent: CanvasInstruction[] = [];
       const kept: { replyId: string | null; reply: string; error: string | null } = { replyId: null, reply: "", error: null };
 
-      const turn = async () => {
+      // From here the answer is a stream of event lines (D514, ndjsonTurn).
+      const turn = async (emit: (event: CanvasTurnEvent) => void) => {
         try {
           let reply: { content: string; suggestions: string[] };
           try {
             const result = await runCanvasTurn({
               context, history, text, images: attachments,
-              deps: { snap, labels, images: attachments, scriptFile, messageText: text, openNodeId, newId: () => crypto.randomUUID() },
+              deps: { snap, labels, images: attachments, scriptFile, messageText: text, openNodeId, shownIds: shown, newId: () => crypto.randomUUID() },
               model: openaiAgentModel(CANVAS_COPILOT_MODEL, { orgId: effectiveOrgId, clientId, userId, userEmail: caller.email }),
               trace: recorder,
               on: {
@@ -171,12 +161,6 @@ export async function POST(req: Request, { params }: Ctx) {
           console.error("[canvas-copilot] turn could not finish", e);
           kept.error ??= e instanceof Error ? e.message : String(e);
           emit({ type: "error", message: "The copilot could not answer." });
-        } finally {
-          try {
-            controller?.close();
-          } catch {
-            // Already closed by the browser going away.
-          }
         }
       };
 
@@ -191,7 +175,7 @@ export async function POST(req: Request, { params }: Ctx) {
             marks: kbTurnMarks({ record, pending: null, settled: [], skipped: false, stopped: false, askedAgain: false, failed: kept.error !== null }),
             came: {
               text, attachments: attachments.map((a) => ({ kind: a.kind, name: a.name })), waiting: null,
-              state: `canvas, ${snap.nodes.length} nodes, ${inPlayIds(snap, inPlay).length} in play${open ? `, ${nodeHandle(open)} open` : ""}`,
+              state: `canvas, ${snap.nodes.length} nodes, ${shown.length} in play${open ? `, ${nodeHandle(open)} open` : ""}`,
             },
             model: record.sent ? CANVAS_COPILOT_MODEL : null,
             code: { settled: [], added: [], card: sent.length > 0 },
@@ -203,16 +187,7 @@ export async function POST(req: Request, { params }: Ctx) {
         }
       };
 
-      const stream = new ReadableStream<Uint8Array>({
-        start(c) {
-          controller = c;
-        },
-      });
-      // The turn is seen through even if the browser leaves in the middle of it: a reply is never
-      // lost to a closed tab.
-      const work = turn().then(keepTrace);
-      after(() => work);
-      return new NextResponse(stream, { headers: NDJSON_HEADERS });
+      return ndjsonTurn(turn, { afterwards: keepTrace });
     }),
   );
 }

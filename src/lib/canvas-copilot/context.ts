@@ -88,9 +88,17 @@ function fence(tag: (typeof TAGS)[number], body: string): string {
   return `<${tag}>\n${body.replace(TAG_RE, "")}\n</${tag}>`;
 }
 
+/** A node's name for the model: a shot as its card calls it, then what it shows ("Shot 3: She
+ *  pours the chai"), so a person's "shot 3" can be found; anything else by its plain name. */
+function nameFor(flow: AppNode): string {
+  const plain = oneLine(describeNode(flow));
+  const card = cardName(flow);
+  return card === describeNode(flow) ? plain : `${card}: ${plain}`;
+}
+
 function summaryLine(n: NodeWithActive): string {
   const flow = flowNode(n);
-  return `${nodeHandle(flow)} | ${flow.type} | ${oneLine(describeNode(flow))} | ${n.id}`;
+  return `${nodeHandle(flow)} | ${flow.type} | ${nameFor(flow)} | ${n.id}`;
 }
 
 function inPlayBlock(snap: CanvasSnapshot, n: NodeWithActive, p: InPlay): string {
@@ -99,7 +107,7 @@ function inPlayBlock(snap: CanvasSnapshot, n: NodeWithActive, p: InPlay): string
     const other = snap.nodes.find((m) => m.id === id);
     return other ? `${nodeHandle(other)} (${other.type})` : null;
   };
-  const lines = [`${nodeHandle(n)} | ${n.type} | ${oneLine(describeNode(flowNode(n)))}${why.length ? ` | ${why.join(", ")}` : ""}`];
+  const lines = [`${nodeHandle(n)} | ${n.type} | ${nameFor(flowNode(n))}${why.length ? ` | ${why.join(", ")}` : ""}`];
   const field = fieldOf(n.type);
   const max = visibleFieldChars(n.id, p.openNodeId);
   if (field === "shot.action") lines.push(`  Action: ${cut(shotAction(n.data ?? {}), max) || "(empty)"}`);

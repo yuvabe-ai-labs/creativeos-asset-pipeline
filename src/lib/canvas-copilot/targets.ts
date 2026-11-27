@@ -48,18 +48,20 @@ export type ConnectPlan = {
 // sources into wired (allowed), rejected (resolvable but refused by the same check a hand-drawn
 // connection gets, connectionRefusal) and unknown (handle resolved to nothing). A source wired
 // earlier in the same batch counts as an edge, so two shots into one prompt wire only the first.
+// `resolve` turns each reference into a node: by handle unless the caller resolves ids too.
 export function planConnections(
   fromHandles: string[],
   toHandle: string,
   nodes: AppNode[],
   edges: readonly { source: string; target: string }[] = [],
   isGenerating: (nodeId: string) => boolean = () => false,
+  resolve: (ref: string) => AppNode | null = (ref) => resolveNodeTarget(nodes, ref),
 ): ConnectPlan {
-  const target = resolveNodeTarget(nodes, toHandle);
+  const target = resolve(toHandle);
   const plan: ConnectPlan = { target, wired: [], rejected: [], unknown: [] };
   if (!target) return plan;
   for (const handle of fromHandles) {
-    const source = resolveNodeTarget(nodes, handle);
+    const source = resolve(handle);
     if (!source) {
       plan.unknown.push(handle);
       continue;
