@@ -182,12 +182,12 @@ export function Canvas({
 
   // Spec §5: without Generate (the edit action) the canvas is view only: no lock, no dragging or connecting, no add menu, fields render plain (everything below reads canEdit). The answers are worked out here once; nodes read them from ClientPermissionsProvider.
   const permissions = useClientPermissions(clientId);
-  const { canEdit, viewOnly, heldByName, canTakeOver, sessionId, takeOver, reportLockLost } =
+  const { canEdit, viewOnly, heldByName, lockRole, canTakeOver, sessionId, takeOver, reportLockLost } =
     useCanvasLock(canvasId, { acquire: permissions.edit });
   // D577 — the docked copilot asks and acts only for a person with Generate, in the session that
   // holds the canvas; anyone else reads its thread and is told why (spec §4.5). Ctrl+Space folds it.
   const canAsk = permissions.generate && canEdit;
-  const whyNotAsk = askBlockedLine({ generate: permissions.generate, canEdit, viewOnly, heldByName });
+  const whyNotAsk = askBlockedLine({ generate: permissions.generate, canEdit, viewOnly, heldByName, lock: lockRole });
   useCopilotFoldShortcut(canvasId);
 
   // R8.3: keep every node's ApprovalBadge live while the canvas is open, so a reviewer's

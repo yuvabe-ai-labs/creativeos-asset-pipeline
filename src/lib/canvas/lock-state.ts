@@ -14,7 +14,8 @@ export function isLockStale(
   return now - t > ttl;
 }
 
-export type LockRole = "acquiring" | "editor" | "viewer";
+// "unreachable": the first acquire got no answer (offline, or the server did not respond).
+export type LockRole = "acquiring" | "editor" | "viewer" | "unreachable";
 export type LockState = {
   role: LockRole;
   heldByName: string | null;
@@ -32,7 +33,8 @@ export type LockEvent =
   | { type: "denied"; heldByName: string | null }
   | { type: "heartbeatLost" }
   | { type: "tookOver" }
-  | { type: "lockFreed" };
+  | { type: "lockFreed" }
+  | { type: "unreachable" };
 
 export function lockReducer(state: LockState, event: LockEvent): LockState {
   switch (event.type) {
@@ -46,6 +48,9 @@ export function lockReducer(state: LockState, event: LockEvent): LockState {
     case "lockFreed":
       // Only a waiting viewer can gain the ability to take over.
       return state.role === "viewer" ? { ...state, canTakeOver: true } : state;
+    case "unreachable":
+      // Only an acquire still waiting can fail this way; a settled lock keeps its role.
+      return state.role === "acquiring" ? { ...state, role: "unreachable" } : state;
     default:
       return state;
   }

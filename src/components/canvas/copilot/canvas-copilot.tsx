@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { toast } from "sonner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFlushAutosave } from "@/components/canvas/autosave-flush-context";
-import { useCanvasStoreApi } from "@/components/canvas/canvas-store-provider";
+import { useCanvasStore, useCanvasStoreApi } from "@/components/canvas/canvas-store-provider";
 import { useClientId } from "@/components/canvas/client-id-context";
 import { JourneyPanelShell } from "@/components/journey/journey-panel-shell";
 import { DeveloperSwitch } from "@/components/journey/traces/developer-switch";
@@ -16,7 +17,7 @@ import { useTurnLines } from "@/hooks/queries/copilot-traces";
 import { useCopilotDeveloper } from "@/hooks/use-copilot-developer";
 import { undoState, type CanvasCard, type UndoState } from "@/lib/canvas-copilot/instructions";
 import { composerContext } from "@/lib/canvas-copilot/panel";
-import { currentFieldValue, undoInstruction } from "./apply-instruction";
+import { changedFields, fieldKey, fieldValuesOf, undoInstruction } from "./apply-instruction";
 import { CanvasCopilotComposer } from "./canvas-copilot-composer";
 import { CanvasThreadView } from "./canvas-thread-view";
 import { CANVAS_FOLD_KEY } from "./copilot-dock-context";
@@ -27,8 +28,9 @@ import { useGuidedNotes } from "./use-guided-notes";
 /** The copilot docked on the left of the canvas editor (D577, spec §4): the same panel as on the
  *  brand KB and a script, with the canvas's own saved thread (D573). It acts only for a person with
  *  Generate, in the session that holds the canvas (`canAsk`); anyone else reads the thread and is
- *  told why they cannot ask (`whyNot`). */
-export function CanvasCopilot({ canvasId, sessionId, canAsk, whyNot }: {
+ *  told why they cannot ask (`whyNot`). Memoised, with primitive props: the editor re-renders on
+ *  every drag frame, and the thread must not re-render with it. */
+export const CanvasCopilot = memo(function CanvasCopilot({ canvasId, sessionId, canAsk, whyNot }: {
   canvasId: string;
   /** The client the canvas belongs to (the thread's links are built by the server, D573). */
   clientSlug: string;
@@ -53,14 +55,17 @@ export function CanvasCopilot({ canvasId, sessionId, canAsk, whyNot }: {
     return card?.kind === "canvas" ? card : null;
   };
   // Undo (spec §5.2): read against the field as it is now; only a session that may change the
-  // canvas is offered it.
+  // canvas is offered it. Only the fields the thread's cards changed are watched, as strings, so the
+  // panel re-renders when one of them changes and not when a node is dragged.
+  const wanted = useMemo(() => changedFields(thread.data?.messages ?? []), [thread.data]);
+  const fieldNow = useCanvasStore(useShallow((s) => fieldValuesOf(s.nodes, wanted)));
   const canvas = {
     busy: turn.busy || undoing || recordUndo.isPending,
     undo: (messageId: string, index: number): UndoState => {
       const card = cardOf(messageId);
       const instruction = card?.instructions[index];
       if (!card || instruction?.kind !== "set_field") return "none";
-      const state = undoState(card, index, currentFieldValue(instruction, storeApi));
+      const state = undoState(card, index, fieldNow[fieldKey(instruction.nodeId, instruction.field)] ?? null);
       return state === "available" && !canAsk ? "none" : state;
     },
     // The editor puts the field back (and marks and shows it, as a change does), the canvas is saved,
@@ -151,4 +156,4 @@ export function CanvasCopilot({ canvasId, sessionId, canAsk, whyNot }: {
     </JourneyPanelShell>
     </div>
   );
-}
+});

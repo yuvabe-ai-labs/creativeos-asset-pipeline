@@ -4,7 +4,7 @@ import { createCanvasStore, type CanvasStore } from "@/lib/canvas-store";
 import type { AppNode } from "@/lib/canvas-nodes";
 import type { CanvasInstruction } from "@/lib/canvas-copilot/instructions";
 import { shotAction } from "@/lib/canvas-copilot/fields";
-import { applyInstruction, currentFieldValue, undoInstruction, type ApplyDeps } from "../apply-instruction";
+import { applyInstruction, changedFields, currentFieldValue, fieldValuesOf, undoInstruction, type ApplyDeps } from "../apply-instruction";
 
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), info: vi.fn(), error: vi.fn() }),
@@ -318,5 +318,36 @@ describe("currentFieldValue", () => {
     expect(currentFieldValue({ kind: "set_field", nodeId: "p1", field: "prompt.text", before: "", after: "" }, store)).toBe("A sunlit kitchen");
     expect(currentFieldValue({ kind: "set_field", nodeId: "p2", field: "prompt.text", before: "", after: "" }, store)).toBeNull();
     expect(currentFieldValue({ kind: "set_field", nodeId: "gone", field: "shot.action", before: "", after: "" }, store)).toBeNull();
+  });
+});
+
+describe("the fields a thread's Undo lines read", () => {
+  const card = (instructions: CanvasInstruction[]) => ({
+    id: "m", role: "assistant" as const, content: "", attachments: [], suggestions: [], createdAt: "",
+    card: { kind: "canvas" as const, instructions, labels: {}, results: null, undone: [] },
+  });
+  const set = (nodeId: string, field: "shot.action" | "prompt.text"): CanvasInstruction => ({ kind: "set_field", nodeId, field, before: "", after: "" });
+
+  it("are the set_field changes on canvas cards, each once", () => {
+    const wanted = changedFields([
+      card([set("s1", "shot.action"), { kind: "open_node", nodeId: "p1" }]),
+      card([set("s1", "shot.action"), set("p1", "prompt.text")]),
+      { id: "u", role: "user", content: "hi", attachments: [], suggestions: [], createdAt: "", card: null },
+    ]);
+    expect([...wanted]).toEqual([["s1", ["shot.action"]], ["p1", ["prompt.text"]]]);
+  });
+
+  it("read what each field holds now, null for a gone node, and nothing when none is wanted", () => {
+    const nodes = [shot("s1", "a"), prompt("p1"), prompt("p3")];
+    const wanted = new Map([["s1", ["shot.action" as const]], ["p1", ["prompt.text" as const]], ["gone", ["shot.action" as const]]]);
+    expect(fieldValuesOf(nodes, wanted)).toEqual({ "s1:shot.action": "a", "p1:prompt.text": "A sunlit kitchen", "gone:shot.action": null });
+    expect(fieldValuesOf(nodes, new Map())).toEqual({});
+  });
+
+  it("read the same strings after a drag, so a shallow compare sees no change", () => {
+    const nodes = [shot("s1", "a")];
+    const wanted = new Map([["s1", ["shot.action" as const]]]);
+    const moved = nodes.map((n) => ({ ...n, position: { x: 50, y: 50 } }));
+    expect(fieldValuesOf(moved, wanted)).toEqual(fieldValuesOf(nodes, wanted));
   });
 });

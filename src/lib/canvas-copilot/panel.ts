@@ -1,3 +1,4 @@
+import type { LockRole } from "@/lib/canvas/lock-state";
 import type { AppNode } from "@/lib/canvas-nodes";
 import { formatBytes } from "@/lib/kb/utils";
 import { FILE_NODE_IMAGE_SIZE_LIMIT } from "@/lib/nodes/file-constants";
@@ -10,11 +11,20 @@ import { CANVAS_IMAGE_EXTENSIONS } from "./constants";
 /** Shown in place of the message box to a person without Generate on the client. */
 export const VIEW_ONLY_LINE = "You can read this conversation. Asking the copilot needs edit access to this client.";
 
+/** Shown while the canvas's lock is still being asked for: no one is known to hold it yet. */
+export const ACQUIRING_LINE = "Getting the canvas ready…";
+/** Shown when asking for the lock got no answer at all. */
+export const UNREACHABLE_LINE = "Couldn't open the canvas for editing. Reload to try again.";
+
 /** Why this session cannot ask the copilot, or null when it can: only a person with Generate, in the
- *  session that holds the canvas (spec §4.5). */
-export function askBlockedLine(s: { generate: boolean; canEdit: boolean; viewOnly: boolean; heldByName: string | null }): string | null {
+ *  session that holds the canvas (spec §4.5). "Someone else has it" is said only once the lock says so. */
+export function askBlockedLine(s: {
+  generate: boolean; canEdit: boolean; viewOnly: boolean; heldByName: string | null; lock: LockRole;
+}): string | null {
   if (s.generate && s.canEdit) return null;
   if (!s.generate || s.viewOnly) return VIEW_ONLY_LINE;
+  if (s.lock === "acquiring") return ACQUIRING_LINE;
+  if (s.lock === "unreachable") return UNREACHABLE_LINE;
   return `${s.heldByName ?? "Someone else"} has this canvas open. You can ask the copilot once it's yours.`;
 }
 

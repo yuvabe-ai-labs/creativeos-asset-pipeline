@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { AppNode } from "@/lib/canvas-nodes";
-import { askBlockedLine, canvasFileKind, checkCanvasImage, composerContext, isInsideCopilotDock, VIEW_ONLY_LINE } from "../panel";
+import { ACQUIRING_LINE, askBlockedLine, canvasFileKind, checkCanvasImage, composerContext, isInsideCopilotDock, UNREACHABLE_LINE, VIEW_ONLY_LINE } from "../panel";
 
 const node = (id: string, type: string, data: Record<string, unknown> = {}, selected = false) =>
   ({ id, type, position: { x: 0, y: 0 }, data, selected }) as unknown as AppNode;
 
 describe("why a person cannot ask", () => {
-  const can = { generate: true, canEdit: true, viewOnly: false, heldByName: null };
+  const can = { generate: true, canEdit: true, viewOnly: false, heldByName: null, lock: "editor" as const };
   it("is nothing for the session that holds the canvas, with Generate", () => {
     expect(askBlockedLine(can)).toBeNull();
   });
@@ -15,12 +15,24 @@ describe("why a person cannot ask", () => {
     expect(VIEW_ONLY_LINE).toBe("You can read this conversation. Asking the copilot needs edit access to this client.");
   });
   it("names who has the canvas open", () => {
-    expect(askBlockedLine({ ...can, canEdit: false, heldByName: "Anupama" })).toBe(
+    expect(askBlockedLine({ ...can, canEdit: false, lock: "viewer", heldByName: "Anupama" })).toBe(
       "Anupama has this canvas open. You can ask the copilot once it's yours.",
     );
   });
   it("still says why when the holder has no name", () => {
-    expect(askBlockedLine({ ...can, canEdit: false })).toBe("Someone else has this canvas open. You can ask the copilot once it's yours.");
+    expect(askBlockedLine({ ...can, canEdit: false, lock: "viewer" })).toBe("Someone else has this canvas open. You can ask the copilot once it's yours.");
+  });
+  it("never says someone else has the canvas while it is still being opened", () => {
+    expect(askBlockedLine({ ...can, canEdit: false, lock: "acquiring" })).toBe(ACQUIRING_LINE);
+    expect(ACQUIRING_LINE).toBe("Getting the canvas ready…");
+  });
+  it("says the canvas could not be opened when the lock call got no answer", () => {
+    expect(askBlockedLine({ ...can, canEdit: false, lock: "unreachable" })).toBe(UNREACHABLE_LINE);
+    expect(UNREACHABLE_LINE).toBe("Couldn't open the canvas for editing. Reload to try again.");
+  });
+  it("tells a person without edit access they can read, whatever the lock is doing", () => {
+    // Without the permission no lock is asked for, so the lock never leaves "acquiring".
+    expect(askBlockedLine({ ...can, generate: false, canEdit: false, viewOnly: true, lock: "acquiring" })).toBe(VIEW_ONLY_LINE);
   });
 });
 

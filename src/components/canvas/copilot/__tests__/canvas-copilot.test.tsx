@@ -117,6 +117,10 @@ describe("the copilot docked on the canvas", () => {
     expect(html(true)).not.toContain("Start it again");
   });
 
+  it("is memoised, so a drag frame re-rendering the editor does not re-render the thread", () => {
+    expect((CanvasCopilot as unknown as { $$typeof: symbol }).$$typeof).toBe(Symbol.for("react.memo"));
+  });
+
   it("offers no Undo to a session that cannot change the canvas", () => {
     thread.data = { messages: [changed], opening: null };
     storeNodes.nodes = [shotNode("She storms in")];

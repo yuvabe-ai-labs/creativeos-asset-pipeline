@@ -5,6 +5,7 @@ import type { CanvasInstruction, InstructionResult } from "@/lib/canvas-copilot/
 import { fieldOf, promptText, shotAction, shotActionPatch, type ChangeableField } from "@/lib/canvas-copilot/fields";
 import { connectionRefusal } from "@/lib/canvas-copilot/connection-rules";
 import { planConnections } from "@/lib/canvas-copilot/targets";
+import type { ThreadMessage } from "@/lib/journey/thread/schema";
 import { CURRENT_GROUPING_VERSION } from "@/lib/nodes/group-shots";
 import type { ParseResult } from "@/lib/nodes/parse-script-node";
 
@@ -62,12 +63,46 @@ export async function undoInstruction(i: SetField, deps: ApplyDeps): Promise<Ins
   }
 }
 
+/** What a node's field holds, or null when the node is gone or has no such text field. */
+function fieldValue(node: AppNode | undefined, field: ChangeableField): string | null {
+  if (!node || fieldOf(node.type) !== field) return null;
+  const data = node.data as Record<string, unknown>;
+  return field === "shot.action" ? shotAction(data) : promptText(data.parsed);
+}
+
 /** What the field holds now, or null when the node is gone or the field is not text. */
 export function currentFieldValue(i: SetField, store: CanvasStore): string | null {
-  const node = nodeById(store, i.nodeId);
-  if (!node || fieldOf(node.type) !== i.field) return null;
-  const data = node.data as Record<string, unknown>;
-  return i.field === "shot.action" ? shotAction(data) : promptText(data.parsed);
+  return fieldValue(nodeById(store, i.nodeId), i.field);
+}
+
+/** The key fieldValuesOf files a node's field under. */
+export const fieldKey = (nodeId: string, field: ChangeableField) => `${nodeId}:${field}`;
+
+/** What each wanted field holds now, by fieldKey (null when the node is gone), in one pass over the
+ *  nodes and none when nothing is wanted. Strings, so a shallow compare sees a drag as no change. */
+export function fieldValuesOf(nodes: AppNode[], wanted: ReadonlyMap<string, ChangeableField[]>): Record<string, string | null> {
+  const out: Record<string, string | null> = {};
+  if (wanted.size === 0) return out;
+  for (const [id, fields] of wanted) for (const f of fields) out[fieldKey(id, f)] = null;
+  for (const node of nodes) {
+    const fields = wanted.get(node.id);
+    if (fields) for (const f of fields) out[fieldKey(node.id, f)] = fieldValue(node, f);
+  }
+  return out;
+}
+
+/** The fields a thread's cards changed: the only ones its Undo lines read. */
+export function changedFields(messages: ThreadMessage[]): Map<string, ChangeableField[]> {
+  const wanted = new Map<string, ChangeableField[]>();
+  for (const m of messages) {
+    if (m.card?.kind !== "canvas") continue;
+    for (const i of m.card.instructions) {
+      if (i.kind !== "set_field") continue;
+      const fields = wanted.get(i.nodeId) ?? [];
+      if (!fields.includes(i.field)) wanted.set(i.nodeId, [...fields, i.field]);
+    }
+  }
+  return wanted;
 }
 
 async function run(i: CanvasInstruction, deps: ApplyDeps): Promise<InstructionResult> {
