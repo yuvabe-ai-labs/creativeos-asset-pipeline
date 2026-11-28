@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { ONBOARDING } from "@/lib/journey/thread/schema";
+import { CANVAS, ONBOARDING } from "@/lib/journey/thread/schema";
 import type { NewTurnTrace, TraceMark, TurnLine, TurnTrace } from "@/lib/journey/kb-copilot/trace";
 
 // Copilot turn traces (D521, migration 0066). Every read filters on client_id: withClient authorises
@@ -9,7 +9,7 @@ import type { NewTurnTrace, TraceMark, TurnLine, TurnTrace } from "@/lib/journey
 export async function insertTurnTrace(row: NewTurnTrace): Promise<void> {
   const supabase = createServerSupabase();
   const { error } = await supabase.from("copilot_turn_traces").insert({
-    client_id: row.clientId, thread: ONBOARDING, message_id: row.messageId, created_by: row.createdBy,
+    client_id: row.clientId, thread: row.canvasId ? CANVAS : ONBOARDING, canvas_id: row.canvasId ?? null, message_id: row.messageId, created_by: row.createdBy,
     sent_text: row.sentText, tools: row.tools, marks: row.marks, duration_ms: row.durationMs, trace: row.trace,
   });
   if (error) throw error;
@@ -25,22 +25,23 @@ const toLine = (r: LineRow): TurnLine => ({
 });
 
 /** One client's newest lines since `since`, newest first. Never reads `trace`. Throws when the read fails. */
-export async function listTurnLines(clientId: string, since: string, limit: number): Promise<TurnLine[]> {
+export async function listTurnLines(clientId: string, since: string, limit: number, canvasId?: string): Promise<TurnLine[]> {
   const supabase = createServerSupabase();
-  const { data, error } = await supabase
-    .from("copilot_turn_traces").select(LINE_COLUMNS)
-    .eq("client_id", clientId).gte("created_at", since)
+  // Without a canvas: onboarding turns only, so the brand KB's list never shows canvas turns.
+  const base = supabase.from("copilot_turn_traces").select(LINE_COLUMNS).eq("client_id", clientId);
+  const { data, error } = await (canvasId ? base.eq("thread", CANVAS).eq("canvas_id", canvasId) : base.eq("thread", ONBOARDING))
+    .gte("created_at", since)
     .order("created_at", { ascending: false }).limit(limit);
   if (error) throw error;
   return (data as LineRow[]).map(toLine);
 }
 
 /** One trace of this client, whole; null when it is gone or belongs to another client. */
-export async function getTurnTrace(clientId: string, id: string): Promise<(TurnLine & { trace: TurnTrace }) | null> {
+export async function getTurnTrace(clientId: string, id: string, canvasId?: string): Promise<(TurnLine & { trace: TurnTrace }) | null> {
   const supabase = createServerSupabase();
-  const { data, error } = await supabase
-    .from("copilot_turn_traces").select(`${LINE_COLUMNS}, trace`)
-    .eq("client_id", clientId).eq("id", id).maybeSingle();
+  const base = supabase.from("copilot_turn_traces").select(`${LINE_COLUMNS}, trace`).eq("client_id", clientId).eq("id", id);
+  const { data, error } = await (canvasId ? base.eq("thread", CANVAS).eq("canvas_id", canvasId) : base.eq("thread", ONBOARDING))
+    .maybeSingle();
   if (error) throw error;
   if (!data) return null;
   const row = data as LineRow & { trace: TurnTrace };

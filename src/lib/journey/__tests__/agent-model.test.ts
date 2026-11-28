@@ -5,7 +5,7 @@ const create = vi.fn();
 const stream = vi.fn();
 vi.mock("@/lib/openai/server", () => ({ createOpenAI: () => ({ responses: { create, stream } }) }));
 
-import { openaiAgentModel } from "../agent-model";
+import { openaiAgentModel, responsesInput } from "../agent-model";
 
 const RESPONSE = { output: [], output_text: "Hi" };
 const base = { system: "s", messages: [{ role: "user" as const, content: "hello" }], tools: {}, rounds: [] };
@@ -94,5 +94,33 @@ describe("openaiAgentModel", () => {
   it("gives a streamed call a limit that covers the whole reply, not only the start of it", async () => {
     await openaiAgentModel("m")({ ...base, onText: vi.fn() });
     expect(stream.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
+
+describe("responsesInput", () => {
+  it("maps a message without images exactly as the adapter always sent it", () => {
+    expect(responsesInput([{ role: "user", content: "hi" }, { role: "assistant", content: "yo" }]))
+      .toEqual([{ role: "user", content: "hi" }, { role: "assistant", content: "yo" }]);
+  });
+
+  it("sends the request body input unchanged for a text-only turn", async () => {
+    create.mockResolvedValue({ output: [], output_text: "Hi" });
+    await openaiAgentModel("m")({ ...base });
+    expect(create.mock.calls[0][0].input).toEqual([{ role: "user", content: "hello" }]);
+  });
+
+  it("turns a user message with images into text plus input_image parts", () => {
+    expect(responsesInput([{ role: "user", content: "hi", images: ["https://x/a.png", "https://x/b.png"] }])).toEqual([
+      { role: "user", content: [
+        { type: "input_text", text: "hi" },
+        { type: "input_image", image_url: "https://x/a.png", detail: "auto" },
+        { type: "input_image", image_url: "https://x/b.png", detail: "auto" },
+      ] },
+    ]);
+  });
+
+  it("treats an empty images list as no images", () => {
+    expect(responsesInput([{ role: "user", content: "hi", images: [] }])).toEqual([{ role: "user", content: "hi" }]);
   });
 });

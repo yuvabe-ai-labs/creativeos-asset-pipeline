@@ -1,16 +1,11 @@
 import { z } from "zod";
+import { canvasCardSchema, guidedNoteSchema } from "@/lib/canvas-copilot/instructions";
 
 // The shape of a copilot thread message, the same for every stage (journey map §2 and §5). A stage
 // supplies its own agent and tools; what the panel renders is always this.
 
-export const attachmentSchema = z.object({
-  kind: z.enum(["document", "image"]),
-  id: z.string().uuid(),
-  name: z.string().min(1).max(300),
-  /** An image's thumbnail; null for a document. */
-  url: z.string().nullable(),
-});
-export type Attachment = z.infer<typeof attachmentSchema>;
+import { attachmentSchema, type Attachment } from "./attachment";
+export { attachmentSchema, type Attachment };
 
 export const statusLineSchema = z.object({ text: z.string(), state: z.enum(["running", "done", "failed"]) });
 export type StatusLine = z.infer<typeof statusLineSchema>;
@@ -102,6 +97,8 @@ export const threadCardSchema = z.discriminatedUnion("kind", [
   changeCardSchema,
   brandsCardSchema,
   signalDraftCardSchema,
+  canvasCardSchema,
+  guidedNoteSchema,
 ]);
 export type ThreadCard = z.infer<typeof threadCardSchema>;
 
@@ -116,11 +113,21 @@ export type ThreadMessage = {
   /** On a pending change card, read fresh each time and never stored: the fields changed by hand
    *  since the card was made. */
   outOfDate?: string[];
+  /** The thread's stored opening line: marked, so a view never takes the oldest message it holds for
+   *  it (past THREAD_READ_LIMIT the opening is out of the window). */
+  opening?: true;
 };
 
-/** Which saved thread of a client. Only the onboarding thread lives in this store (D508). */
-export type CopilotThread = "onboarding";
+/** The person's message as shown while its turn is in flight, before the server has stored it. */
+export function pendingUserMessage(text: string, attachments: Attachment[]): ThreadMessage {
+  return { id: `pending-${Date.now()}`, role: "user", content: text, card: null, attachments, suggestions: [], createdAt: new Date().toISOString() };
+}
+
+/** Which saved thread of a client (D508). The onboarding thread belongs to the client alone; a
+ *  canvas thread is keyed by `canvas_id` as well (D573). */
+export type CopilotThread = "onboarding" | "canvas";
 export const ONBOARDING: CopilotThread = "onboarding";
+export const CANVAS: CopilotThread = "canvas";
 
 /** The id of a thread's opening line while it is only shown, not yet stored. */
 export const VIRTUAL_OPENING_ID = "opening";

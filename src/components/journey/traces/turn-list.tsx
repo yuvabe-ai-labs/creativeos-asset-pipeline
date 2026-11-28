@@ -8,9 +8,10 @@ import { useTurnLines } from "@/hooks/queries/copilot-traces";
 import { TurnLineRow } from "./turn-line";
 import { TurnTraceView } from "./turn-trace-view";
 
-/** The Turns view (spec §3.2): the client's recent turns, newest first; a line opens its trace. */
-export function TurnList({ clientId }: { clientId: string }) {
-  const lines = useTurnLines(clientId, true);
+/** The Turns view (spec §3.2): the client's recent turns, newest first; a line opens its trace. With
+ *  `canvasId`, the turns of that canvas's thread (D573). */
+export function TurnList({ clientId, canvasId }: { clientId: string; canvasId?: string }) {
+  const lines = useTurnLines(clientId, true, canvasId);
   const [open, setOpen] = useState<string | null>(null);
   return (
     <ScrollArea className="min-h-0 flex-1">
@@ -31,7 +32,7 @@ export function TurnList({ clientId }: { clientId: string }) {
         {lines.data?.map((line) => (
           <div key={line.id} className="flex flex-col gap-1">
             <TurnLineRow line={line} open={open === line.id} onToggle={() => setOpen(open === line.id ? null : line.id)} />
-            {open === line.id && <TurnTraceView clientId={clientId} traceId={line.id} />}
+            {open === line.id && <TurnTraceView clientId={clientId} canvasId={canvasId} traceId={line.id} />}
           </div>
         ))}
       </div>

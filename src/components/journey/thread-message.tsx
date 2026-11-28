@@ -10,10 +10,12 @@ import { ThreadChangeCard, type ChangeDecision } from "./thread-change-card";
 import { ThreadBrandsCard } from "./thread-brands-card";
 import { ThreadSignalDraftCard } from "./thread-signal-draft-card";
 import type { SignalDraftDecision } from "@/lib/journey/thread/schema";
+import type { UndoState } from "@/lib/canvas-copilot/instructions";
+import { ThreadCanvasCard } from "@/components/canvas/copilot/thread-canvas-card";
 
 /** One message of a copilot thread, the same in every stage: the words, what was attached, and
  *  the card. A later part adds the change card here. */
-export function ThreadMessageItem({ message, change, market, footer }: {
+export function ThreadMessageItem({ message, change, market, canvas, footer }: {
   message: ThreadMessage;
   /** How a change card in this thread is settled; a stage with no change cards leaves it out. */
   change?: { busy: boolean; onDecide: (messageId: string, decision: ChangeDecision) => void };
@@ -24,13 +26,20 @@ export function ThreadMessageItem({ message, change, market, footer }: {
     onSwitchBrands?: (messageId: string, keep: string[]) => void;
     onDecideDraft: (messageId: string, decision: SignalDraftDecision) => void;
   };
+  /** How a canvas card's lines are undone (D574): whether line `index` can be, and doing it. */
+  canvas?: {
+    busy: boolean;
+    undo: (messageId: string, index: number) => UndoState;
+    onUndo: (messageId: string, index: number) => void;
+  };
   /** Under the message: the trace of the turn that wrote it, with the developer switch on (D521). */
   footer?: ReactNode;
 }) {
   const mine = message.role === "user";
   // Something that happened, not something said: who approved, or a save on the page. One quiet
   // line with a tick, in place of the copilot's words.
-  if (message.card?.kind === "approval" || message.card?.kind === "note") {
+  // A guided run's step (D575) reads the same way: code wrote it, not the copilot.
+  if (message.card?.kind === "approval" || message.card?.kind === "note" || message.card?.kind === "guided") {
     return (
       <li className="flex items-start gap-2 text-sm font-medium text-success-text">
         <Check className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} aria-hidden />
@@ -49,6 +58,14 @@ export function ThreadMessageItem({ message, change, market, footer }: {
       )}
       {message.card?.kind === "signal-draft" && market && (
         <ThreadSignalDraftCard id={message.id} card={message.card} busy={market.busy} onDecide={(d) => market.onDecideDraft(message.id, d)} />
+      )}
+      {message.card?.kind === "canvas" && canvas && (
+        <ThreadCanvasCard
+          card={message.card}
+          busy={canvas.busy}
+          undo={(i) => canvas.undo(message.id, i)}
+          onUndo={(i) => canvas.onUndo(message.id, i)}
+        />
       )}
       {/* Which field a question is about, above the question itself. */}
       {message.card?.kind === "question" && <p className="text-eyebrow px-0.5 text-muted-foreground">{message.card.label}</p>}

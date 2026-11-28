@@ -262,6 +262,22 @@ export function pathForReviewAnnotation(args: {
   return `clients/${args.clientId}/canvases/${args.canvasId}/nodes/${args.nodeId}/review-annotations/${args.decisionId}/${args.seq}-mask.png`;
 }
 
+/** D574 — where a canvas copilot keeps the pictures attached in its chat. A turn accepts only
+ *  picture addresses under this folder. */
+export function canvasCopilotPrefix(clientId: string, canvasId: string): string {
+  return `clients/${clientId}/canvases/${canvasId}/copilot/`;
+}
+
+/** D576 — one picture attached in a canvas copilot's chat, named by the id the sign route minted. */
+export function pathForCanvasCopilotImage(args: {
+  clientId: string;
+  canvasId: string;
+  id: string;
+  ext: string;
+}): string {
+  return `${canvasCopilotPrefix(args.clientId, args.canvasId)}${args.id}.${args.ext}`;
+}
+
 export function clientReviewPrefix(args: {
   clientId: string;
   canvasId: string;
@@ -324,6 +340,14 @@ const MEDIA_EXT_BY_TYPE: Record<string, string> = {
 /** File extension for a response's content-type, tolerating `; charset=…` and casing. */
 export function extForContentType(contentType: string): string {
   return MEDIA_EXT_BY_TYPE[contentType.split(";")[0].trim().toLowerCase()] ?? "bin";
+}
+
+/** The content type a file extension is stored under, the reverse of extForContentType ("jpeg"
+ *  reads as "jpg"); "" when unknown. For a browser that gave a file no type (R17). */
+export function contentTypeForExt(ext: string): string {
+  const lower = ext.toLowerCase();
+  const canonical = lower === "jpeg" ? "jpg" : lower;
+  return Object.entries(MEDIA_EXT_BY_TYPE).find(([, e]) => e === canonical)?.[0] ?? "";
 }
 
 /** D338 — a storyboard panel take, under its script, one folder per shot. A shot id is the

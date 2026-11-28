@@ -1,0 +1,41 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import type { NodeMention } from "./use-node-mention";
+
+/** The @-mention picker, as the old canvas composer drew it: above the message box when the person
+ *  types "@", listing the canvas's nodes by handle and name. The person drives it; the copilot never
+ *  volunteers nodes here. */
+export function MentionPicker({ mention }: { mention: NodeMention }) {
+  if (!mention.open) return null;
+  return (
+    <div className="absolute bottom-full left-0 right-0 z-10 mb-2 cursor-default overflow-hidden rounded-xl border border-border bg-background shadow-lg">
+      <div className="text-eyebrow px-3 py-1.5 text-[10px] text-muted-foreground">Reference a node</div>
+      <ul className="max-h-56 overflow-y-auto pb-1">
+        {mention.options.map((o, i) => (
+          <li key={o.id}>
+            <Button
+              variant="ghost"
+              type="button"
+              // onMouseDown (not onClick) + preventDefault keeps the message box focused, so the
+              // caret survives the insertion.
+              onMouseDown={(e) => {
+                e.preventDefault();
+                mention.insert(o);
+              }}
+              onMouseEnter={() => mention.setIndex(i)}
+              className={cn(
+                "h-auto w-full justify-start gap-2 rounded-none px-3 py-1.5 text-left text-sm font-normal text-foreground",
+                i === mention.index ? "bg-primary/10 hover:bg-primary/10" : "hover:bg-muted",
+              )}
+            >
+              <span className="text-eyebrow text-[9px] text-muted-foreground">{o.handle}</span>
+              <span className="truncate">{o.name}</span>
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

@@ -3,7 +3,8 @@ import { EMPTY_AGENT_REPLY, runAgent, type AgentEvents, type AgentMessage, type 
 import type { Attachment, ThreadMessage } from "@/lib/journey/thread/schema";
 import { BuildAlreadyRunningError } from "@/lib/kb/build-errors";
 import { kbCopilotSystem } from "@/prompts/kb-copilot";
-import { KB_CONVERSATION_WINDOW, KB_REPLY_CHOICE_MAX_CHARS, KB_REPLY_CHOICES_MAX } from "./constants";
+import { KB_CONVERSATION_WINDOW } from "./constants";
+import { replyChoicesTool } from "@/lib/journey/reply-choices";
 import { canStartBuild, fallbackSuggestions, isBuilding, nextStep, START_BUILD_CHOICE, type KbContext } from "./context";
 import type { KBFieldPatch } from "@/lib/kb/field-patch";
 import { coerceValue as coerce, isEmpty, REVIEW_FIELD_PATHS, reviewFields, type ReviewField } from "./review";
@@ -363,16 +364,7 @@ export async function runKbTurn(input: {
       emit: (card) => { brandsCard = card; },
       tell, refuse,
     }),
-    reply_choices: {
-      description: "Offer the person's likely answers as buttons under your message. Short phrases they could send as they are.",
-      // Nothing to say back: words written beside the buttons are the reply.
-      quiet: true,
-      schema: z.object({ choices: z.array(z.string().min(1).max(KB_REPLY_CHOICE_MAX_CHARS)).min(1).max(KB_REPLY_CHOICES_MAX) }),
-      run: async (args) => {
-        choices = (args as { choices: string[] }).choices;
-        return "ok";
-      },
-    },
+    reply_choices: replyChoicesTool((offered) => { choices = offered; }),
   };
 
   // A button the walk offered is carried out here, with no model call (D519): the model once

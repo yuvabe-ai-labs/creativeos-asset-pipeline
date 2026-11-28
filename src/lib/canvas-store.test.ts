@@ -1454,3 +1454,21 @@ describe("D567 — nodes on a retired model", () => {
     expect(data.modelId).not.toBe("gemini:gemini-3-pro-image");
   });
 });
+
+describe("markCopilotChange", () => {
+  it("counts each copilot change on a node, starting from none", () => {
+    const store = createCanvasStore(nodes, []);
+    expect(store.getState().copilotMarks).toEqual({});
+    store.getState().markCopilotChange("b");
+    store.getState().markCopilotChange("b");
+    store.getState().markCopilotChange("a");
+    expect(store.getState().copilotMarks).toEqual({ b: 2, a: 1 });
+  });
+
+  it("leaves the nodes array alone, so a mark never queues an autosave", () => {
+    const store = createCanvasStore(nodes, []);
+    const before = store.getState().nodes;
+    store.getState().markCopilotChange("b");
+    expect(store.getState().nodes).toBe(before);
+  });
+});

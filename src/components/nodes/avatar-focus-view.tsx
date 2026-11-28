@@ -5,7 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Pause, Play } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SheetTitle } from "@/components/ui/sheet";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import { useVoicePreview as useVoiceSample } from "@/hooks/use-voice-preview";
 import { avatarVoiceLine } from "@/lib/avatars/canvas";
 import { avatarWorksWith } from "@/lib/avatars/generation";
@@ -52,10 +53,8 @@ export function AvatarFocusView({ open, onOpenChange, avatar, studioHref }: Prop
   const models = avatarWorksWith(avatar);
 
   return (
-    <Sheet open={open} onOpenChange={(next) => { if (!next) sample.stop(); onOpenChange(next); }}>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
+    <NodeFocusSheet open={open} onOpenChange={(next) => { if (!next) sample.stop(); onOpenChange(next); }}>
+      <NodeFocusSheetContent
         className="gap-0 overflow-y-auto rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]"
       >
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 pb-10 pt-3">
@@ -137,7 +136,7 @@ export function AvatarFocusView({ open, onOpenChange, avatar, studioHref }: Prop
           </div>
         </div>
         {zoomed && <FullScreenImageZoom imageUrl={zoomed.url} title={zoomed.title} onClose={() => setZoomed(null)} />}
-      </SheetContent>
-    </Sheet>
+      </NodeFocusSheetContent>
+    </NodeFocusSheet>
   );
 }

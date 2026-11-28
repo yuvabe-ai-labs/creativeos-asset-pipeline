@@ -9555,3 +9555,55 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 - Replacing a row as a cancel followed by an add, sent from the client. The two calls can leave the model with neither row, or with both.
 
 **Originated →** [2026-11-24-model-admin-v3-design.md](2026-11-24-model-admin-v3-design.md).
+
+### D573 — Each canvas has its own copilot thread, keyed by `canvas_id` *(recorded 2026-11-27)*
+
+**Decision.** A canvas's copilot conversation is stored in `client_copilot_messages` (and its turns in `copilot_turn_traces`), in a new nullable `canvas_id` column with a foreign key to `canvases` that cascades on delete (migration 0090, not yet applied). The thread kind stays a small closed set, `onboarding` or `canvas`; a pairing check makes a canvas thread always carry a `canvas_id` and an onboarding thread never. The unique opening-message index is rebuilt on `(client_id, thread, coalesce(canvas_id, zero-uuid))`, so each canvas gets one opening and onboarding keeps its own. Everyone who can open the canvas sees its thread.
+
+**Why.** The id is a real foreign key, so deleting a canvas deletes its thread and no code parses a name to find a canvas. The same tables mean the script's thread and a canvas's can be combined later without moving rows.
+
+**Rejected.** A thread name per canvas (`canvas:<id>`): no foreign key, and the id has to be parsed back out. A separate table: it would block combining with the script's thread later.
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D574 — Canvas changes are instructions the editor applies and confirms; a card says "done" only from confirmed results *(recorded 2026-11-27; builds on D514)*
+
+**Decision.** The shared agent loop decides, and each canvas change is streamed to the browser as a small instruction (NDJSON, through one server-only `ndjsonTurn` helper that the KB route shares). The editor applies each instruction exactly once through the canvas store, and confirms the results to the server. A turn confirms only a stored card whose instructions equal its own, compared as canonical (sorted-key) JSON, so a retry or a second turn can't confirm the wrong card. Until then the card reads "Not confirmed on the canvas"; tool results given to the model say "Sent to the canvas", never "done". The copilot rewrites a field only if it was shown that field this turn.
+
+**Why.** The editor saves the whole canvas itself, so a second writer on the server would race it (the D31/D32 autosave bugs). The model must not claim a change the canvas never received, so "done" can come only from the browser's confirmation.
+
+**Rejected.** B: moving the old panel over (no streaming or traces, and a second copilot engine every later ability works around). C: the server writes the canvas in the database (races autosave).
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D575 — The copilot changes a shot's action and a generated prompt, with a once-only Undo; "image for a shot" is a guided run *(recorded 2026-11-27; refines D574)*
+
+**Decision.** The text it may change is a shot's action and a prompt node's generated text. Never the instruction box, and never a prompt that has not been generated yet. The open node's field is shown to the model up to 6000 characters (other nodes' fields up to 1500); a longer field is refused, not cut. A change applies at once and the thread line carries Undo, stored once in `card.undone` so it survives a reload and can't be used twice; Undo works only while the field still holds the copilot's text. "Image for a shot" is a guided run: its code steps write their own thread lines with no model call, worded on the server from the playbook (the browser sends only an exact step label), and each line says whose turn it is ("Your turn: …").
+
+**Why.** Editing shots and iterating on generated prompts is what the panel is for; the instruction box belongs to the person. A line the model never wrote can't claim something the run didn't do.
+
+**Rejected.** A before/after confirmation card for every change (slows the main use). Letting the browser send free text for a guided line (it would reach the thread unchecked). Refusing every prompt over 1500 characters (it would block iterating on a generated prompt).
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D576 — A picture attached in the canvas chat is uploaded under the canvas and used as a reference or looked at, never added on a guess *(recorded 2026-11-27)*
+
+**Decision.** An attached picture uploads under `clients/<id>/canvases/<id>/copilot/` (PNG, JPG or WebP, up to 10 MB; the extension and the content type are both checked and must agree). The agent model sees it as an OpenAI `input_image`. When the person asks for it as a reference, it becomes a File node connected into the target node; a picture with no clear ask gets a question back. Only pictures in the current message can be added.
+
+**Why.** The bucket is public, so a text file named `.png` or a mismatched type must never be stored under an image name. Adding a node the person didn't ask for is hard to notice and undo.
+
+**Rejected.** Refusing pictures for now (overruled by Cyril, 2026-11-26). Adding a File node for every attached picture.
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D577 — The copilot is docked left on the canvas editor; node detail panels open beside it, modal to the canvas only *(recorded 2026-11-27; refines D138)*
+
+**Decision.** The copilot is a panel docked on the left of the canvas editor, open by default; Ctrl+Space folds it, and the old floating copilot is retired. A node's detail panel opens beside the dock through one shared `NodeFocusSheet`, using Base UI `modal="trap-focus"`: it gets no internal backdrop and no scroll lock, Tab stays inside the panel, and a click into the composer keeps its focus (checked in `@base-ui/react` 1.5.0: `DialogPortal.js`, `DialogPopup.js`, `FloatingFocusManager.js`, `useDialogRoot.js`). The dim covers the whole window, and the dock is lifted above it only while a panel is open and drops back under the panel's own dialogs (CSS `:has` on `data-nested-dialog-open`). It keeps D138's z-50 blocker layering; the dock drops below a panel's own dialogs. The canvas area goes `inert` while a panel is open. Escape typed in the dock and presses in it don't close the panel; a node the copilot opens leaves focus in the composer.
+
+**Why.** "Modal to the canvas, not to the copilot": someone mid-sentence in the composer must be able to keep typing, and use Undo, while a panel is open. The full-window dim keeps the header's unsaved-changes confirm from being skipped.
+
+**Rejected.** `modal={true}` (its backdrop covers the dock). `modal={false}` (a click into the composer would close the panel). A dim that starts at the dock's edge (the header's breadcrumb would navigate away unconfirmed).
+
+**Known gap.** Trap-focus `aria-hidden`s everything outside the panel, so screen readers can't reach the dock while a panel is open. Left for QA.
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).

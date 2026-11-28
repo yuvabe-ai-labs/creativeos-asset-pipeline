@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { EditableField } from "./editable-field";
+import { CopilotTarget } from "@/components/journey/copilot-target";
+import { useCopilotMark } from "@/components/canvas/copilot/use-copilot-mark";
 import { MentionInstructionEditor } from "./mention-instruction-editor";
 import { Button } from "@/components/ui/button";
 import { FieldLabel } from "./field-label";
@@ -130,6 +132,7 @@ export function VideoPromptFocusView({
   const versionsQuery = useNodeVersions<VersionSummary>(nodeId, open);
   const refreshVersions = useRefreshNodeVersions<VersionSummary>(nodeId);
   const setActiveVersionOutput = useSetActiveVersionOutput(nodeId);
+  const copilotMark = useCopilotMark(nodeId);
   const setActiveVersionId = useSetActiveNodeVersion(nodeId);
   const versions = useMemo(() => versionsQuery.data?.versions ?? [], [versionsQuery.data]);
   const activeVersionId = versionsQuery.data?.activeVersionId ?? null;
@@ -754,6 +757,8 @@ export function VideoPromptFocusView({
                           <span>{missingRefsMessage(missingRefs)}</span>
                         </p>
                       )}
+                      {/* D520 / D577 — the copilot's change to this prompt shimmers in here. */}
+                      <CopilotTarget id={`${nodeId}:prompt.text`} state={copilotMark} className="flex flex-1 flex-col" contentClassName="flex flex-1 flex-col">
                       {omniRefs ? (
                         /* Omni: the SAME chip editor the Instruction uses, so a reference stays a
                            picture while it is being edited. A plain textarea turned every chip
@@ -784,6 +789,7 @@ export function VideoPromptFocusView({
                           className="min-h-[16rem] max-w-[65ch] flex-1 resize-none overflow-y-auto rounded-xl p-4 text-base leading-7 [field-sizing:fixed]"
                         />
                       )}
+                      </CopilotTarget>
                     </>
                   )}
                     </>

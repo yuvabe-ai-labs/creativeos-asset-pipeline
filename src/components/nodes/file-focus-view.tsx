@@ -3,7 +3,8 @@
 import { useCallback, useRef, useState } from "react";
 import { ArrowLeft, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SheetTitle } from "@/components/ui/sheet";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -204,10 +205,8 @@ export function FileFocusView({
 
   return (
     <TooltipProvider>
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side="bottom"
-          showCloseButton={false}
+      <NodeFocusSheet open={open} onOpenChange={onOpenChange}>
+        <NodeFocusSheetContent
           className="gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]"
         >
           <div className="shrink-0 border-b">
@@ -336,7 +335,7 @@ export function FileFocusView({
               )}
             </div>
           </div>
-        </SheetContent>
+        </NodeFocusSheetContent>
 
         <AlertDialog
           open={!!confirm}
@@ -366,7 +365,7 @@ export function FileFocusView({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </Sheet>
+      </NodeFocusSheet>
     </TooltipProvider>
   );
 }

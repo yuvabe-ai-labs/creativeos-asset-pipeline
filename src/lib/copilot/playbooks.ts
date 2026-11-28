@@ -14,16 +14,6 @@ export type SlotSpec = {
   key: string; // "shot", "refs"
   required: boolean;
   kind: "node-handle" | "node-handles";
-  noneOk?: boolean; // "none"/"skip" is a valid answer → fills [] (refs-style slots)
-  // The authored elicitation question (Dialogflow-style) — always names the expected
-  // input format (@SHOT-…, @selected, "none"). Never model-generated (spec §8).
-  ask: string;
-  // Ask-when-Needed: auto-fill when the canvas makes the answer unambiguous
-  // (one shot on canvas → it's the shot). Return null to keep asking.
-  infer?: (snap: CanvasSnapshot) => SlotValue | null;
-  // A required slot no answer can satisfy (no shots exist at all) → cancel the
-  // elicitation up front with this message instead of asking a dead question.
-  unanswerable?: (snap: CanvasSnapshot) => string | null;
 };
 
 export type RunRecipes = {
@@ -64,7 +54,7 @@ export type PlaybookStep =
   | {
       actor: "human";
       label: string;
-      instruction: string; // the "YOUR TURN — …" copy posted to chat + shown on the card
+      instruction: string; // what the person does now; the thread's line says "Your turn: …" before it
       // The "eyes" (P6): a PURE, CHEAP predicate over current store state — never
       // history. Runs on every store change while this step waits, so keep it O(nodes).
       done: (snap: CanvasSnapshot, run: RunSnapshot) => boolean;
@@ -107,30 +97,10 @@ export const imageForShot: Playbook = {
     "(plus any reference images), waits for the human to write + generate the prompt, " +
     "then adds an image node wired from the prompt and waits for the human to generate.",
   title: (slots) => `Image for ${first(slots.shot) || "a shot"}`,
+  // The copilot gathers both before it starts the run (D575): it asks when it cannot tell.
   slots: [
-    {
-      key: "shot",
-      required: true,
-      kind: "node-handle",
-      ask: "Which shot? Mention it like @SHOT-1A2B — or select it on the canvas and say @selected.",
-      infer: (snap) => {
-        const shots = snap.nodes.filter((n) => n.type === "shot");
-        return shots.length === 1 ? nodeHandle(shots[0]) : null;
-      },
-      unanswerable: (snap) =>
-        snap.nodes.some((n) => n.type === "shot")
-          ? null
-          : "There are no shots on this canvas yet — parse a script first, then ask me again.",
-    },
-    {
-      key: "refs",
-      required: true,
-      kind: "node-handles",
-      noneOk: true,
-      ask:
-        "Any reference images to attach? Mention File or Draw nodes like @FILE-08F1, " +
-        'select them and say @selected — or say "none".',
-    },
+    { key: "shot", required: true, kind: "node-handle" },
+    { key: "refs", required: true, kind: "node-handles" }, // [] when there are none
   ],
   steps: [
     {
@@ -172,7 +142,7 @@ export const imageForShot: Playbook = {
       actor: "human",
       label: "Prompt generated",
       instruction:
-        "YOUR TURN — write the instruction in the prompt editor and hit Generate. " +
+        "Write the instruction in the prompt editor and hit Generate. " +
         "I'll continue when the prompt is ready.",
       done: (snap, run) => hasOutput(snap.nodes.find((n) => n.id === run.created.promptNodeId)),
       watchId: (run) => run.created.promptNodeId,
@@ -199,7 +169,7 @@ export const imageForShot: Playbook = {
       actor: "human",
       label: "Image generated",
       instruction:
-        "YOUR TURN — review the prompt and hit Generate when you're ready. " +
+        "Review the prompt and hit Generate when you're ready. " +
         "Generation costs money, so this step is yours.",
       done: (snap, run) => hasOutput(snap.nodes.find((n) => n.id === run.created.imageNodeId)),
       watchId: (run) => run.created.imageNodeId,
