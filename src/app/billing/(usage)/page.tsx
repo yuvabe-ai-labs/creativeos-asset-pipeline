@@ -3,7 +3,7 @@ import { requireBillingOwner } from "@/lib/billing/owner-page";
 import { getOwnerBilling } from "@/lib/db/billing-owner";
 import { getOrgById } from "@/lib/db/organizations";
 import { getUsageOverview } from "@/lib/db/billing-usage";
-import { summarizeBilling } from "@/lib/billing/summary";
+import { plansStanding } from "@/lib/billing/usage-standing";
 import { USAGE_PAGE_CLASS } from "@/lib/billing/constants";
 import { UsageDashboard } from "@/components/billing/owner/usage/usage-dashboard";
 import { PlanSummary } from "@/components/billing/owner/plan-summary";
@@ -37,24 +37,20 @@ export default async function BillingPage() {
   const billing = await getOwnerBilling(orgId);
   if (!billing || billing.mode !== "plans") notFound();
   const sub = billing.subscription;
-  const summary = summarizeBilling(billing.mode, billing.grants, sub);
-  const planRunning = !!sub && (sub.status === "active" || sub.status === "cancelling") && !!sub.currentPeriodEnd && new Date(sub.currentPeriodEnd) > new Date();
-  const plan = sub
-    ? { status: sub.status, planName: sub.planName, amountMinor: sub.amountMinor, endsAt: sub.currentPeriodEnd, paymentDueSince: sub.paymentDueSince }
-    : null;
+  const standing = plansStanding(billing.grants, sub);
 
   return (
     <main className={USAGE_PAGE_CLASS}>
       <RefreshOnBillingChange />
       <UsageDashboard
         initial={overview}
-        standing={{ mode: "plans", summary, plan, planRunning, grants: billing.grants }}
+        standing={standing}
         approval={sub?.approval ?? null}
         side={
           <>
             <PlanSummary subscription={sub} />
-            <CreditsCard grants={billing.grants} left={summary.left} />
-            <TopUpSection packs={billing.packs} planRunning={planRunning} planEndsAt={sub?.currentPeriodEnd ?? null} />
+            <CreditsCard grants={billing.grants} left={standing.summary.left} />
+            <TopUpSection packs={billing.packs} planRunning={standing.planRunning} planEndsAt={sub?.currentPeriodEnd ?? null} />
             <PaymentsCard initial={billing.payments} />
           </>
         }

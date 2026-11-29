@@ -1,20 +1,22 @@
 import type { Crumb } from "@/lib/people/nav";
 
 // The admin agency page's tabs, kept in the URL (?tab=) so a link can open one (Set permissions
-// opens People with ?person=). Anything else falls back to Overview.
-export const ORG_TABS = ["overview", "billing", "people", "clients", "generations", "support"] as const;
+// opens People with ?person=). Anything else falls back to Overview. Usage was Generations: an old
+// ?tab=generations link opens Usage.
+export const ORG_TABS = ["overview", "usage", "billing", "people", "clients", "support"] as const;
 export type OrgTab = (typeof ORG_TABS)[number];
 
 export const ORG_TAB_LABEL: Record<OrgTab, string> = {
   overview: "Overview",
+  usage: "Usage",
   billing: "Billing",
   people: "People",
   clients: "Clients",
-  generations: "Generations",
-  support: "Support activity",
+  support: "Support",
 };
 
 export function orgTabFrom(value: string | null | undefined): OrgTab {
+  if (value === "generations") return "usage";
   return (ORG_TABS as readonly string[]).includes(value ?? "") ? (value as OrgTab) : "overview";
 }
 

@@ -2,8 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 
-// A two-or-more way choice drawn like the credit limit's Unlimited / Set limit toggle
-// (credit-limit-toggle.tsx), for billing and free credits.
+// A two-or-more way choice: billing in the Add an agency popup, and the Support tab's filter.
 export function SegmentedChoice<T extends string>({
   value,
   options,

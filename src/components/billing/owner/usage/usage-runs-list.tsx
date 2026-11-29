@@ -9,6 +9,7 @@ import { runTypeLabel } from "@/lib/billing/usage-kinds";
 import type { UsageBy, UsagePeriod } from "@/lib/billing/usage-period";
 import type { UsageRun } from "@/lib/db/billing-usage";
 import { HistoryPager } from "../../history-pager";
+import { useUsageScope } from "./usage-scope";
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
@@ -26,7 +27,7 @@ function context(r: UsageRun, by: UsageBy): string {
 // each naming who made it and on which canvas of which client.
 export function UsageRunsList({ by, rowKey, period }: { by: UsageBy; rowKey: string | null; period: UsagePeriod }) {
   const [page, setPage] = useState(1);
-  const { data, isPending, isError, isFetching, refetch } = useUsageRuns(by, rowKey, period, page, true);
+  const { data, isPending, isError, isFetching, refetch } = useUsageRuns(by, rowKey, period, page, true, useUsageScope());
 
   if (isPending) {
     return (
