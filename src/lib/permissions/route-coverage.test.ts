@@ -7,7 +7,9 @@ import { isAction } from "./model";
 // list with a reason. Extend the list only with a one-line reason.
 const ALLOWLIST: Record<string, string> = {
   "admin/orgs/[id]/billing-log": "super admin (requireSuperAdmin)",
-  "admin/orgs/[id]/generations": "super admin (requireSuperAdmin)",
+  "admin/orgs/[id]/payments": "super admin (requireSuperAdmin)",
+  "admin/orgs/[id]/usage": "super admin (requireSuperAdmin)",
+  "admin/orgs/[id]/usage/runs": "super admin (requireSuperAdmin)",
   "admin/payments": "super admin (requireSuperAdmin)",
   "admin/orgs/[id]/impersonation-sessions": "super admin (requireSuperAdmin)",
   "ai-models": "signed in; the platform-wide model catalog (D552), no agency data",

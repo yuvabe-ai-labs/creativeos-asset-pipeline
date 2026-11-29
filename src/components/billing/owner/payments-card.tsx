@@ -10,8 +10,9 @@ import { PaymentsList } from "./payments-list";
 const SHOWN = 3;
 
 // Payments in the Usage page's side column (D597): the newest three, and See all opening every
-// payment in a side panel, a page at a time.
-export function PaymentsCard({ initial }: { initial: OwnerPaymentsPage }) {
+// payment in a side panel, a page at a time. Admin shows the same card on an agency's Billing tab
+// (`orgId`).
+export function PaymentsCard({ initial, orgId = null }: { initial: OwnerPaymentsPage; orgId?: string | null }) {
   const [open, setOpen] = useState(false);
   return (
     <Card className="gap-1 p-5 shadow-card">
@@ -23,7 +24,7 @@ export function PaymentsCard({ initial }: { initial: OwnerPaymentsPage }) {
           </Button>
         )}
       </div>
-      <PaymentsList initial={initial} limit={SHOWN} />
+      <PaymentsList initial={initial} limit={SHOWN} orgId={orgId} />
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
           <SheetHeader className="border-b border-border p-5 pr-12">
@@ -31,7 +32,7 @@ export function PaymentsCard({ initial }: { initial: OwnerPaymentsPage }) {
             <SheetDescription>Newest first. Amounts include GST.</SheetDescription>
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
-            <PaymentsList initial={initial} />
+            <PaymentsList initial={initial} orgId={orgId} />
           </div>
         </SheetContent>
       </Sheet>

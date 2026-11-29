@@ -6,7 +6,7 @@ import { PAYMENT_DUE_END_DAYS } from "./constants";
 import { withGst } from "./gst";
 import { formatRupees } from "./pricing";
 import type { OpenGrant } from "./grants";
-import type { OwnerBillingSummary } from "./summary";
+import { summarizeBilling, type OwnerBillingSummary } from "./summary";
 import { dailyPace, type UsageOverview } from "./usage-overview";
 import { USAGE_PERIOD_LABEL } from "./usage-period";
 
@@ -23,6 +23,18 @@ export type PlanStanding = {
 export type UsageStanding =
   | { mode: "managed"; limit: number | null }
   | { mode: "plans"; summary: OwnerBillingSummary; plan: PlanStanding | null; planRunning: boolean; grants: OpenGrant[] };
+
+/** The subscription fields a standing reads (getLiveSubscription's row). */
+type StandingSubscription = Pick<PlanStanding, "status" | "planName" | "amountMinor" | "paymentDueSince"> & { currentPeriodEnd: string | null };
+
+/** A paying agency's standing from its open grants and live plan: the owner's Usage page and
+ *  Admin's agency page build it the same way. */
+export function plansStanding(grants: OpenGrant[], sub: StandingSubscription | null, now: Date = new Date()): Extract<UsageStanding, { mode: "plans" }> {
+  const summary = summarizeBilling("plans", grants, sub);
+  const planRunning = !!sub && (sub.status === "active" || sub.status === "cancelling") && !!sub.currentPeriodEnd && new Date(sub.currentPeriodEnd) > now;
+  const plan = sub ? { status: sub.status, planName: sub.planName, amountMinor: sub.amountMinor, endsAt: sub.currentPeriodEnd, paymentDueSince: sub.paymentDueSince } : null;
+  return { mode: "plans", summary, plan, planRunning, grants };
+}
 
 export type Tone = "warn" | "bad" | null;
 export type UsageTile = { label: string; value: string; sub: string; tone?: Tone; meter?: { share: number; tone: Tone } };

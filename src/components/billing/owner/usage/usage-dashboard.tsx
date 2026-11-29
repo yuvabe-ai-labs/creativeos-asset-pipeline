@@ -20,6 +20,7 @@ import { UsageDailyCard } from "./usage-daily-card";
 import { UsageSheet, type UsageSheetView } from "./usage-sheet";
 import { UsageTiles } from "./usage-tiles";
 import { UsageSkeleton } from "./usage-skeleton";
+import { UsageScopeProvider } from "./usage-scope";
 
 function NoticeAction({ action }: { action: UsageNoticeAction | null }) {
   if (action === "pay") return <PayNowButton />;
@@ -32,14 +33,17 @@ function NoticeAction({ action }: { action: UsageNoticeAction | null }) {
 // by kind of work, spend by kind and model, the top members, clients and canvases, and `side` (the
 // plan, credits, top-ups and payments, or a managed agency's note) in a column on the right that
 // follows the charts on a phone. One read per period; this month comes with the page.
-export function UsageDashboard({ initial, standing, approval, side }: { initial: UsageOverview; standing: UsageStanding; approval: PriceApproval | null; side: ReactNode }) {
+// Admin shows the same dashboard on an agency's page (`orgId`): no page heading, no notice (the
+// agency page has its own, and the owner's buttons aren't Admin's), and no side column.
+export function UsageDashboard({ initial, standing, approval, side, orgId = null }: { initial: UsageOverview; standing: UsageStanding; approval: PriceApproval | null; side: ReactNode; orgId?: string | null }) {
   const [period, setPeriod] = useState<UsagePeriod>("this_month");
   const [sheet, setSheet] = useState<UsageSheetView | null>(null);
-  const thisMonth = useUsageOverview("this_month", initial);
-  const picked = useUsageOverview(period, initial);
+  const thisMonth = useUsageOverview("this_month", initial, orgId);
+  const picked = useUsageOverview(period, initial, orgId);
   const current = thisMonth.data && picked.data ? { month: thisMonth.data, period: picked.data } : null;
   const failed = thisMonth.isError || picked.isError;
-  const notice = thisMonth.data ? usageNotice(standing, thisMonth.data) : null;
+  const notice = !orgId && thisMonth.data ? usageNotice(standing, thisMonth.data) : null;
+  const hasSide = side != null;
   const paymentDue = standing.mode === "plans" && standing.plan?.status === "payment_due";
   const open = (by: UsageGroupBy) => (row: UsageOverview["groups"][UsageGroupBy][number]) => setSheet({ view: "runs", by, row, back: null });
   const board = (o: UsageOverview, by: UsageGroupBy, title: string) => (
@@ -47,12 +51,15 @@ export function UsageDashboard({ initial, standing, approval, side }: { initial:
   );
 
   return (
+    <UsageScopeProvider value={orgId}>
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-display text-2xl font-semibold tracking-tight">Usage</h1>
-          <p className="text-sm text-muted-foreground">Only you can see this page.</p>
-        </div>
+      <div className={orgId ? "flex justify-end" : "flex flex-wrap items-end justify-between gap-3"}>
+        {!orgId && (
+          <div className="flex flex-col gap-1">
+            <h1 className="font-display text-2xl font-semibold tracking-tight">Usage</h1>
+            <p className="text-sm text-muted-foreground">Only you can see this page.</p>
+          </div>
+        )}
         <Select value={period} onValueChange={(v) => {
             if (!v) return;
             setPeriod(v as UsagePeriod);
@@ -69,7 +76,7 @@ export function UsageDashboard({ initial, standing, approval, side }: { initial:
         </Select>
       </div>
 
-      {!paymentDue && approval ? (
+      {!orgId && !paymentDue && approval ? (
         <PriceApprovalBanner approval={approval} />
       ) : notice ? (
         <BillingNotice tone={notice.tone} title={notice.title} action={<NoticeAction action={notice.action} />}>{notice.body}</BillingNotice>
@@ -90,7 +97,7 @@ export function UsageDashboard({ initial, standing, approval, side }: { initial:
         <UsageSkeleton part="tiles" />
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className={hasSide ? "grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" : "grid grid-cols-1 gap-6"}>
         <div className="flex min-w-0 flex-col gap-6">
           {failed ? null : !current ? (
             <UsageSkeleton part="main" />
@@ -98,7 +105,7 @@ export function UsageDashboard({ initial, standing, approval, side }: { initial:
             <Card className="items-center gap-1.5 px-4 py-14 text-center text-sm text-muted-foreground shadow-card">
               <Inbox className="size-5" strokeWidth={1.5} aria-hidden />
               <h2 className="font-display text-base font-semibold text-foreground">Nothing used {period === "this_month" ? "this month" : "last month"} yet</h2>
-              <p>Every AI run your team makes shows here: by kind of work, model, person, client and canvas.</p>
+              <p>Every AI run {orgId ? "this agency" : "your team"} makes shows here: by kind of work, model, person, client and canvas.</p>
             </Card>
           ) : (
             <>
@@ -115,10 +122,11 @@ export function UsageDashboard({ initial, standing, approval, side }: { initial:
             </>
           )}
         </div>
-        <aside className="flex min-w-0 flex-col gap-4">{side}</aside>
+        {hasSide && <aside className="flex min-w-0 flex-col gap-4">{side}</aside>}
       </div>
 
       {current && <UsageSheet overview={current.period} view={sheet} onChange={setSheet} />}
     </div>
+    </UsageScopeProvider>
   );
 }
