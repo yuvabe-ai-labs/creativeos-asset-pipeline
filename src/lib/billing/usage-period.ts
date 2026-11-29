@@ -1,3 +1,4 @@
+import { isUsageKind } from "./usage-kinds";
 // The periods the Usage page offers (D583, D597): calendar months in India time.
 
 export type UsagePeriod = "this_month" | "last_month";
@@ -36,4 +37,13 @@ export function isUsagePeriod(v: unknown): v is UsagePeriod {
 
 export function isUsageBy(v: unknown): v is UsageBy {
   return (USAGE_BY as readonly unknown[]).includes(v);
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A key that can name a group of `by`: an id for people and places, a model id, a kind. */
+export function isUsageKey(by: UsageBy, key: string | null): boolean {
+  if (by === "kind") return isUsageKind(key);
+  if (by === "model") return key === null || key.length <= 200;
+  return key === null || UUID.test(key);
 }

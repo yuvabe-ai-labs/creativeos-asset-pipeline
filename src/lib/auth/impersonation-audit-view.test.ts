@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { classifyWriteAction, groupIntoSessions } from "./impersonation-audit-view";
+import { classifyWriteAction, groupIntoSessions, sessionsByDay } from "./impersonation-audit-view";
 
 describe("classifyWriteAction", () => {
   it("treats autosaves as quiet — the flood this whole view exists to suppress", () => {
@@ -334,5 +334,23 @@ describe("groupIntoSessions", () => {
   it("falls back to a placeholder when the operator has no profile row", () => {
     const sessions = groupIntoSessions([ev("session_started", "2026-08-11T00:12:00Z")], [], {});
     expect(sessions[0].operatorName).toBe("Unknown operator");
+  });
+});
+
+describe("sessionsByDay (Support tab)", () => {
+  const visit = (id: string, startedAt: string, entries: unknown[]) => ({ id, operatorId: "op", operatorName: "Yuvabe Operator", startedAt, endedAt: null, elevated: false, entries, quietCount: 3 }) as never;
+  const action = { kind: "action", at: "2026-11-28T06:01:00Z", label: "x" };
+  const visits = [
+    visit("a", "2026-11-28T06:00:00Z", [action]),
+    visit("b", "2026-11-28T05:00:00Z", [{ kind: "elevated", at: "2026-11-28T05:00:30Z" }]),
+    visit("c", "2026-08-12T18:00:00Z", []),
+  ];
+
+  it("groups by day in India time and hides visits that changed nothing (editing alone isn't a change)", () => {
+    expect(sessionsByDay(visits, true).map((d) => [d.day, d.sessions.length, d.hidden])).toEqual([["28 Nov 2026", 1, 1], ["12 Aug 2026", 0, 1]]);
+  });
+
+  it("shows every visit when asked", () => {
+    expect(sessionsByDay(visits, false).map((d) => d.sessions.length)).toEqual([2, 1]);
   });
 });

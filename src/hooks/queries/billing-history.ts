@@ -11,7 +11,7 @@ import { isDefaultPaymentFilters, type PaymentFilters } from "@/lib/billing/admi
 export const billingHistoryKeys = {
   all: ["billing-history"] as const,
   log: (orgId: string, page: number) => [...billingHistoryKeys.all, "log", orgId, page] as const,
-  ownerPayments: (page: number) => [...billingHistoryKeys.all, "owner-payments", page] as const,
+  ownerPayments: (orgId: string | null, page: number) => [...billingHistoryKeys.all, "owner-payments", orgId ?? "own", page] as const,
   adminPayments: (f: PaymentFilters) => [...billingHistoryKeys.all, "admin-payments", f.range, f.tab, f.query.trim(), f.page] as const,
 };
 
@@ -21,8 +21,9 @@ export function useBillingLogPage(orgId: string, page: number) {
   return useQuery({ queryKey: billingHistoryKeys.log(orgId, page), queryFn: () => fetchBillingLog(orgId, page), enabled: page > 1, ...olderPage });
 }
 
-export function useOwnerPaymentsPage(page: number) {
-  return useQuery({ queryKey: billingHistoryKeys.ownerPayments(page), queryFn: () => fetchOwnerPayments(page), enabled: page > 1, ...olderPage });
+/** `orgId` is null for the owner's own agency, or the agency Admin is looking at. */
+export function useOwnerPaymentsPage(page: number, orgId: string | null = null) {
+  return useQuery({ queryKey: billingHistoryKeys.ownerPayments(orgId, page), queryFn: () => fetchOwnerPayments(page, orgId), enabled: page > 1, ...olderPage });
 }
 
 /** Admin › Payments' ledger for any filters but the page's first view (this month, every status,

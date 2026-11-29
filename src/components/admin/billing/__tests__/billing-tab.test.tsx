@@ -5,14 +5,17 @@ vi.mock("@/lib/actions/billing-admin", () => ({
   setBillingModeAction: vi.fn(), grantCreditsAction: vi.fn(), takeBackCreditsAction: vi.fn(), setGrantEndAction: vi.fn(),
 }));
 vi.mock("@/lib/actions/admin", () => ({ updateOrgCreditLimitAction: vi.fn() }));
-vi.mock("@/hooks/queries/billing-history", () => ({ useBillingLogPage: () => ({ data: undefined, isFetching: false, isError: false }) }));
+vi.mock("@/hooks/queries/billing-history", () => ({
+  useBillingLogPage: () => ({ data: undefined, isFetching: false, isError: false }),
+  useOwnerPaymentsPage: () => ({ data: undefined, isFetching: false, isError: false }),
+}));
 
 import { BillingTab } from "../billing-tab";
 import type { OpenGrant } from "@/lib/billing/grants";
 
 const free: OpenGrant = { id: "g1", kind: "free", credits: 50000, used: 1200, left: 48800, endsAt: "2026-12-03T18:30:00.000Z" };
 const plan: OpenGrant = { id: "g2", kind: "plan", credits: 100000, used: 0, left: 100000, endsAt: "2026-12-24T18:30:00.000Z" };
-const base = { orgId: "org", planType: "standard", monthlyLimit: 500, log: { entries: [], total: 0 } };
+const base = { orgId: "org", planType: "standard", monthlyLimit: 500, log: { entries: [], total: 0 }, payments: { payments: [], total: 0 } };
 const entry = (i: number) => ({ id: `l${i}`, action: "mode", before: { billing_mode: "managed" }, after: { billing_mode: "plans" }, reason: `r${i}`, createdAt: "2026-11-23T05:00:00Z", actorName: "Yuvabe Operator" });
 
 describe("Billing tab", () => {

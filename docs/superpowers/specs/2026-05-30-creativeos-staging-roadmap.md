@@ -9778,3 +9778,22 @@ Limit: one reset email per address per minute, applied to every request whether 
 - Verifying the token when the page opens: link scanners would use it up.
 - A different answer for an unknown email, or sending the email before answering: both tell whether an account exists.
 - A counter table (`auth_throttle`) with per-email and per-network-address limits: a migration and an RPC for little risk in an invite-only tool, and the network address is unreliable behind a load balancer, where every caller would share one limit.
+
+### D599 — Admin's agency page leads with a summary, and its tabs reuse the owner's screens *(recorded 2026-11-28; refines spec §6.6 and D597)*
+
+**Decision.** Direction A of the agency page redesign (prototype `Admin/shared/2026-11-28-agency-page-all-tabs.html`). The header is the shared `PageHeader`: the agency's initials, its name, and one line with how it stands (Active, Payment due, Cancelled, No plan, Managed by Yuvabe), its owner, when it was added and when anyone last made something. Tabs: Overview, Usage, Billing, People, Clients, Support.
+
+- **Overview:** one notice when something is wrong (a due payment and when the plan ends, credits used up, a managed limit reached), written for Yuvabe; four tiles in the owner's `UsageTiles` (the first two from `usageTiles`, so the numbers match the owner's page, then people with invites waiting and clients with this month's runs); recent activity, the agency's AI runs and billing changes in one list (`recentActivity`, from the first page of generations and of the billing log the page already reads); the plan or managed limit with Add credits or Change limit; the owner.
+- **Usage** replaces Generations (an old `?tab=generations` opens it): the owner's `UsageDashboard` with `orgId`, read through `/api/admin/orgs/:id/usage` and `/usage/runs`, without the owner's heading, notice or side column. The old trend chart, breakdown lists and raw generations table are removed.
+- **Billing:** the same card (how it is billed, then the limit or the plan and credits), the owner's `PaymentsCard` for this agency (`/api/admin/orgs/:id/payments`), and the change log beside them. A managed limit is one field, empty for unlimited, like the Add an agency popup; the Unlimited / Set limit toggle is gone.
+- **People:** the owner's Team list with one more column, this month's credits per person, shown only where `creditsByUser` is passed (Admin).
+- **Clients:** a table of who can work on each client, its canvases, this month's credits and when a canvas was last worked on (one read of `canvases.client_id, updated_at` for the agency); Access opens the client's Members panel as before.
+- **Support:** visits grouped by day (India time); by default only visits that changed something, the rest folded into "N visits with no changes · Show". Switching to editing and quiet writes don't count as changes.
+
+**Why.** The Overview held three numbers, and every question Yuvabe asks of an agency (is it paying, did a payment fail, how much is left, who owns it, is anyone using it) needed another tab. Reusing the owner's Usage dashboard, tiles, payments card and Team list keeps one look and one set of numbers per concept.
+
+**Rejected.**
+- Direction B, a profile column beside every tab: narrows the People and Clients tables.
+- Direction C, a health strip with sections: the most at once, and the busiest.
+- A last-active column on People: needs a change to `list_agency_people`; left for later.
+- Keeping the raw generations table under Usage: model ids and two credit columns repeat what the dashboard says in plain words.

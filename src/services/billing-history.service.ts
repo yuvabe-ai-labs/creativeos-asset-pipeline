@@ -10,8 +10,10 @@ export async function fetchBillingLog(orgId: string, page: number): Promise<Bill
   return readJson<BillingLogPage>(await fetch(`/api/admin/orgs/${orgId}/billing-log?page=${page}`), "Could not load the billing log.");
 }
 
-export async function fetchOwnerPayments(page: number): Promise<OwnerPaymentsPage> {
-  return readJson<OwnerPaymentsPage>(await fetch(`/api/billing/payments?page=${page}`), "Could not load payments.");
+/** The owner's own payments, or (`orgId`) an agency's on its Admin page. */
+export async function fetchOwnerPayments(page: number, orgId: string | null = null): Promise<OwnerPaymentsPage> {
+  const path = orgId ? `/api/admin/orgs/${orgId}/payments` : "/api/billing/payments";
+  return readJson<OwnerPaymentsPage>(await fetch(`${path}?page=${page}`), "Could not load payments.");
 }
 
 export async function fetchAdminPayments(filters: PaymentFilters): Promise<AdminPaymentsPage> {

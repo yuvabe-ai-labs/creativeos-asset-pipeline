@@ -14,9 +14,9 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "n
 // The agency's payments, newest first (D582), ten at a time (D588): what, when, the total with GST.
 // Page 1 comes with the page; older pages load on demand, so no payment is ever cut off. `limit`
 // shows only the newest few, with no pager (the Usage page's side column; See all opens the rest).
-export function PaymentsList({ initial, limit }: { initial: OwnerPaymentsPage; limit?: number }) {
+export function PaymentsList({ initial, limit, orgId = null }: { initial: OwnerPaymentsPage; limit?: number; orgId?: string | null }) {
   const [page, setPage] = useState(1);
-  const older = useOwnerPaymentsPage(page);
+  const older = useOwnerPaymentsPage(page, orgId);
   const shown = page === 1 ? initial : older.data ?? initial;
   const rows = limit ? shown.payments.slice(0, limit) : shown.payments;
 
