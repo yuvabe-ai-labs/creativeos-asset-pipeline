@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useReturnHref } from "@/hooks/use-return-path";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ function PlanCard({ badge, children }: { badge?: React.ReactNode; children: Reac
 // Pay now is the page's notice.
 export function PlanSummary({ subscription }: { subscription: LiveSubscription | null }) {
   const router = useRouter();
+  const returnHref = useReturnHref();
   const cancel = useCancelPlan();
   const paid = subscription && subscription.status !== "created" ? subscription : null;
 
@@ -41,7 +43,7 @@ export function PlanSummary({ subscription }: { subscription: LiveSubscription |
           <span className="text-sm font-medium">No plan yet</span>
           <span className="text-sm text-muted-foreground">Pick a monthly plan. Its credits are added as soon as the payment goes through.</span>
         </div>
-        <Button className="w-fit" variant="outline" size="sm" nativeButton={false} render={<Link href="/billing/plans" />}>See plans</Button>
+        <Button className="w-fit" variant="outline" size="sm" nativeButton={false} render={<Link href={returnHref("/billing/plans")} />}>See plans</Button>
       </PlanCard>
     );
   }
@@ -76,7 +78,7 @@ export function PlanSummary({ subscription }: { subscription: LiveSubscription |
       </div>
       {(paid.status !== "cancelling" || approval) && (
         <div className="flex flex-wrap gap-2">
-          {paid.status !== "cancelling" && <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/billing/plans" />}>Change plan</Button>}
+          {paid.status !== "cancelling" && <Button variant="outline" size="sm" nativeButton={false} render={<Link href={returnHref("/billing/plans")} />}>Change plan</Button>}
           <ConfirmStepDialog
             trigger={<Button variant="ghost" size="sm">Cancel plan</Button>}
             title="Cancel your plan?"

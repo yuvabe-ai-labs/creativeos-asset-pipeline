@@ -3,16 +3,16 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 vi.mock("server-only", () => ({}));
 const m = vi.hoisted(() => ({
   listSubs: vi.fn(), listOrders: vi.fn(), charge: vi.fn(), status: vi.fn(), update: vi.fn(), recordOrder: vi.fn(),
-  getSub: vi.fn(), invoices: vi.fn(), orderPayments: vi.fn(), cancel: vi.fn(), approve: vi.fn(),
+  getSub: vi.fn(), invoices: vi.fn(), orderPayments: vi.fn(), cancel: vi.fn(), approve: vi.fn(), oneSub: vi.fn(), ownOrder: vi.fn(),
 }));
 vi.mock("@/lib/db/billing-approvals", () => ({ recordPriceApproval: m.approve }));
 vi.mock("@/lib/db/billing-subscriptions", () => ({
-  listSubscriptionsToCheck: m.listSubs, listUnpaidOrders: m.listOrders, recordSubscriptionCharge: m.charge, setSubscriptionStatus: m.status, updateSubscription: m.update,
+  listSubscriptionsToCheck: m.listSubs, listUnpaidOrders: m.listOrders, getCheckableSubscription: m.oneSub, isAgencyOrder: m.ownOrder, recordSubscriptionCharge: m.charge, setSubscriptionStatus: m.status, updateSubscription: m.update,
 }));
 vi.mock("@/lib/db/billing-payments", () => ({ recordRazorpayPayment: m.recordOrder }));
 vi.mock("../razorpay", () => ({ getSubscription: m.getSub, listSubscriptionInvoices: m.invoices, listOrderPayments: m.orderPayments, cancelSubscription: m.cancel }));
 
-import { reconcileOrders, reconcileSubscriptions } from "../reconcile";
+import { reconcileOrders, reconcileSubscriptions, settleOrderNow, settleSubscriptionNow } from "../reconcile";
 
 const NOW = Date.parse("2026-12-30T00:00:00Z");
 const sub = (over: Partial<Record<string, unknown>> = {}) => ({ id: "row", orgId: "org", status: "active", razorpaySubscriptionId: "sub_1", currentPeriodEnd: "2026-12-21T00:00:00Z", paymentDueSince: null, ...over });
@@ -107,5 +107,44 @@ describe("the hourly top-up check", () => {
     m.listOrders.mockResolvedValue([]);
     await reconcileOrders(100, NOW);
     expect(m.listOrders).toHaveBeenCalledWith(new Date(NOW - 15 * 60_000).toISOString(), new Date(NOW - 3 * 86_400_000).toISOString(), 100);
+  });
+});
+
+describe("settling right after Checkout (D600)", () => {
+  it("records a plan's charge from Razorpay's answer, for the caller's own subscription only", async () => {
+    m.oneSub.mockResolvedValue(sub({ status: "created", currentPeriodEnd: null }));
+    m.invoices.mockResolvedValue([invoice("pay_1", 1_797_000_000, 1_799_600_000)]);
+    await expect(settleSubscriptionNow("org", "sub_1", NOW)).resolves.toBe(true);
+    expect(m.oneSub).toHaveBeenCalledWith("org", "sub_1");
+    expect(m.charge).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing for someone else's subscription, and says not yet while Razorpay hasn't charged", async () => {
+    m.oneSub.mockResolvedValue(null);
+    await expect(settleSubscriptionNow("org", "sub_other", NOW)).resolves.toBe(false);
+    expect(m.getSub).not.toHaveBeenCalled();
+    m.oneSub.mockResolvedValue(sub({ status: "created" }));
+    m.getSub.mockResolvedValue({ id: "sub_1", status: "authenticated", plan_id: "plan_1" });
+    await expect(settleSubscriptionNow("org", "sub_1", NOW)).resolves.toBe(false);
+  });
+
+  it("never throws: a Razorpay failure is just not yet", async () => {
+    m.oneSub.mockResolvedValue(sub());
+    m.getSub.mockRejectedValue(new Error("busy"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(settleSubscriptionNow("org", "sub_1", NOW)).resolves.toBe(false);
+    warn.mockRestore();
+  });
+
+  it("records a top-up's captured payment, only for the caller's own order", async () => {
+    m.ownOrder.mockResolvedValue(true);
+    m.orderPayments.mockResolvedValue([{ id: "pay_f", status: "failed" }, { id: "pay_c", status: "captured" }]);
+    m.recordOrder.mockResolvedValue(true);
+    await expect(settleOrderNow("org", "order_1")).resolves.toBe(true);
+    expect(m.recordOrder).toHaveBeenCalledWith("order_1", "pay_c");
+    m.ownOrder.mockResolvedValue(false);
+    m.recordOrder.mockClear();
+    await expect(settleOrderNow("org", "order_2")).resolves.toBe(false);
+    expect(m.recordOrder).not.toHaveBeenCalled();
   });
 });

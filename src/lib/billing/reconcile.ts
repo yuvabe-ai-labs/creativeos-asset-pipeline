@@ -1,6 +1,8 @@
 import "server-only";
 import { recordRazorpayPayment } from "@/lib/db/billing-payments";
 import {
+  getCheckableSubscription,
+  isAgencyOrder,
   listSubscriptionsToCheck,
   listUnpaidOrders,
   recordSubscriptionCharge,
@@ -110,4 +112,36 @@ export async function reconcileOrders(limit = 100, now = Date.now()): Promise<Re
     }
   }
   return report;
+}
+
+const emptyReport = (): ReconcileReport => ({ checked: 1, charges: 0, statuses: 0, ended: 0, orders: 0, failed: 0 });
+
+/** Right after Checkout says a plan was paid (D600): ask Razorpay about this one subscription and
+ *  record what it says, with the same once-only functions as the webhook, so whichever comes first
+ *  records it and the other changes nothing. Only the caller's own agency; never throws. True when
+ *  something was recorded. */
+export async function settleSubscriptionNow(orgId: string, razorpaySubscriptionId: string, now = Date.now()): Promise<boolean> {
+  try {
+    const sub = await getCheckableSubscription(orgId, razorpaySubscriptionId);
+    if (!sub) return false;
+    const report = emptyReport();
+    await checkSubscription(sub, now, report);
+    return report.charges + report.statuses > 0;
+  } catch (e) {
+    console.warn("[billing settle] subscription", razorpaySubscriptionId, e instanceof Error ? e.message : e);
+    return false;
+  }
+}
+
+/** Right after Checkout says a top-up was paid (D600): record the captured payment of this one
+ *  order, as the hourly check and the order.paid webhook do. Only the caller's own; never throws. */
+export async function settleOrderNow(orgId: string, orderId: string): Promise<boolean> {
+  try {
+    if (!(await isAgencyOrder(orgId, orderId))) return false;
+    const captured = (await listOrderPayments(orderId)).find((p) => p.status === "captured");
+    return !!captured && (await recordRazorpayPayment(orderId, captured.id));
+  } catch (e) {
+    console.warn("[billing settle] order", orderId, e instanceof Error ? e.message : e);
+    return false;
+  }
 }

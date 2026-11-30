@@ -310,6 +310,29 @@ export async function listSubscriptionsToCheck(limit: number): Promise<Checkable
   }));
 }
 
+/** One live subscription of this agency, by its Razorpay id, for the check right after Checkout
+ *  (D600). Null when it isn't this agency's, so a caller can only ever settle its own. */
+export async function getCheckableSubscription(orgId: string, razorpaySubscriptionId: string): Promise<CheckableSubscription | null> {
+  const { data, error } = await createServerSupabase()
+    .from("billing_subscriptions")
+    .select("id, org_id, status, razorpay_subscription_id, current_period_end, payment_due_since, approved_at")
+    .eq("org_id", orgId)
+    .eq("razorpay_subscription_id", razorpaySubscriptionId)
+    .neq("status", "ended")
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const r = data as { id: string; org_id: string; status: SubscriptionStatus; razorpay_subscription_id: string; current_period_end: string | null; payment_due_since: string | null; approved_at: string | null };
+  return { id: r.id, orgId: r.org_id, status: r.status, razorpaySubscriptionId: r.razorpay_subscription_id, currentPeriodEnd: r.current_period_end, paymentDueSince: r.payment_due_since, approvedAt: r.approved_at };
+}
+
+/** Whether this agency started this one-time order (a top-up), for the check right after Checkout. */
+export async function isAgencyOrder(orgId: string, orderId: string): Promise<boolean> {
+  const { data, error } = await createServerSupabase().from("billing_payments").select("id").eq("org_id", orgId).eq("razorpay_order_id", orderId).maybeSingle();
+  if (error) throw error;
+  return !!data;
+}
+
 /** One-time orders (top-ups) still unpaid after `olderThan`, within the last `within`. */
 export async function listUnpaidOrders(olderThan: string, within: string, limit: number): Promise<string[]> {
   const { data, error } = await createServerSupabase()
