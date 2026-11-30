@@ -6,6 +6,8 @@ export type TopUpOrder = { orderId: string; amountPaise: number; credits: number
 export type StartedSubscription = { subscriptionId: string; keyId: string };
 /** An approval of a new price (D595): starts on `startsAt`, or now when null. */
 export type StartedApproval = StartedSubscription & { startsAt: string | null };
+/** Checkout's signature checked; `settled` when Razorpay already confirmed it and it is recorded. */
+export type PaymentConfirmation = { received: true; settled: boolean };
 export type SubscriptionCheckoutResult = { subscriptionId: string; paymentId: string; signature: string };
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -25,9 +27,9 @@ class BillingService {
     return readJson<TopUpOrder>(res, "Could not start the payment.");
   }
 
-  async confirmTopUp(input: CheckoutResult): Promise<{ received: true }> {
+  async confirmTopUp(input: CheckoutResult): Promise<PaymentConfirmation> {
     const res = await fetch("/api/billing/topup/confirm", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(input) });
-    return readJson<{ received: true }>(res, "The payment couldn't be confirmed.");
+    return readJson<PaymentConfirmation>(res, "The payment couldn't be confirmed.");
   }
 
   async subscribe(priceId: string): Promise<StartedSubscription> {
@@ -35,9 +37,9 @@ class BillingService {
     return readJson<StartedSubscription>(res, "Could not start the plan.");
   }
 
-  async confirmSubscription(input: SubscriptionCheckoutResult): Promise<{ received: true }> {
+  async confirmSubscription(input: SubscriptionCheckoutResult): Promise<PaymentConfirmation> {
     const res = await fetch("/api/billing/subscribe/confirm", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(input) });
-    return readJson<{ received: true }>(res, "The payment couldn't be confirmed.");
+    return readJson<PaymentConfirmation>(res, "The payment couldn't be confirmed.");
   }
 
   async approveNewPrice(): Promise<StartedApproval> {

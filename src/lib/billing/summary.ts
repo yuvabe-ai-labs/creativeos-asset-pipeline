@@ -22,6 +22,11 @@ export type OwnerBillingSummary = {
   planEndsAt: string | null;
 };
 
+/** What a payment changes in the owner's billing: when it differs, the payment has landed (D600). */
+export function billingKey(s: Pick<OwnerBillingSummary, "left" | "total" | "state" | "planEndsAt">): string {
+  return `${s.left}|${s.total}|${s.state}|${s.planEndsAt}`;
+}
+
 export type MemberBillingSummary = { mode: BillingMode; paused: boolean };
 
 export const LOW_CREDITS_SHARE = 0.8;

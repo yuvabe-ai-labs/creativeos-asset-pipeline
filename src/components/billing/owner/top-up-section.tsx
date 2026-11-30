@@ -6,6 +6,7 @@ import type { OfferPrice } from "@/lib/db/billing-owner";
 import { formatRupees } from "@/lib/billing/pricing";
 import { useBillingCheckout } from "@/hooks/use-billing-checkout";
 import { CheckoutStatusLine } from "./checkout-status-line";
+import { CheckoutDoneDialog } from "./checkout-done-dialog";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
@@ -13,7 +14,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "n
 // running: without one there is nothing to top up, so nothing shows. `id="top-up"` is where the
 // running-low notice's Top up goes.
 export function TopUpSection({ packs, planRunning, planEndsAt }: { packs: OfferPrice[]; planRunning: boolean; planEndsAt: string | null }) {
-  const { buyTopUp, busy, status } = useBillingCheckout();
+  const { buyTopUp, busy, status, paid, closePaid } = useBillingCheckout();
   if (packs.length === 0 || !planRunning) return null;
   return (
     <Card id="top-up" className="scroll-mt-24 gap-0 py-0 shadow-card">
@@ -37,6 +38,7 @@ export function TopUpSection({ packs, planRunning, planEndsAt }: { packs: OfferP
       {status && (
         <div className="border-t border-border px-5 py-3">
           <CheckoutStatusLine status={status} />
+      <CheckoutDoneDialog paid={paid} onClose={closePaid} />
         </div>
       )}
     </Card>

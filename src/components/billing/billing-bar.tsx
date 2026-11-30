@@ -8,6 +8,7 @@ import { useIdentity } from "@/hooks/use-identity";
 import { formatDay, lastDayOf } from "@/lib/billing/dates";
 import type { OwnerBillingSummary } from "@/lib/billing/summary";
 import { cn } from "@/lib/utils";
+import { withReturn } from "@/lib/billing/return-path";
 
 // The one line at the top of the workspace about credits (D582). Owners of a paying agency see free
 // credits and their end, "pick a plan", a due payment, credits used up, or 80% used. Members see a
@@ -67,7 +68,7 @@ export function BillingBar() {
           {line.text}
         </span>
         {line.action && (
-          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href={line.action.href} />}>
+          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href={withReturn(line.action.href, pathname)} />}>
             {line.action.label}
           </Button>
         )}

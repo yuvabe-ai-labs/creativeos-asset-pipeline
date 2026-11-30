@@ -2,11 +2,11 @@
 
 import { Check } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { PERMISSIONS, isPermission, orderedPermissions, type Permission } from "@/lib/permissions/model";
+import { ACTIVE_PERMISSIONS, isPermission, orderedPermissions, type Permission } from "@/lib/permissions/model";
 import { PERMISSION_HINTS, PERMISSION_LABELS } from "@/lib/people/constants";
 
-// D547: the only place permissions are set. The five permissions as toggles, in PERMISSIONS
-// order: click to turn one on or off, then the parent saves (Give access, or Save on a member).
+// D547: the only place permissions are set. The permissions that are switched on
+// (ACTIVE_PERMISSIONS; Invite is off for now) as toggles, in PERMISSIONS order: click to turn one on or off, then the parent saves (Give access, or Save on a member).
 // None on is a valid answer (a member who only looks).
 export function PermissionEditor({
   value,
@@ -31,7 +31,7 @@ export function PermissionEditor({
         aria-label={`Permissions for ${personName}`}
         className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2"
       >
-        {PERMISSIONS.map((p) => (
+        {ACTIVE_PERMISSIONS.map((p) => (
           <ToggleGroupItem
             key={p}
             value={p}

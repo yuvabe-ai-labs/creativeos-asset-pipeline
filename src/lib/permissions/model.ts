@@ -9,6 +9,19 @@
 export const PERMISSIONS = ["generate", "approve", "share", "delete", "invite"] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
+/** The permissions an owner can give, and the only ones that count when held. Invite is switched
+ *  off for now (2026-11-30): only the owner (and a super admin) brings people in, and an Invite
+ *  already stored on a member is ignored. To turn it back on, uncomment "invite" below; the
+ *  stored values, the type and the checks still know it. */
+export const ACTIVE_PERMISSIONS: readonly Permission[] = [
+  "generate",
+  "approve",
+  "share",
+  "delete",
+  // "invite",
+];
+const ACTIVE_SET: ReadonlySet<string> = new Set(ACTIVE_PERMISSIONS);
+
 /** What routes and screens ask for that is not a permission: seeing a client and changing work. */
 export const CLIENT_ACTIONS = ["view", "edit"] as const;
 export type ClientAction = (typeof CLIENT_ACTIONS)[number];
@@ -40,9 +53,10 @@ export function isAction(value: unknown): value is Action {
   return typeof value === "string" && ACTION_SET.has(value);
 }
 
-/** Values that are not one of the five (from the database or a request) are dropped, never trusted. */
+/** Values that are not one of the five (from the database or a request) are dropped, never trusted;
+ *  so is a permission that is switched off (ACTIVE_PERMISSIONS). */
 export function toPermissionSet(values: readonly unknown[] | null | undefined): ReadonlySet<Permission> {
-  return new Set((values ?? []).filter(isPermission));
+  return new Set((values ?? []).filter((v): v is Permission => isPermission(v) && ACTIVE_SET.has(v)));
 }
 
 /** In the fixed order of PERMISSIONS: what is stored, sent and shown as chips. */
