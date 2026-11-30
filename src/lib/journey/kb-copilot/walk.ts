@@ -72,6 +72,8 @@ export type TurnWalk = {
   more: boolean;
   /** The person asked for no more questions. */
   stopped: boolean;
+  /** The turn made a change card: the person moved on to something of their own (D600). */
+  proposed: boolean;
 };
 
 const cut = (text: string) => (text.length > QUESTION_VALUE_MAX_CHARS ? `${text.slice(0, QUESTION_VALUE_MAX_CHARS)}…` : text);
@@ -123,7 +125,9 @@ export function walkMessages(input: { fields: ReviewField[]; walk: Pick<Walk, "a
   const { fields, walk, turn } = input;
   const candidates = unsettled(fields).filter((f) => !walk.asked.includes(f.path));
   if (turn === null) return candidates[0] ? [questionMessage(candidates[0])] : [];
-  if (turn.stopped) return [];
+  // A change card is the turn's own subject: no question, asked again or next, comes between the
+  // reply and its card. The field stays for review on the page; "Keep asking" starts the walk again.
+  if (turn.stopped || turn.proposed) return [];
 
   // The person said something else: the question still stands, so it is asked again.
   const pending = walk.pending ? fields.find((f) => f.path === walk.pending) : undefined;

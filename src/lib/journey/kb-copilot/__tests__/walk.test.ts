@@ -43,7 +43,7 @@ import { questionMessage, walkMessages, type TurnWalk } from "../walk";
 const f = (path: string, over: Partial<ReviewField> = {}): ReviewField => ({
   path, module: "brand_voice", label: path, title: path, kind: "text", value: "x", inferred: true, status: "needs_review", ...over,
 });
-const turnOf = (over: Partial<TurnWalk> = {}): TurnWalk => ({ settled: [], skipped: false, more: false, stopped: false, ...over });
+const turnOf = (over: Partial<TurnWalk> = {}): TurnWalk => ({ settled: [], skipped: false, more: false, stopped: false, proposed: false, ...over });
 /** Eight unsettled fields, the first eight of the priority list. */
 const eight = QUESTION_PRIORITY.slice(0, 8).map((p) => f(p));
 const reviewed = (fields: ReviewField[], ...paths: string[]) => fields.map((x) => (paths.includes(x.path) ? { ...x, status: "approved" as const } : x));
@@ -107,6 +107,12 @@ describe("walkMessages", () => {
   it("asks the same question again when the person said something else", () => {
     const [a] = QUESTION_PRIORITY;
     expect(asksAbout(walkMessages({ fields: eight, walk: { asked: [a], pending: a }, turn: turnOf() }))).toEqual([a]);
+  });
+
+  it("adds nothing after a turn that made a change card, so the card stays with its reply", () => {
+    const [a] = QUESTION_PRIORITY;
+    expect(walkMessages({ fields: eight, walk: { asked: [a], pending: a }, turn: turnOf({ proposed: true }) })).toEqual([]);
+    expect(walkMessages({ fields: reviewed(eight, a), walk: { asked: [a], pending: a }, turn: turnOf({ settled: [a], proposed: true }) })).toEqual([]);
   });
 
   it("moves on when the pending field was reviewed by hand", () => {

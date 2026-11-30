@@ -250,7 +250,7 @@ describe("runKbTurn in review", () => {
     const { model } = scripted([{ text: "", calls: [call("answer_field", { field: AGE, value: "30 to 45" })] }, say("Noted.")]);
     const result = await turn({ ctx: inReview, review: reviewOf(), actions: a, model, text: "it is 30 to 45" });
     expect(setField).toHaveBeenCalledWith(AGE, { value: "30 to 45", status: "edited", evidence_type: "explicit", confidence: "high" });
-    expect(result.walk).toEqual({ settled: [AGE], skipped: false, more: false, stopped: false });
+    expect(result.walk).toEqual({ settled: [AGE], skipped: false, more: false, stopped: false, proposed: false });
     expect(result.changed).toBe(true);
   });
 
@@ -325,13 +325,13 @@ describe("runKbTurn in review", () => {
   it("skips only a question that is waiting, and records what the person asked of the walk", async () => {
     const { model, seen } = scripted([{ text: "", calls: [call("skip_question", {}, "c1"), call("keep_asking", {}, "c2")] }, say("ok")]);
     const skipped = await turn({ ctx: inReview, review: reviewOf(), model });
-    expect(skipped.walk).toEqual({ settled: [], skipped: true, more: true, stopped: false });
+    expect(skipped.walk).toEqual({ settled: [], skipped: true, more: true, stopped: false, proposed: false });
     expect(skipped.changed).toBe(false);
 
     const none = scripted([{ text: "", calls: [call("skip_question", {}), call("stop_asking", {}, "c2")] }, say("ok")]);
     const result = await turn({ ctx: inReview, review: reviewOf({}, null), model: none.model });
     expect(outputs(none.seen)[0]).toBe("No question is waiting.");
-    expect(result.walk).toEqual({ settled: [], skipped: false, more: false, stopped: true });
+    expect(result.walk).toEqual({ settled: [], skipped: false, more: false, stopped: true, proposed: false });
     expect(seen).toHaveLength(2);
   });
 
@@ -341,7 +341,7 @@ describe("runKbTurn in review", () => {
     const result = await turn({ ctx: inReview, review: reviewOf(), actions: a, model, text: "Yes, that's right" });
     expect(model).not.toHaveBeenCalled();
     expect(setField).toHaveBeenCalledWith(AGE, { status: "approved" });
-    expect(result.walk).toEqual({ settled: [AGE], skipped: false, more: false, stopped: false });
+    expect(result.walk).toEqual({ settled: [AGE], skipped: false, more: false, stopped: false, proposed: false });
     expect(result.reply).toBe("Marked Age Range as right.");
     expect(result.changed).toBe(true);
   });
@@ -491,6 +491,8 @@ describe("runKbTurn, changing reviewed fields", () => {
     expect(result.card).toMatchObject({ kind: "change", versionId: V1, status: "pending", fields: [{ path: TONE, before: "Warm", after: "Warm and plain", from: "You, in this chat", docId: null }] });
     expect(result.reply).toBe("Here is the change. Nothing changes until you approve it.");
     expect(result.changed).toBe(false);
+    // The walk adds nothing between the reply and its card (D600).
+    expect(result.walk.proposed).toBe(true);
   });
 
   it("labels the step 'Preparing the change…'", async () => {

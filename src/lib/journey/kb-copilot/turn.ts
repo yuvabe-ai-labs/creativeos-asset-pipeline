@@ -137,7 +137,7 @@ export async function runKbTurn(input: {
   // card in a later part (spec §2.5).
   const review = input.review ?? null;
   const status = new Map(review?.fields.map((f) => [f.path, f.status]) ?? []);
-  const walk: TurnWalk = { settled: [], skipped: false, more: false, stopped: false };
+  const walk: TurnWalk = { settled: [], skipped: false, more: false, stopped: false, proposed: false };
   // Every field of the built KB, for changes to reviewed fields (spec §2.4). During the first review
   // a field's status is the one this turn has seen; otherwise it is as stored.
   const kbFields = input.kb ? reviewFields(input.kb.output) : [];
@@ -452,5 +452,6 @@ export async function runKbTurn(input: {
   const card = input.kb && proposals.length > 0
     ? buildChangeCard({ versionId: input.kb.versionId, current: input.kb.output, proposals, refused: new Set() })
     : brandsCard;
+  walk.proposed = card?.kind === "change";
   return { reply, suggestions: card ? [] : choices ?? fallbackSuggestions(ctx), changed, saved, walk, card };
 }

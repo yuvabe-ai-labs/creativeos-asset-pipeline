@@ -56,7 +56,7 @@ const ctx: KbContext = {
   documentCount: 1, imageCount: 0, job: null, importing: [], studyingImages: false, importedBefore: [],
 };
 const STATE = { messages: [], live: [], suggestions: [], waiting: null };
-const NO_WALK = { settled: [], skipped: false, more: false, stopped: false };
+const NO_WALK = { settled: [], skipped: false, more: false, stopped: false, proposed: false };
 const doc = { kind: "document", id: DOC, name: "brand.pdf", url: null };
 /** Sends one message and waits for the whole answer. A streamed answer is read to its end, which
  *  is when the turn has finished; `last` is its final line. A refusal is plain JSON and is left unread. */
