@@ -29,7 +29,10 @@ export async function insertCanvasMessages(
 ): Promise<void> {
   if (messages.length === 0) return;
   const supabase = createServerSupabase();
-  const { error } = await supabase.from("client_copilot_messages").insert(messages.map((m) => canvasRow(clientId, canvasId, userId, m)));
+  // defaultToNull: false — a reply carries its id and the card after it does not; without it a bulk
+  // insert writes NULL for the card's id instead of the column's default, and the insert fails.
+  const { error } = await supabase.from("client_copilot_messages")
+    .insert(messages.map((m) => canvasRow(clientId, canvasId, userId, m)), { defaultToNull: false });
   if (error) throw error;
 }
 

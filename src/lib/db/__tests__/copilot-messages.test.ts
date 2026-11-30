@@ -32,6 +32,12 @@ describe("insertCopilotMessages", () => {
     expect(insert.mock.calls[0][0].map((r: { created_by: string | null }) => r.created_by)).toEqual(["u1", null]);
   });
 
+  // A reply with an id followed by a card without one: NULL is not the id's default.
+  it("lets a row without an id take the column's default in a mixed insert", async () => {
+    await insertCopilotMessages("c1", "onboarding", "u1", [{ id: "r1", role: "assistant", content: "Done." }, { role: "assistant", content: "" }]);
+    expect(insert.mock.calls[0][1]).toEqual({ defaultToNull: false });
+  });
+
   it("stores an assistant message under the person it is about when told to", async () => {
     await insertCopilotMessages("c1", "onboarding", null, [{ role: "assistant", content: "Asha approved the brand KB.", createdBy: "u1" }]);
     expect(insert.mock.calls[0][0][0].created_by).toBe("u1");

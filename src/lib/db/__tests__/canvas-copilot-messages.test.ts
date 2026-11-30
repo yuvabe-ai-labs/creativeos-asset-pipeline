@@ -54,6 +54,14 @@ describe("canvas thread rows", () => {
     expect(rows.map((r) => r.created_by)).toEqual(["u1", null]);
   });
 
+  // The turn stores its reply (with an id, for the trace) and the change card (without one) in one
+  // insert. A bulk insert fills a key one row lacks with NULL unless told to use the column's default,
+  // so the card got id NULL and the whole insert failed ("turn could not finish").
+  it("lets a row without an id take the column's default in a mixed insert", async () => {
+    await insertCanvasMessages("c1", "cv1", "u1", [{ id: "r1", role: "assistant", content: "Done." }, { role: "assistant", content: "" }]);
+    expect(ops.find(([m]) => m === "insert")![1][1]).toEqual({ defaultToNull: false });
+  });
+
   it("stores the opening only when empty, scoped to the canvas", async () => {
     expect(await insertCanvasOpeningIfEmpty("c1", "cv1", "hi")).toBe(true);
     expect(eqs()).toEqual([["thread", "canvas"], ["canvas_id", "cv1"]]);
