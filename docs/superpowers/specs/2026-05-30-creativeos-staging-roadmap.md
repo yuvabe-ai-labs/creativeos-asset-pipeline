@@ -9797,3 +9797,16 @@ Limit: one reset email per address per minute, applied to every request whether 
 - Direction C, a health strip with sections: the most at once, and the busiest.
 - A last-active column on People: needs a change to `list_agency_people`; left for later.
 - Keeping the raw generations table under Usage: model ids and two credit columns repeat what the dashboard says in plain words.
+
+### D600 — After Checkout, the server asks Razorpay at once, and a done dialog follows the payment *(recorded 2026-11-30; refines D580, D581, D586)*
+
+**Decision.** The confirm routes (`/api/billing/subscribe/confirm`, `/api/billing/topup/confirm`) still check Checkout's signature, then ask Razorpay about that one subscription or order and record what Razorpay says (`settleSubscriptionNow`, `settleOrderNow` in `reconcile.ts`), through the same once-only functions as the webhook and the hourly and nightly checks. Only the caller's own agency's subscription or order is looked up; a failure is "not yet", never an error. The answer says `settled`.
+
+The buying screens (Plans, Top up) then open a done dialog: "Confirming your payment" while the agency's billing is as it was before paying (re-read every 2 seconds through the one `/api/me` query, `refetchInterval` stopping once it changes), then what the owner has ("Growth is active", "10,000 credits added", "You have N credits to use"), or after a minute "Your payment went through … You don't need to pay again". Its buttons go back to the page that sent the owner to pay (`?from=`, carried by the credits bar and billing's own links, `safeReturnPath` keeps it inside the app) or to the clients list, and to Usage. The Plans page now re-renders on billing changes like Usage, and its back link reads "← Usage".
+
+**Why.** Credits arrived only with the webhook, a few seconds after Checkout closed, and the page re-read once, too early; if the live update in the header missed it, nothing showed until a manual reload, and the Plans page never re-read at all. Payment providers advise fulfilling from the webhook or a server-side fetch, both through one idempotent function, never from the browser's callback (Stripe "Fulfill orders", Razorpay "Webhooks and fetch APIs" best practices); the browser's word still changes nothing.
+
+**Rejected.**
+- Adding credits from the browser's success callback: anyone could call it.
+- Waiting only for the webhook or the live update: the reported bug.
+- Polling a new endpoint: `/api/me` already carries the billing figures the header shows.

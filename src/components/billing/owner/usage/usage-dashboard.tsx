@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useUsageOverview } from "@/hooks/queries/billing-usage";
+import { useReturnHref } from "@/hooks/use-return-path";
 import { USAGE_KINDS } from "@/lib/billing/usage-kinds";
 import { USAGE_PERIODS, USAGE_PERIOD_LABEL, type UsagePeriod } from "@/lib/billing/usage-period";
 import type { UsageGroupBy, UsageOverview } from "@/lib/billing/usage-overview";
@@ -23,8 +24,9 @@ import { UsageSkeleton } from "./usage-skeleton";
 import { UsageScopeProvider } from "./usage-scope";
 
 function NoticeAction({ action }: { action: UsageNoticeAction | null }) {
+  const returnHref = useReturnHref();
   if (action === "pay") return <PayNowButton />;
-  if (action === "plans") return <Button nativeButton={false} render={<Link href="/billing/plans" />}>See plans</Button>;
+  if (action === "plans") return <Button nativeButton={false} render={<Link href={returnHref("/billing/plans")} />}>See plans</Button>;
   if (action === "top_up") return <Button nativeButton={false} render={<a href="#top-up" />}>Top up</Button>;
   return null;
 }

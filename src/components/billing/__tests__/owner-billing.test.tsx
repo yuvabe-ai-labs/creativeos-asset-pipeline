@@ -1,7 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
+// Checkout reads the agency's billing before paying, to tell when a payment has landed (D600).
+vi.mock("@/hooks/use-identity", () => ({ useIdentity: () => ({ billing: null }) }));
+vi.mock("@tanstack/react-query", async (orig) => ({ ...(await orig<typeof import("@tanstack/react-query")>()), useQueryClient: () => ({}) }));
 vi.mock("@/hooks/queries/billing", () => {
   const m = () => ({ mutateAsync: vi.fn(), isPending: false });
   return { useSubscribe: m, useConfirmSubscription: m, useStartTopUp: m, useConfirmTopUp: m, useCancelPlan: m, useChangePlan: m, usePayNow: m, useApproveNewPrice: m };
