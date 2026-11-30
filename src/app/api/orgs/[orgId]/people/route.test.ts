@@ -37,7 +37,8 @@ describe("GET /api/orgs/:orgId/people", () => {
     expect(body).toEqual({ people: [OWNER, ON_BOTH, ON_B], invites: [INVITE_A, INVITE_B] });
   });
 
-  it("shows an Invite holder on client A nothing of client B, and no links or permissions", async () => {
+  // Invite is switched off for now (ACTIVE_PERMISSIONS): a member never holds it. Turn this back on with it.
+  it.skip("shows an Invite holder on client A nothing of client B, and no links or permissions", async () => {
     t.canManage = false;
     t.access = testAccess({ permissions: [], clientIds: [], clients: { cA: ["invite"] } });
     const body = await read();

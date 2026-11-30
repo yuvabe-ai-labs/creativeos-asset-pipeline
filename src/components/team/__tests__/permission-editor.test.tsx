@@ -1,6 +1,7 @@
 // src/components/team/__tests__/permission-editor.test.tsx
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
+import { ACTIVE_PERMISSIONS } from "@/lib/permissions/model";
 import { PermissionEditor } from "../permission-editor";
 import { PERMISSION_HINTS, PERMISSION_LABELS } from "@/lib/people/constants";
 
@@ -16,8 +17,10 @@ const pressed = (html: string) =>
 describe("PermissionEditor (D547)", () => {
   it("shows all five permissions as toggles, in order, each with its hint", () => {
     const html = renderToStaticMarkup(<PermissionEditor value={[]} onChange={vi.fn()} personName="Ravi" />);
-    expect(text(html)).toMatch(/Generate .*Approve .*Share .*Delete .*Invite/);
-    for (const hint of Object.values(PERMISSION_HINTS)) expect(text(html)).toContain(hint);
+    expect(text(html)).toMatch(/Generate .*Approve .*Share .*Delete/);
+    // Invite is switched off for now (ACTIVE_PERMISSIONS).
+    expect(text(html)).not.toContain("Invite");
+    for (const p of ACTIVE_PERMISSIONS) expect(text(html)).toContain(PERMISSION_HINTS[p]);
     expect(html).not.toContain("Choose a permission");
   });
 
@@ -26,8 +29,8 @@ describe("PermissionEditor (D547)", () => {
   });
 
   it("marks exactly the held permissions as on", () => {
-    const html = renderToStaticMarkup(<PermissionEditor value={["invite", "generate"]} onChange={vi.fn()} personName="Ravi" />);
-    expect(pressed(html)).toEqual(["Generate", "Invite"]);
+    const html = renderToStaticMarkup(<PermissionEditor value={["delete", "generate"]} onChange={vi.fn()} personName="Ravi" />);
+    expect(pressed(html)).toEqual(["Generate", "Delete"]);
   });
 
   it("starts with none on", () => {

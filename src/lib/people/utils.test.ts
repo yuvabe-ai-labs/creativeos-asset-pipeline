@@ -72,9 +72,9 @@ describe("peopleReadFor (the people route and the Members page)", () => {
     expect(peopleReadFor(read, { canManage: true, access: testOwnerAccess("org-1"), orgId: "org-1" })).toBe(read);
   });
 
-  it("trims it to the clients where an Invite holder holds Invite", () => {
+  it("trims it to nothing for a member with Invite stored, while Invite is switched off", () => {
     const access = testAccess({ permissions: ["generate"], clientIds: ["c2"], clients: { c1: ["invite"] } });
-    expect(peopleReadFor(read, { canManage: false, access, orgId: "org-1" })).toEqual(inviteHolderView(read, ["c1"]));
+    expect(peopleReadFor(read, { canManage: false, access, orgId: "org-1" })).toEqual(inviteHolderView(read, []));
   });
 
   it("fails closed: without manage_team an all-clients answer still trims to nothing", () => {
