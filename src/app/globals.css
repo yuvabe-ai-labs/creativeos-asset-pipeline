@@ -555,7 +555,7 @@
   z-index: 50;
 }
 
-/* ─── The canvas copilot under a detail panel's own dialog (D577, R25) ─────────
+/* ─── The canvas copilot under a detail panel's own dialog (D606, R25) ─────────
    While a node's detail panel is open, the docked copilot sits at z-60, above the
    panel's full-window overlay (canvas-copilot.tsx), so it stays usable beside it.
    A dialog the panel opens (the unsaved-changes confirm, any Dialog/AlertDialog

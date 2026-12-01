@@ -8,7 +8,7 @@ import { readNdjson } from "./read-ndjson";
 
 const COULD_NOT_ANSWER = "The copilot could not answer.";
 
-/** A canvas's copilot thread (D573). `opening` is the line shown on an empty thread; it is null once
+/** A canvas's copilot thread (D602). `opening` is the line shown on an empty thread; it is null once
  *  the thread has messages, since the first turn stores it. */
 export type CanvasThread = { messages: ThreadMessage[]; opening: string | null };
 
@@ -27,14 +27,14 @@ const base = (canvasId: string) => `/api/canvases/${canvasId}/copilot`;
 const post = (url: string, body: unknown) =>
   fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
-// The canvas copilot's routes (D573–D576). Every write names the session that holds the canvas:
+// The canvas copilot's routes (D602–D605). Every write names the session that holds the canvas:
 // only it may act (spec §11).
 class CanvasCopilotService {
   async thread(canvasId: string): Promise<CanvasThread> {
     return readJson<CanvasThread>(await fetch(`${base(canvasId)}/thread`), "The copilot could not be loaded.");
   }
 
-  /** One message to the canvas copilot (D574). Each event line goes to `onEvent` as it arrives; the
+  /** One message to the canvas copilot (D603). Each event line goes to `onEvent` as it arrives; the
    *  last is the stored thread, which this resolves with. A refusal is plain JSON and is thrown. */
   async turn(canvasId: string, body: CanvasTurnBody, onEvent: (event: CanvasTurnEvent) => void): Promise<ThreadMessage[]> {
     const res = await post(`${base(canvasId)}/turn`, body);
@@ -62,17 +62,17 @@ class CanvasCopilotService {
     return readJson(await post(`${base(canvasId)}/messages/${messageId}/undo`, body), "Could not record the undo.");
   }
 
-  /** "Clear chat" (D580): the canvas's thread is marked cleared for everyone, kept for evals. */
+  /** "Clear chat" (D609): the canvas's thread is marked cleared for everyone, kept for evals. */
   async clear(canvasId: string, body: { sessionId: string }): Promise<{ messages: ThreadMessage[] }> {
     return readJson(await post(`${base(canvasId)}/clear`, body), "Could not clear the chat.");
   }
 
-  /** A guided run's step, worded by the server (D575). */
+  /** A guided run's step, worded by the server (D604). */
   async note(canvasId: string, body: { sessionId: string; note: GuidedNote }): Promise<{ messages: ThreadMessage[] }> {
     return readJson(await post(`${base(canvasId)}/notes`, body), "Could not save the note.");
   }
 
-  /** A picture attached in the chat, straight to storage under the canvas (D576). A browser that gave
+  /** A picture attached in the chat, straight to storage under the canvas (D605). A browser that gave
    *  the file no type sends its extension's, which the sign route checks against (R17). */
   async uploadImage(canvasId: string, sessionId: string, file: File): Promise<Attachment> {
     const ext = file.name.split(".").pop() ?? "";

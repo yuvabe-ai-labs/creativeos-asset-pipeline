@@ -125,7 +125,7 @@ describe("POST /api/canvases/[cid]/copilot/turn", () => {
     });
   });
 
-  // D578: "make it shorter" after "rewrite shot 3" means shot 3, as in spoken language.
+  // D607: "make it shorter" after "rewrite shot 3" means shot 3, as in spoken language.
   it("lets a follow-up that names nothing change the shot the conversation last talked about", async () => {
     vi.mocked(loadCanvasTurnContext).mockResolvedValue({
       snap: snapOf([shotRow(SHOT, "She pours the chai, slowly, in the morning light", 3)]), kb: "Brand", script: null, avatars: "",

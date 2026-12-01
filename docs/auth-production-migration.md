@@ -1585,9 +1585,10 @@ select prosrc like '%interval ''2 minutes''%' as has_lead from pg_proc where pro
 ```
 
 
-## Migration 0090 — a copilot thread for each canvas (D573, 2026-11-27)
+## Migration 0108 — a copilot thread for each canvas (D602, 2026-11-27)
 
-`supabase/migrations/0090_canvas_copilot_thread.sql`. Paste into the Supabase SQL editor → Run, after 0089.
+`supabase/migrations/0108_canvas_copilot_thread.sql`. Paste into the Supabase SQL editor → Run, after 0107.
+**Renumbered 2026-12-01:** this file was `0090_canvas_copilot_thread.sql` while the work was local, and was applied to the staging database under that name on 2026-11-28. Billing took 0090–0107 on the remote first. The SQL is unchanged, so a database that already has `canvas_id` on `client_copilot_messages` needs nothing more from this file (it is not safe to re-run).
 Apply before the canvas copilot code deploys. It does three things:
 - `client_copilot_messages` and `copilot_turn_traces` each gain a nullable `canvas_id` (a foreign key to `canvases`, deleted with the canvas). The `thread` check now allows `onboarding` and `canvas`, and a `*_canvas_pair_check` makes a canvas thread always carry a `canvas_id` and an onboarding thread never.
 - Two partial indexes read one canvas's thread and turns: `client_copilot_messages_canvas_idx` and `copilot_turn_traces_canvas_idx`.
@@ -1608,16 +1609,16 @@ select indexname from pg_indexes
 where indexname in ('client_copilot_messages_canvas_idx', 'copilot_turn_traces_canvas_idx', 'client_copilot_messages_opening_idx');
 ```
 
-## Migration 0091 — clearing a canvas's copilot chat keeps the rows (D580, 2026-12-01)
+## Migration 0109 — clearing a canvas's copilot chat keeps the rows (D609, 2026-12-01)
 
-`supabase/migrations/0091_canvas_copilot_cleared.sql`. Paste into the Supabase SQL editor → Run, after 0090.
+`supabase/migrations/0109_canvas_copilot_cleared.sql`. Paste into the Supabase SQL editor → Run, after 0108. (It was `0091_canvas_copilot_cleared.sql` while the work was local; the SQL is unchanged and safe to re-run.)
 **Apply before the code deploys:** every read of a canvas thread filters on the new column, so the copilot fails without it. It does two things:
 - `client_copilot_messages` gains a nullable `cleared_at`. "Clear chat" sets it on every message of a canvas's thread instead of deleting them: cleared messages are hidden from people and from the copilot, and kept for evals.
 - The unique opening index is recreated with `and cleared_at is null`, so a cleared opening never blocks the fresh one stored on the next turn.
 
 **Safe to re-run:** yes (`if not exists`, `drop … if exists`).
-**Ordering:** after 0090, before the code. Existing rows get `cleared_at` null, so nothing changes until someone clears a chat.
-**Rollback:** `drop index client_copilot_messages_opening_idx;` then recreate it as in 0090 (`where is_opening`), then `alter table client_copilot_messages drop column cleared_at;`. If any chat has been cleared, rollback first needs the cleared openings removed: the 0090 index would see two openings for that canvas.
+**Ordering:** after 0108, before the code. Existing rows get `cleared_at` null, so nothing changes until someone clears a chat.
+**Rollback:** `drop index client_copilot_messages_opening_idx;` then recreate it as in 0108 (`where is_opening`), then `alter table client_copilot_messages drop column cleared_at;`. If any chat has been cleared, rollback first needs the cleared openings removed: the 0108 index would see two openings for that canvas.
 
 ```sql
 -- expect 1 row: cleared_at, timestamp with time zone, nullable

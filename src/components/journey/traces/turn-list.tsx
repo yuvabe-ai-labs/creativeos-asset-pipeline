@@ -9,7 +9,7 @@ import { TurnLineRow } from "./turn-line";
 import { TurnTraceView } from "./turn-trace-view";
 
 /** The Turns view (spec §3.2): the client's recent turns, newest first; a line opens its trace. With
- *  `canvasId`, the turns of that canvas's thread (D573). */
+ *  `canvasId`, the turns of that canvas's thread (D602). */
 export function TurnList({ clientId, canvasId }: { clientId: string; canvasId?: string }) {
   const lines = useTurnLines(clientId, true, canvasId);
   const [open, setOpen] = useState<string | null>(null);

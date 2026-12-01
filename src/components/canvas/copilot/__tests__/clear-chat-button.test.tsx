@@ -27,7 +27,7 @@ const text = (node: ReactNode): string =>
 
 const tree = (disabled: boolean, onConfirm = vi.fn()) => ClearChatButton({ disabled, onConfirm });
 
-// D580: the confirm says what clearing costs before anything is cleared.
+// D609: the confirm says what clearing costs before anything is cleared.
 describe("ClearChatButton", () => {
   it("says what clearing loses, in the confirm", () => {
     const t = tree(false);

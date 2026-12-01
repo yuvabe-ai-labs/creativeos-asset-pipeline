@@ -86,7 +86,7 @@ describe("inPlayIds", () => {
   });
 });
 
-// D578: "it" means the latest thing talked about, as in spoken language.
+// D607: "it" means the latest thing talked about, as in spoken language.
 describe("lastTalkedAbout", () => {
   const nodes = [shotRow(SHOT, "She pours the chai", 3), shotRow(SHOT2, "Close on her smile", 4), row(PROMPT, "prompt", {}, "p")];
   let n = 0;

@@ -1,4 +1,4 @@
--- Clearing a canvas's copilot chat (D580). Spec: docs/superpowers/specs/2026-12-01-canvas-copilot-clear-history-design.md.
+-- Clearing a canvas's copilot chat (D609). Spec: docs/superpowers/specs/2026-12-01-canvas-copilot-clear-history-design.md.
 --
 -- "Clear chat" marks every message of a canvas's thread with the time it was cleared; it never deletes
 -- one. Cleared messages are never shown or read by the copilot again, but they stay for evals and

@@ -757,7 +757,7 @@ export function VideoPromptFocusView({
                           <span>{missingRefsMessage(missingRefs)}</span>
                         </p>
                       )}
-                      {/* D520 / D577 — the copilot's change to this prompt shimmers in here. */}
+                      {/* D520 / D606 — the copilot's change to this prompt shimmers in here. */}
                       <CopilotTarget id={`${nodeId}:prompt.text`} state={copilotMark} className="flex flex-1 flex-col" contentClassName="flex flex-1 flex-col">
                       {omniRefs ? (
                         /* Omni: the SAME chip editor the Instruction uses, so a reference stays a

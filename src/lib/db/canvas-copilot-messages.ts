@@ -4,9 +4,9 @@ import { rowToThreadMessage, type CopilotMessageRow } from "@/lib/journey/thread
 import { CANVAS, type ThreadCard, type ThreadMessage } from "@/lib/journey/thread/schema";
 import { COLUMNS, toRow, UNIQUE_VIOLATION, type NewCopilotMessage } from "@/lib/db/copilot-messages";
 
-// A canvas's copilot thread (D573): rows of client_copilot_messages with thread='canvas' and a
+// A canvas's copilot thread (D602): rows of client_copilot_messages with thread='canvas' and a
 // canvas_id. Every query filters on BOTH, so a canvas never reads another canvas's or the onboarding thread.
-// And on `cleared_at is null` (D580): "Clear chat" marks rows instead of deleting them, so they stay
+// And on `cleared_at is null` (D609): "Clear chat" marks rows instead of deleting them, so they stay
 // for evals, and nothing here reads or changes a cleared row again.
 
 const THREAD_READ_LIMIT = 200;
@@ -77,7 +77,7 @@ export async function setCanvasMessageCard(canvasId: string, messageId: string, 
   if (error) throw error;
 }
 
-/** "Clear chat" (D580): marks every live message of this canvas's thread as cleared, now. Never
+/** "Clear chat" (D609): marks every live message of this canvas's thread as cleared, now. Never
  *  deletes: a cleared row is kept for evals. Throws when the write fails, never "cleared". */
 export async function clearCanvasMessages(canvasId: string): Promise<void> {
   const supabase = createServerSupabase();

@@ -5,7 +5,7 @@ import type { GuidedNote, InstructionResult } from "@/lib/canvas-copilot/instruc
 import { pendingUserMessage, type Attachment, type ThreadMessage } from "@/lib/journey/thread/schema";
 import { canvasCopilotService, type CanvasThread } from "@/services/canvas-copilot.service";
 
-// A canvas's copilot thread through TanStack Query (D573). One read per canvas when the panel opens,
+// A canvas's copilot thread through TanStack Query (D602). One read per canvas when the panel opens,
 // never polled (performance rules 1 and 3): only the session that holds the canvas writes to it, and
 // every write below answers with what is stored, which goes straight into the cache.
 
@@ -61,7 +61,7 @@ const putMessage = (queryClient: QueryClient, canvasId: string, message: ThreadM
 const reread = (queryClient: QueryClient, canvasId: string) =>
   void queryClient.invalidateQueries({ queryKey: canvasCopilotKeys.thread(canvasId) });
 
-/** The editor reports what it did with a turn's instructions (D574). Sent once: a retry could only
+/** The editor reports what it did with a turn's instructions (D603). Sent once: a retry could only
  *  be refused (the first report wins). */
 export function useConfirmCanvasChanges(canvasId: string) {
   const queryClient = useQueryClient();
@@ -85,13 +85,13 @@ export function useUndoCanvasChange(canvasId: string) {
   });
 }
 
-/** The thread the moment "Clear chat" succeeds (D580): no messages. The opening line comes from the
+/** The thread the moment "Clear chat" succeeds (D609): no messages. The opening line comes from the
  *  re-read that follows (the thread route words it for an empty thread). */
 export function clearedThread(previous: CanvasThread | undefined): CanvasThread {
   return { messages: [], opening: previous?.opening ?? null };
 }
 
-/** "Clear chat" (D580): the thread empties for everyone on the canvas. Sent once, never retried. On
+/** "Clear chat" (D609): the thread empties for everyone on the canvas. Sent once, never retried. On
  *  success the cache empties at once, then the thread is read again for its opening line; on failure
  *  it is read again, so a failed clear never shows as an empty thread (performance rule 13). */
 export function useClearCanvasThread(canvasId: string) {
@@ -107,7 +107,7 @@ export function useClearCanvasThread(canvasId: string) {
   });
 }
 
-/** A guided run's step, left in the thread (D575). */
+/** A guided run's step, left in the thread (D604). */
 export function usePostGuidedNote(canvasId: string) {
   const queryClient = useQueryClient();
   return useMutation({

@@ -14,7 +14,7 @@ import type { CanvasInstruction } from "./instructions";
 /** The saved canvas as a turn reads it. */
 export type CanvasSnapshot = { nodes: NodeWithActive[]; edges: { id: string; source: string; target: string }[] };
 /** The nodes the person is pointing at: open, selected, or @-mentioned; and the node the conversation
- *  last talked about (lastTalkedAbout, D578), which a follow-up's "it" means. */
+ *  last talked about (lastTalkedAbout, D607), which a follow-up's "it" means. */
 export type InPlay = { openNodeId: string | null; selectedIds: string[]; mentionedIds: string[]; talkedAboutIds?: string[] };
 
 /** A saved row as the canvas shows it: the active output is `data.parsed` (D19). */
@@ -46,7 +46,7 @@ export function namedShotIds(text: string, nodes: { id: string; type?: string; d
   return ids;
 }
 
-/** What the conversation last talked about (D578): "it", as in spoken language. Walking back from the
+/** What the conversation last talked about (D607): "it", as in spoken language. Walking back from the
  *  newest message, the first that points at a node on this canvas: one named with an @handle or as
  *  "shot N" (by the person or in the copilot's own reply), or one a change card touched. A message
  *  whose nodes are all gone is walked past. Empty when nothing was ever named. */

@@ -9,7 +9,7 @@ type Ctx = { params: Promise<{ cid: string }> };
 
 const bodySchema = z.object({ sessionId: z.string().min(1).max(200), note: guidedNoteSchema });
 
-// POST /api/canvases/:cid/copilot/notes — a guided run left a step in the thread (D575). The server
+// POST /api/canvases/:cid/copilot/notes — a guided run left a step in the thread (D604). The server
 // words the line from the note, so the browser never sends free text into an assistant message.
 export async function POST(req: Request, { params }: Ctx) {
   const { cid } = await params;

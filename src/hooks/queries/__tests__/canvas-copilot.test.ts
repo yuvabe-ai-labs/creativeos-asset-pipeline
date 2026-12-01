@@ -90,7 +90,7 @@ describe("copilotTraceKeys (canvas scope)", () => {
   });
 });
 
-// D580: after "Clear chat" the thread empties at once; the opening comes from the re-read that follows.
+// D609: after "Clear chat" the thread empties at once; the opening comes from the re-read that follows.
 describe("clearedThread", () => {
   it("empties the messages and keeps no stale opening", () => {
     expect(clearedThread({ messages: [message({})], opening: null })).toEqual({ messages: [], opening: null });

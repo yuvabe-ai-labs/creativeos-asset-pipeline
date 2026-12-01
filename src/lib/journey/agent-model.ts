@@ -23,7 +23,7 @@ function parseArgs(raw: string): unknown {
  *  always was; one with images is its words plus one input_image part per URL (ResponseInputImage). */
 export function responsesInput(messages: AgentMessage[]): ResponseInputItem[] {
   return messages.flatMap((m): ResponseInputItem[] =>
-    // A past turn's tool call (D581): the call, then what it returned, paired by call_id. No item id
+    // A past turn's tool call (D610): the call, then what it returned, paired by call_id. No item id
     // and no reasoning item: those belong to the response that made it, which is not replayed.
     m.role === "tool"
       ? [

@@ -17,10 +17,10 @@ const HALF_NODE = { x: 120, y: 60 };
 /** How far to the left of the node it is for a new node lands: an input sits before what it feeds. */
 const BESIDE_X = 360;
 
-/** The editor's side of the copilot's instructions (D574): the store, the viewport and the same
+/** The editor's side of the copilot's instructions (D603): the store, the viewport and the same
  *  saves a person's clicks use, gathered for applyInstruction. What each is follows the old copilot
  *  and the canvas's image paste (canvas.tsx). The guided run's runner lives here too: what it does
- *  after a person's step reaches the thread through `onNote` (D575). */
+ *  after a person's step reaches the thread through `onNote` (D604). */
 export function useCanvasApplyDeps(canvasId: string, onNote: (note: GuidedNote) => void): ApplyDeps {
   const store = useCanvasStoreApi();
   const flow = useStoreApi();

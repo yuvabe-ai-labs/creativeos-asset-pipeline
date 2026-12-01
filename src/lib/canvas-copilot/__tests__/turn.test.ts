@@ -64,14 +64,14 @@ describe("runCanvasTurn", () => {
       deps: { snap, labels: {}, images: [], scriptFile: null, messageText: "hi", shownIds: [], newId: () => "x" },
       model,
     });
-    // D581: the card reaches the model as the tool call it was, never as the copilot's own words.
+    // D610: the card reaches the model as the tool call it was, never as the copilot's own words.
     expect(seen[0].messages.map(messageText)).toEqual(["message 0", `open_node({"node":"${PROMPT}"}) → Sent to the canvas. Opened Hero.`, "hi"]);
     expect(seen[0].messages[1].role).toBe("tool");
     expect(imagesOf(seen[0].messages[2])).toBeUndefined();
   });
 });
 
-// D579: the model reads its earlier replies next to what actually happened, so a reply that claimed a
+// D608: the model reads its earlier replies next to what actually happened, so a reply that claimed a
 // change the canvas never got cannot mislead it (manual QA, 2026-11-30).
 describe("modelHistory", () => {
   let n = 0;
@@ -98,7 +98,7 @@ describe("modelHistory", () => {
     expect(modelHistory(h, 2).map(messageText).at(-1)).toBe("Sent.");
   });
 
-  // D581: a past change is replayed as the call that made it, before the reply that came with it.
+  // D610: a past change is replayed as the call that made it, before the reply that came with it.
   const SHOT_ID = "s1";
   const changeCard = (over: Partial<Extract<NonNullable<ThreadMessage["card"]>, { kind: "canvas" }>> = {}) => base({ id: "c1", card: {
     kind: "canvas", instructions: [{ kind: "set_field", nodeId: SHOT_ID, field: "shot.action", before: "a", after: "She pours the chai" }],
@@ -133,7 +133,7 @@ describe("modelHistory", () => {
   });
 });
 
-// D582: nothing forces the model to call a tool, so a reply that says it sent a change when no tool
+// D611: nothing forces the model to call a tool, so a reply that says it sent a change when no tool
 // was called is sent back once, before the person sees it.
 describe("the claim check", () => {
   const snap = () => snapOf([row(PROMPT, "prompt", {}, "Morning light")]);
@@ -150,7 +150,7 @@ describe("the claim check", () => {
     for (const yes of ["I've sent Shot 1's action with a 50mm lens added to the canvas.", "I have sent it.", "I just sent the new prompt.", "Shot 1's action was sent to the canvas."]) expect(claimsSent(yes), yes).toBe(true);
     for (const no of [
       "Want me to send it to the canvas?", "I can send that if you like.", "Nothing was changed.", "A 50mm lens gives a natural field of view.",
-      // Honest replies that mention sending (review fix): a refusal explained, an offer, a condition, D579's own note.
+      // Honest replies that mention sending (review fix): a refusal explained, an offer, a condition, D608's own note.
       "That shot is too long for me to see whole, so nothing was sent to the canvas. Open it and ask again.",
       "I haven't sent anything to the canvas yet. Want me to?", "I have not sent it.", "No change was sent to the canvas in this turn.",
       "Once it is sent to the canvas you can press Generate.", "It wasn't sent to the canvas.",

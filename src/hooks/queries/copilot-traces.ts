@@ -5,7 +5,7 @@ import { copilotTracesService } from "@/services/copilot-traces.service";
 
 // Copilot turn traces through TanStack Query (D521). Read only while the developer switch is on, and
 // never polled: the list is refreshed once after each turn this browser sends. A canvas's thread
-// (D573) keeps its own turns, read when the hooks are given its id.
+// (D602) keeps its own turns, read when the hooks are given its id.
 
 export const copilotTraceKeys = {
   all: (clientId: string) => ["copilot-traces", clientId] as const,

@@ -13,7 +13,7 @@ import { applyTurnEvent, NO_PROGRESS, type TurnProgress } from "@/lib/journey/th
 import { canvasCopilotService, type CanvasThread, type CanvasTurnBody } from "@/services/canvas-copilot.service";
 import { applyInstruction, failFrom, type ApplyDeps } from "./apply-instruction";
 
-// The canvas copilot's turn in the browser (D574): send the message, carry out each instruction the
+// The canvas copilot's turn in the browser (D603): send the message, carry out each instruction the
 // answer streams, in order and exactly once, then tell the server what happened, so the thread never
 // claims a change the canvas does not have (spec §11). The loop itself is pure and injected
 // (carryOutTurn), so it is tested without a browser.

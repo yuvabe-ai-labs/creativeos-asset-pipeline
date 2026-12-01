@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** The canvas copilot's model sees its past changes as the tool calls they were (D581), and a reply that claims a change with no tool called is sent back once (D582).
+**Goal:** The canvas copilot's model sees its past changes as the tool calls they were (D610), and a reply that claims a change with no tool called is sent back once (D611).
 
 **Architecture:**
 - `AgentMessage` gains a `tool` kind, and the OpenAI adapter sends it as a `function_call` plus a `function_call_output`.
@@ -34,15 +34,15 @@
 
 ---
 
-### Task 1: The `tool` message kind and the adapter (D581)
+### Task 1: The `tool` message kind and the adapter (D610)
 
 **Files:** `src/lib/journey/agent.ts`, `src/lib/journey/agent-model.ts`, `src/components/journey/traces/turn-trace-view.tsx`; tests in the existing agent-model test file.
 
 - [ ] Write the failing test: `responsesInput([{ role: "user", content: "a" }, { role: "tool", id: "hist-m1-0", name: "set_shot_action", args: { node: "Shot 1", text: "x" }, output: "Sent to the canvas. Changed Shot 1's action." }])` returns the user item, then `{ type: "function_call", call_id: "hist-m1-0", name: "set_shot_action", arguments: "{\"node\":\"Shot 1\",\"text\":\"x\"}" }`, then `{ type: "function_call_output", call_id: "hist-m1-0", output: "Sent to the canvas. Changed Shot 1's action." }`. Run it and watch it fail.
 - [ ] Implement: make `AgentMessage` a union, have `responsesInput` use `flatMap`, and have the trace view show a tool message as `tool: <name>(<args JSON>) → <output>`. Fix any `tsc` narrowing errors.
-- [ ] Run the test, the KB copilot tests and `tsc`. Expect a PASS. Commit `feat(copilot): a past tool call can be replayed to the model (D581)`.
+- [ ] Run the test, the KB copilot tests and `tsc`. Expect a PASS. Commit `feat(copilot): a past tool call can be replayed to the model (D610)`.
 
-### Task 2: `modelHistory` replays canvas cards as tool calls (D581)
+### Task 2: `modelHistory` replays canvas cards as tool calls (D610)
 
 **Files:** `src/lib/canvas-copilot/turn.ts`, `src/lib/canvas-copilot/__tests__/turn.test.ts`
 
@@ -71,9 +71,9 @@
   - A reply with no card still carries `NOTHING_SENT`.
 
   Watch them fail.
-- [ ] Implement, then run the turn tests and the route tests. Expect a PASS. Commit `fix(canvas-copilot): the model remembers its changes as the tool calls they were (D581)`.
+- [ ] Implement, then run the turn tests and the route tests. Expect a PASS. Commit `fix(canvas-copilot): the model remembers its changes as the tool calls they were (D610)`.
 
-### Task 3: The claim check (D582)
+### Task 3: The claim check (D611)
 
 **Files:** `src/lib/canvas-copilot/turn.ts`, `src/lib/canvas-copilot/__tests__/turn.test.ts`
 
@@ -87,11 +87,11 @@
 
   Watch them fail.
 - [ ] Implement in `runCanvasTurn`, after the first `runAgent`. The retry runs `runAgent` again with `[...messages, {role: "assistant", content: draft}, {role: "user", content: CLAIMED_NOT_SENT}]` and the same tools, so its instructions emit through the same `emit`.
-- [ ] Run the canvas copilot tests, the route tests and `tsc`. Expect a PASS. Commit `fix(canvas-copilot): a claimed change with no tool called is sent back once (D582)`.
+- [ ] Run the canvas copilot tests, the route tests and `tsc`. Expect a PASS. Commit `fix(canvas-copilot): a claimed change with no tool called is sent back once (D611)`.
 
 ### Task 4: ADRs and QA
 
-- [ ] Add D581 and D582 to roadmap §7 (after D580) in the same format. Add the QA lines to the handoff:
+- [ ] Add D610 and D611 to roadmap §7 (after D609) in the same format. Add the QA lines to the handoff:
   1. A follow-up change ("add a 50mm lens") calls a tool, and its trace's Conversation shows the earlier changes as `tool:` lines.
   2. A claimed change with no tool shows a `claim_check` in the trace, and the final reply is honest.
-- [ ] Commit `docs(canvas-copilot): D581, D582 and their QA lines`.
+- [ ] Commit `docs(canvas-copilot): D610, D611 and their QA lines`.

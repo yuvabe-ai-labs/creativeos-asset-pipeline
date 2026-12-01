@@ -10,7 +10,7 @@ import { asJson, TraceSection, TraceText } from "./trace-parts";
 const isRefusal = (output: string, refusals: string[]) => output.startsWith("Error:") || refusals.includes(output);
 
 /** One turn's whole trace, in the order of spec §3.1. Loaded when it is opened; from a canvas's
- *  thread when `canvasId` is given (D573). */
+ *  thread when `canvasId` is given (D602). */
 export function TurnTraceView({ clientId, traceId, canvasId }: { clientId: string; traceId: string; canvasId?: string }) {
   const query = useTurnTrace(clientId, traceId, canvasId);
   if (query.isPending) {

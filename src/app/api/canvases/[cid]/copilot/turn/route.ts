@@ -49,7 +49,7 @@ function normalized(url: string): string | null {
   }
 }
 
-// POST /api/canvases/:cid/copilot/turn — one message to the canvas copilot (D574, D575). The
+// POST /api/canvases/:cid/copilot/turn — one message to the canvas copilot (D603, D604). The
 // person's message is stored first so it is never lost; the reply is stored after. Bad input is
 // refused as ordinary JSON before anything streams. A turn that starts answers as NDJSON events
 // (turn-events.ts): each canvas change is an `instruction` for the editor to carry out, and the last
@@ -107,7 +107,7 @@ export async function POST(req: Request, { params }: Ctx) {
       // Ids from the browser that are not on this canvas are dropped (inPlayIds); a typed @handle,
       // and a shot named as "shot N", count as mentioned even when the browser did not resolve them.
       const named = [...resolveMentions(text, snap.nodes), ...namedShotIds(text, snap.nodes)];
-      // And what the conversation last talked about: a follow-up's "it" (D578).
+      // And what the conversation last talked about: a follow-up's "it" (D607).
       const inPlay: InPlay = { openNodeId, selectedIds, mentionedIds: [...mentionedIds, ...named], talkedAboutIds: lastTalkedAbout(history, snap.nodes) };
       const context = renderCanvasContext({ snap, inPlay, kb, script, avatars });
       const labels = nodeLabels(snap);

@@ -9556,9 +9556,9 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 
 **Originated →** [2026-11-24-model-admin-v3-design.md](2026-11-24-model-admin-v3-design.md).
 
-### D573 — Each canvas has its own copilot thread, keyed by `canvas_id` *(recorded 2026-11-27)*
+### D602 — Each canvas has its own copilot thread, keyed by `canvas_id` *(recorded 2026-11-27)*
 
-**Decision.** A canvas's copilot conversation is stored in `client_copilot_messages` (and its turns in `copilot_turn_traces`), in a new nullable `canvas_id` column with a foreign key to `canvases` that cascades on delete (migration 0090, not yet applied). The thread kind stays a small closed set, `onboarding` or `canvas`; a pairing check makes a canvas thread always carry a `canvas_id` and an onboarding thread never. The unique opening-message index is rebuilt on `(client_id, thread, coalesce(canvas_id, zero-uuid))`, so each canvas gets one opening and onboarding keeps its own. Everyone who can open the canvas sees its thread.
+**Decision.** A canvas's copilot conversation is stored in `client_copilot_messages` (and its turns in `copilot_turn_traces`), in a new nullable `canvas_id` column with a foreign key to `canvases` that cascades on delete (migration 0108, not yet applied). The thread kind stays a small closed set, `onboarding` or `canvas`; a pairing check makes a canvas thread always carry a `canvas_id` and an onboarding thread never. The unique opening-message index is rebuilt on `(client_id, thread, coalesce(canvas_id, zero-uuid))`, so each canvas gets one opening and onboarding keeps its own. Everyone who can open the canvas sees its thread.
 
 **Why.** The id is a real foreign key, so deleting a canvas deletes its thread and no code parses a name to find a canvas. The same tables mean the script's thread and a canvas's can be combined later without moving rows.
 
@@ -9566,7 +9566,7 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 
 **Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
 
-### D574 — Canvas changes are instructions the editor applies and confirms; a card says "done" only from confirmed results *(recorded 2026-11-27; builds on D514)*
+### D603 — Canvas changes are instructions the editor applies and confirms; a card says "done" only from confirmed results *(recorded 2026-11-27; builds on D514)*
 
 **Decision.** The shared agent loop decides, and each canvas change is streamed to the browser as a small instruction (NDJSON, through one server-only `ndjsonTurn` helper that the KB route shares). The editor applies each instruction exactly once through the canvas store, and confirms the results to the server. A turn confirms only a stored card whose instructions equal its own, compared as canonical (sorted-key) JSON, so a retry or a second turn can't confirm the wrong card. Until then the card reads "Not confirmed on the canvas"; tool results given to the model say "Sent to the canvas", never "done". The copilot rewrites a field only if it was shown that field this turn.
 
@@ -9576,7 +9576,7 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 
 **Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
 
-### D575 — The copilot changes a shot's action and a generated prompt, with a once-only Undo; "image for a shot" is a guided run *(recorded 2026-11-27; refines D574)*
+### D604 — The copilot changes a shot's action and a generated prompt, with a once-only Undo; "image for a shot" is a guided run *(recorded 2026-11-27; refines D603)*
 
 **Decision.** The text it may change is a shot's action and a prompt node's generated text. Never the instruction box, and never a prompt that has not been generated yet. The open node's field is shown to the model up to 6000 characters (other nodes' fields up to 1500); a longer field is refused, not cut. A change applies at once and the thread line carries Undo, stored once in `card.undone` so it survives a reload and can't be used twice; Undo works only while the field still holds the copilot's text. "Image for a shot" is a guided run: its code steps write their own thread lines with no model call, worded on the server from the playbook (the browser sends only an exact step label), and each line says whose turn it is ("Your turn: …").
 
@@ -9586,7 +9586,7 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 
 **Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
 
-### D576 — A picture attached in the canvas chat is uploaded under the canvas and used as a reference or looked at, never added on a guess *(recorded 2026-11-27)*
+### D605 — A picture attached in the canvas chat is uploaded under the canvas and used as a reference or looked at, never added on a guess *(recorded 2026-11-27)*
 
 **Decision.** An attached picture uploads under `clients/<id>/canvases/<id>/copilot/` (PNG, JPG or WebP, up to 10 MB; the extension and the content type are both checked and must agree). The agent model sees it as an OpenAI `input_image`. When the person asks for it as a reference, it becomes a File node connected into the target node; a picture with no clear ask gets a question back. Only pictures in the current message can be added.
 
@@ -9596,7 +9596,7 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 
 **Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
 
-### D577 — The copilot is docked left on the canvas editor; node detail panels open beside it, modal to the canvas only *(recorded 2026-11-27; refines D138)*
+### D606 — The copilot is docked left on the canvas editor; node detail panels open beside it, modal to the canvas only *(recorded 2026-11-27; refines D138)*
 
 **Decision.** The copilot is a panel docked on the left of the canvas editor, open by default; Ctrl+Space folds it, and the old floating copilot is retired. A node's detail panel opens beside the dock through one shared `NodeFocusSheet`, using Base UI `modal="trap-focus"`: it gets no internal backdrop and no scroll lock, Tab stays inside the panel, and a click into the composer keeps its focus (checked in `@base-ui/react` 1.5.0: `DialogPortal.js`, `DialogPopup.js`, `FloatingFocusManager.js`, `useDialogRoot.js`). The dim covers the whole window, and the dock is lifted above it only while a panel is open and drops back under the panel's own dialogs (CSS `:has` on `data-nested-dialog-open`). It keeps D138's z-50 blocker layering; the dock drops below a panel's own dialogs. The canvas area goes `inert` while a panel is open. Escape typed in the dock and presses in it don't close the panel; a node the copilot opens leaves focus in the composer.
 
@@ -9608,7 +9608,7 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 
 **Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
 
-### D578 — In the canvas copilot, "it" means the latest thing talked about, as in spoken language *(recorded 2026-12-01; refines D575)*
+### D607 — In the canvas copilot, "it" means the latest thing talked about, as in spoken language *(recorded 2026-12-01; refines D604)*
 
 **Decision.** Besides the open, selected and mentioned nodes, a turn also puts in play the node the conversation last talked about (`lastTalkedAbout`). To find it, walk back from the newest stored message to the first one that points at a node still on the canvas: a node named with an @handle or as "shot N" (by the person or in the copilot's own reply), or a node a change card touched. The model sees that node's fields, marked "talked about last", so "make it shorter" after "rewrite shot 1" can rewrite Shot 1. The prompt says "it" and "this" mean that node; with nothing talked about yet, they mean the open node, else the selected ones. If the open node is a different one and it is unclear, the model asks. The prompt also says the copilot may say it sent something only when a tool in that turn answered "Sent to the canvas".
 
@@ -9618,7 +9618,7 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 
 **Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
 
-### D579 — The canvas copilot reads its earlier replies next to what actually happened *(recorded 2026-12-01; refines D578)*
+### D608 — The canvas copilot reads its earlier replies next to what actually happened *(recorded 2026-12-01; refines D607)*
 
 **Decision.** When a turn hands the model its recent history (`modelHistory`, the last 12 messages), every earlier reply of the copilot's own that has words, isn't the opening, and has no canvas change card right after it carries one more line: "(No change was sent to the canvas in this turn.)". It goes on every such reply, whatever the reply's wording says, and the reply's card is looked for in the whole history, not just the window. People see the chat unchanged; the turn's trace shows the line as sent.
 
@@ -9628,9 +9628,9 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 
 **Originated →** [2026-12-01-canvas-copilot-clear-history-design.md](2026-12-01-canvas-copilot-clear-history-design.md).
 
-### D580 — "Clear chat" marks a canvas's thread cleared; it never deletes it *(recorded 2026-12-01; refines D573)*
+### D609 — "Clear chat" marks a canvas's thread cleared; it never deletes it *(recorded 2026-12-01; refines D602)*
 
-**Decision.** The canvas copilot's header has Clear chat. After a confirm ("It's cleared for everyone on this canvas, and Undo on earlier changes goes with it. Changes already on the canvas stay."), every message of the canvas's thread gets `cleared_at` (migration 0091). Every canvas-thread read and write skips cleared rows, so they are never shown, read by the copilot, confirmed or undone again, and the next turn stores a fresh opening (the one-opening index ignores cleared rows). The rows and the turn traces stay. Only the session holding the canvas can clear; the action is disabled during a turn, a guided run, or while a node's panel is open (its dialogs sit under the raised dock, D577).
+**Decision.** The canvas copilot's header has Clear chat. After a confirm ("It's cleared for everyone on this canvas, and Undo on earlier changes goes with it. Changes already on the canvas stay."), every message of the canvas's thread gets `cleared_at` (migration 0109). Every canvas-thread read and write skips cleared rows, so they are never shown, read by the copilot, confirmed or undone again, and the next turn stores a fresh opening (the one-opening index ignores cleared rows). The rows and the turn traces stay. Only the session holding the canvas can clear; the action is disabled during a turn, a guided run, or while a node's panel is open (its dialogs sit under the raised dock, D606).
 
 **Why.** A thread can hold context that misleads the copilot, and starting a new topic should be possible. Cyril first chose delete, then kept the rows once evals came up: a change card's outcome (landed, failed, undone) is the label an eval needs, and turn traces are swept after 30 days, so the messages are the only lasting record.
 
@@ -9638,9 +9638,9 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 
 **Originated →** [2026-12-01-canvas-copilot-clear-history-design.md](2026-12-01-canvas-copilot-clear-history-design.md).
 
-### D581 — The canvas copilot's past changes are replayed to the model as tool calls *(recorded 2026-12-01; refines D579)*
+### D610 — The canvas copilot's past changes are replayed to the model as tool calls *(recorded 2026-12-01; refines D608)*
 
-**Decision.** `AgentMessage` gains a `tool` kind (`id`, `name`, `args`, `output`), which the OpenAI adapter sends as a `function_call` and its `function_call_output` (no item id, no reasoning item). `modelHistory` replays each canvas change card as the calls that made it (`replayedCalls`: the tool's name, its arguments with each node by its id (the one form every tool resolves), and "Sent to the canvas. <what the editor reported>." plus "The person undid it later." when undone), placed before the reply the card follows. A card's line never reaches the model as an assistant message. D579's "(No change was sent…)" stays on replies with no card. The Turns view shows a replayed call as a `tool:` line.
+**Decision.** `AgentMessage` gains a `tool` kind (`id`, `name`, `args`, `output`), which the OpenAI adapter sends as a `function_call` and its `function_call_output` (no item id, no reasoning item). `modelHistory` replays each canvas change card as the calls that made it (`replayedCalls`: the tool's name, its arguments with each node by its id (the one form every tool resolves), and "Sent to the canvas. <what the editor reported>." plus "The person undid it later." when undone), placed before the reply the card follows. A card's line never reaches the model as an assistant message. D608's "(No change was sent…)" stays on replies with no card. The Turns view shows a replayed call as a `tool:` line.
 
 **Why.** In manual QA (2026-12-01), "have the 50mm lens added to the shot" called no tool and the reply ended with "Changed Shot 1's action", the change card's own line, word for word. Earlier turns were flattened to text, so the history showed changes as sentences and never as calls, and a model copies the history it is shown. A probe on 2026-12-01 (made-up content) confirmed the API accepts a replayed call from an earlier turn without its reasoning item.
 
@@ -9648,11 +9648,11 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 
 **Originated →** [2026-12-01-canvas-copilot-history-as-tool-calls-design.md](2026-12-01-canvas-copilot-history-as-tool-calls-design.md).
 
-### D582 — A canvas copilot reply that claims a change no tool made is sent back once *(recorded 2026-12-01; refines D574)*
+### D611 — A canvas copilot reply that claims a change no tool made is sent back once *(recorded 2026-12-01; refines D603)*
 
 **Decision.** When a turn ends with no instruction emitted and its reply says a change was sent (`claimsSent`: "I've/I have/I sent…", "sent … to the canvas", the prompt's own phrasing, judged a sentence at a time and never on a sentence that negates, offers or sets a condition, so an honest "nothing was sent" reaches the person), `runCanvasTurn` does not pass it on. It records a `claim_check` choice in the trace, clears the streamed words, and asks the model once more with the draft and a note that nothing was sent. A change made on that second ask is emitted like any other. If the second reply still claims a change with no tool called, the reply is "I didn't change anything on the canvas. Tell me what to change and I'll send it."
 
-**Why.** The model chooses each turn whether to call a tool (`tool_choice: auto`), and nothing checked that choice: a false "I've sent…" reached the person with no card under it. D581 removes the cause but cannot be proven sufficient, so this is the net.
+**Why.** The model chooses each turn whether to call a tool (`tool_choice: auto`), and nothing checked that choice: a false "I've sent…" reached the person with no card under it. D610 removes the cause but cannot be proven sufficient, so this is the net.
 
 **Rejected.** `tool_choice: required` (a question would change the canvas). A classifier call before every turn (a second call each time, and it can misjudge too). More than one retry (a model that claims twice is told what is true instead).
 

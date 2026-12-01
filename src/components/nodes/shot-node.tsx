@@ -112,7 +112,7 @@ export function ShotNode({ id, data, selected, positionAbsoluteX, positionAbsolu
           }
         />
         <div className="p-2">
-          {/* D520 / D577 — the copilot's change to this shot's action shimmers in here. */}
+          {/* D520 / D606 — the copilot's change to this shot's action shimmers in here. */}
           <CopilotTarget id={`${id}:shot.action`} state={copilotMark} className="rounded-md">
             <Textarea
               value={description}

@@ -8,7 +8,7 @@ type Ctx = { params: Promise<{ cid: string; messageId: string }> };
 
 const bodySchema = z.object({ sessionId: z.string().min(1).max(200), index: z.number().int().min(0) });
 
-// POST /api/canvases/:cid/copilot/messages/:messageId/undo — the browser has put a field back (D574);
+// POST /api/canvases/:cid/copilot/messages/:messageId/undo — the browser has put a field back (D603);
 // this only records it, so Undo is offered once and survives a reload.
 export async function POST(req: Request, { params }: Ctx) {
   const { cid, messageId } = await params;

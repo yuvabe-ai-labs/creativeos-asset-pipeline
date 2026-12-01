@@ -21,7 +21,7 @@ type ScriptFile = { name: string; text: string };
 
 /** The canvas copilot's message box (spec §6.2, §5.4): the shared thread composer, with what the
  *  message is about (the open node, else the selection) and the @-mention picker inside it. Pictures
- *  upload under the canvas the moment they are attached (D576); a .md/.txt script is read here and
+ *  upload under the canvas the moment they are attached (D605); a .md/.txt script is read here and
  *  sent as text, one at a time. */
 export function CanvasCopilotComposer({ canvasId, sessionId, busy, resetKey = 0, onSend }: {
   canvasId: string;

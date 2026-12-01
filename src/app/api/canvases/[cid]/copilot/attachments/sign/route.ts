@@ -20,7 +20,7 @@ const bodySchema = z.object({
 const NOT_A_PICTURE = "PNG, JPG or WebP up to 10 MB";
 
 // POST /api/canvases/:cid/copilot/attachments/sign — a picture attached in the canvas chat goes
-// straight from the browser to GCS under this canvas's copilot folder (D576).
+// straight from the browser to GCS under this canvas's copilot folder (D605).
 export async function POST(req: Request, { params }: Ctx) {
   const { cid } = await params;
   return withCanvas(req, Promise.resolve({ id: cid }), { need: "generate" }, async (canvasId, canvas) =>

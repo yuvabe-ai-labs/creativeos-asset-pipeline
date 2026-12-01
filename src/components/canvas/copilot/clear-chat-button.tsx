@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
-/** "Clear chat" in the canvas copilot's header (D580): asks first, saying what clearing costs, then
+/** "Clear chat" in the canvas copilot's header (D609): asks first, saying what clearing costs, then
  *  `onConfirm`. The panel decides when it is offered and when it is disabled. */
 export function ClearChatButton({ disabled, onConfirm }: { disabled: boolean; onConfirm: () => void }) {
   const [open, setOpen] = useState(false);

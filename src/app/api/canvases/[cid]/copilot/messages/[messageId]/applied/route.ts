@@ -10,7 +10,7 @@ type Ctx = { params: Promise<{ cid: string; messageId: string }> };
 const bodySchema = z.object({ sessionId: z.string().min(1).max(200), results: z.array(instructionResultSchema).max(100) });
 
 // POST /api/canvases/:cid/copilot/messages/:messageId/applied — the browser says what it did with a
-// canvas card's instructions (D574). The first report wins; a card is never confirmed twice.
+// canvas card's instructions (D603). The first report wins; a card is never confirmed twice.
 export async function POST(req: Request, { params }: Ctx) {
   const { cid, messageId } = await params;
   return withCanvas(req, Promise.resolve({ id: cid }), { need: "generate" }, async (canvasId) =>

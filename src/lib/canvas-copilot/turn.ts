@@ -41,7 +41,7 @@ function callOf(i: CanvasInstruction): { name: string; args: unknown } {
 /** A card line as a sentence: a failure's reason may already end one. */
 const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
 
-/** A change card as the model reads it (D581): each instruction as the tool call that made it, with
+/** A change card as the model reads it (D610): each instruction as the tool call that made it, with
  *  what the editor reported as its result. Never as the copilot's own words: a model copies the
  *  history it is shown, and a change shown as a sentence teaches it to say changes, not make them. */
 export function replayedCalls(card: CanvasCard, messageId: string): AgentMessage[] {
@@ -54,14 +54,14 @@ export function replayedCalls(card: CanvasCard, messageId: string): AgentMessage
 const canvasCardOf = (m: ThreadMessage | undefined): CanvasCard | null =>
   m?.role === "assistant" && m.card?.kind === "canvas" ? m.card : null;
 
-/** What the model reads after a reply of its own that no change card follows (D579). */
+/** What the model reads after a reply of its own that no change card follows (D608). */
 export const NOTHING_SENT = "(No change was sent to the canvas in this turn.)";
 
 const isOpening = (m: ThreadMessage) => m.opening === true || m.id === VIRTUAL_OPENING_ID;
 
 /** A reply of the copilot's own words whose turn sent the canvas nothing: no canvas card right after
  *  it. Said of every such reply, whatever its words claim: true either way, and nothing reads the
- *  wording (D579). */
+ *  wording (D608). */
 function sentNothing(m: ThreadMessage, next: ThreadMessage | undefined): boolean {
   if (m.role !== "assistant" || m.card || !m.content || isOpening(m)) return false;
   return !(next?.role === "assistant" && next.card?.kind === "canvas");
@@ -103,7 +103,7 @@ function withAttachments(text: string, attachments: Attachment[], scriptFile?: {
   ].filter(Boolean).join("\n");
 }
 
-/** What the model is told when its reply claimed a change no tool call made (D582). */
+/** What the model is told when its reply claimed a change no tool call made (D611). */
 export const CLAIMED_NOT_SENT = "(From the canvas, not the person.) You said you sent a change, but you called no tool this turn, so nothing was sent. If the person asked for a change, call the tool now. Otherwise tell them plainly that nothing was changed.";
 /** The reply when the model claims a change twice with no tool called. */
 export const NOTHING_CHANGED_REPLY = "I didn't change anything on the canvas. Tell me what to change and I'll send it.";
@@ -151,7 +151,7 @@ export async function runCanvasTurn(input: {
     trace: input.trace,
   });
   const { text } = await ask(messages);
-  // The claim check (D582). Nothing forces the model to call a tool, so a reply that says a change
+  // The claim check (D611). Nothing forces the model to call a tool, so a reply that says a change
   // was sent when none was is not passed on: its streamed words are cleared and the model is asked
   // once more. A change it then makes is emitted like any other. Once only.
   if (instructions.length > 0 || !claimsSent(text)) return { reply: text, instructions, suggestions };

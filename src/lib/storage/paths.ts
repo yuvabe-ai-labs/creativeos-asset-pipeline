@@ -262,13 +262,13 @@ export function pathForReviewAnnotation(args: {
   return `clients/${args.clientId}/canvases/${args.canvasId}/nodes/${args.nodeId}/review-annotations/${args.decisionId}/${args.seq}-mask.png`;
 }
 
-/** D574 — where a canvas copilot keeps the pictures attached in its chat. A turn accepts only
+/** D603 — where a canvas copilot keeps the pictures attached in its chat. A turn accepts only
  *  picture addresses under this folder. */
 export function canvasCopilotPrefix(clientId: string, canvasId: string): string {
   return `clients/${clientId}/canvases/${canvasId}/copilot/`;
 }
 
-/** D576 — one picture attached in a canvas copilot's chat, named by the id the sign route minted. */
+/** D605 — one picture attached in a canvas copilot's chat, named by the id the sign route minted. */
 export function pathForCanvasCopilotImage(args: {
   clientId: string;
   canvasId: string;

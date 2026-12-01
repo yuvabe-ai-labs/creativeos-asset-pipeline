@@ -26,7 +26,7 @@ export function ThreadMessageItem({ message, change, market, canvas, footer }: {
     onSwitchBrands?: (messageId: string, keep: string[]) => void;
     onDecideDraft: (messageId: string, decision: SignalDraftDecision) => void;
   };
-  /** How a canvas card's lines are undone (D574): whether line `index` can be, and doing it. */
+  /** How a canvas card's lines are undone (D603): whether line `index` can be, and doing it. */
   canvas?: {
     busy: boolean;
     undo: (messageId: string, index: number) => UndoState;
@@ -38,7 +38,7 @@ export function ThreadMessageItem({ message, change, market, canvas, footer }: {
   const mine = message.role === "user";
   // Something that happened, not something said: who approved, or a save on the page. One quiet
   // line with a tick, in place of the copilot's words.
-  // A guided run's step (D575) reads the same way: code wrote it, not the copilot.
+  // A guided run's step (D604) reads the same way: code wrote it, not the copilot.
   if (message.card?.kind === "approval" || message.card?.kind === "note" || message.card?.kind === "guided") {
     return (
       <li className="flex items-start gap-2 text-sm font-medium text-success-text">

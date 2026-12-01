@@ -68,7 +68,7 @@ describe("the copilot docked on the canvas", () => {
     expect(out).not.toContain("<textarea");
   });
 
-  // D580: Clear chat is a write, so only the session that holds the canvas is offered it.
+  // D609: Clear chat is a write, so only the session that holds the canvas is offered it.
   it("offers Clear chat only to the session that holds the canvas", () => {
     expect(html(true)).toContain('aria-label="Clear chat"');
     expect(html(false)).not.toContain('aria-label="Clear chat"');

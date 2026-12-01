@@ -48,7 +48,7 @@ export function GalleryDrawerIntegration({
       }
 
       // Bare "g" toggles, but not while Alt is held, a field is focused, or the key is the docked
-      // copilot's (D577: a focused Undo or chip there).
+      // copilot's (D606: a focused Undo or chip there).
       if (e.altKey || isInsideCopilotDock(e.target)) return;
       const active = document.activeElement as HTMLElement | null;
       if (

@@ -8,7 +8,7 @@ type Ctx = { params: Promise<{ cid: string }> };
 
 const bodySchema = z.object({ sessionId: z.string().min(1).max(200) });
 
-// POST /api/canvases/:cid/copilot/clear — "Clear chat" (D580). Marks every message of this canvas's
+// POST /api/canvases/:cid/copilot/clear — "Clear chat" (D609). Marks every message of this canvas's
 // thread as cleared, for everyone on the canvas: never shown or read by the copilot again, but kept for
 // evals. Only the session that holds the canvas may, like every other copilot write (spec §11).
 export async function POST(req: Request, { params }: Ctx) {

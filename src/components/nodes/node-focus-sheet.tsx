@@ -8,7 +8,7 @@ import { isInsideCopilotDock } from "@/lib/canvas-copilot/panel";
 import { cn } from "@/lib/utils";
 
 // Every node's detail panel (its "focus view"). It opens to the right of the docked copilot and is
-// modal to the canvas, not to the copilot (D577, spec §6.1, §6.6). The dimmed overlay covers the
+// modal to the canvas, not to the copilot (D606, spec §6.1, §6.6). The dimmed overlay covers the
 // whole window as before; the dock is stacked above it while a panel is open (canvas-copilot.tsx),
 // so the copilot stays readable, typeable and clickable and a press on it never reaches the overlay.
 

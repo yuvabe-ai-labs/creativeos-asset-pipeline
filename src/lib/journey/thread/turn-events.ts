@@ -23,7 +23,7 @@ export type KbTurnEvent =
   | { type: "state"; state: ThreadState; changed: boolean; saved: KbSaved }
   | { type: "error"; error: string };
 
-// What a canvas copilot turn sends (D574), in the same format. `instruction` is a change for the
+// What a canvas copilot turn sends (D603), in the same format. `instruction` is a change for the
 // editor to carry out on the canvas, in order; the thread only reports what the editor confirms.
 // The last line is always `state` (the whole thread as stored) or `error`.
 export type CanvasTurnEvent =

@@ -124,7 +124,7 @@ export function pendingUserMessage(text: string, attachments: Attachment[]): Thr
 }
 
 /** Which saved thread of a client (D508). The onboarding thread belongs to the client alone; a
- *  canvas thread is keyed by `canvas_id` as well (D573). */
+ *  canvas thread is keyed by `canvas_id` as well (D602). */
 export type CopilotThread = "onboarding" | "canvas";
 export const ONBOARDING: CopilotThread = "onboarding";
 export const CANVAS: CopilotThread = "canvas";

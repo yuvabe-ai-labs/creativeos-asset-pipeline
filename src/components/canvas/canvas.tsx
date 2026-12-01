@@ -184,7 +184,7 @@ export function Canvas({
   const permissions = useClientPermissions(clientId);
   const { canEdit, viewOnly, heldByName, lockRole, canTakeOver, sessionId, takeOver, reportLockLost } =
     useCanvasLock(canvasId, { acquire: permissions.edit });
-  // D577 — the docked copilot asks and acts only for a person with Generate, in the session that
+  // D606 — the docked copilot asks and acts only for a person with Generate, in the session that
   // holds the canvas; anyone else reads its thread and is told why (spec §4.5). Ctrl+Space folds it.
   const canAsk = permissions.generate && canEdit;
   const whyNotAsk = askBlockedLine({ generate: permissions.generate, canEdit, viewOnly, heldByName, lock: lockRole });
@@ -373,7 +373,7 @@ export function Canvas({
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (!canEditRef.current) return; // read-only: no keyboard mutations
-      // Keys pressed in the docked copilot are its own (D577): typing, or Undo focused, never
+      // Keys pressed in the docked copilot are its own (D606): typing, or Undo focused, never
       // duplicates, adds or opens the palette. React Flow's Delete is kept off it by `nokey`.
       if (isInsideCopilotDock(e.target)) return;
       // A focus view owns the keyboard while it's open — read the store here rather than

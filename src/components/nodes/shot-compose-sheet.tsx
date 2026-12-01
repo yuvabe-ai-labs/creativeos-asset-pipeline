@@ -286,7 +286,7 @@ export function ShotComposeSheet({ nodeId, open, onOpenChange }: Props) {
                 <SectionLabel icon={Clapperboard} className="mb-2">
                   Current shot
                 </SectionLabel>
-                {/* D520 / D577 — the copilot's change to this shot's action shimmers in here. */}
+                {/* D520 / D606 — the copilot's change to this shot's action shimmers in here. */}
                 <CopilotTarget id={`${nodeId}:shot.action`} state={copilotMark}>
                   <EditableField
                     value={seedDescription}

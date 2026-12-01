@@ -1,4 +1,4 @@
--- Copilot on the canvas (D573). Spec: docs/superpowers/specs/2026-11-26-copilot-canvas-design.md.
+-- Copilot on the canvas (D602). Spec: docs/superpowers/specs/2026-11-26-copilot-canvas-design.md.
 --
 -- A canvas gets its own copilot thread, stored in the same two tables as the client's onboarding
 -- thread. The thread kind stays a small closed set ('onboarding', 'canvas'); WHICH canvas is a

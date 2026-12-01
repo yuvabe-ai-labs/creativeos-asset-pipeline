@@ -4,7 +4,7 @@ import { isLive, type PlaybookRun } from "@/lib/copilot/runner";
 import { nodeHandle } from "@/lib/nodes/describe-node";
 import type { CanvasCard, GuidedNote } from "./instructions";
 
-// A guided run in the canvas thread (D575, spec §5.1): the lines code writes for it, and what the
+// A guided run in the canvas thread (D604, spec §5.1): the lines code writes for it, and what the
 // thread says about a run that no longer runs. A run lasts while the canvas is open; after a reload
 // the thread says it stopped, once, and offers to start it again.
 

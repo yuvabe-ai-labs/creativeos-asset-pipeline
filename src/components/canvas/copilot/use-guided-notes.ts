@@ -12,7 +12,7 @@ export type PanelOffer = { label: string; send: string };
 
 const RESTART_LABEL = "Start it again";
 
-/** The guided run's side of the panel (D575, spec §5.1): the lines code writes for the run go to the
+/** The guided run's side of the panel (D604, spec §5.1): the lines code writes for the run go to the
  *  thread through the notes route, and a run the thread started that no longer runs (the canvas was
  *  reloaded mid-run) is said to have stopped, once per thread, with a chip to start it again. Only
  *  the session that holds the canvas (`canAsk`) writes notes or is offered the chip. */

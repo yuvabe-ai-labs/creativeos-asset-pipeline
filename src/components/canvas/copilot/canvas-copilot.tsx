@@ -26,14 +26,14 @@ import { useCanvasApplyDeps } from "./use-canvas-apply-deps";
 import { useCanvasCopilotTurn } from "./use-canvas-copilot-turn";
 import { useGuidedNotes } from "./use-guided-notes";
 
-/** The copilot docked on the left of the canvas editor (D577, spec §4): the same panel as on the
- *  brand KB and a script, with the canvas's own saved thread (D573). It acts only for a person with
+/** The copilot docked on the left of the canvas editor (D606, spec §4): the same panel as on the
+ *  brand KB and a script, with the canvas's own saved thread (D602). It acts only for a person with
  *  Generate, in the session that holds the canvas (`canAsk`); anyone else reads the thread and is
  *  told why they cannot ask (`whyNot`). Memoised, with primitive props: the editor re-renders on
  *  every drag frame, and the thread must not re-render with it. */
 export const CanvasCopilot = memo(function CanvasCopilot({ canvasId, sessionId, canAsk, whyNot }: {
   canvasId: string;
-  /** The client the canvas belongs to (the thread's links are built by the server, D573). */
+  /** The client the canvas belongs to (the thread's links are built by the server, D602). */
   clientSlug: string;
   /** The session that holds the canvas: every write names it (spec §11). */
   sessionId: string;
@@ -50,8 +50,8 @@ export const CanvasCopilot = memo(function CanvasCopilot({ canvasId, sessionId, 
   const turn = useCanvasCopilotTurn(canvasId, deps, sessionId);
   const recordUndo = useUndoCanvasChange(canvasId);
   const [undoing, setUndoing] = useState(false);
-  // "Clear chat" (D580). Not while anything could still write to the thread (a turn, a guided run's
-  // notes), and not while a node's panel is open: its dialogs sit under the raised dock (D577), so the
+  // "Clear chat" (D609). Not while anything could still write to the thread (a turn, a guided run's
+  // notes), and not while a node's panel is open: its dialogs sit under the raised dock (D606), so the
   // confirm would open hidden. A primitive from the store, so a drag frame does not re-render this.
   const clear = useClearCanvasThread(canvasId);
   const runLive = useCanvasStore((s) => Boolean(s.playbookRun));

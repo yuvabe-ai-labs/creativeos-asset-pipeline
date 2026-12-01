@@ -97,7 +97,7 @@ export const imageForShot: Playbook = {
     "(plus any reference images), waits for the human to write + generate the prompt, " +
     "then adds an image node wired from the prompt and waits for the human to generate.",
   title: (slots) => `Image for ${first(slots.shot) || "a shot"}`,
-  // The copilot gathers both before it starts the run (D575): it asks when it cannot tell.
+  // The copilot gathers both before it starts the run (D604): it asks when it cannot tell.
   slots: [
     { key: "shot", required: true, kind: "node-handle" },
     { key: "refs", required: true, kind: "node-handles" }, // [] when there are none

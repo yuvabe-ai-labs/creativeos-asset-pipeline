@@ -9,7 +9,7 @@ import type { ThreadMessage } from "@/lib/journey/thread/schema";
 import { CURRENT_GROUPING_VERSION } from "@/lib/nodes/group-shots";
 import type { ParseResult } from "@/lib/nodes/parse-script-node";
 
-// The browser's half of the canvas copilot (D574): the server streams small instructions, and
+// The browser's half of the canvas copilot (D603): the server streams small instructions, and
 // this carries each one out through the same store actions a person's clicks use, so saving, the
 // lock and the page's display work unchanged. Every side effect outside the store is injected, so
 // the panel wires real ones and the tests fake them. What each kind does is the old copilot's

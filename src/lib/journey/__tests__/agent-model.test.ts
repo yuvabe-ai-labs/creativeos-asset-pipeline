@@ -124,7 +124,7 @@ describe("responsesInput", () => {
     expect(responsesInput([{ role: "user", content: "hi", images: [] }])).toEqual([{ role: "user", content: "hi" }]);
   });
 
-  // D581: a past turn's tool call reaches the model as the call and its result, not as words, so the
+  // D610: a past turn's tool call reaches the model as the call and its result, not as words, so the
   // model's history shows that changes are made by calling tools. No `id` and no reasoning item: the
   // API accepts a replayed call from an earlier turn without them (probe, 2026-12-01).
   it("replays a past tool call as a function_call and its function_call_output", () => {

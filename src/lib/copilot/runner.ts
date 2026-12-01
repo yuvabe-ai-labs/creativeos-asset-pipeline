@@ -5,7 +5,7 @@ export const COPILOT_VIEW_ONLY_REPLY = "This canvas is view only for you, so I c
 
 // The pure half of the playbook runner (spec §2.3, §5): frame completeness, the start, the
 // advance decision and the advance itself, all functions of their inputs, unit-tested, no
-// store/fetch/React anywhere. The copilot gathers every slot before it starts a run (D575), so
+// store/fetch/React anywhere. The copilot gathers every slot before it starts a run (D604), so
 // nothing here asks for one.
 
 // The checkpoint (P5): a small object in the canvas store. "Pause" is the cursor

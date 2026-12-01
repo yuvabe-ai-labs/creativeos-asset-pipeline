@@ -77,7 +77,7 @@ describe("canvas thread rows", () => {
     expect(await insertCanvasOpeningIfEmpty("c1", "cv1", "hi")).toBe(false);
   });
 
-  // D580: a cleared message is kept for evals, but nothing on the canvas side reads or changes it again.
+  // D609: a cleared message is kept for evals, but nothing on the canvas side reads or changes it again.
   it("never reads, finds or changes a cleared message", async () => {
     await listCanvasMessages("cv1");
     await getCanvasMessage("cv1", "m1");

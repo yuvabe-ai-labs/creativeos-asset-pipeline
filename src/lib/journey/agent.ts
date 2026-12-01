@@ -25,7 +25,7 @@ export type AgentTool = {
  *  all, because the model went on to ask for a tool. */
 export type AgentEvents = { text?: (delta: string) => void; reset?: () => void; step?: (label: string) => void };
 /** `images` are public https URLs, only on a user message: the model looks at them with the words. */
-/** One message of the history a turn hands the model: words, or (D581) a tool call an earlier turn
+/** One message of the history a turn hands the model: words, or (D610) a tool call an earlier turn
  *  made with what it returned, so the model's history shows changes being made by calling tools. */
 export type AgentMessage =
   | { role: "user" | "assistant"; content: string; images?: string[] }

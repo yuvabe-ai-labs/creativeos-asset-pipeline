@@ -13,7 +13,7 @@ const TONE: Record<CardLine["state"], string> = {
 
 const ICON = { done: Check, failed: X, unconfirmed: CircleDashed } as const;
 
-/** What the copilot did on the canvas in one turn (D574), one line per instruction, worded by code
+/** What the copilot did on the canvas in one turn (D603), one line per instruction, worded by code
  *  from what the editor reported, the way status lines read. A field change carries Undo while the
  *  field still holds what the copilot wrote (spec §5.2). */
 export function ThreadCanvasCard({ card, busy, undo, onUndo }: {

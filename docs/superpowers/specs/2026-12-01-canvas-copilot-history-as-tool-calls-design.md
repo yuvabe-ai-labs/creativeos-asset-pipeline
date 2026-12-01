@@ -1,6 +1,6 @@
 # The canvas copilot remembers its changes as tool calls, and a claimed change is checked — design (short)
 
-*2026-12-01. Approved by Cyril in conversation ("do both"). Builds on D579 (grounded history) and D580.*
+*2026-12-01. Approved by Cyril in conversation ("do both"). Builds on D608 (grounded history) and D609.*
 
 ## Why
 
@@ -16,7 +16,7 @@ a change is something you *say*. Nothing checks afterwards: the model chooses ea
 a tool (`tool_choice: auto`), and code can't force a call, because many messages ("what would a 50mm lens
 do?") should change nothing.
 
-## 1. Past changes are replayed as the tool calls they were (D581)
+## 1. Past changes are replayed as the tool calls they were (D610)
 
 - Each earlier change card is replayed as the calls that made it: the tool's name and arguments (for a
   shot, `set_shot_action` with the shot's name and the text written), and the result (what the canvas
@@ -25,13 +25,13 @@ do?") should change nothing.
   Responses API's own `function_call` and `function_call_output` items.
 - The card's line no longer reaches the model as an assistant message, so there's nothing to copy word
   for word.
-- D579's "(No change was sent to the canvas in this turn.)" stays on replies that have no card.
+- D608's "(No change was sent to the canvas in this turn.)" stays on replies that have no card.
 - Checked against the API before building (2026-12-01 probe, made-up content): a replayed call from an
   earlier turn is accepted without the model's reasoning item, and with that history `gpt-5.4-mini`
   called `set_shot_action` on "have the 50mm lens added to the shot" in 3 of 3 runs.
 - People see the chat unchanged. The Turns view shows each replayed call as a line of its own.
 
-## 2. A reply that claims a change it didn't make is sent back once (D582)
+## 2. A reply that claims a change it didn't make is sent back once (D611)
 
 - When a turn ends with **no change sent**, but the reply says it sent one ("I've sent…", "sent … to the
   canvas", the phrasing the prompt tells the model to use), code doesn't pass that reply on. It clears

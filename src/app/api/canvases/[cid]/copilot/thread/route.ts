@@ -6,7 +6,7 @@ import { getScript } from "@/lib/db/scripts";
 
 type Ctx = { params: Promise<{ cid: string }> };
 
-// GET /api/canvases/:cid/copilot/thread — the canvas's copilot thread (D573), for everyone who can
+// GET /api/canvases/:cid/copilot/thread — the canvas's copilot thread (D602), for everyone who can
 // open the canvas. One read when the thread has messages; an empty thread also reads the client's
 // slug and the script's title for the opening line, which is shown, not stored, until the first turn.
 export async function GET(req: Request, { params }: Ctx) {

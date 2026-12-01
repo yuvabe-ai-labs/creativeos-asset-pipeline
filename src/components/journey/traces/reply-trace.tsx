@@ -8,7 +8,7 @@ import { TurnMarks } from "./turn-line";
 import { TurnTraceView } from "./turn-trace-view";
 
 /** Under a copilot reply, with the developer switch on: the trace of the turn that wrote it, opened
- *  in place (spec §3.2). `canvasId` reads it from that canvas's thread (D573). */
+ *  in place (spec §3.2). `canvasId` reads it from that canvas's thread (D602). */
 export function ReplyTrace({ clientId, line, canvasId }: { clientId: string; line: TurnLine; canvasId?: string }) {
   const [open, setOpen] = useState(false);
   return (

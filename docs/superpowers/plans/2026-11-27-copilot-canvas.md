@@ -26,7 +26,7 @@
 - **UI:** shadcn primitives from `src/components/ui/*` only. Use `InputGroup` for anything inside the composer. Lucide icons at stroke 1.5. Drive colours through the CSS variables. Easing `cubic-bezier(0.22,1,0.36,1)`. Say "avatar", never "presenter", in user-facing copy.
 - **Data fetching:** a service file, then a query file with a key factory, then consumers (CLAUDE.md "Data fetching"). Never call `fetch` from a component.
 - **API routes:** `apiOk`/`apiError`, `withTryCatch`, NDJSON through `NDJSON_HEADERS`.
-- **Migrations:** write `supabase/migrations/0090_canvas_copilot_thread.sql`, but never apply it or run SQL. Tell Cyril it is ready.
+- **Migrations:** write `supabase/migrations/0108_canvas_copilot_thread.sql`, but never apply it or run SQL. Tell Cyril it is ready.
 - **Commits:** add files by name, end the message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, never push. Vitest rewrites the ai-models snapshots with LF line endings. Restore them with `git checkout -- <paths>`; never commit that change.
 - **Known flakes:** Kling and upstream-images tests can hit a 5 s timeout on a cold cache, or when run alongside `tsc`. Re-run before investigating.
 
@@ -58,7 +58,7 @@
 - `src/lib/db/canvas-copilot-messages.ts`: the canvas thread's message rows.
 - `src/prompts/canvas-copilot.ts`: the system prompt.
 - Routes under `src/app/api/canvases/[cid]/copilot/`: `thread`, `turn`, `messages/[messageId]/applied`, `messages/[messageId]/undo`, `notes`, `attachments/sign`, `attachments/finalize`, `traces`, `traces/[traceId]`.
-- `supabase/migrations/0090_canvas_copilot_thread.sql`.
+- `supabase/migrations/0108_canvas_copilot_thread.sql`.
 
 **New, browser:**
 - `src/services/canvas-copilot.service.ts`
@@ -91,7 +91,7 @@
 ### Task 1: Migration and the canvas thread type
 
 **Files:**
-- Create: `supabase/migrations/0090_canvas_copilot_thread.sql`
+- Create: `supabase/migrations/0108_canvas_copilot_thread.sql`
 - Modify: `src/lib/journey/thread/schema.ts:121-123`
 
 **Interfaces:**
@@ -106,10 +106,10 @@
     - drop `client_copilot_messages_opening_idx` and recreate it as unique on `(client_id, thread, coalesce(canvas_id, '00000000-0000-0000-0000-000000000000'::uuid)) where is_opening`.
   - `copilot_turn_traces`: the same `canvas_id` column, thread CHECK and pairing CHECK, plus the index `(canvas_id, created_at desc) where canvas_id is not null`.
   - Find the existing CHECK constraint names in `0064_client_copilot_messages.sql:14` and `0066_copilot_turn_traces.sql:12`. They are inline and unnamed, so use the Postgres default `<table>_thread_check` and write `drop constraint if exists`.
-  - Header comment: D573, why `canvas_id` is a column rather than a thread name, and that it must be applied by Cyril.
-- [ ] **Step 2: Widen the type.** `CopilotThread = "onboarding" | "canvas"`, and add `CANVAS`. Keep the D508 comment, amended to say that a canvas thread is keyed by `canvas_id` (D573).
+  - Header comment: D602, why `canvas_id` is a column rather than a thread name, and that it must be applied by Cyril.
+- [ ] **Step 2: Widen the type.** `CopilotThread = "onboarding" | "canvas"`, and add `CANVAS`. Keep the D508 comment, amended to say that a canvas thread is keyed by `canvas_id` (D602).
 - [ ] **Step 3: Typecheck.** Run: `npx tsc --noEmit`. Expected: no new errors. Every existing `ONBOARDING` use still compiles.
-- [ ] **Step 4: Commit.** `git add supabase/migrations/0090_canvas_copilot_thread.sql src/lib/journey/thread/schema.ts`, then commit: `feat(copilot-canvas): canvas thread kind and migration 0090 (D573)`.
+- [ ] **Step 4: Commit.** `git add supabase/migrations/0108_canvas_copilot_thread.sql src/lib/journey/thread/schema.ts`, then commit: `feat(copilot-canvas): canvas thread kind and migration 0108 (D602)`.
 
 ---
 
@@ -230,7 +230,7 @@
 - [ ] **Step 2: Run.** `npx vitest run src/lib/canvas-copilot/__tests__/instructions.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement.** Add `canvasCardSchema` and `guidedNoteSchema` to the `threadCardSchema` union in schema.ts. Import them from `instructions.ts`, and keep `instructions.ts` free of journey imports except `attachmentSchema`. If that cycles, move `attachmentSchema` to `src/lib/journey/thread/attachment.ts` and re-export it from schema.ts.
 - [ ] **Step 4: Run** the test and `npx vitest run src/lib/journey`. Expected: PASS.
-- [ ] **Step 5: Commit.** `feat(copilot-canvas): canvas instructions, card and code-worded thread lines (D574)`.
+- [ ] **Step 5: Commit.** `feat(copilot-canvas): canvas instructions, card and code-worded thread lines (D603)`.
 
 ---
 
@@ -266,7 +266,7 @@
 - [ ] **Step 2: Run.** `npx vitest run src/lib/db/__tests__/canvas-copilot-messages.test.ts src/lib/db/__tests__/copilot-traces.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement.** Reuse the column list and `rowToThreadMessage` from `copilot-messages.ts`. Export them from there if they are private; do not copy them.
 - [ ] **Step 4: Run** the tests and `npx vitest run src/lib/journey src/app/api/clients`. Expected: PASS.
-- [ ] **Step 5: Commit.** `feat(copilot-canvas): canvas thread rows and trace scope (D573)`.
+- [ ] **Step 5: Commit.** `feat(copilot-canvas): canvas thread rows and trace scope (D602)`.
 
 ---
 
@@ -287,7 +287,7 @@
 - [ ] **Step 3: Run.** `npx vitest run src/lib/journey/__tests__/agent-model.test.ts`. Expected: FAIL.
 - [ ] **Step 4: Implement.** `runAgent` passes `messages` through unchanged.
 - [ ] **Step 5: Run** the test and `npx vitest run src/lib/journey`. Expected: PASS (the KB copilot is unaffected).
-- [ ] **Step 6: Commit.** `feat(journey): a user message can carry images to the agent model (D576)`.
+- [ ] **Step 6: Commit.** `feat(journey): a user message can carry images to the agent model (D605)`.
 
 ---
 
@@ -407,7 +407,7 @@ This is one task because the route test is the only test that exercises the abil
 - [ ] **Step 2: Run.** `npx vitest run src/lib/canvas-copilot "src/app/api/canvases/[cid]/copilot"`. Expected: FAIL.
 - [ ] **Step 3: Implement** the files above.
 - [ ] **Step 4: Run** the step 2 command, plus `npx vitest run src/lib/permissions/route-coverage.test.ts src/lib/generations/__tests__/record-for-callers.test.ts`. Expected: PASS.
-- [ ] **Step 5: Commit.** `feat(copilot-canvas): canvas abilities and the turn route on the shared agent loop (D574, D575)`.
+- [ ] **Step 5: Commit.** `feat(copilot-canvas): canvas abilities and the turn route on the shared agent loop (D603, D604)`.
 
 ---
 
@@ -441,7 +441,7 @@ This is one task because the route test is the only test that exercises the abil
 - [ ] **Step 2: Run.** `npx vitest run "src/app/api/canvases/[cid]/copilot"`. Expected: FAIL.
 - [ ] **Step 3: Implement** the three routes.
 - [ ] **Step 4: Run** the step 2 command and the route-coverage test. Expected: PASS.
-- [ ] **Step 5: Commit.** `feat(copilot-canvas): the browser confirms, undoes and notes through the server (D574, D575)`.
+- [ ] **Step 5: Commit.** `feat(copilot-canvas): the browser confirms, undoes and notes through the server (D603, D604)`.
 
 ---
 
@@ -471,7 +471,7 @@ This is one task because the route test is the only test that exercises the abil
 - [ ] **Step 2: Run.** `npx vitest run src/lib/storage "src/app/api/canvases/[cid]/copilot/attachments"`. Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** the step 2 command and the route-coverage test. Expected: PASS.
-- [ ] **Step 5: Commit.** `feat(copilot-canvas): pictures attached in the canvas chat upload under the canvas (D576)`.
+- [ ] **Step 5: Commit.** `feat(copilot-canvas): pictures attached in the canvas chat upload under the canvas (D605)`.
 
 ---
 
@@ -526,7 +526,7 @@ This is one task because the route test is the only test that exercises the abil
 - [ ] **Step 2: Run.** `npx vitest run src/components/canvas/copilot`. Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** the step 2 command and `npx vitest run src/lib/canvas-store.test.ts`. Expected: PASS.
-- [ ] **Step 5: Commit.** `feat(copilot-canvas): the editor carries out the copilot's instructions through the store (D574)`.
+- [ ] **Step 5: Commit.** `feat(copilot-canvas): the editor carries out the copilot's instructions through the store (D603)`.
 
 ---
 
@@ -629,7 +629,7 @@ This is one task because the route test is the only test that exercises the abil
   - a second browser without the lock sees the thread and the lock line.
 
   Use the `run` skill. Image generation is synchronous locally; nothing in this task needs Trigger.
-- [ ] **Step 6: Commit.** `feat(copilot-canvas): the copilot docked on the canvas with its own thread (D577)`.
+- [ ] **Step 6: Commit.** `feat(copilot-canvas): the copilot docked on the canvas with its own thread (D606)`.
 
 ---
 
@@ -659,7 +659,7 @@ This is one task because the route test is the only test that exercises the abil
   - a prompt is added, wired and opened, and the thread says so;
   - press Generate on the prompt: an Image Gen node is added and wired, and a code line appears in the thread with no model turn;
   - reload mid-run: one "stopped" line and the chip.
-- [ ] **Step 6: Commit.** `feat(copilot-canvas): image for a shot runs as a guided run with code-written lines (D575)`.
+- [ ] **Step 6: Commit.** `feat(copilot-canvas): image for a shot runs as a guided run with code-written lines (D604)`.
 
 ---
 
@@ -695,9 +695,9 @@ This is one task because the route test is the only test that exercises the abil
   - clicking the dimmed canvas closes it;
   - ⌘D, "/" and the letter shortcuts do nothing while it is open.
 
-  If `modal="trap-focus"` pulls focus back out of the composer, switch to `modal={false}` and re-check the list. Tab may then leave the panel; that is the accepted trade-off. Record which mode was kept in the D577 ADR.
+  If `modal="trap-focus"` pulls focus back out of the composer, switch to `modal={false}` and re-check the list. Tab may then leave the panel; that is the accepted trade-off. Record which mode was kept in the D606 ADR.
 - [ ] **Step 5: Run** `npx tsc --noEmit`, `npm run lint` and `npx vitest run src/components/nodes`. Expected: PASS.
-- [ ] **Step 6: Commit.** `feat(canvas): a node's detail panel opens beside the copilot, modal to the canvas only (D577)`.
+- [ ] **Step 6: Commit.** `feat(canvas): a node's detail panel opens beside the copilot, modal to the canvas only (D606)`.
 
 ---
 
@@ -711,33 +711,33 @@ This is one task because the route test is the only test that exercises the abil
 - Keep: `src/lib/copilot/playbooks.ts`, `runner.ts` and their tests, plus `use-playbook-runner.ts`.
 - Modify:
   - `src/components/canvas/canvas.tsx` (remove the import and `<CopilotPanel>`)
-  - `src/lib/journey/frame.ts:33` (comment: the canvas's copilot is docked by the canvas editor itself, D577; the canvas still gets `NO_FRAME`)
+  - `src/lib/journey/frame.ts:33` (comment: the canvas's copilot is docked by the canvas editor itself, D606; the canvas still gets `NO_FRAME`)
   - `src/lib/auth/impersonation-audit-view.ts` (drop any `/api/copilot` entries)
   - `src/lib/permissions/route-coverage.test.ts` `ALLOWLIST` (drop deleted routes, if listed)
 
 - [ ] **Step 1: Find every importer.** `grep -rn "copilot-panel\|use-copilot-chat\|copilot-composer\|copilot-message\|copilot-run-card\|lib/copilot/actions\|lib/copilot/context\|lib/copilot/record-for\|api/copilot" src trigger`. Expected: only the files being deleted or modified above. `src/components/scripts/generate/copilot-composer.tsx` is a different file; leave it. `route-helpers.test.ts:471` only uses the URL string; leave it.
 - [ ] **Step 2: Delete and edit.**
 - [ ] **Step 3: Run** `npx tsc --noEmit`, `npm run lint` and `npm test`. Expected: PASS. Re-run the known flakes once before investigating. Restore the ai-models snapshots with `git checkout --` if vitest rewrote them.
-- [ ] **Step 4: Commit.** Use `git rm` on the deleted files and `git add` on the modified ones; `chore(canvas): retire the floating canvas copilot; Ctrl+Space folds the docked one (D577)`.
+- [ ] **Step 4: Commit.** Use `git rm` on the deleted files and `git add` on the modified ones; `chore(canvas): retire the floating canvas copilot; Ctrl+Space folds the docked one (D606)`.
 
 ---
 
 ### Task 15: ADRs, the design journal note, and the hand-off
 
 **Files:**
-- Modify: `docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md` §7. Append the ADRs below. First check the newest D-number on `origin/staging` (`git fetch origin staging && git show origin/staging:docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md | grep -o "### D[0-9]*" | tail -1`) and renumber if D573 is taken.
+- Modify: `docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md` §7. Append the ADRs below. First check the newest D-number on `origin/staging` (`git fetch origin staging && git show origin/staging:docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md | grep -o "### D[0-9]*" | tail -1`) and renumber if D602 is taken.
 - Modify: `docs/superpowers/specs/2026-11-26-copilot-canvas-handoff.md`, adding a "Built" section.
 
 ADRs (Decision / Why / Rejected / Refines / Originated → spec):
-- **D573:** Each canvas has its own copilot thread in `client_copilot_messages`, keyed by `canvas_id` (migration 0090). It is visible to everyone who can open the canvas. Rejected: a thread name per canvas, a separate table (would block combining with the script's thread later).
-- **D574:** Canvas changes are instructions streamed by the shared agent loop, applied by the editor through the store, and confirmed back. A card says "done" only from confirmed results. Rejected: B (port the old panel), C (the server writes the canvas: the D31/D32 races).
-- **D575:** The copilot changes a shot's action and a prompt's generated text (never the instruction, never a prompt not yet generated), applied at once with a stored, once-only Undo. "Image for a shot" is a guided run whose code steps write their own thread lines.
-- **D576:** A picture attached in the canvas chat is uploaded under the canvas. It becomes a File node wired in as a reference, or the agent model looks at it directly (OpenAI input_image); it is never added on a guess.
-- **D577:** The copilot is docked left on the canvas editor (open by default; Ctrl+Space folds it); the old floating copilot is gone. Node detail panels are modal to the canvas, not the copilot (record the modal mode chosen in Task 13).
+- **D602:** Each canvas has its own copilot thread in `client_copilot_messages`, keyed by `canvas_id` (migration 0108). It is visible to everyone who can open the canvas. Rejected: a thread name per canvas, a separate table (would block combining with the script's thread later).
+- **D603:** Canvas changes are instructions streamed by the shared agent loop, applied by the editor through the store, and confirmed back. A card says "done" only from confirmed results. Rejected: B (port the old panel), C (the server writes the canvas: the D31/D32 races).
+- **D604:** The copilot changes a shot's action and a prompt's generated text (never the instruction, never a prompt not yet generated), applied at once with a stored, once-only Undo. "Image for a shot" is a guided run whose code steps write their own thread lines.
+- **D605:** A picture attached in the canvas chat is uploaded under the canvas. It becomes a File node wired in as a reference, or the agent model looks at it directly (OpenAI input_image); it is never added on a guess.
+- **D606:** The copilot is docked left on the canvas editor (open by default; Ctrl+Space folds it); the old floating copilot is gone. Node detail panels are modal to the canvas, not the copilot (record the modal mode chosen in Task 13).
 
 - [ ] **Step 1: Write the ADRs and the hand-off section.** The hand-off says:
-  - the migration 0090 is ready for Cyril to apply, and nothing works on a DB without it;
+  - the migration 0108 is ready for Cyril to apply, and nothing works on a DB without it;
   - what was verified in the app;
   - what remains: the shot ↔ script sync piece.
-- [ ] **Step 2: Commit.** `docs(copilot-canvas): ADRs D573–D577 and the build hand-off`.
-- [ ] **Step 3: Tell Cyril** that migration 0090 is ready to apply, and that nothing is pushed.
+- [ ] **Step 2: Commit.** `docs(copilot-canvas): ADRs D602–D606 and the build hand-off`.
+- [ ] **Step 3: Tell Cyril** that migration 0108 is ready to apply, and that nothing is pushed.

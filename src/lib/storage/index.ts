@@ -99,7 +99,7 @@ export async function signNodeFileUpload(args: {
   return _sign(path, args.contentType);
 }
 
-/** D576 — a signed upload for a picture attached in a canvas copilot's chat. */
+/** D605 — a signed upload for a picture attached in a canvas copilot's chat. */
 export async function signCanvasCopilotImage(args: {
   clientId: string;
   canvasId: string;

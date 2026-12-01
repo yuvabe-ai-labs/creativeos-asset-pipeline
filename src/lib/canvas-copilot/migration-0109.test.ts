@@ -1,14 +1,14 @@
-// src/lib/canvas-copilot/migration-0091.test.ts
+// src/lib/canvas-copilot/migration-0109.test.ts
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // SQL is only checked by hand on staging (docs/auth-production-migration.md); this pins what the code
-// depends on (D580): clearing marks rows, and a cleared opening never blocks the fresh one.
-const FILE = join(process.cwd(), "supabase/migrations/0091_canvas_copilot_cleared.sql");
+// depends on (D609): clearing marks rows, and a cleared opening never blocks the fresh one.
+const FILE = join(process.cwd(), "supabase/migrations/0109_canvas_copilot_cleared.sql");
 const sql = () => readFileSync(FILE, "utf8").replace(/\s+/g, " ");
 
-describe("migration 0091", () => {
+describe("migration 0109", () => {
   it("exists", () => {
     expect(existsSync(FILE)).toBe(true);
   });

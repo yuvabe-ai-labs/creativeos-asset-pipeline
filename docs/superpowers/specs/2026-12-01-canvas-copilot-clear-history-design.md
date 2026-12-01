@@ -1,6 +1,6 @@
 # The canvas copilot's context: grounded history, and clearing the chat — design (short)
 
-*2026-12-01. Builds on the copilot on the canvas ([2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md), D573–D578).*
+*2026-12-01. Builds on the copilot on the canvas ([2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md), D602–D607).*
 
 ## Why
 
@@ -49,7 +49,7 @@ small). Clearing changes the working context and never destroys the record.
 
 - **Only the person holding the canvas can clear it**, like every other copilot write.
 - **Not while something is running:** the action is disabled during a turn, a guided run, or while a
-  node's detail panel is open. *(Builder's call: the panel's own dialogs sit under the raised dock, D577,
+  node's detail panel is open. *(Builder's call: the panel's own dialogs sit under the raised dock, D606,
   so a confirm opened from the dock would be hidden.)*
 - No new realtime channel and no polling. Other people's open panels show the cleared thread the next
   time they read it.
@@ -77,4 +77,4 @@ small). Clearing changes the working context and never destroys the record.
 - The migration: a nullable cleared-at time on the thread's messages. The "one opening per thread" rule
   must ignore cleared openings, so the fresh opening can be stored.
 
-Decisions to record: **D579** (A) and **D580** (B).
+Decisions to record: **D608** (A) and **D609** (B).

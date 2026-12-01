@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { canvasCopilotKeys } from "@/hooks/queries/canvas-copilot";
 import { readCopilotCollapsed, useCopilotCollapsed, writeCopilotCollapsed } from "@/hooks/use-copilot-collapsed";
 
-/** The canvas copilot's fold memory: one per browser, for every canvas (D577). Open the first time. */
+/** The canvas copilot's fold memory: one per browser, for every canvas (D606). Open the first time. */
 export const CANVAS_FOLD_KEY = "canvas";
 
 /** How much of the editor's left the docked copilot takes: the shell's open width, or its rail. */

@@ -15,7 +15,7 @@ const madeSince = (before: PlaybookRun, after: PlaybookRun) =>
 
 // The playbook runner's impure shell (runner spec §2.3): recipes over the store's existing verbs,
 // and the level-triggered "eyes" (P6) that move a run on when the person's step is done. The
-// checkpoint lives in the canvas store. The copilot starts a run with every slot given (D575); what
+// checkpoint lives in the canvas store. The copilot starts a run with every slot given (D604); what
 // follows a person's step is carried out here, by code, and told to the thread through `onNote`.
 export function usePlaybookRunner(onNote: (note: GuidedNote) => void) {
   const storeApi = useCanvasStoreApi();

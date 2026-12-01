@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { JourneyRail } from "./journey-rail";
 
 /** Where the panel sticks: under the client frame's header, near the top of a page that has no
- *  frame (a script's page), or the full height of the canvas editor it is docked in (D577), flush
+ *  frame (a script's page), or the full height of the canvas editor it is docked in (D606), flush
  *  against the window's edge with only the border that faces the canvas. */
 const PLACEMENT = {
   frame: "lg:top-20 lg:h-[calc(100vh-6.5rem)]",

@@ -1,7 +1,7 @@
 import type { TurnLine, TurnTrace } from "@/lib/journey/kb-copilot/trace";
 import { readJson } from "./read-json";
 
-/** Where a thread's traces are read: the client's onboarding thread, or one canvas's thread (D573). */
+/** Where a thread's traces are read: the client's onboarding thread, or one canvas's thread (D602). */
 const tracesUrl = (clientId: string, canvasId?: string) =>
   canvasId ? `/api/canvases/${canvasId}/copilot/traces` : `/api/clients/${clientId}/copilot/traces`;
 
