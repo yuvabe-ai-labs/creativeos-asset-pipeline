@@ -1,53 +1,80 @@
-# Clearing a canvas's copilot chat — design (short)
+# The canvas copilot's context: grounded history, and clearing the chat — design (short)
 
 *2026-12-01. Builds on the copilot on the canvas ([2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md), D573–D578).*
 
 ## Why
 
-The copilot reads the last 12 messages of a canvas's thread. A thread can be left holding messages that
-mislead it. In manual QA (2026-11-30) a bug, since fixed, left four replies that said "I've sent…" when
-nothing was sent. After the fix the copilot kept second-guessing itself and asked the person to paste the
-text instead of changing the shot. The person needs a way to start the canvas's chat fresh.
+The copilot reads the last 12 messages of a canvas's thread as its memory. In manual QA (2026-11-30) a
+bug, since fixed, left four replies that said "I've sent…" when nothing was sent. After the fix, the
+copilot kept second-guessing itself and asked the person to paste the text instead of changing the shot.
+It was reading its own unchecked claims as if they had happened.
 
-## What it does
+Two things follow from that, and both are in this piece (Cyril, 2026-12-01):
+
+- **A. The copilot reads its history next to what actually happened**, so a false claim can't mislead it.
+  This fixes the cause.
+- **B. A person can clear the chat** and start fresh. This is the escape hatch for starting a new topic,
+  or for a thread that has gone wrong some other way.
+
+The pattern behind both: keep the **record** (everything that happened, kept whole for evals and
+debugging) separate from the **working context** (what the model reads this turn, rebuilt fresh and
+small). Clearing changes the working context and never destroys the record.
+
+## A. History grounded in what happened
+
+- Each change the copilot sends is already recorded on a change card under its reply, with what the
+  editor did (landed, failed, not confirmed). The model already reads those card lines.
+- New: when the model reads an earlier reply of its own that has **no change card after it**, that reply
+  carries one plain line: *"(No change was sent to the canvas in this turn.)"* It goes on every such
+  reply, without trying to tell from the wording whether the reply claimed a change. It is true either
+  way and costs a few words.
+- Not on the opening line, a guided-run note, or a person's message.
+- What people see in the chat doesn't change. Only what the model reads does, and the turn's trace shows
+  it exactly as sent (D521).
+
+## B. Clear chat
 
 - The copilot panel's header has a **Clear chat** action, next to the Turns switch.
-- It asks first, in a confirm dialog: *"Clear this canvas's copilot chat? It's cleared for everyone on
-  this canvas, and Undo on earlier changes goes with it. Changes already on the canvas stay."*
-  Buttons: **Cancel**, **Clear chat**.
-- Confirming **deletes** every message of this canvas's thread: words, change cards, guided-run notes,
-  and the opening line. The panel then shows the opening line again, as on a canvas no one has talked
-  on yet, and the copilot's next turn reads only what comes after.
-- **Turn traces stay.** The Turns view keeps every earlier turn; a trace just loses its link to the
-  deleted reply.
-- **Nothing on the canvas changes.** Nodes, edges and fields stay as they are.
+- It asks first: *"Clear this canvas's copilot chat? It's cleared for everyone on this canvas, and Undo on
+  earlier changes goes with it. Changes already on the canvas stay."* Buttons: **Cancel**, **Clear chat**.
+- Confirming **marks** every message of this canvas's thread as cleared (with the time). Cleared messages
+  are never shown and never read by the copilot again, but **they stay in the database** for evals and
+  debugging. To the person it works like a delete: the thread empties, the opening line comes back, and
+  the next turn reads nothing older.
+- A cleared change card can no longer be confirmed or undone.
+- Turn traces are untouched, and they keep their link to the reply they produced.
+- Nothing on the canvas changes.
 
-## Rules
+### Rules
 
-- **Only the person holding the canvas can clear it**, like every other copilot write. Anyone else
-  gets the same "someone else is editing" refusal.
-- **Not while the copilot is working.** The action is disabled while a turn is running or a guided run
-  is in progress, so no reply or note lands in a thread that was just cleared.
-- Other people's open panels show the cleared thread the next time they read it. No new realtime
-  channel and no polling.
+- **Only the person holding the canvas can clear it**, like every other copilot write.
+- **Not while something is running:** the action is disabled during a turn, a guided run, or while a
+  node's detail panel is open. *(Builder's call: the panel's own dialogs sit under the raised dock, D577,
+  so a confirm opened from the dock would be hidden.)*
+- No new realtime channel and no polling. Other people's open panels show the cleared thread the next
+  time they read it.
 
 ## Approaches
 
-- **Delete (chosen by Cyril, 2026-12-01).** The thread empties and the copilot starts clean. The cost:
-  a teammate's conversation goes too, and so do old Undo buttons. The confirm dialog says both.
-- **Start fresh below a line (rejected).** Older messages would stay visible, with their Undo, above a
-  "Started fresh" divider, and the copilot would read only below it. Gentler, but the thread is never
-  actually cleared, and it needs a marker stored on the thread.
+- **A, grounding (chosen):** label replies that sent nothing. *Rejected:* a code check that reads the
+  reply's wording for claims (fragile); summarizing older turns (compaction), which isn't needed at a
+  12-message window and can come later if threads grow long.
+- **B, clear by marking (chosen by Cyril, 2026-12-01, after evals came up):** rows stay, flagged
+  cleared. *Rejected:* deleting the rows (loses the change-card outcomes, the labels an eval needs, for
+  good); "start fresh below a line" with older messages still visible (the thread is never actually
+  cleared).
 
 ## Non-goals
 
-- Clearing the onboarding (brand KB / market) thread. This is the canvas thread only.
-- Deleting single messages, or an archive or undo for a clear.
+- Clearing the onboarding (brand KB / market) thread.
+- Un-clearing, or clearing single messages.
+- How long traces are kept (30 days today). That limits evals more than this does, and it's a separate
+  decision.
 
 ## Left to the builder
 
-- The icon and its tooltip (Lucide, 1.5 stroke), and the confirm dialog using the shadcn alert dialog.
-- How the deletion is scoped and permission-checked on the server: same canvas, same lock check as the
-  other copilot writes.
+- The icon and its tooltip (Lucide, 1.5 stroke); the confirm uses the shadcn alert dialog.
+- The migration: a nullable cleared-at time on the thread's messages. The "one opening per thread" rule
+  must ignore cleared openings, so the fresh opening can be stored.
 
-Decision to record: **D579**.
+Decisions to record: **D579** (A) and **D580** (B).
