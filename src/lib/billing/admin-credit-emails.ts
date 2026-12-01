@@ -4,7 +4,7 @@ import { getLiveSubscription } from "@/lib/db/billing-subscriptions";
 import { logOwnerEmails } from "@/lib/db/owner-credit-emails";
 import { sendEmail, type Email } from "@/lib/email/send";
 import { appLink } from "@/lib/email/templates";
-import { creditsAddedEmail, creditsEndChangedEmail, creditsEndedNowEmail, creditsTakenBackEmail } from "@/lib/email/credit-templates";
+import { creditsAddedEmail, creditsEndChangedEmail, creditsEndedNowEmail, creditsTakenBackEmail, planStateOf, type PlanState } from "@/lib/email/credit-templates";
 import { endsAtFromDay } from "./dates";
 import { FREE_ENDING_NOTICE_HOURS } from "./owner-credit-emails";
 import { ownersOf } from "./owners";
@@ -13,21 +13,23 @@ import { ownersOf } from "./owners";
 // added, a last day moved, credits ended now, credits taken back. Best effort: the change is saved
 // before this runs, and an email that can't go is logged, never retried here. An ended free grant
 // left untold is picked up by the hourly check (0107); a moved end resets the 3-day reminder so it
-// comes again before the new day, unless this email already said the day is that close.
+// comes again before the new day, unless this email already said the day is that close. A managed
+// agency's credits aren't used (it has a monthly limit), so it is never emailed about them.
 
 const NOTICE_MS = FREE_ENDING_NOTICE_HOURS * 60 * 60 * 1000;
 
-/** Whether the agency pays for a plan (Billing's own rule: a subscription past "created"). */
-async function onPlan(orgId: string): Promise<boolean> {
+/** Where the agency stands on a plan (none, started and not paid yet, paid). */
+async function planOf(orgId: string): Promise<PlanState> {
   const live = await getLiveSubscription(orgId);
-  return !!live && live.status !== "created";
+  return planStateOf(live?.status);
 }
 
 /** Sends one email to the owners and logs it. True when it went. */
-async function tell(orgId: string, build: (who: { agency: string; to: string[] }, plan: boolean) => Email | null, log: Record<string, unknown>): Promise<boolean> {
+async function tell(orgId: string, build: (who: { agency: string; to: string[] }, plan: PlanState) => Email | null, log: Record<string, unknown>): Promise<boolean> {
   try {
-    const [who, plan] = await Promise.all([ownersOf(orgId), onPlan(orgId)]);
-    if (!who) return false;
+    const [owners, plan] = await Promise.all([ownersOf(orgId), planOf(orgId)]);
+    if (!owners || owners.billingMode !== "plans") return false;
+    const who = { agency: owners.agency, to: owners.to };
     const email = build(who, plan);
     if (!email) return false;
     const result = await sendEmail(email);
@@ -47,7 +49,7 @@ export async function tellCreditsAdded(orgId: string, kind: "free" | "admin", am
   const endsAt = endsAtFromDay(day);
   await tell(
     orgId,
-    (who, plan) => creditsAddedEmail({ ...who, kind, amount, endsAt, onPlan: plan, link: appLink("/billing") }),
+    (who, plan) => creditsAddedEmail({ ...who, kind, amount, endsAt, plan, link: appLink("/billing") }),
     { email: "credits_added", kind, credits: amount, ends_at: endsAt },
   );
 }
@@ -60,7 +62,7 @@ export async function tellEndChanged(before: GrantSnapshot, day: string | null, 
     if (left < 1) return;
     const sent = await tell(
       before.orgId,
-      (who, plan) => creditsEndedNowEmail({ ...who, kind: before.kind, unused: left, onPlan: plan, link: appLink("/billing"), plansLink: appLink("/billing/plans") }),
+      (who, plan) => creditsEndedNowEmail({ ...who, kind: before.kind, unused: left, plan, link: appLink("/billing"), plansLink: appLink("/billing/plans") }),
       { email: "ended_now", kind: before.kind, grant_id: before.id, unused: left },
     );
     if (sent && before.kind === "free") await setGrantTold(before.id, { endedToldAt: new Date(now).toISOString() }).catch((e) => console.error("[billing] grant not marked told", before.id, e));
@@ -74,7 +76,7 @@ export async function tellEndChanged(before: GrantSnapshot, day: string | null, 
     (await tell(
       before.orgId,
       (who, plan) =>
-        creditsEndChangedEmail({ ...who, kind: before.kind, left, fromEndsAt: before.endsAt, toEndsAt, onPlan: plan, link: appLink("/billing"), plansLink: appLink("/billing/plans") }),
+        creditsEndChangedEmail({ ...who, kind: before.kind, left, fromEndsAt: before.endsAt, toEndsAt, plan, link: appLink("/billing"), plansLink: appLink("/billing/plans") }),
       { email: "end_changed", kind: before.kind, grant_id: before.id, ends_at: toEndsAt },
     ));
   if (before.kind !== "free") return;
@@ -89,7 +91,7 @@ export async function tellTakenBack(before: GrantSnapshot, taken: number): Promi
   const left = Math.max(before.credits - before.used - taken, 0);
   await tell(
     before.orgId,
-    (who) => creditsTakenBackEmail({ ...who, kind: before.kind, taken, left, endsAt: before.endsAt, link: appLink("/billing") }),
+    (who, plan) => creditsTakenBackEmail({ ...who, kind: before.kind, taken, left, endsAt: before.endsAt, plan, link: appLink("/billing"), plansLink: appLink("/billing/plans") }),
     { email: "taken_back", kind: before.kind, grant_id: before.id, taken },
   );
 }

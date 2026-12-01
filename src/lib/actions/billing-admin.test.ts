@@ -4,11 +4,12 @@ vi.mock("server-only", () => ({}));
 const m = vi.hoisted(() => ({
   requireSuperAdmin: vi.fn(), revalidatePath: vi.fn(),
   setBillingMode: vi.fn(), grantCredits: vi.fn(), takeBackCredits: vi.fn(), setGrantEnd: vi.fn(), getGrant: vi.fn(),
-  after: vi.fn(), added: vi.fn(), endChanged: vi.fn(), takenBack: vi.fn(),
+  after: vi.fn(), added: vi.fn(), endChanged: vi.fn(), takenBack: vi.fn(), org: vi.fn(),
 }));
 vi.mock("@/lib/auth/require-super-admin", () => ({ requireSuperAdmin: m.requireSuperAdmin }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
 vi.mock("next/server", () => ({ after: m.after }));
+vi.mock("@/lib/db/organizations", () => ({ getOrgById: m.org }));
 vi.mock("@/lib/billing/admin-credit-emails", () => ({ tellCreditsAdded: m.added, tellEndChanged: m.endChanged, tellTakenBack: m.takenBack }));
 vi.mock("@/lib/db/billing-admin", () => ({
   setBillingMode: m.setBillingMode, grantCredits: m.grantCredits, takeBackCredits: m.takeBackCredits, setGrantEnd: m.setGrantEnd, getGrant: m.getGrant,
@@ -26,6 +27,7 @@ beforeEach(() => {
   // after() runs its work once the answer has gone; here, at once.
   m.after.mockImplementation((fn: () => unknown) => void fn());
   m.getGrant.mockResolvedValue(grant());
+  m.org.mockResolvedValue({ id: ORG, billing_mode: "plans" });
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-20T06:00:00Z"));
 });
@@ -59,6 +61,15 @@ describe("billing admin actions", () => {
     await expect(grantCreditsAction(ORG, "admin", "5,000", "2026-12-03", "Goodwill")).resolves.toEqual({});
     expect(m.grantCredits).toHaveBeenCalledWith(ORG, "admin", 5000, "2026-12-03", "admin-1", "Goodwill");
     expect(m.added).toHaveBeenCalledWith(ORG, "admin", 5000, "2026-12-03");
+  });
+
+  it("refuses to add credits to a managed agency (D601)", async () => {
+    m.org.mockResolvedValue({ id: ORG, billing_mode: "managed" });
+    await expect(grantCreditsAction(ORG, "free", "100", "2026-12-03", "x")).resolves.toEqual({
+      error: "This agency is managed by Yuvabe. Change it to pay for a plan before adding credits.",
+    });
+    expect(m.grantCredits).not.toHaveBeenCalled();
+    expect(m.added).not.toHaveBeenCalled();
   });
 
   it("says plainly when a take-back is more than is left", async () => {

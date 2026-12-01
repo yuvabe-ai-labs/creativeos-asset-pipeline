@@ -20,7 +20,7 @@ const grant = (over: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   for (const fn of Object.values(m)) fn.mockReset();
   process.env.APP_URL = "https://app.example";
-  m.owners.mockResolvedValue({ agency: "Acme", to: ["o@acme.test"] });
+  m.owners.mockResolvedValue({ agency: "Acme", to: ["o@acme.test"], billingMode: "plans" });
   m.live.mockResolvedValue(null);
   m.send.mockResolvedValue({ sent: true });
   m.log.mockResolvedValue(undefined);
@@ -82,6 +82,21 @@ describe("emails about Yuvabe's credit changes (D601)", () => {
   it("taken back: how many and what is left", async () => {
     await tellTakenBack(grant(), 400);
     expect(m.send.mock.calls[0][0].text).toContain("Yuvabe removed 400 of the free credits for Acme. 60 of them are left");
+  });
+
+  it("a managed agency is never emailed about credits it doesn't use", async () => {
+    m.owners.mockResolvedValue({ agency: "Acme", to: ["o@acme.test"], billingMode: "managed" });
+    await tellCreditsAdded("org_1", "free", 100, "2026-12-20");
+    await tellTakenBack(grant(), 1);
+    expect(m.send).not.toHaveBeenCalled();
+  });
+
+  it("all free credits taken back without a plan: asked to pick one; with a plan being paid: told it's on its way", async () => {
+    await tellTakenBack(grant(), 460);
+    expect(m.send.mock.calls[0][0].text).toContain("Pick a plan to keep making things.");
+    m.live.mockResolvedValue({ status: "created" });
+    await tellTakenBack(grant(), 460);
+    expect(m.send.mock.calls[1][0].text).toContain("its credits are added as soon as the payment goes through");
   });
 
   it("no owner to tell, or a failure, never throws", async () => {

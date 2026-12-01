@@ -9827,6 +9827,12 @@ The buying screens (Plans, Top up) then open a done dialog: "Confirming your pay
 
 Every date is the last day the credits work. The emails with a date add "Credits work until the end of that day, India time."
 
+**Rules across the emails:**
+- **A free trial hears at most three things.** "80% used" goes only while the free credits have more than 3 days left; then "ending in 3 days"; then "ended".
+- **A plan started and not paid yet** (`created`: a closed Checkout, or a bank mandate waiting for its first charge) is never asked to pick a plan again. Every plan line becomes "If you've started paying for a plan, its credits are added as soon as the payment goes through", with Open Billing. The two cases can't be told apart, and "pick again" could make the owner pay twice. `planStateOf` in `credit-templates.ts` reads it.
+- **All free credits taken back**, before a paid plan, gets the plan line too.
+- **A managed agency** can't be given credits (the action refuses), and is never emailed about credits.
+
 **Also in this change:**
 - A run refused for too few credits on an agency with no plan says "Not enough credits for this … Pick a plan" (`short`, mapped from the database's `used_up` in `reserveCredits`), not "top up, or wait for your plan's next month".
 - A used-up grant reads "Used up", and its Admin actions are off (YUV-479).

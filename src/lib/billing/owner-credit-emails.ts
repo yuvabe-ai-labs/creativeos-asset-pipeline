@@ -2,7 +2,7 @@ import "server-only";
 import { claimOwnerEmail, listDueOwnerEmails, logOwnerEmails, releaseOwnerEmail, type DueOwnerEmail, type OwnerEmailLog } from "@/lib/db/owner-credit-emails";
 import { sendEmail, type Email } from "@/lib/email/send";
 import { appLink, freeCreditsEndingEmail, lowCreditsEmail } from "@/lib/email/templates";
-import { freeCreditsEndedEmail, freeCreditsLowEmail } from "@/lib/email/credit-templates";
+import { freeCreditsEndedEmail, freeCreditsLowEmail, planStateOf } from "@/lib/email/credit-templates";
 import { creditPercent } from "@/lib/admin/agencies-list";
 import type { OpenGrant } from "./grants";
 import { LOW_CREDITS_SHARE, summarizeBilling } from "./summary";
@@ -15,6 +15,9 @@ import { LOW_CREDITS_SHARE, summarizeBilling } from "./summary";
 //     grant (a grant given with less than 3 days left was told in the welcome email);
 //   - free credits ended: a free grant ended with credits unused, no plan and no other free credits
 //     running, once per grant (Yuvabe ending it from Admin emails then and marks it told).
+// A free-trial agency hears at most: 80% used (only while its free credits have more than 3 days
+// left), then ending in 3 days, then ended. A plan started and not paid yet ("created": a closed
+// Checkout, or a bank mandate waiting for its first charge) is never asked to pick a plan again.
 // One read finds all of them for every agency. Each send is claimed in the database first, so two
 // runs never send it twice; a failed send gives the claim back and the next run tries again.
 
@@ -49,7 +52,11 @@ export function composeOwnerEmail(due: DueOwnerEmail, now = Date.now()): { email
     const soonest = soonestOf(due.grants);
     const log = { email: "low_credits", used_percent: usedPercent, left: summary.left, total: summary.total };
     const onlyFree = due.grants.every((g) => g.kind === "free" || g.left <= 0);
+    const plan = planStateOf(due.subscription?.status);
     if (onFree && onlyFree) {
+      // Ending within 3 days: the ending and ended emails say it, so this one waits (unclaimed; once
+      // those credits end, the agency is no longer on free credits and this never goes).
+      if (soonest && new Date(soonest.endsAt).getTime() - now <= FREE_ENDING_NOTICE_HOURS * 3_600_000) return null;
       return {
         email: freeCreditsLowEmail({
           to: due.to,
@@ -58,12 +65,15 @@ export function composeOwnerEmail(due: DueOwnerEmail, now = Date.now()): { email
           left: summary.left,
           total: summary.total,
           soonest,
-          link: appLink("/billing/plans"),
+          plan: plan === "pending" ? "pending" : "none",
+          link: appLink("/billing"),
+          plansLink: appLink("/billing/plans"),
         }),
         log: { ...log, free: true },
       };
     }
     const onPlan = planRunning(due.subscription, now);
+    const pending = !onPlan && plan === "pending";
     return {
       email: lowCreditsEmail({
         to: due.to,
@@ -73,7 +83,8 @@ export function composeOwnerEmail(due: DueOwnerEmail, now = Date.now()): { email
         total: summary.total,
         soonest,
         onPlan,
-        link: appLink(onPlan ? "/billing" : "/billing/plans"),
+        pending,
+        link: appLink(onPlan || pending ? "/billing" : "/billing/plans"),
       }),
       log,
     };
@@ -81,14 +92,23 @@ export function composeOwnerEmail(due: DueOwnerEmail, now = Date.now()): { email
   const grant = due.grants.find((g) => g.id === due.grantId);
   // Whole credits only: a fraction left over would read "0 credits".
   if (!grant || grant.left < 1) return null;
+  const pending = planStateOf(due.subscription?.status) === "pending";
   if (due.kind === "free_ended") {
     return {
-      email: freeCreditsEndedEmail({ to: due.to, agency: due.agency, unused: grant.left, endsAt: grant.endsAt, link: appLink("/billing/plans") }),
+      email: freeCreditsEndedEmail({
+        to: due.to,
+        agency: due.agency,
+        unused: grant.left,
+        endsAt: grant.endsAt,
+        plan: pending ? "pending" : "none",
+        link: appLink("/billing"),
+        plansLink: appLink("/billing/plans"),
+      }),
       log: { email: "free_ended", grant_id: grant.id, unused: grant.left, ends_at: grant.endsAt },
     };
   }
   return {
-    email: freeCreditsEndingEmail({ to: due.to, agency: due.agency, left: grant.left, endsAt: grant.endsAt, link: appLink("/billing/plans") }),
+    email: freeCreditsEndingEmail({ to: due.to, agency: due.agency, left: grant.left, endsAt: grant.endsAt, pending, link: appLink(pending ? "/billing" : "/billing/plans") }),
     log: { email: "free_ending", grant_id: grant.id, left: grant.left, ends_at: grant.endsAt },
   };
 }

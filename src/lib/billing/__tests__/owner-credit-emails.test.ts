@@ -53,6 +53,26 @@ describe("which owner emails go (D596)", () => {
     expect(built.log).toEqual({ email: "low_credits", used_percent: 82, left: 18_000, total: 100_000, free: true });
   });
 
+  it("waits with the free 80% email while those credits end within 3 days: the ending emails say it", () => {
+    const ending = low({ subscription: null, grants: [grant({ kind: "free", endsAt: "2026-11-29T18:30:00Z" })] });
+    expect(composeOwnerEmail(ending, NOW)).toBeNull();
+    const later = low({ subscription: null, grants: [grant({ kind: "free", endsAt: "2026-12-02T18:30:00Z" })] });
+    expect(composeOwnerEmail(later, NOW)).not.toBeNull();
+  });
+
+  it("never asks to pick a plan while one is started and not paid yet", () => {
+    const pending = { status: "created", currentPeriodEnd: null };
+    const freeLow = composeOwnerEmail(low({ subscription: pending, grants: [grant({ kind: "free" })] }), NOW)!;
+    const mixedLow = composeOwnerEmail(low({ subscription: pending, grants: [grant({ kind: "admin" })] }), NOW)!;
+    const ending = composeOwnerEmail(free({ subscription: pending }), NOW)!;
+    const ended = composeOwnerEmail(free({ kind: "free_ended", subscription: pending, grants: [grant({ id: "f1", kind: "free", credits: 500, used: 80, left: 420, endsAt: "2026-11-26T18:30:00Z" })] }), NOW)!;
+    for (const built of [freeLow, mixedLow, ending, ended]) {
+      expect(built.email.text).toContain("its credits are added as soon as the payment goes through");
+      expect(built.email.text).toContain("Open Billing: https://app.example/billing");
+      expect(built.email.text).not.toMatch(/pick a plan/i);
+    }
+  });
+
   it("free and extra credits together get the plain low email, still asking for a plan", () => {
     const built = composeOwnerEmail(
       low({ subscription: null, grants: [grant({ id: "a", kind: "free", credits: 50_000, used: 41_000, left: 9_000 }), grant({ id: "b", kind: "admin", credits: 50_000, used: 41_000, left: 9_000 })] }),

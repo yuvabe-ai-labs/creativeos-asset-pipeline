@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import { setBillingMode, grantCredits, takeBackCredits, setGrantEnd, getGrant, type BillingMode, type AdminGrantKind } from "@/lib/db/billing-admin";
 import { tellCreditsAdded, tellEndChanged, tellTakenBack } from "@/lib/billing/admin-credit-emails";
+import { getOrgById } from "@/lib/db/organizations";
 import { BillingModeSchema, GrantEndSchema, GrantFormSchema, GrantKindField, TakeBackSchema } from "@/lib/billing/admin-schema";
 
 // The agency page's Billing tab (spec 2026-11-20-admin-agency-billing-design.md). Like the other
@@ -52,6 +53,10 @@ export async function grantCreditsAction(orgId: string, kind: AdminGrantKind, cr
   const parsed = GrantFormSchema.safeParse({ credits, day, reason });
   if (!parsed.success) return { error: firstError(parsed.error) };
   return run(orgId, async () => {
+    // A managed agency has a monthly limit; credits would never be used (D601).
+    const org = await getOrgById(orgId);
+    if (!org) return "Agency not found.";
+    if (org.billing_mode !== "plans") return "This agency is managed by Yuvabe. Change it to pay for a plan before adding credits.";
     const id = await grantCredits(orgId, kind, parsed.data.credits, parsed.data.day, admin.userId, parsed.data.reason);
     if (!id) return "Agency not found.";
     after(() => tellCreditsAdded(orgId, kind, parsed.data.credits, parsed.data.day));

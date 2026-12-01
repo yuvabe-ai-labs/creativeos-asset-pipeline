@@ -203,6 +203,10 @@ export const credits = (n: number) => Math.floor(n).toLocaleString("en-IN");
 export const lastDay = (endsAt: string) => formatDay(lastDayOf(endsAt));
 /** Credits end at midnight India time after their last day (dates.ts); said wherever a day is. */
 export const DAY_NOTE = "Credits work until the end of that day, India time.";
+/** Said instead of "pick a plan" while a plan is started and not paid yet (D601): a closed Checkout
+ *  and a bank mandate waiting for its first charge look the same, so the owner is never told to pick
+ *  again. */
+export const PENDING_LINE = "If you've started paying for a plan, its credits are added as soon as the payment goes through.";
 
 /** To the owners when 80% or more of the agency's open credits are used (D596), once per credit
  *  period. `soonest` is the open grant with credits left that ends first. A top-up is offered only
@@ -215,6 +219,8 @@ export function lowCreditsEmail(a: {
   total: number;
   soonest: { left: number; endsAt: string } | null;
   onPlan: boolean;
+  /** A plan started and not paid yet (D601); only read when not on a plan. */
+  pending?: boolean;
   link: string;
 }): Email {
   const ends = a.soonest
@@ -224,20 +230,23 @@ export function lowCreditsEmail(a: {
     : "";
   const next = a.onPlan
     ? "To keep making things, buy a top-up or move to a bigger plan on the Billing page. Top-ups end with your plan month."
-    : "To keep making things, pick a plan on the Billing page.";
+    : a.pending
+      ? PENDING_LINE
+      : "To keep making things, pick a plan on the Billing page.";
   return compose({
     to: a.to,
     subject: "Your CreativeOS credits are running low",
     preview: `${credits(a.left)} credits left for ${a.agency}.`,
     heading: "Your credits are running low",
     lines: [`${a.agency} has used ${a.usedPercent}% of its credits. ${credits(a.left)} of ${credits(a.total)} credits are left.${ends}`, next],
-    action: { label: a.onPlan ? "Open Billing" : "Pick a plan", link: a.link },
+    action: { label: a.onPlan || a.pending ? "Open Billing" : "Pick a plan", link: a.link },
     note: a.soonest ? DAY_NOTE : undefined,
   });
 }
 
-/** To the owners 3 days before a free grant ends while the agency has no plan (D596), once per grant. */
-export function freeCreditsEndingEmail(a: { to: string[]; agency: string; left: number; endsAt: string; link: string }): Email {
+/** To the owners 3 days before a free grant ends while the agency has no plan (D596), once per grant.
+ *  `pending`: a plan is started and not paid yet (D601), so the owner isn't asked to pick one. */
+export function freeCreditsEndingEmail(a: { to: string[]; agency: string; left: number; endsAt: string; link: string; pending?: boolean }): Email {
   const day = lastDay(a.endsAt);
   return compose({
     to: a.to,
@@ -246,9 +255,9 @@ export function freeCreditsEndingEmail(a: { to: string[]; agency: string; left: 
     heading: "Your free credits end soon",
     lines: [
       `The free credits for ${a.agency} can be used until ${day}. You have ${credits(a.left)} of them left.`,
-      "Pick a plan before then to keep making things. A plan gives you new credits every month.",
+      a.pending ? PENDING_LINE : "Pick a plan before then to keep making things. A plan gives you new credits every month.",
     ],
-    action: { label: "Pick a plan", link: a.link },
+    action: { label: a.pending ? "Open Billing" : "Pick a plan", link: a.link },
     note: DAY_NOTE,
   });
 }
