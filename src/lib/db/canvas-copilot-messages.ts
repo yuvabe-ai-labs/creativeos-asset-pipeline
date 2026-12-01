@@ -6,6 +6,8 @@ import { COLUMNS, toRow, UNIQUE_VIOLATION, type NewCopilotMessage } from "@/lib/
 
 // A canvas's copilot thread (D573): rows of client_copilot_messages with thread='canvas' and a
 // canvas_id. Every query filters on BOTH, so a canvas never reads another canvas's or the onboarding thread.
+// And on `cleared_at is null` (D580): "Clear chat" marks rows instead of deleting them, so they stay
+// for evals, and nothing here reads or changes a cleared row again.
 
 const THREAD_READ_LIMIT = 200;
 
@@ -17,7 +19,7 @@ export async function listCanvasMessages(canvasId: string): Promise<ThreadMessag
   const supabase = createServerSupabase();
   const { data, error } = await supabase
     .from("client_copilot_messages").select(COLUMNS)
-    .eq("thread", CANVAS).eq("canvas_id", canvasId)
+    .eq("thread", CANVAS).eq("canvas_id", canvasId).is("cleared_at", null)
     .order("seq", { ascending: false })
     .limit(THREAD_READ_LIMIT);
   if (error) throw error;
@@ -41,7 +43,7 @@ export async function insertCanvasOpeningIfEmpty(clientId: string, canvasId: str
   const supabase = createServerSupabase();
   const { data, error } = await supabase
     .from("client_copilot_messages").select("id")
-    .eq("thread", CANVAS).eq("canvas_id", canvasId)
+    .eq("thread", CANVAS).eq("canvas_id", canvasId).is("cleared_at", null)
     .limit(1);
   if (error) throw error;
   if ((data ?? []).length > 0) return false;
@@ -61,7 +63,7 @@ export async function getCanvasMessage(canvasId: string, messageId: string): Pro
   const supabase = createServerSupabase();
   const { data, error } = await supabase
     .from("client_copilot_messages").select(COLUMNS)
-    .eq("id", messageId).eq("canvas_id", canvasId).eq("thread", CANVAS)
+    .eq("id", messageId).eq("canvas_id", canvasId).eq("thread", CANVAS).is("cleared_at", null)
     .maybeSingle();
   if (error) throw error;
   return data ? rowToThreadMessage(data as CopilotMessageRow) : null;
@@ -71,6 +73,16 @@ export async function setCanvasMessageCard(canvasId: string, messageId: string, 
   const supabase = createServerSupabase();
   const { error } = await supabase
     .from("client_copilot_messages").update({ card })
-    .eq("id", messageId).eq("canvas_id", canvasId).eq("thread", CANVAS);
+    .eq("id", messageId).eq("canvas_id", canvasId).eq("thread", CANVAS).is("cleared_at", null);
+  if (error) throw error;
+}
+
+/** "Clear chat" (D580): marks every live message of this canvas's thread as cleared, now. Never
+ *  deletes: a cleared row is kept for evals. Throws when the write fails, never "cleared". */
+export async function clearCanvasMessages(canvasId: string): Promise<void> {
+  const supabase = createServerSupabase();
+  const { error } = await supabase
+    .from("client_copilot_messages").update({ cleared_at: new Date().toISOString() })
+    .eq("thread", CANVAS).eq("canvas_id", canvasId).is("cleared_at", null);
   if (error) throw error;
 }

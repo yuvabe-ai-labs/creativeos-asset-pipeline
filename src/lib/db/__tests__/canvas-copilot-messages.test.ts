@@ -10,7 +10,7 @@ vi.mock("@/lib/supabase/server", () => ({
     from(table: string) {
       ops.push(["from", [table]]);
       const b: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "order", "limit", "update"]) b[m] = (...a: unknown[]) => { ops.push([m, a]); return b; };
+      for (const m of ["select", "eq", "is", "order", "limit", "update", "delete"]) b[m] = (...a: unknown[]) => { ops.push([m, a]); return b; };
       b.insert = (...a: unknown[]) => { ops.push(["insert", a]); return Promise.resolve(insertResult); };
       b.maybeSingle = async () => result;
       (b as { then: unknown }).then = (resolve: (v: unknown) => unknown) => resolve(result);
@@ -20,7 +20,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import {
-  getCanvasMessage, insertCanvasMessages, insertCanvasOpeningIfEmpty, listCanvasMessages, setCanvasMessageCard,
+  clearCanvasMessages, getCanvasMessage, insertCanvasMessages, insertCanvasOpeningIfEmpty, listCanvasMessages, setCanvasMessageCard,
 } from "../canvas-copilot-messages";
 
 const eqs = () => ops.filter(([m]) => m === "eq").map(([, a]) => a);
@@ -75,6 +75,33 @@ describe("canvas thread rows", () => {
     result = { data: [], error: null };
     insertResult = { error: { code: "23505" } };
     expect(await insertCanvasOpeningIfEmpty("c1", "cv1", "hi")).toBe(false);
+  });
+
+  // D580: a cleared message is kept for evals, but nothing on the canvas side reads or changes it again.
+  it("never reads, finds or changes a cleared message", async () => {
+    await listCanvasMessages("cv1");
+    await getCanvasMessage("cv1", "m1");
+    await setCanvasMessageCard("cv1", "m1", {} as never);
+    expect(ops.filter(([m]) => m === "is").map(([, a]) => a)).toEqual([["cleared_at", null], ["cleared_at", null], ["cleared_at", null]]);
+  });
+
+  it("counts only uncleared messages when deciding the thread is empty", async () => {
+    await insertCanvasOpeningIfEmpty("c1", "cv1", "hi");
+    expect(ops).toContainEqual(["is", ["cleared_at", null]]);
+  });
+
+  it("clears by marking, scoped to the canvas, and never deletes", async () => {
+    await clearCanvasMessages("cv1");
+    const marked = ops.find(([m]) => m === "update")![1][0] as { cleared_at: string };
+    expect(Number.isNaN(Date.parse(marked.cleared_at))).toBe(false);
+    expect(eqs()).toEqual([["thread", "canvas"], ["canvas_id", "cv1"]]);
+    expect(ops).toContainEqual(["is", ["cleared_at", null]]);
+    expect(ops.map(([m]) => m)).not.toContain("delete");
+  });
+
+  it("throws when the clear fails, so a failure never reads as cleared", async () => {
+    result = { data: null, error: { message: "boom" } };
+    await expect(clearCanvasMessages("cv1")).rejects.toEqual({ message: "boom" });
   });
 
   it("reads and updates one message within its canvas", async () => {
