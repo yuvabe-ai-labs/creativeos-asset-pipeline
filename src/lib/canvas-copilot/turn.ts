@@ -101,6 +101,20 @@ function withAttachments(text: string, attachments: Attachment[], scriptFile?: {
   ].filter(Boolean).join("\n");
 }
 
+/** What the model is told when its reply claimed a change no tool call made (D582). */
+export const CLAIMED_NOT_SENT = "(From the canvas, not the person.) You said you sent a change, but you called no tool this turn, so nothing was sent. If the person asked for a change, call the tool now. Otherwise tell them plainly that nothing was changed.";
+/** The reply when the model claims a change twice with no tool called. */
+export const NOTHING_CHANGED_REPLY = "I didn't change anything on the canvas. Tell me what to change and I'll send it.";
+
+// The phrasing the prompt tells the model to use for a change it sent ("I've sent …", "sent … to the
+// canvas"). Narrow on purpose: a false alarm costs one more model call, never a wrong change.
+const CLAIMS = [/\b(?:i've|i have|i)\s+(?:just\s+|now\s+)?sent\b/i, /\bsent\b[^.?!]{0,80}\bto the canvas\b/i];
+/** Whether a reply says a change was sent to the canvas. */
+export function claimsSent(text: string): boolean {
+  const plain = text.replace(/[’‘]/g, "'");
+  return CLAIMS.some((re) => re.test(plain));
+}
+
 export async function runCanvasTurn(input: {
   context: string; history: ThreadMessage[]; text: string; images: Attachment[];
   deps: Omit<AbilityDeps, "emit">; model: AgentModel;
@@ -126,10 +140,23 @@ export async function runCanvasTurn(input: {
     { role: "user", content: withAttachments(input.text, input.images, input.deps.scriptFile), ...(images.length ? { images } : {}) },
   ];
 
-  const { text } = await runAgent({
-    model: input.model, system: canvasCopilotSystem(input.context), messages, tools,
+  const ask = (asked: AgentMessage[]) => runAgent({
+    model: input.model, system: canvasCopilotSystem(input.context), messages: asked, tools,
     on: input.on && { text: input.on.text, reset: input.on.reset, step: input.on.step },
     trace: input.trace,
   });
-  return { reply: text, instructions, suggestions };
+  const { text } = await ask(messages);
+  // The claim check (D582). Nothing forces the model to call a tool, so a reply that says a change
+  // was sent when none was is not passed on: its streamed words are cleared and the model is asked
+  // once more. A change it then makes is emitted like any other. Once only.
+  if (instructions.length > 0 || !claimsSent(text)) return { reply: text, instructions, suggestions };
+  input.trace?.choice({ tool: "claim_check", args: { draft: text }, output: "The reply said a change was sent, but no tool was called. Asked once more." });
+  input.on?.reset?.();
+  const again = await ask([...messages, { role: "assistant", content: text }, { role: "user", content: CLAIMED_NOT_SENT }]);
+  if (instructions.length === 0 && claimsSent(again.text)) {
+    input.on?.reset?.();
+    input.on?.text?.(NOTHING_CHANGED_REPLY);
+    return { reply: NOTHING_CHANGED_REPLY, instructions, suggestions };
+  }
+  return { reply: again.text, instructions, suggestions };
 }

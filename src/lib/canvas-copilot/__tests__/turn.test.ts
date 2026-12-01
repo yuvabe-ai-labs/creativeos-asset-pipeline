@@ -5,7 +5,7 @@ const imagesOf = (m: AgentMessage) => (m.role === "tool" ? undefined : m.images)
 import { VIRTUAL_OPENING_ID, type ThreadMessage } from "@/lib/journey/thread/schema";
 import { CANVAS_CONVERSATION_WINDOW } from "../constants";
 import { nodeLabels } from "../context";
-import { modelHistory, NOTHING_SENT, runCanvasTurn } from "../turn";
+import { CLAIMED_NOT_SENT, claimsSent, modelHistory, NOTHING_CHANGED_REPLY, NOTHING_SENT, runCanvasTurn } from "../turn";
 import { PICTURE, PROMPT, row, snapOf } from "./fixtures";
 
 type ModelInput = Parameters<AgentModel>[0];
@@ -129,5 +129,63 @@ describe("modelHistory", () => {
   it("keeps the window to the last messages and drops ones with no words", () => {
     const h = [user("old"), reply("Hello."), base({ content: "" }), user("new")];
     expect(modelHistory(h, 3).map(messageText)).toEqual([`Hello.\n${NOTHING_SENT}`, "new"]);
+  });
+});
+
+// D582: nothing forces the model to call a tool, so a reply that says it sent a change when no tool
+// was called is sent back once, before the person sees it.
+describe("the claim check", () => {
+  const snap = () => snapOf([row(PROMPT, "prompt", {}, "Morning light")]);
+  const run = (model: AgentModel, on: Parameters<typeof runCanvasTurn>[0]["on"] = {}, trace?: Parameters<typeof runCanvasTurn>[0]["trace"]) => {
+    const s = snap();
+    return runCanvasTurn({
+      context: "", history: [], text: "warmer light", images: [],
+      deps: { snap: s, labels: nodeLabels(s), images: [], scriptFile: null, messageText: "warmer light", shownIds: [PROMPT], newId: () => "x" },
+      model, on, trace,
+    });
+  };
+
+  it("knows a claim from an offer", () => {
+    for (const yes of ["I've sent Shot 1's action with a 50mm lens added to the canvas.", "I have sent it.", "I just sent the new prompt.", "Shot 1's action was sent to the canvas."]) expect(claimsSent(yes), yes).toBe(true);
+    for (const no of ["Want me to send it to the canvas?", "I can send that if you like.", "Nothing was changed.", "A 50mm lens gives a natural field of view."]) expect(claimsSent(no), no).toBe(false);
+  });
+
+  it("sends a false claim back once, and the change the model then makes is sent like any other", async () => {
+    const { model, seen } = scripted([
+      { text: "I've sent the prompt with warmer light to the canvas.", calls: [] },
+      { text: "", calls: [{ id: "c1", name: "set_prompt", args: { node: PROMPT, text: "Golden hour" } }] },
+      { text: "I've sent the warmer prompt to the canvas.", calls: [] },
+    ]);
+    const reset = vi.fn();
+    const choice = vi.fn();
+    const result = await run(model, { reset }, { sent: vi.fn(), round: vi.fn(), choice, refused: vi.fn() });
+    expect(result.instructions).toEqual([{ kind: "set_field", nodeId: PROMPT, field: "prompt.text", before: "Morning light", after: "Golden hour" }]);
+    expect(result.reply).toBe("I've sent the warmer prompt to the canvas.");
+    expect(reset).toHaveBeenCalledTimes(1);
+    expect(seen[1].messages.slice(-2)).toEqual([
+      { role: "assistant", content: "I've sent the prompt with warmer light to the canvas." },
+      { role: "user", content: CLAIMED_NOT_SENT },
+    ]);
+    expect(choice).toHaveBeenCalledWith(expect.objectContaining({ tool: "claim_check" }));
+  });
+
+  it("says plainly that nothing changed when the model claims twice", async () => {
+    const { model, seen } = scripted([{ text: "I've sent it to the canvas.", calls: [] }]);
+    const result = await run(model);
+    expect(seen).toHaveLength(2);
+    expect(result.reply).toBe(NOTHING_CHANGED_REPLY);
+    expect(result.instructions).toEqual([]);
+  });
+
+  it("leaves an honest reply alone, and a claim that a tool call backs", async () => {
+    const honest = scripted([{ text: "Want me to send a warmer version to the canvas?", calls: [] }]);
+    expect((await run(honest.model)).reply).toBe("Want me to send a warmer version to the canvas?");
+    expect(honest.seen).toHaveLength(1);
+    const backed = scripted([
+      { text: "", calls: [{ id: "c1", name: "set_prompt", args: { node: PROMPT, text: "Golden hour" } }] },
+      { text: "I've sent the warmer prompt to the canvas.", calls: [] },
+    ]);
+    await run(backed.model);
+    expect(backed.seen).toHaveLength(2);
   });
 });
