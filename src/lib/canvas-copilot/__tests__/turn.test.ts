@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AgentModel } from "@/lib/journey/agent";
-import type { ThreadMessage } from "@/lib/journey/thread/schema";
+import { VIRTUAL_OPENING_ID, type ThreadMessage } from "@/lib/journey/thread/schema";
 import { CANVAS_CONVERSATION_WINDOW } from "../constants";
 import { nodeLabels } from "../context";
-import { runCanvasTurn } from "../turn";
+import { modelHistory, NOTHING_SENT, runCanvasTurn } from "../turn";
 import { PICTURE, PROMPT, row, snapOf } from "./fixtures";
 
 type ModelInput = Parameters<AgentModel>[0];
@@ -64,5 +64,38 @@ describe("runCanvasTurn", () => {
     });
     expect(seen[0].messages.map((m) => m.content)).toEqual(["message 0", "Opened Hero", "hi"]);
     expect(seen[0].messages[2].images).toBeUndefined();
+  });
+});
+
+// D579: the model reads its earlier replies next to what actually happened, so a reply that claimed a
+// change the canvas never got cannot mislead it (manual QA, 2026-11-30).
+describe("modelHistory", () => {
+  let n = 0;
+  const base = (over: Partial<ThreadMessage>): ThreadMessage =>
+    ({ id: `h${n++}`, role: "assistant", content: "", card: null, attachments: [], suggestions: [], createdAt: "", ...over });
+  const user = (content: string) => base({ role: "user", content });
+  const reply = (content: string) => base({ content });
+  const canvasCard = () => base({ card: { kind: "canvas", instructions: [{ kind: "open_node", nodeId: PROMPT }], labels: { [PROMPT]: "Hero" }, results: [{ ok: true }], undone: [] } });
+  const guided = () => base({ content: "Prompt generated", card: { kind: "guided", step: "advanced", playbook: "image-for-shot", label: "Prompt generated", handles: ["SHOT-08F1"] } });
+
+  it("tells the model a reply sent nothing when no change card follows it", () => {
+    const h = [user("rewrite shot 1"), reply("I've sent Shot 1's action."), user("shorter")];
+    expect(modelHistory(h, 12).map((m) => m.content)).toEqual(["rewrite shot 1", `I've sent Shot 1's action.\n${NOTHING_SENT}`, "shorter"]);
+  });
+
+  it("leaves alone a reply its change card follows, the opening, a guided note and the person's words", () => {
+    const h = [base({ content: "Hi, I'm the copilot.", opening: true }), user("rewrite shot 1"), reply("Sent."), canvasCard(), guided()];
+    expect(modelHistory(h, 12).map((m) => m.content).join("|")).not.toContain(NOTHING_SENT);
+    expect(modelHistory([base({ id: VIRTUAL_OPENING_ID, content: "Hi." })], 12)[0].content).toBe("Hi.");
+  });
+
+  it("finds a reply's card even when the window starts at the reply", () => {
+    const h = [user("a"), reply("Sent."), canvasCard()];
+    expect(modelHistory(h, 2)[0].content).toBe("Sent.");
+  });
+
+  it("keeps the window to the last messages and drops ones with no words", () => {
+    const h = [user("old"), reply("Hello."), base({ content: "" }), user("new")];
+    expect(modelHistory(h, 3).map((m) => m.content)).toEqual([`Hello.\n${NOTHING_SENT}`, "new"]);
   });
 });
