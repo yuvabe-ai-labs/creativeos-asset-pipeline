@@ -201,6 +201,11 @@ Every task was checked with tests, `tsc` and review. The plan's "verify in the a
 - [ ] The Turns view still lists the turns from before the clear.
 - [ ] Clear chat is disabled during a turn, during a guided run, and while a node's panel is open; it is not shown to someone who does not hold the canvas.
 
+**History as tool calls, and the claim check** (D581, D582)
+- [ ] After a change lands, ask a short follow-up change ("add a 50mm lens"): it calls a tool and a change card appears. Its trace's Conversation shows the earlier changes as `tool:` lines, not as "Changed Shot 1's action".
+- [ ] Ask a question ("what would a 50mm lens do here?"): no tool is called, nothing changes, and the reply does not say anything was sent.
+- [ ] If a trace ever shows a `claim_check`, the final reply either has a change card under it or says plainly that nothing changed.
+
 ### Known deferred minors
 
 Each is in the ledger, `.superpowers/sdd/2026-11-27-copilot-canvas/progress.md`, under its task.
