@@ -79,7 +79,8 @@ export function composeOwnerEmail(due: DueOwnerEmail, now = Date.now()): { email
     };
   }
   const grant = due.grants.find((g) => g.id === due.grantId);
-  if (!grant || grant.left <= 0) return null;
+  // Whole credits only: a fraction left over would read "0 credits".
+  if (!grant || grant.left < 1) return null;
   if (due.kind === "free_ended") {
     return {
       email: freeCreditsEndedEmail({ to: due.to, agency: due.agency, unused: grant.left, endsAt: grant.endsAt, link: appLink("/billing/plans") }),

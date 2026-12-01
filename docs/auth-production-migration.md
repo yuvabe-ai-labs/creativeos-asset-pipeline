@@ -2279,8 +2279,8 @@ The code from before keeps working on 0107 (the due read's new argument has a de
   yet told.
 - Replaces `billing_owner_emails_due` (dropped and created again, one more argument
   `p_ended_within interval default '3 days'`). It also finds `free_ended`: a free grant that ended in
-  the last 3 days with credits unused, not told, on an agency with no live plan and no other free
-  credits running.
+  the last 3 days with a credit or more unused, not told, on an agency with no live plan and no other
+  credits left to use.
 - Adds `claim_free_ended_email(uuid)` and `release_free_ended_email(uuid, timestamptz)`, as 0105's pair.
 - All three `security definer`, service role only.
 - Safe to apply: re-runnable, a new nullable column, no existing row changes. Nothing is backfilled:

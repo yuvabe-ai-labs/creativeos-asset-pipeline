@@ -54,9 +54,10 @@ export async function tellCreditsAdded(orgId: string, kind: "free" | "admin", am
 
 /** `day: null` is End now. `before` is the grant as it was before the change. */
 export async function tellEndChanged(before: GrantSnapshot, day: string | null, now = Date.now()): Promise<void> {
-  const left = Math.max(before.credits - before.used, 0);
+  // Whole credits only: a fraction left over would read "0 credits".
+  const left = Math.floor(Math.max(before.credits - before.used, 0));
   if (day === null) {
-    if (left <= 0) return;
+    if (left < 1) return;
     const sent = await tell(
       before.orgId,
       (who, plan) => creditsEndedNowEmail({ ...who, kind: before.kind, unused: left, onPlan: plan, link: appLink("/billing"), plansLink: appLink("/billing/plans") }),
@@ -66,8 +67,10 @@ export async function tellEndChanged(before: GrantSnapshot, day: string | null, 
     return;
   }
   const toEndsAt = endsAtFromDay(day);
+  // Saved with the same last day: nothing changed for the owners.
+  if (new Date(toEndsAt).getTime() === new Date(before.endsAt).getTime()) return;
   const sent =
-    left > 0 &&
+    left >= 1 &&
     (await tell(
       before.orgId,
       (who, plan) =>

@@ -29,12 +29,13 @@ describe("migration 0107", () => {
     expect(body).toContain("g.ends_at - g.created_at >= p_notice");
   });
 
-  it("finds free grants that ended recently with credits unused, no plan and no free credits still running", () => {
+  it("finds free grants that ended recently with a credit or more unused, no plan and no credits left to use", () => {
     const body = fn("billing_owner_emails_due");
     expect(body).toContain("'free_ended'::text");
     expect(body).toContain("g.kind = 'free' and g.ended_told_at is null");
     expect(body).toContain("g.ends_at <= now() and g.ends_at > now() - p_ended_within");
-    expect(body).toContain("og.kind = 'free' and og.left_credits > 0");
+    expect(body).toContain("g.credits - g.used >= 1");
+    expect(body).toContain("where og.org_id = g.org_id and og.left_credits > 0");
     expect(body.match(/s\.status in \('active', 'cancelling', 'payment_due', 'scheduled'\)/g)).toHaveLength(2);
   });
 

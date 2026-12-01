@@ -59,7 +59,14 @@ describe("emails about Yuvabe's credit changes (D601)", () => {
     expect(m.told).toHaveBeenCalledWith("g1", { endedToldAt: NOW_ISO });
   });
 
-  it("End now on a used-up grant sends nothing", async () => {
+  it("the same last day saved again sends nothing and changes no reminder", async () => {
+    await tellEndChanged(grant(), "2026-12-14", NOW);
+    expect(m.send).not.toHaveBeenCalled();
+    expect(m.told).not.toHaveBeenCalled();
+  });
+
+  it("End now on a used-up grant, or one with only a fraction left, sends nothing", async () => {
+    await tellEndChanged(grant({ used: 499.6 }), null, NOW);
     await tellEndChanged(grant({ used: 500 }), null, NOW);
     expect(m.send).not.toHaveBeenCalled();
     expect(m.told).not.toHaveBeenCalled();

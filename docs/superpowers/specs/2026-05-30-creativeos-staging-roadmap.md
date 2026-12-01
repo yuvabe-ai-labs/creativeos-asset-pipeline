@@ -9816,7 +9816,7 @@ The buying screens (Plans, Top up) then open a done dialog: "Confirming your pay
 **Decision.** The owners get one email per case, each with its own words (`src/lib/email/credit-templates.ts`):
 
 - **Free credits running low.** An agency on free credits alone gets "You've used N% of your free credits" at 80%, asking it to pick a plan. Before, the "free" state hid the low-credits email. Free and extra credits together get the plain low email, which also asks for a plan. It goes once per credit period, as D596.
-- **Free credits ended.** A free grant that ended with credits unused, on an agency with no plan and no other free credits running, gets one email from the hourly check (migration 0107, `ended_told_at`, a 3-day window so old grants are never emailed).
+- **Free credits ended.** A free grant that ended with a credit or more unused, on an agency with no plan and no other credits left to use, gets one email from the hourly check (migration 0107, `ended_told_at`, a 3-day window so old grants are never emailed).
 - **Yuvabe's changes from Admin:**
   - credits added (free or extra);
   - a last day moved later or sooner, with both days;
