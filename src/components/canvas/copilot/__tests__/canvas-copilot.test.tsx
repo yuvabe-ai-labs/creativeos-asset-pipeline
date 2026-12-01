@@ -10,15 +10,18 @@ import { CanvasCopilot } from "../canvas-copilot";
 // about what the panel draws from them.
 const thread: { data: CanvasThread | undefined } = { data: undefined };
 const storeNodes: { nodes: unknown[] } = { nodes: [] };
+const turnState = { busy: false };
+const clearMutate = vi.fn();
 
 vi.mock("@/hooks/queries/canvas-copilot", () => ({
   canvasCopilotKeys: { turn: (canvasId: string) => ["canvas-copilot", canvasId, "turn"] },
   useCanvasThread: () => ({ data: thread.data, isPending: !thread.data, isError: false, refetch: vi.fn() }),
   useUndoCanvasChange: () => ({ mutate: vi.fn(), isPending: false }),
   usePostGuidedNote: () => ({ mutate: vi.fn(), isPending: false }),
+  useClearCanvasThread: () => ({ mutate: clearMutate, isPending: false }),
 }));
 vi.mock("../use-canvas-copilot-turn", () => ({
-  useCanvasCopilotTurn: () => ({ send: vi.fn(), progress: { step: null, text: "" }, busy: false }),
+  useCanvasCopilotTurn: () => ({ send: vi.fn(), progress: { step: null, text: "" }, busy: turnState.busy }),
 }));
 vi.mock("../use-canvas-apply-deps", () => ({ useCanvasApplyDeps: () => ({}) }));
 vi.mock("@/components/canvas/canvas-store-provider", () => ({
@@ -55,6 +58,7 @@ const html = (canAsk: boolean, whyNot: string | null = null) =>
 beforeEach(() => {
   thread.data = { messages: [], opening: canvasOpening({ id: "sc1", title: "Chai at dawn" }, "acme") };
   storeNodes.nodes = [];
+  turnState.busy = false;
 });
 
 describe("the copilot docked on the canvas", () => {
@@ -62,6 +66,20 @@ describe("the copilot docked on the canvas", () => {
     const out = html(false, "Anupama has this canvas open. You can ask the copilot once it's yours.");
     expect(out).toContain("Anupama has this canvas open. You can ask the copilot once it&#x27;s yours.");
     expect(out).not.toContain("<textarea");
+  });
+
+  // D580: Clear chat is a write, so only the session that holds the canvas is offered it.
+  it("offers Clear chat only to the session that holds the canvas", () => {
+    expect(html(true)).toContain('aria-label="Clear chat"');
+    expect(html(false)).not.toContain('aria-label="Clear chat"');
+  });
+
+  it("disables Clear chat while a turn runs, so no reply lands in a cleared thread", () => {
+    const button = (out: string) => out.match(/<button[^>]*aria-label="Clear chat"[^>]*>/)![0];
+    // The attribute, not the `disabled:` utility classes on every button.
+    expect(button(html(true))).not.toMatch(/\sdisabled=""/);
+    turnState.busy = true;
+    expect(button(html(true))).toMatch(/\sdisabled=""/);
   });
 
   it("has the message box for the session that holds the canvas", () => {

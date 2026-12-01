@@ -11,7 +11,7 @@ import { JourneyPanelShell } from "@/components/journey/journey-panel-shell";
 import { DeveloperSwitch } from "@/components/journey/traces/developer-switch";
 import { ReplyTrace } from "@/components/journey/traces/reply-trace";
 import { TurnList } from "@/components/journey/traces/turn-list";
-import { useCanvasThread, useUndoCanvasChange } from "@/hooks/queries/canvas-copilot";
+import { useCanvasThread, useClearCanvasThread, useUndoCanvasChange } from "@/hooks/queries/canvas-copilot";
 import { useAnyFocusViewOpen } from "@/hooks/use-focus-view-open";
 import { useTurnLines } from "@/hooks/queries/copilot-traces";
 import { useCopilotDeveloper } from "@/hooks/use-copilot-developer";
@@ -19,6 +19,7 @@ import { undoState, type CanvasCard, type UndoState } from "@/lib/canvas-copilot
 import { composerContext } from "@/lib/canvas-copilot/panel";
 import { changedFields, fieldKey, fieldValuesOf, undoInstruction } from "./apply-instruction";
 import { CanvasCopilotComposer } from "./canvas-copilot-composer";
+import { ClearChatButton } from "./clear-chat-button";
 import { CanvasThreadView } from "./canvas-thread-view";
 import { CANVAS_FOLD_KEY } from "./copilot-dock-context";
 import { useCanvasApplyDeps } from "./use-canvas-apply-deps";
@@ -49,6 +50,13 @@ export const CanvasCopilot = memo(function CanvasCopilot({ canvasId, sessionId, 
   const turn = useCanvasCopilotTurn(canvasId, deps, sessionId);
   const recordUndo = useUndoCanvasChange(canvasId);
   const [undoing, setUndoing] = useState(false);
+  // "Clear chat" (D580). Not while anything could still write to the thread (a turn, a guided run's
+  // notes), and not while a node's panel is open: its dialogs sit under the raised dock (D577), so the
+  // confirm would open hidden. A primitive from the store, so a drag frame does not re-render this.
+  const clear = useClearCanvasThread(canvasId);
+  const runLive = useCanvasStore((s) => Boolean(s.playbookRun));
+  const onClear = () =>
+    clear.mutate({ sessionId }, { onError: (e) => toast.error(e instanceof Error && e.message ? e.message : "Could not clear the chat.") });
 
   const cardOf = (messageId: string): CanvasCard | null => {
     const card = thread.data?.messages.find((m) => m.id === messageId)?.card;
@@ -128,7 +136,12 @@ export const CanvasCopilot = memo(function CanvasCopilot({ canvasId, sessionId, 
       narrow="hidden"
       waitingLine={null}
       busy={turn.busy}
-      actions={<DeveloperSwitch checked={developer} onChange={setDeveloper} />}
+      actions={
+        <>
+          {canAsk && <ClearChatButton disabled={turn.busy || runLive || nodeOpen || clear.isPending} onConfirm={onClear} />}
+          <DeveloperSwitch checked={developer} onChange={setDeveloper} />
+        </>
+      }
     >
       {developer && (
         <Tabs value={view} onValueChange={(v) => setView(v as "chat" | "turns")} className="border-b border-border px-4 py-2">
@@ -147,7 +160,7 @@ export const CanvasCopilot = memo(function CanvasCopilot({ canvasId, sessionId, 
         <CanvasCopilotComposer
           canvasId={canvasId}
           sessionId={sessionId}
-          busy={turn.busy || !thread.data}
+          busy={turn.busy || clear.isPending || !thread.data}
           onSend={(input, onError) => turn.send(input, { onError })}
         />
       ) : (

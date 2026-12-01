@@ -9617,3 +9617,23 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 **Rejected.** Keeping only the nodes the last change card touched (misses a node that was only talked about). Carrying forward everything ever named (an old shot would stay in play). A code check on the reply's wording (fragile; the change card stays the real check).
 
 **Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D579 — The canvas copilot reads its earlier replies next to what actually happened *(recorded 2026-12-01; refines D578)*
+
+**Decision.** When a turn hands the model its recent history (`modelHistory`, the last 12 messages), every earlier reply of the copilot's own that has words, isn't the opening, and has no canvas change card right after it carries one more line: "(No change was sent to the canvas in this turn.)". It goes on every such reply, whatever the reply's wording says, and the reply's card is looked for in the whole history, not just the window. People see the chat unchanged; the turn's trace shows the line as sent.
+
+**Why.** In manual QA (2026-11-30), a save bug left four replies saying "I've sent…" with nothing sent. After the fix the model kept hedging ("I need to actually change Shot 1's action first", "paste the exact 10-word version"), because it read its own unchecked claims as history. It is the context-engineering rule "keep verified working memory": the change card is the check we already have, so history is replayed with it.
+
+**Rejected.** Reading the reply's wording for claims (fragile). Summarising older turns (compaction): not needed at a 12-message window, kept for when threads grow long. Relying on Clear chat alone (it asks a person to notice bad context and fix it by hand).
+
+**Originated →** [2026-12-01-canvas-copilot-clear-history-design.md](2026-12-01-canvas-copilot-clear-history-design.md).
+
+### D580 — "Clear chat" marks a canvas's thread cleared; it never deletes it *(recorded 2026-12-01; refines D573)*
+
+**Decision.** The canvas copilot's header has Clear chat. After a confirm ("It's cleared for everyone on this canvas, and Undo on earlier changes goes with it. Changes already on the canvas stay."), every message of the canvas's thread gets `cleared_at` (migration 0091). Every canvas-thread read and write skips cleared rows, so they are never shown, read by the copilot, confirmed or undone again, and the next turn stores a fresh opening (the one-opening index ignores cleared rows). The rows and the turn traces stay. Only the session holding the canvas can clear; the action is disabled during a turn, a guided run, or while a node's panel is open (its dialogs sit under the raised dock, D577).
+
+**Why.** A thread can hold context that misleads the copilot, and starting a new topic should be possible. Cyril first chose delete, then kept the rows once evals came up: a change card's outcome (landed, failed, undone) is the label an eval needs, and turn traces are swept after 30 days, so the messages are the only lasting record.
+
+**Rejected.** Deleting the rows (loses the outcomes for good). "Start fresh below a line" with older messages still visible (the thread is never actually cleared). Clearing the onboarding thread too (not asked for).
+
+**Originated →** [2026-12-01-canvas-copilot-clear-history-design.md](2026-12-01-canvas-copilot-clear-history-design.md).

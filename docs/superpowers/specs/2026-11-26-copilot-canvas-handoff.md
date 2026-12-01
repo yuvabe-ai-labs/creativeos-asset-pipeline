@@ -193,6 +193,14 @@ Every task was checked with tests, `tsc` and review. The plan's "verify in the a
 - [ ] A panel's own confirm dialog (unsaved changes) shows above the dock, and the dock is not usable while it is up.
 - [ ] With no panel open, the dock's tooltips (fold button, rail) show normally. With a panel open they may hide under the dock (known trade-off).
 
+**Grounded history and Clear chat** (D579, D580; needs migration 0091 applied first)
+- [ ] Migration 0091 is applied before this code runs; without it every canvas thread read fails.
+- [ ] After a reply that sent nothing (no change card under it), the next turn's trace shows that reply followed by "(No change was sent to the canvas in this turn.)"; a reply with a card does not.
+- [ ] Clear chat (eraser icon in the copilot header) asks first, with the "cleared for everyone… Undo… goes with it" text. Cancel leaves the thread as it was.
+- [ ] Confirm: the thread empties and the opening line comes back; a second browser on the canvas sees it empty after a reload. The next turn reads none of the cleared messages (check its trace).
+- [ ] The Turns view still lists the turns from before the clear.
+- [ ] Clear chat is disabled during a turn, during a guided run, and while a node's panel is open; it is not shown to someone who does not hold the canvas.
+
 ### Known deferred minors
 
 Each is in the ledger, `.superpowers/sdd/2026-11-27-copilot-canvas/progress.md`, under its task.
