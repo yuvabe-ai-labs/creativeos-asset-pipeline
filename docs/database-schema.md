@@ -160,7 +160,7 @@ A video script moving through generate → visualise → in_review → approved.
 
 ### client_script_messages
 The script chat (user and assistant turns). *0052, 0061*
-- `id` uuid PK · `seq` bigint identity · `script_id` → client_scripts cascade · `client_id` → clients cascade · `role` check user/assistant · `content` · `card` jsonb · `suggestions` jsonb · `created_by` → auth.users set null
+- `id` uuid PK · `seq` bigint identity · `script_id` → client_scripts cascade · `client_id` → clients cascade · `role` check user/assistant · `content` · `card` jsonb · `suggestions` jsonb (the reply's chips: a list of strings, or `{ chips, answers }` when it also offers answers by open item, D613; read by `rowToMessage`) · `created_by` → auth.users set null
 - Indexes: `(script_id, seq)`, `client_id` (0063) · RLS: service role only.
 
 ### script_panel_takes

@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { scriptCopilotPrompt } from "../script-copilot";
 import { clientTermsIn } from "@/lib/scripts/copilot/client-terms";
+import reel06 from "@/lib/scripts/fixtures/reel-06.json";
+import { scriptDocSchema } from "@/lib/scripts/schema";
+import { fillToFinal } from "@/lib/scripts/copilot/fill-to-final";
+import { EMPTY_NOTES } from "@/lib/scripts/copilot/schema";
 
 const SAFETY_LINE = "Follow the client's compliance rules in its KB. Never make up a testimonial, a number or a claim the KB doesn't give.";
 const allText = [scriptCopilotPrompt.rules, ...Object.values(scriptCopilotPrompt.tasks)].join("\n");
@@ -57,19 +61,28 @@ describe("the script copilot's shared instructions", () => {
     }
   });
 
-  it("is version 13", () => {
-    expect(scriptCopilotPrompt.version).toBe(13);
+  it("is version 14", () => {
+    expect(scriptCopilotPrompt.version).toBe(14);
   });
 
-  // D612 — the copilot asked for the post date and offered chips for the purpose and the setting.
-  it("aims the edit and draft chips at the first item left open, with dates for a post date (D612)", () => {
+  // D612, D613 — the copilot asked for the post date and offered chips for the purpose and the setting,
+  // while its own reply asked a third thing. Now it proposes answers by open item and asks nothing.
+  it("has the edit and draft calls propose answers by open item, with dates for a post date (D613)", () => {
     const { edit, draft } = scriptCopilotPrompt.tasks;
-    expect(edit).toContain('answers to the first item under "Still open before Final" that your operations leave open');
-    expect(draft).toContain("answers to the first thing your draft leaves empty or in [square brackets], reading the script from the top");
+    expect(edit).toContain('answers: for up to three of the first items under "Still open before Final" that your operations leave open, in order');
+    expect(draft).toContain("answers: for up to three of the first things your draft leaves empty, reading the script from the top, in order");
     for (const task of [edit, draft]) {
-      expect(task).toContain('two dates within the seven days after Today that suit the occasion, each written like "Post date: Thu 3 Dec"');
-      expect(task).toContain("When nothing is left open: edits they might ask for next.");
+      expect(task).toContain('two dates within the seven days after Today that suit the occasion, each written like "Thu 3 Dec"');
+      expect(task).toContain("[] when nothing is left open.");
+      expect(task).toContain("Ask no question in your own words: the open items are asked under your reply.");
+      expect(task).toContain("Here: edits they might ask for next.");
     }
+  });
+
+  // The draft call cannot see the open list, so it is told the names an item can have.
+  it("names the draft's items as the open list labels them", () => {
+    const doc = scriptDocSchema.parse({ ...reel06, header: { ...reel06.header, region: "", postDate: "", aspect: "", targetLength: "", production: "" }, context: { purpose: "", settingAndCamera: "", disclaimers: "", watchOuts: [] } });
+    for (const item of fillToFinal(doc, EMPTY_NOTES)) expect(scriptCopilotPrompt.tasks.draft).toContain(`"${item.label}"`);
   });
 
   it("commit each angle to a product moment and proof", () => {
