@@ -1607,3 +1607,22 @@ select conname from pg_constraint where conname like '%canvas_pair_check';
 select indexname from pg_indexes
 where indexname in ('client_copilot_messages_canvas_idx', 'copilot_turn_traces_canvas_idx', 'client_copilot_messages_opening_idx');
 ```
+
+## Migration 0091 — clearing a canvas's copilot chat keeps the rows (D580, 2026-12-01)
+
+`supabase/migrations/0091_canvas_copilot_cleared.sql`. Paste into the Supabase SQL editor → Run, after 0090.
+**Apply before the code deploys:** every read of a canvas thread filters on the new column, so the copilot fails without it. It does two things:
+- `client_copilot_messages` gains a nullable `cleared_at`. "Clear chat" sets it on every message of a canvas's thread instead of deleting them: cleared messages are hidden from people and from the copilot, and kept for evals.
+- The unique opening index is recreated with `and cleared_at is null`, so a cleared opening never blocks the fresh one stored on the next turn.
+
+**Safe to re-run:** yes (`if not exists`, `drop … if exists`).
+**Ordering:** after 0090, before the code. Existing rows get `cleared_at` null, so nothing changes until someone clears a chat.
+**Rollback:** `drop index client_copilot_messages_opening_idx;` then recreate it as in 0090 (`where is_opening`), then `alter table client_copilot_messages drop column cleared_at;`. If any chat has been cleared, rollback first needs the cleared openings removed: the 0090 index would see two openings for that canvas.
+
+```sql
+-- expect 1 row: cleared_at, timestamp with time zone, nullable
+select column_name, data_type, is_nullable from information_schema.columns
+where table_schema = 'public' and table_name = 'client_copilot_messages' and column_name = 'cleared_at';
+-- expect the index definition to end in: WHERE (is_opening AND (cleared_at IS NULL))
+select indexdef from pg_indexes where indexname = 'client_copilot_messages_opening_idx';
+```
