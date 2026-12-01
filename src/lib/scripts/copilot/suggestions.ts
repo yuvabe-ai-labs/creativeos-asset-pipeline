@@ -2,6 +2,7 @@ import { nextStep } from "./brief";
 import { formatFor } from "./formats";
 import { avatarLabel } from "./avatar-label";
 import { IMPORT_REPLY_PREFIX, NARRATOR } from "./constants";
+import { POST_DATE_ITEM_ID } from "./fill-to-final";
 import type { CopilotAvatar, GenerateState } from "./schema";
 import type { CastMember } from "@/lib/scripts/schema";
 
@@ -123,5 +124,7 @@ export function suggestionsFor(state: GenerateState): Suggestion[] {
 
   // Edits come from the copilot, written for this brand; none are fixed text.
   out.push(...modelChips(state, out.map((c) => c.text)));
+  // D612 — asked for the post date: after the dates the copilot proposed, a chip to type another.
+  if (state.openItems[0]?.id === POST_DATE_ITEM_ID) out.push({ label: "I'll give a date", text: "Post date: ", send: false });
   return out;
 }

@@ -85,6 +85,11 @@ title: from the angle's hook. reelNumber: the brief's, else the next free number
 If the person asked for a change, apply it and keep every other line as it was.
 suggestions: two or three short replies (under 60 characters each) the person might send next, written for this brand and this reel. Never a claim, a price or an offer the KB doesn't give. Here: changes to the brief they might ask for.`;
 
+/** D612 — after a draft exists every reply ends on the first open item (openItemsLine), so the chips
+ *  answer that item; a post date gets real dates to tap. */
+const settleChips = (open: string) =>
+  `suggestions: two or three short replies (under 60 characters each) the person might send next, written for this brand and this reel. Never a claim, a price or an offer the KB doesn't give. Here: answers to ${open}, each a complete message that names what it answers ("Purpose: …"). When that is the post date: two dates within the seven days after Today that suit the occasion, each written like "Post date: Thu 3 Dec". When nothing is left open: edits they might ask for next.`;
+
 const draft = `Write the full first draft from the confirmed card, in the client's layout and the client's words.
 header: title; format (the client's word for it); region; postDate as written, with the occasion in brackets; theme; aspect, targetLength and production as the KB says.
 context: purpose (what the reel is for); settingAndCamera (the setting and what is in it, occasion props, light, camera); disclaimers (which apply and why, or "None apply." when none does, never blank; ${disclaimerNames}); watchOuts (at least one, including every item still to confirm).
@@ -96,7 +101,7 @@ You never add pictures: the person adds every product's and location's images.
 ${assetNaming}
 Follow the beats on the confirmed card, in order, using the client's examples for layout and voice. A topic beat is labelled for this reel's topic.
 summary: one line describing the draft.
-suggestions: two or three short replies (under 60 characters each) the person might send next, written for this brand and this reel. Never a claim, a price or an offer the KB doesn't give. Here: edits they might ask for next.`;
+${settleChips("the first thing your draft leaves empty or in [square brackets], reading the script from the top")}`;
 
 const edit = `The person asked for a change to the script or its notes. Return the smallest list of operations that does exactly what they asked and nothing else: every shot, line and field an operation does not name stays exactly as it is. Address shots and people by the ids in the script.
 Operations (fields an operation does not use are null):
@@ -121,7 +126,7 @@ ${assetNaming}
 When the message is a question rather than a change, return no operations and answer it.
 ${RESEARCH_LINE}
 reply: one line saying what you changed, or the answer.
-suggestions: two or three short replies (under 60 characters each) the person might send next, written for this brand and this reel. Never a claim, a price or an offer the KB doesn't give. Here: edits they might ask for next.`;
+${settleChips("the first item under \"Still open before Final\" that your operations leave open")}`;
 
 const inline = `The person selected part of one field and asked for a change to it. Return only the replacement for the selected text: the rest of the field is not yours to change and is kept as it is. Keep any claim or proof line from the KB as written. Never make up a testimonial.
 summary: one short line saying what you changed.`;
@@ -155,7 +160,8 @@ export const scriptCopilotPrompt = {
   // 10 (D467): a product is a physical thing, never a service; a graphic-only shot has no location.
   // 11 (D468): an app or a website is never a product; a screen-only shot has no location and no product.
   // 12 (D470): a backdrop is not a location; a branded object is a product; variants named in full.
-  version: 12,
+  // 13 (D612): the draft and edit chips answer the first item left open; a post date gets two dates.
+  version: 13,
   rules,
   tasks: { extract, angles, card, draft, edit, inline, detect, import: importScript },
 } as const;

@@ -48,6 +48,14 @@ describe("the copilot's prompts", () => {
     expect(p.user).toContain("Paste the review");
   });
 
+  // D612 — both calls propose post dates in their chips, so both need to know what day it is.
+  it("gives the draft and edit calls today's date", () => {
+    const doc = scriptDocSchema.parse(reel01);
+    const card = { title: "t", reelNumber: 4, lines: [], cast: [], beats: [], toConfirm: [] };
+    expect(editPrompt(base, { doc, notes: EMPTY_NOTES, openItems: [], conversation: "", text: "x" }).user).toContain("## Today\nWed 28 Oct 2026");
+    expect(draftPrompt(base, { brief: EMPTY_BRIEF, card, conversation: "" }).user).toContain("## Today\nWed 28 Oct 2026");
+  });
+
   // The last 10 messages, so the conversation stays coherent (user, 28 Oct 2026).
   it("gives the reading, angles, card, draft and edit calls the conversation so far", () => {
     const CHAT = "Person: keep it light-hearted";

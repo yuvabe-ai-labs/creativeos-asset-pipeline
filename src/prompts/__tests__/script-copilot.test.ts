@@ -57,8 +57,19 @@ describe("the script copilot's shared instructions", () => {
     }
   });
 
-  it("is version 12", () => {
-    expect(scriptCopilotPrompt.version).toBe(12);
+  it("is version 13", () => {
+    expect(scriptCopilotPrompt.version).toBe(13);
+  });
+
+  // D612 — the copilot asked for the post date and offered chips for the purpose and the setting.
+  it("aims the edit and draft chips at the first item left open, with dates for a post date (D612)", () => {
+    const { edit, draft } = scriptCopilotPrompt.tasks;
+    expect(edit).toContain('answers to the first item under "Still open before Final" that your operations leave open');
+    expect(draft).toContain("answers to the first thing your draft leaves empty or in [square brackets], reading the script from the top");
+    for (const task of [edit, draft]) {
+      expect(task).toContain('two dates within the seven days after Today that suit the occasion, each written like "Post date: Thu 3 Dec"');
+      expect(task).toContain("When nothing is left open: edits they might ask for next.");
+    }
   });
 
   it("commit each angle to a product moment and proof", () => {
