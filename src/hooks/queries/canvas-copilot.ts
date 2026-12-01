@@ -85,6 +85,28 @@ export function useUndoCanvasChange(canvasId: string) {
   });
 }
 
+/** The thread the moment "Clear chat" succeeds (D580): no messages. The opening line comes from the
+ *  re-read that follows (the thread route words it for an empty thread). */
+export function clearedThread(previous: CanvasThread | undefined): CanvasThread {
+  return { messages: [], opening: previous?.opening ?? null };
+}
+
+/** "Clear chat" (D580): the thread empties for everyone on the canvas. Sent once, never retried. On
+ *  success the cache empties at once, then the thread is read again for its opening line; on failure
+ *  it is read again, so a failed clear never shows as an empty thread (performance rule 13). */
+export function useClearCanvasThread(canvasId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sessionId }: { sessionId: string }) => canvasCopilotService.clear(canvasId, { sessionId }),
+    retry: false,
+    onSuccess: async () => {
+      await updateCanvasThread(queryClient, canvasId, clearedThread);
+      reread(queryClient, canvasId);
+    },
+    onError: () => reread(queryClient, canvasId),
+  });
+}
+
 /** A guided run's step, left in the thread (D575). */
 export function usePostGuidedNote(canvasId: string) {
   const queryClient = useQueryClient();

@@ -7,7 +7,7 @@ import type { Attachment, ThreadMessage } from "@/lib/journey/thread/schema";
 const threadFn = vi.fn();
 vi.mock("@/services/canvas-copilot.service", () => ({ canvasCopilotService: { thread: (id: string) => threadFn(id) } }));
 
-import { canvasCopilotKeys, canvasThreadOptions, threadWithMessages, useCanvasThread, withMessage, withPendingCanvasMessage } from "../canvas-copilot";
+import { canvasCopilotKeys, canvasThreadOptions, clearedThread, threadWithMessages, useCanvasThread, withMessage, withPendingCanvasMessage } from "../canvas-copilot";
 import { copilotTraceKeys } from "../copilot-traces";
 
 // No DOM in this suite (environment: node), so hooks are exercised through a server render.
@@ -87,5 +87,14 @@ describe("copilotTraceKeys (canvas scope)", () => {
     expect(copilotTraceKeys.canvasList("cv1")).toEqual(["copilot-traces", "canvas", "cv1", "list"]);
     expect(copilotTraceKeys.canvasDetail("cv1", "t1")).toEqual(["copilot-traces", "canvas", "cv1", "detail", "t1"]);
     expect(copilotTraceKeys.canvasList("cv1")).not.toEqual(copilotTraceKeys.list("cv1"));
+  });
+});
+
+// D580: after "Clear chat" the thread empties at once; the opening comes from the re-read that follows.
+describe("clearedThread", () => {
+  it("empties the messages and keeps no stale opening", () => {
+    expect(clearedThread({ messages: [message({})], opening: null })).toEqual({ messages: [], opening: null });
+    expect(clearedThread({ messages: [], opening: "Hi." })).toEqual({ messages: [], opening: "Hi." });
+    expect(clearedThread(undefined)).toEqual({ messages: [], opening: null });
   });
 });

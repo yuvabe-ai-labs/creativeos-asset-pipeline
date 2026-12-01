@@ -62,6 +62,11 @@ class CanvasCopilotService {
     return readJson(await post(`${base(canvasId)}/messages/${messageId}/undo`, body), "Could not record the undo.");
   }
 
+  /** "Clear chat" (D580): the canvas's thread is marked cleared for everyone, kept for evals. */
+  async clear(canvasId: string, body: { sessionId: string }): Promise<{ messages: ThreadMessage[] }> {
+    return readJson(await post(`${base(canvasId)}/clear`, body), "Could not clear the chat.");
+  }
+
   /** A guided run's step, worded by the server (D575). */
   async note(canvasId: string, body: { sessionId: string; note: GuidedNote }): Promise<{ messages: ThreadMessage[] }> {
     return readJson(await post(`${base(canvasId)}/notes`, body), "Could not save the note.");
