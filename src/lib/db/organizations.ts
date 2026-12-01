@@ -6,38 +6,11 @@ export type OrgRow = {
   name: string;
   slug: string;
   monthly_credit_limit: number | null;
+  /** Migration 0091 (billing piece 1): managed by Yuvabe, or paying for a plan. */
+  billing_mode: "managed" | "plans";
+  plan_type: "standard" | "custom";
   created_at: string;
 };
-
-/** owned: has an owner. invited: no owner, an open owner invite (Resend). none: neither (Invite
- *  an owner). Spec §6.6, D543. */
-export type OwnerStatus = "owned" | "invited" | "none";
-export type OrgWithCount = OrgRow & { client_count: number; owner_status: OwnerStatus };
-
-// The agencies list. Owners and open owner invites are each read in one query beside the
-// agencies (the open owner invite read uses the one-open-owner-invite partial index).
-export async function listOrgsWithClientCount(): Promise<OrgWithCount[]> {
-  const supabase = createServerSupabase();
-  const [orgsRes, ownersRes, invitesRes] = await Promise.all([
-    supabase.from("organizations").select("*, clients(count)").order("created_at", { ascending: true }),
-    supabase.from("org_memberships").select("org_id").eq("is_owner", true),
-    supabase.from("org_invitations").select("org_id").eq("as_owner", true).is("accepted_at", null).is("revoked_at", null),
-  ]);
-  if (orgsRes.error) throw orgsRes.error;
-  if (ownersRes.error) throw ownersRes.error;
-  if (invitesRes.error) throw invitesRes.error;
-  const owned = new Set(((ownersRes.data ?? []) as { org_id: string }[]).map((r) => r.org_id));
-  const invited = new Set(((invitesRes.data ?? []) as { org_id: string }[]).map((r) => r.org_id));
-  return ((orgsRes.data ?? []) as (OrgRow & { clients: { count: number }[] })[]).map((o) => ({
-    id: o.id,
-    name: o.name,
-    slug: o.slug,
-    monthly_credit_limit: o.monthly_credit_limit,
-    created_at: o.created_at,
-    client_count: o.clients?.[0]?.count ?? 0,
-    owner_status: owned.has(o.id) ? "owned" : invited.has(o.id) ? "invited" : "none",
-  }));
-}
 
 export async function getOrgById(id: string): Promise<OrgRow | null> {
   const supabase = createServerSupabase();
@@ -63,105 +36,6 @@ export async function getOrgCreditUsage(orgId: string): Promise<number> {
     .maybeSingle();
   if (error) throw error;
   return (data as { credits_used: number } | null)?.credits_used ?? 0;
-}
-
-// One point on the Generations tab's trend chart, at whatever granularity fetched it —
-// `period` is an ISO timestamp at the start of that day/month/year (UTC). Shared shape
-// across all three granularities so the chart component doesn't need to know which one
-// produced the data it's rendering.
-export type CreditHistoryPoint = { period: string; creditsUsed: number };
-
-// Last N days' totals (default 30), oldest first.
-export async function getOrgDailyCreditHistory(
-  orgId: string,
-  days = 30,
-): Promise<CreditHistoryPoint[]> {
-  const supabase = createServerSupabase();
-  const { data, error } = await supabase.rpc("org_daily_credit_history", {
-    p_org_id: orgId,
-    p_days: days,
-  });
-  if (error) throw error;
-  return ((data ?? []) as { day: string; credits_used: number }[]).map((row) => ({
-    period: row.day,
-    creditsUsed: row.credits_used,
-  }));
-}
-
-// Last N months' totals (default 6), oldest first.
-export async function getOrgMonthlyCreditHistory(
-  orgId: string,
-  months = 6,
-): Promise<CreditHistoryPoint[]> {
-  const supabase = createServerSupabase();
-  const { data, error } = await supabase.rpc("org_monthly_credit_history", {
-    p_org_id: orgId,
-    p_months: months,
-  });
-  if (error) throw error;
-  return ((data ?? []) as { month: string; credits_used: number }[]).map((row) => ({
-    period: row.month,
-    creditsUsed: row.credits_used,
-  }));
-}
-
-// Last N years' totals (default 5), oldest first.
-export async function getOrgYearlyCreditHistory(
-  orgId: string,
-  years = 5,
-): Promise<CreditHistoryPoint[]> {
-  const supabase = createServerSupabase();
-  const { data, error } = await supabase.rpc("org_yearly_credit_history", {
-    p_org_id: orgId,
-    p_years: years,
-  });
-  if (error) throw error;
-  return ((data ?? []) as { year: string; credits_used: number }[]).map((row) => ({
-    period: row.year,
-    creditsUsed: row.credits_used,
-  }));
-}
-
-export type CreditBreakdownRow = { key: string; credits: number };
-
-// Credits used by generation type (image/video/prompt) for one month window.
-export async function getOrgCreditBreakdownByType(
-  orgId: string,
-  monthStart: string,
-  monthEnd: string,
-): Promise<CreditBreakdownRow[]> {
-  const supabase = createServerSupabase();
-  const { data, error } = await supabase.rpc("org_credit_breakdown_by_type", {
-    p_org_id: orgId,
-    p_month_start: monthStart,
-    p_month_end: monthEnd,
-  });
-  if (error) throw error;
-  return ((data ?? []) as { type: string; credits: number }[]).map((row) => ({
-    key: row.type,
-    credits: row.credits,
-  }));
-}
-
-// Credits used by model for one month window. model_used can be null on an old/pre-model
-// row — labeled "Unknown" rather than dropped, so the breakdown's total still reconciles
-// with the month's real total.
-export async function getOrgCreditBreakdownByModel(
-  orgId: string,
-  monthStart: string,
-  monthEnd: string,
-): Promise<CreditBreakdownRow[]> {
-  const supabase = createServerSupabase();
-  const { data, error } = await supabase.rpc("org_credit_breakdown_by_model", {
-    p_org_id: orgId,
-    p_month_start: monthStart,
-    p_month_end: monthEnd,
-  });
-  if (error) throw error;
-  return ((data ?? []) as { model: string | null; credits: number }[]).map((row) => ({
-    key: row.model ?? "Unknown",
-    credits: row.credits,
-  }));
 }
 
 // Safely sets/clears the forced-password-change flag on an EXISTING user's app_metadata.

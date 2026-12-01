@@ -1,125 +1,74 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { updateOrgCreditLimitAction } from "@/lib/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CreditLimitToggle, type CreditLimitMode as Mode } from "@/components/admin/credit-limit-toggle";
 
-// Segmented Unlimited/Set-limit toggle. "Unlimited" is a single unambiguous action and
-// saves immediately; "Set limit" reveals an input with explicit Save/Cancel — no
-// save-on-blur, so an accidental click away never silently commits a half-typed value.
-export function CreditLimitEditor({
-  orgId,
-  initial,
-}: {
-  orgId: string;
-  initial: number | null;
-}) {
-  const [mode, setMode] = useState<Mode>(initial === null ? "unlimited" : "set");
-  const [committedValue, setCommittedValue] = useState(
-    initial === null ? "" : String(initial),
-  );
-  const [draft, setDraft] = useState(committedValue);
+// A managed agency's monthly credit limit: one field, empty for unlimited, like the Add an agency
+// popup. Save and Cancel appear only once the value changes; Enter saves, Escape puts it back. No
+// save-on-blur, so a click away never commits a half-typed value.
+export function CreditLimitEditor({ orgId, initial }: { orgId: string; initial: number | null }) {
+  const [committed, setCommitted] = useState(initial === null ? "" : String(initial));
+  const [draft, setDraft] = useState(committed);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Only true right after the admin clicks "Set limit" — an org that already has a
-  // limit renders straight into mode "set" on page load, and that mount must NOT
-  // steal focus (YUV-291: it risked an accidental edit before the admin typed anything).
-  const focusOnMountRef = useRef(false);
+  const changed = draft.trim() !== committed;
 
-  async function save(raw: string) {
+  async function save() {
     setSaving(true);
     setError(null);
     setSaved(false);
+    const raw = draft.trim();
     const res = await updateOrgCreditLimitAction(orgId, raw);
     setSaving(false);
     if (res.error) {
       setError(res.error);
       return;
     }
-    setCommittedValue(raw);
+    setCommitted(raw);
+    setDraft(raw);
     setSaved(true);
   }
 
-  function selectUnlimited() {
-    setMode("unlimited");
-    setDraft("");
+  function cancel() {
+    setDraft(committed);
     setError(null);
-    void save("");
-  }
-
-  function selectSet() {
-    setMode("set");
-    setDraft(committedValue);
-    setError(null);
-    setSaved(false);
-    focusOnMountRef.current = true;
-  }
-
-  function cancelEdit() {
-    setDraft(committedValue);
-    setError(null);
-    if (committedValue === "") setMode("unlimited");
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <CreditLimitToggle mode={mode} disabled={saving} onUnlimited={selectUnlimited} onSet={selectSet} />
-
-      {mode === "set" && (
-        <div className="flex items-center gap-2">
-          <Input
-            ref={(el) => {
-              if (el && focusOnMountRef.current) {
-                el.focus();
-                focusOnMountRef.current = false;
-              }
-            }}
-            value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              setSaved(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                cancelEdit();
-              }
-              if (e.key === "Enter") {
-                e.preventDefault();
-                void save(draft);
-              }
-            }}
-            placeholder="e.g. 500"
-            className="max-w-40"
-          />
-          {draft !== committedValue && (
-            <>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => void save(draft)}
-                disabled={saving}
-              >
-                {saving ? "Saving…" : "Save"}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={cancelEdit}
-                disabled={saving}
-              >
-                Cancel
-              </Button>
-            </>
-          )}
-          {saved && !saving && <span className="text-xs text-muted-foreground">Saved</span>}
-        </div>
-      )}
-
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          aria-label="Monthly credit limit"
+          inputMode="numeric"
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setSaved(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              cancel();
+            }
+            if (e.key === "Enter" && changed) {
+              e.preventDefault();
+              void save();
+            }
+          }}
+          placeholder="Unlimited"
+          className="max-w-48"
+        />
+        {changed && (
+          <>
+            <Button type="button" size="sm" onClick={() => void save()} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
+            <Button type="button" size="sm" variant="outline" onClick={cancel} disabled={saving}>Cancel</Button>
+          </>
+        )}
+        {saved && !saving && !changed && <span className="text-xs text-muted-foreground">Saved</span>}
+      </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
     </div>
   );

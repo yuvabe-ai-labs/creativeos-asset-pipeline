@@ -51,9 +51,9 @@ export async function insertCopilotMessages(
   if (messages.length === 0) return;
   const supabase = createServerSupabase();
   // One insert keeps them in order: `seq` is assigned row by row in array order.
-  // defaultToNull: false — rows may differ in which keys they set (a reply with its id, a card
-  // without); a bulk insert would otherwise write NULL for a missing key instead of its default.
-  const { error } = await supabase.from("client_copilot_messages")
+  // Rows without an id take the table's default, not null (which would fail the whole insert).
+  const { error } = await supabase
+    .from("client_copilot_messages")
     .insert(messages.map((m) => toRow(clientId, thread, userId, m)), { defaultToNull: false });
   if (error) throw error;
 }

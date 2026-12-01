@@ -2,13 +2,10 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { usePeople } from "@/hooks/queries/people";
-import { orgTabFrom, orgTabUrl } from "./org-tabs";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Card } from "@/components/ui/card";
-import { CreditLimitEditor } from "./credit-limit-editor";
-import { GenerationsTable } from "@/components/admin/generations-table";
-import { UsageTrendChart } from "@/components/admin/usage-trend-chart";
-import { CreditBreakdownList } from "@/components/admin/credit-breakdown-list";
+import { ORG_TAB_LABEL, orgTabFrom, orgTabUrl, type OrgTab } from "./org-tabs";
+import { Tabs, TabsList, TabsContent } from "@/components/ui/tabs";
+import { COUNT_TABS_LIST, CountTabTrigger } from "@/components/shared/count-tab-trigger";
+import { cn } from "@/lib/utils";
 import { ResetPasswordDialog } from "./reset-password-dialog";
 import { TeamPeople } from "@/components/team/team-people";
 import { AdminClientsTab } from "./admin-clients-tab";
@@ -16,66 +13,52 @@ import type { AgencyPerson, OpenInvite } from "@/lib/people/types";
 import type { ClientBrief } from "@/lib/db/types";
 import type { PersonExtra } from "@/components/team/person-entry-row";
 import { ImpersonationAudit } from "@/components/admin/impersonation-audit/impersonation-audit";
-import { formatRelativeTime } from "@/lib/format/relative-time";
-import type {
-  OrgRow,
-  CreditHistoryPoint,
-  CreditBreakdownRow,
-} from "@/lib/db/organizations";
-import type { GenerationsPage } from "@/lib/db/generations";
+import type { OrgRow } from "@/lib/db/organizations";
+import type { UsageOverview } from "@/lib/billing/usage-overview";
+import type { UsageStanding } from "@/lib/billing/usage-standing";
+import type { ActivityItem, AgencyStatus } from "@/lib/admin/agency-overview";
+import { UsageDashboard } from "@/components/billing/owner/usage/usage-dashboard";
+import { OverviewTab, type OverviewOwner } from "@/components/admin/agency/overview-tab";
 import type { ImpersonationSessionPage } from "@/lib/db/impersonation-audit";
-
-const triggerClass =
-  "flex-none px-0 py-0 font-display text-xl font-semibold tracking-tight text-foreground/40 data-active:text-foreground";
-
-function StatTile({
-  label,
-  value,
-  note,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-eyebrow text-muted-foreground/80">{label}</span>
-      <span className="font-display text-2xl font-semibold tracking-tight">
-        {value}
-      </span>
-      {note && <span className="text-xs text-muted-foreground/70">{note}</span>}
-    </div>
-  );
-}
+import type { OpenGrant } from "@/lib/billing/grants";
+import type { BillingLogPage } from "@/lib/db/billing-admin";
+import type { LiveSubscription } from "@/lib/db/billing-subscriptions";
+import { BillingTab } from "@/components/admin/billing/billing-tab";
+import type { OwnerPaymentsPage } from "@/lib/db/billing-owner";
+import type { ClientCanvasActivity } from "@/lib/db/canvases";
 
 export function OrgDetailTabs({
   org,
   people,
   invites,
   clients,
-  generationCount,
-  generationsPage,
-  creditsUsedThisMonth,
-  dailyHistory,
-  monthlyHistory,
-  yearlyHistory,
-  breakdownByType,
-  breakdownByModel,
+  usage,
+  standing,
+  status,
+  activity,
+  owner,
   impersonationSessions,
+  grants,
+  billingLog,
+  subscription,
+  payments,
+  canvases,
 }: {
   org: OrgRow;
   people: AgencyPerson[];
   invites: OpenInvite[];
   clients: ClientBrief[];
-  generationCount: number;
-  generationsPage: GenerationsPage;
-  creditsUsedThisMonth: number;
-  dailyHistory: CreditHistoryPoint[];
-  monthlyHistory: CreditHistoryPoint[];
-  yearlyHistory: CreditHistoryPoint[];
-  breakdownByType: CreditBreakdownRow[];
-  breakdownByModel: CreditBreakdownRow[];
+  usage: UsageOverview;
+  standing: UsageStanding;
+  status: AgencyStatus;
+  activity: ActivityItem[];
+  owner: OverviewOwner;
   impersonationSessions: ImpersonationSessionPage;
+  grants: OpenGrant[];
+  billingLog: BillingLogPage;
+  subscription: LiveSubscription | null;
+  payments: OwnerPaymentsPage;
+  canvases: ClientCanvasActivity[];
 }) {
   // The tab and the focused person live in the URL (Set permissions in the Clients tab links to
   // ?tab=people&person=). Switching tabs pushes the URL with the History API, which Next keeps in
@@ -103,38 +86,58 @@ export function OrgDetailTabs({
     window.history.pushState(null, "", orgTabUrl(pathname, searchParams, { tab: nextTab }));
   }
 
+  const current = team ?? { people, invites };
+  const peopleCount = current.people.length;
+  const clientCredits = new Map(usage.groups.client.filter((c) => c.key).map((c) => [c.key as string, c.credits]));
+  const memberCredits = new Map(usage.groups.member.filter((m) => m.key).map((m) => [m.key as string, m.credits]));
+  const open = (next: OrgTab) => window.history.pushState(null, "", orgTabUrl(pathname, searchParams, { tab: next }));
+
   return (
     <Tabs value={tab} onValueChange={selectTab}>
-      <TabsList variant="line" className="mb-8 h-auto w-auto gap-6 p-0">
-        <TabsTrigger value="overview" className={triggerClass}>
-          Overview
-        </TabsTrigger>
-        <TabsTrigger value="people" className={triggerClass}>
-          People
-        </TabsTrigger>
-        <TabsTrigger value="clients" className={triggerClass}>
-          Clients
-        </TabsTrigger>
-        <TabsTrigger value="generations" className={triggerClass}>
-          Generations
-        </TabsTrigger>
-        <TabsTrigger value="support" className={triggerClass}>
-          Support activity
-        </TabsTrigger>
-      </TabsList>
+      {/* The shared line tabs with counts, as on every other admin page. */}
+      <div className="mb-8 border-b border-border">
+        <TabsList variant="line" aria-label="Agency sections" className={cn(COUNT_TABS_LIST, "justify-start self-start")}>
+          <CountTabTrigger value="overview" label={ORG_TAB_LABEL.overview} />
+          <CountTabTrigger value="usage" label={ORG_TAB_LABEL.usage} />
+          <CountTabTrigger value="billing" label={ORG_TAB_LABEL.billing} />
+          <CountTabTrigger value="people" label={ORG_TAB_LABEL.people} count={peopleCount} />
+          <CountTabTrigger value="clients" label={ORG_TAB_LABEL.clients} count={clients.length} />
+          <CountTabTrigger value="support" label={ORG_TAB_LABEL.support} />
+        </TabsList>
+      </div>
 
-      {/* Overview: agency identity and the credit limit. The roster lives in People. */}
-      <TabsContent value="overview" className="animate-rise flex flex-col gap-8">
-        <Card className="grid grid-cols-2 gap-6 p-6 shadow-card sm:grid-cols-3">
-          <StatTile label="People" value={String((team ?? { people }).people.length)} />
-          <StatTile label="Total generations" value={String(generationCount)} />
-          <StatTile label="Created" value={formatRelativeTime(org.created_at)} />
-        </Card>
+      {/* Overview: what Yuvabe needs at a glance (direction A). */}
+      <TabsContent value="overview" className="animate-rise">
+        <OverviewTab
+          orgId={org.id}
+          standing={standing}
+          status={status}
+          usage={usage}
+          people={peopleCount}
+          invites={current.invites.length}
+          clients={clients.length}
+          activity={activity}
+          owner={owner}
+          onOpenTab={open}
+        />
+      </TabsContent>
 
-        <Card className="p-6 shadow-card">
-          <h2 className="text-eyebrow mb-3">Monthly credit limit</h2>
-          <CreditLimitEditor orgId={org.id} initial={org.monthly_credit_limit} />
-        </Card>
+      {/* Usage: the owner's Usage dashboard for this agency, so Yuvabe reads the same numbers. */}
+      <TabsContent value="usage" className="animate-rise">
+        <UsageDashboard initial={usage} standing={standing} approval={null} side={null} orgId={org.id} />
+      </TabsContent>
+
+      <TabsContent value="billing" className="animate-rise">
+        <BillingTab
+          orgId={org.id}
+          mode={org.billing_mode}
+          planType={org.plan_type}
+          monthlyLimit={org.monthly_credit_limit}
+          grants={grants}
+          log={billingLog}
+          subscription={subscription}
+          payments={payments}
+        />
       </TabsContent>
 
       {/* People: the owner's Team page, with the owner's powers, plus Make owner and reset password. */}
@@ -146,38 +149,14 @@ export function OrgDetailTabs({
           focusUserId={focusUserId}
           canMakeOwner
           extras={extras}
+          creditsByUser={memberCredits}
           // A client opens in this page's Clients tab, not the agency's own Members page.
           clientHref={(c) => `/admin/orgs/${org.id}?tab=clients&client=${c.id}`}
         />
       </TabsContent>
 
       <TabsContent value="clients" className="animate-rise">
-        <AdminClientsTab orgId={org.id} clients={clients} initial={{ people, invites }} />
-      </TabsContent>
-
-      {/* Generations: usage trend + breakdown, then the raw activity log — both are
-          "what's been happening," grouped together rather than split across tabs. */}
-      <TabsContent value="generations" className="animate-rise flex flex-col gap-8">
-        <Card className="p-6 shadow-card">
-          <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="text-eyebrow">Usage this month</h2>
-            <span className="font-display text-2xl font-semibold tracking-tight">
-              {creditsUsedThisMonth.toLocaleString()} credits
-            </span>
-          </div>
-          <UsageTrendChart daily={dailyHistory} monthly={monthlyHistory} yearly={yearlyHistory} />
-        </Card>
-
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-          <Card className="p-6 shadow-card">
-            <CreditBreakdownList label="By type" rows={breakdownByType} />
-          </Card>
-          <Card className="p-6 shadow-card">
-            <CreditBreakdownList label="By model" rows={breakdownByModel} />
-          </Card>
-        </div>
-
-        <GenerationsTable orgId={org.id} initial={generationsPage} />
+        <AdminClientsTab orgId={org.id} clients={clients} initial={{ people, invites }} canvases={canvases} credits={clientCredits} />
       </TabsContent>
 
       {/* Support activity: what a support operator did while impersonating this org —

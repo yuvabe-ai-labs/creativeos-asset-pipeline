@@ -241,8 +241,8 @@ describe("updatePermissions (spec §6.1)", () => {
 
   it("edits a member's set without a second ready email", async () => {
     db.getMembership.mockResolvedValue({ isOwner: false, accessGiven: true });
-    await updatePermissions(agency, "u1", ["invite"], true);
-    expect(db.setMemberPermissions).toHaveBeenCalledWith("org-1", "u1", ["invite"], false);
+    await updatePermissions(agency, "u1", ["share"], true);
+    expect(db.setMemberPermissions).toHaveBeenCalledWith("org-1", "u1", ["share"], false);
     expect(sendEmail).not.toHaveBeenCalled();
   });
 

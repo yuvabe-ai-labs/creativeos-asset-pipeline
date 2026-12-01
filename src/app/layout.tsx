@@ -1,8 +1,10 @@
+import { BillingBar } from "@/components/billing/billing-bar";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
+import { FlashToast } from "@/components/layout/flash-toast";
 import { QueryProvider } from "@/components/layout/query-provider";
 import { AppHeader } from "@/components/layout/app-header";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
@@ -74,8 +76,10 @@ export default async function RootLayout({
         <OnboardingGuard />
         <ImpersonationBanner />
         <AppHeader className={headerTopClass(isImpersonating)} />
+        <BillingBar />
         {children}
         <Toaster />
+        <FlashToast />
         </AccessProvider>
         </QueryProvider>
       </body>
