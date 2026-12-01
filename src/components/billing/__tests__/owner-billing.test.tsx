@@ -14,7 +14,7 @@ vi.mock("@/hooks/queries/billing-history", () => ({ useOwnerPaymentsPage: () => 
 import { ownerLine } from "../billing-bar";
 import { PlansGrid } from "../owner/plans-grid";
 import { PaymentsList } from "../owner/payments-list";
-import { PlanSummary } from "../owner/plan-summary";
+import { cancelPlanText, PlanSummary } from "../owner/plan-summary";
 import { PriceApprovalBanner } from "../owner/price-approval-banner";
 import { CreditGrantList } from "../credit-grant-list";
 import { ProfileCredits } from "@/components/identity/profile-credits";
@@ -93,6 +93,13 @@ describe("the owner's billing page", () => {
     const next = [{ ...plans[0], priceId: "p1b", amountMinor: 1_400_000 }];
     expect(renderToStaticMarkup(<PlansGrid plans={next} subscription={moving("scheduled")} />)).toContain("From next payment");
     expect(renderToStaticMarkup(<PlansGrid plans={next} subscription={moving("refused")} />)).not.toContain("From next payment");
+  });
+
+  it("Cancel plan says when the plan ends: at the paid month's end, or now while a payment is due (D585)", () => {
+    expect(cancelPlanText("active", "1 Jan 2027")).toContain("work until 1 Jan 2027");
+    const due = cancelPlanText("payment_due", "1 Apr 2027");
+    expect(due).toContain("Your plan ends now");
+    expect(due).not.toContain("1 Apr 2027");
   });
 
   it("marks a due payment on the plan without naming the payment company (Pay now is the page's notice)", () => {
