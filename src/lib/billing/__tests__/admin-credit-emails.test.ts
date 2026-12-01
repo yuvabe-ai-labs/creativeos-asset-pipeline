@@ -99,6 +99,13 @@ describe("emails about Yuvabe's credit changes (D601)", () => {
     expect(m.send.mock.calls[1][0].text).toContain("its credits are added as soon as the payment goes through");
   });
 
+  it("taken back leaving only a fraction: reads as none left, and free credits get the plan line", async () => {
+    await tellTakenBack(grant({ used: 40.6 }), 459);
+    const text = m.send.mock.calls[0][0].text;
+    expect(text).toContain("None of them are left.");
+    expect(text).toContain("Pick a plan to keep making things.");
+  });
+
   it("no owner to tell, or a failure, never throws", async () => {
     m.owners.mockResolvedValue(null);
     await expect(tellTakenBack(grant(), 1)).resolves.toBeUndefined();

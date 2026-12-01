@@ -88,7 +88,8 @@ export async function tellEndChanged(before: GrantSnapshot, day: string | null, 
 }
 
 export async function tellTakenBack(before: GrantSnapshot, taken: number): Promise<void> {
-  const left = Math.max(before.credits - before.used - taken, 0);
+  // Whole credits only, as above: a fraction left reads as none left.
+  const left = Math.floor(Math.max(before.credits - before.used - taken, 0));
   await tell(
     before.orgId,
     (who, plan) => creditsTakenBackEmail({ ...who, kind: before.kind, taken, left, endsAt: before.endsAt, plan, link: appLink("/billing"), plansLink: appLink("/billing/plans") }),
