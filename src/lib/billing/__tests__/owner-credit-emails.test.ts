@@ -40,10 +40,34 @@ describe("which owner emails go (D596)", () => {
     expect(built.email.text).toContain("Open Billing: https://app.example/billing");
   });
 
-  it("sends nothing below 80%, on a payment due, or while free credits run without a plan", () => {
+  it("sends nothing below 80% or on a payment due", () => {
     expect(composeOwnerEmail(low({ grants: [grant({ used: 79_000, left: 21_000 })] }), NOW)).toBeNull();
     expect(composeOwnerEmail(low({ subscription: { status: "payment_due", currentPeriodEnd: null } }), NOW)).toBeNull();
-    expect(composeOwnerEmail(low({ subscription: null, grants: [grant({ kind: "free" })] }), NOW)).toBeNull();
+    expect(composeOwnerEmail(low({ subscription: null, grants: [grant({ kind: "free", used: 79_000, left: 21_000 })] }), NOW)).toBeNull();
+  });
+
+  it("tells an agency on free credits alone at 80%, and asks it to pick a plan (D601)", () => {
+    const built = composeOwnerEmail(low({ subscription: null, grants: [grant({ kind: "free" })] }), NOW)!;
+    expect(built.email.subject).toBe("You've used 82% of your free credits");
+    expect(built.email.text).toContain("Pick a plan: https://app.example/billing/plans");
+    expect(built.log).toEqual({ email: "low_credits", used_percent: 82, left: 18_000, total: 100_000, free: true });
+  });
+
+  it("free and extra credits together get the plain low email, still asking for a plan", () => {
+    const built = composeOwnerEmail(
+      low({ subscription: null, grants: [grant({ id: "a", kind: "free", credits: 50_000, used: 41_000, left: 9_000 }), grant({ id: "b", kind: "admin", credits: 50_000, used: 41_000, left: 9_000 })] }),
+      NOW,
+    )!;
+    expect(built.email.subject).toBe("Your CreativeOS credits are running low");
+    expect(built.email.text).toContain("pick a plan");
+  });
+
+  it("tells about free credits that ended unused (D601)", () => {
+    const ended = free({ kind: "free_ended", grants: [grant({ id: "f1", kind: "free", credits: 500, used: 80, left: 420, endsAt: "2026-11-26T18:30:00Z" })] });
+    const built = composeOwnerEmail(ended, NOW)!;
+    expect(built.email.subject).toBe("Your free credits have ended");
+    expect(built.email.text).toContain("could be used until 26 Nov 2026. 420 of them were not used");
+    expect(built.log).toEqual({ email: "free_ended", grant_id: "f1", unused: 420, ends_at: "2026-11-26T18:30:00Z" });
   });
 
   it("asks an agency without a plan to pick one, with no top-up", () => {
@@ -71,7 +95,7 @@ describe("sending once (D596)", () => {
   it("claims before sending and logs one row per email in one write", async () => {
     m.list.mockResolvedValue([low(), free()]);
     const report = await sendOwnerCreditEmails(NOW);
-    expect(report).toEqual({ lowCredits: 1, freeEnding: 1, failed: 0 });
+    expect(report).toEqual({ lowCredits: 1, freeEnding: 1, freeEnded: 0, failed: 0 });
     expect(m.claim.mock.invocationCallOrder[0]).toBeLessThan(m.send.mock.invocationCallOrder[0]);
     expect(m.log).toHaveBeenCalledTimes(1);
     expect(m.log.mock.calls[0][0]).toEqual([
@@ -93,7 +117,7 @@ describe("sending once (D596)", () => {
     m.list.mockResolvedValue([low(), free()]);
     m.send.mockResolvedValueOnce({ sent: false, reason: "failed" });
     const report = await sendOwnerCreditEmails(NOW);
-    expect(report).toEqual({ lowCredits: 0, freeEnding: 1, failed: 1 });
+    expect(report).toEqual({ lowCredits: 0, freeEnding: 1, freeEnded: 0, failed: 1 });
     expect(m.release).toHaveBeenCalledWith(expect.objectContaining({ kind: "low_credits", orgId: "org_1" }), CLAIM);
     expect(m.log.mock.calls[0][0]).toHaveLength(1);
   });

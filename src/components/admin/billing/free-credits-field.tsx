@@ -4,16 +4,14 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { daysFromTodayIst, todayIst } from "@/lib/billing/dates";
-
-/** Free credits last two weeks unless the admin picks another day. */
-const DEFAULT_FREE_DAYS = 14;
+import { DEFAULT_GRANT_DAYS } from "@/lib/billing/constants";
 
 // Add an agency's free credits, sent with the form as freeGive / freeCredits / freeUntil
 // (createAgencyAction parses them with FreeCreditsFormSchema). Left empty, the agency starts with
 // none; once an amount is typed, Expires at appears, set 14 days from today.
 export function FreeCreditsField() {
   const [credits, setCredits] = useState("");
-  const [until, setUntil] = useState(() => daysFromTodayIst(DEFAULT_FREE_DAYS));
+  const [until, setUntil] = useState(() => daysFromTodayIst(DEFAULT_GRANT_DAYS));
   const giving = credits.trim() !== "";
   return (
     <div className="grid grid-cols-2 gap-3">

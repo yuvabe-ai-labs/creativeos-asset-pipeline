@@ -43,7 +43,8 @@ type Layout = {
   note?: string;
 };
 
-function compose({ to, subject, preview, heading, lines, action, note }: Layout): Email {
+/** The card every email uses; shared with credit-templates.ts. */
+export function compose({ to, subject, preview, heading, lines, action, note }: Layout): Email {
   const text = [...lines, ...(note ? [note] : []), "", `${action.label}: ${action.link}`].join("\n");
   const link = escapeHtml(action.link);
   const p = (value: string, style: string) => `<p style="font-family:${FONT};${style}">${escapeHtml(value)}</p>`;
@@ -197,9 +198,11 @@ export function planPriceApprovalEmail(a: {
   });
 }
 
-const credits = (n: number) => Math.floor(n).toLocaleString("en-IN");
+export const credits = (n: number) => Math.floor(n).toLocaleString("en-IN");
 /** The last day credits ending at `endsAt` can be used, as `3 Dec 2026`. */
-const lastDay = (endsAt: string) => formatDay(lastDayOf(endsAt));
+export const lastDay = (endsAt: string) => formatDay(lastDayOf(endsAt));
+/** Credits end at midnight India time after their last day (dates.ts); said wherever a day is. */
+export const DAY_NOTE = "Credits work until the end of that day, India time.";
 
 /** To the owners when 80% or more of the agency's open credits are used (D596), once per credit
  *  period. `soonest` is the open grant with credits left that ends first. A top-up is offered only
@@ -229,6 +232,7 @@ export function lowCreditsEmail(a: {
     heading: "Your credits are running low",
     lines: [`${a.agency} has used ${a.usedPercent}% of its credits. ${credits(a.left)} of ${credits(a.total)} credits are left.${ends}`, next],
     action: { label: a.onPlan ? "Open Billing" : "Pick a plan", link: a.link },
+    note: a.soonest ? DAY_NOTE : undefined,
   });
 }
 
@@ -245,5 +249,6 @@ export function freeCreditsEndingEmail(a: { to: string[]; agency: string; left: 
       "Pick a plan before then to keep making things. A plan gives you new credits every month.",
     ],
     action: { label: "Pick a plan", link: a.link },
+    note: DAY_NOTE,
   });
 }

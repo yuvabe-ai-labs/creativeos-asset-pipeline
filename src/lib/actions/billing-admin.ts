@@ -2,13 +2,16 @@
 
 import * as z from "zod";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
-import { setBillingMode, grantCredits, takeBackCredits, setGrantEnd, type BillingMode, type AdminGrantKind } from "@/lib/db/billing-admin";
+import { setBillingMode, grantCredits, takeBackCredits, setGrantEnd, getGrant, type BillingMode, type AdminGrantKind } from "@/lib/db/billing-admin";
+import { tellCreditsAdded, tellEndChanged, tellTakenBack } from "@/lib/billing/admin-credit-emails";
 import { BillingModeSchema, GrantEndSchema, GrantFormSchema, GrantKindField, TakeBackSchema } from "@/lib/billing/admin-schema";
 
 // The agency page's Billing tab (spec 2026-11-20-admin-agency-billing-design.md). Like the other
 // /admin actions (admin.ts), these administer the platform rather than act as an agency, so they
-// are gated by requireSuperAdmin(), not withAction() (D85).
+// are gated by requireSuperAdmin(), not withAction() (D85). Each credit change emails the owners
+// once it is saved (D601), after the answer has gone, so a slow or failed email never holds it up.
 
 export type BillingActionResult = { error?: string };
 
@@ -50,7 +53,9 @@ export async function grantCreditsAction(orgId: string, kind: AdminGrantKind, cr
   if (!parsed.success) return { error: firstError(parsed.error) };
   return run(orgId, async () => {
     const id = await grantCredits(orgId, kind, parsed.data.credits, parsed.data.day, admin.userId, parsed.data.reason);
-    return id ? undefined : "Agency not found.";
+    if (!id) return "Agency not found.";
+    after(() => tellCreditsAdded(orgId, kind, parsed.data.credits, parsed.data.day));
+    return undefined;
   });
 }
 
@@ -60,9 +65,12 @@ export async function takeBackCreditsAction(orgId: string, grantId: string, cred
   const parsed = TakeBackSchema.safeParse({ credits, reason });
   if (!parsed.success) return { error: firstError(parsed.error) };
   return run(orgId, async () => {
+    const before = await getGrant(grantId);
+    if (!before || before.orgId !== orgId) return "Credits not found.";
     const answer = await takeBackCredits(grantId, parsed.data.credits, admin.userId, parsed.data.reason);
     if (answer === "too_many") return "That's more than is left on these credits.";
     if (answer === "not_found") return "Credits not found.";
+    after(() => tellTakenBack(before, parsed.data.credits));
     return undefined;
   });
 }
@@ -74,7 +82,11 @@ export async function setGrantEndAction(orgId: string, grantId: string, day: str
   const parsed = GrantEndSchema.safeParse({ day, reason });
   if (!parsed.success) return { error: firstError(parsed.error) };
   return run(orgId, async () => {
+    const before = await getGrant(grantId);
+    if (!before || before.orgId !== orgId) return "Credits not found.";
     const answer = await setGrantEnd(grantId, parsed.data.day, admin.userId, parsed.data.reason);
-    return answer === "not_found" ? "Credits not found." : undefined;
+    if (answer === "not_found") return "Credits not found.";
+    after(() => tellEndChanged(before, parsed.data.day));
+    return undefined;
   });
 }
