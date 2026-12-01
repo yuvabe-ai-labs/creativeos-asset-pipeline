@@ -75,6 +75,15 @@ describe("suggestionsFor", () => {
   });
 
   // D612, D613 — the post date's answers are a group (answer-groups.ts), never a loose chip here.
+  // User, 1 Dec: "both single and multiple options are coming together". With answers to pick from
+  // showing (D613), the copilot's one-tap edits stand down; a chip only code can offer stays.
+  it("leaves out the copilot's one-tap edits while answers by open item are showing", () => {
+    const notes = { brief: "", confirmations: [{ id: "c1", text: "Sat 14 Nov is the launch", confirmed: false }] };
+    const messages = [msg("assistant", "Done.", ["Add the watch-outs for the team"])];
+    expect(suggestionsFor(state({ doc: reel06, notes, messages }), { grouped: true }).map((x) => x.label)).toEqual(["Confirm: Sat 14 Nov is the launch"]);
+    expect(suggestionsFor(state({ doc: reel06, notes, messages })).map((x) => x.label)).toEqual(["Confirm: Sat 14 Nov is the launch", "Add the watch-outs for the team"]);
+  });
+
   it("adds no chip of its own for an open post date", () => {
     const noDate = { ...reel06, header: { ...reel06.header, postDate: "" } };
     expect(labels(state({ doc: noDate }))).toEqual([]);

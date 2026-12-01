@@ -48,6 +48,8 @@ export function GenerateWorkspace({ client, initialState, initialReview, signals
   };
 
   const waiting = scriptWaiting({ stage: "generate", state, locked, busy: actions.busy });
+  // D613 — answers by open item; while they show, the one-tap edits stand down.
+  const answers = answerGroupsFor(state);
 
   const grid = (
     <div className={cn("grid min-h-0 flex-1 items-start gap-6 lg:grid-cols-[auto_minmax(0,1fr)]", doc && initialReview && "xl:grid-cols-[auto_minmax(0,1fr)_20rem]")}>
@@ -60,7 +62,7 @@ export function GenerateWorkspace({ client, initialState, initialReview, signals
         messages={state.messages}
         avatars={state.avatars}
         waiting={waiting}
-        live={{ actions, suggestions: locked && !doc ? [] : suggestionsFor(state), answers: answerGroupsFor(state) }}
+        live={{ actions, suggestions: locked && !doc ? [] : suggestionsFor(state, { grouped: answers.length > 0 }), answers }}
       />
       <GenerateScriptPane clientId={clientId} state={state} signals={signals} chatBusy={actions.busy} draft={draft} reviewed={Boolean(doc && initialReview)} />
       {doc && initialReview && <GenerateReviewColumn clientId={clientId} scriptId={scriptId} />}

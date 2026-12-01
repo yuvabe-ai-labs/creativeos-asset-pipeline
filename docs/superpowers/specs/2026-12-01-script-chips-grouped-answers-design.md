@@ -27,7 +27,7 @@ Post date       ( Thu 3 Dec )  (•Sat 5 Dec )  ( I'll give a date )
 Setting         (•Bedroom vanity, shot on iPhone )  ( Propose one )
 Disclaimers     ( None apply )
 
-( Shorten the hook )                          [ Send 2 answers ]
+                                              [ Send 2 answers ]
 ```
 
 ### How it behaves
@@ -42,8 +42,9 @@ Disclaimers     ( None apply )
   The copilot makes all the changes in that one turn.
 - **Post date.** Its group offers two dates in the next seven days and "I'll give a date", which
   puts "Post date: " in the message box for the person to finish (as in D612).
-- **Ungrouped chips.** Edits the person might ask for ("Shorten the hook") stay one tap, as today.
-  With nothing open, these are all there is.
+- **Ungrouped chips.** While groups are showing, the copilot's one-tap edits ("Shorten the hook") are
+  left out: under the groups they asked for the same things twice. With no groups, they are all
+  there is, one tap each, as today.
 - **A group never asks what is not open.** After the copilot's change is made, a group whose item is
   no longer open is dropped before anything is shown or stored.
 - **One voice for the question.** The line under the reply counts what is open and points at the
