@@ -123,4 +123,18 @@ describe("responsesInput", () => {
   it("treats an empty images list as no images", () => {
     expect(responsesInput([{ role: "user", content: "hi", images: [] }])).toEqual([{ role: "user", content: "hi" }]);
   });
+
+  // D581: a past turn's tool call reaches the model as the call and its result, not as words, so the
+  // model's history shows that changes are made by calling tools. No `id` and no reasoning item: the
+  // API accepts a replayed call from an earlier turn without them (probe, 2026-12-01).
+  it("replays a past tool call as a function_call and its function_call_output", () => {
+    expect(responsesInput([
+      { role: "user", content: "a" },
+      { role: "tool", id: "hist-m1-0", name: "set_shot_action", args: { node: "Shot 1", text: "x" }, output: "Sent to the canvas. Changed Shot 1's action." },
+    ])).toEqual([
+      { role: "user", content: "a" },
+      { type: "function_call", call_id: "hist-m1-0", name: "set_shot_action", arguments: "{\"node\":\"Shot 1\",\"text\":\"x\"}" },
+      { type: "function_call_output", call_id: "hist-m1-0", output: "Sent to the canvas. Changed Shot 1's action." },
+    ]);
+  });
 });

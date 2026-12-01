@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AgentModel } from "@/lib/journey/agent";
+import { messageText, type AgentMessage, type AgentModel } from "@/lib/journey/agent";
+
+const imagesOf = (m: AgentMessage) => (m.role === "tool" ? undefined : m.images);
 import { VIRTUAL_OPENING_ID, type ThreadMessage } from "@/lib/journey/thread/schema";
 import { CANVAS_CONVERSATION_WINDOW } from "../constants";
 import { nodeLabels } from "../context";
@@ -45,8 +47,8 @@ describe("runCanvasTurn", () => {
     expect(messages).toHaveLength(CANVAS_CONVERSATION_WINDOW + 1);
     const last = messages[messages.length - 1];
     expect(last.role).toBe("user");
-    expect(last.images).toEqual([picture.url]);
-    expect(last.content).toContain(PICTURE);
+    expect(imagesOf(last)).toEqual([picture.url]);
+    expect(messageText(last)).toContain(PICTURE);
     expect(seen[0].system).toContain("<canvas>…</canvas>");
   });
 
@@ -62,8 +64,8 @@ describe("runCanvasTurn", () => {
       deps: { snap, labels: {}, images: [], scriptFile: null, messageText: "hi", shownIds: [], newId: () => "x" },
       model,
     });
-    expect(seen[0].messages.map((m) => m.content)).toEqual(["message 0", "Opened Hero", "hi"]);
-    expect(seen[0].messages[2].images).toBeUndefined();
+    expect(seen[0].messages.map(messageText)).toEqual(["message 0", "Opened Hero", "hi"]);
+    expect(imagesOf(seen[0].messages[2])).toBeUndefined();
   });
 });
 
@@ -80,22 +82,22 @@ describe("modelHistory", () => {
 
   it("tells the model a reply sent nothing when no change card follows it", () => {
     const h = [user("rewrite shot 1"), reply("I've sent Shot 1's action."), user("shorter")];
-    expect(modelHistory(h, 12).map((m) => m.content)).toEqual(["rewrite shot 1", `I've sent Shot 1's action.\n${NOTHING_SENT}`, "shorter"]);
+    expect(modelHistory(h, 12).map(messageText)).toEqual(["rewrite shot 1", `I've sent Shot 1's action.\n${NOTHING_SENT}`, "shorter"]);
   });
 
   it("leaves alone a reply its change card follows, the opening, a guided note and the person's words", () => {
     const h = [base({ content: "Hi, I'm the copilot.", opening: true }), user("rewrite shot 1"), reply("Sent."), canvasCard(), guided()];
-    expect(modelHistory(h, 12).map((m) => m.content).join("|")).not.toContain(NOTHING_SENT);
-    expect(modelHistory([base({ id: VIRTUAL_OPENING_ID, content: "Hi." })], 12)[0].content).toBe("Hi.");
+    expect(modelHistory(h, 12).map(messageText).join("|")).not.toContain(NOTHING_SENT);
+    expect(messageText(modelHistory([base({ id: VIRTUAL_OPENING_ID, content: "Hi." })], 12)[0])).toBe("Hi.");
   });
 
   it("finds a reply's card even when the window starts at the reply", () => {
     const h = [user("a"), reply("Sent."), canvasCard()];
-    expect(modelHistory(h, 2)[0].content).toBe("Sent.");
+    expect(messageText(modelHistory(h, 2)[0])).toBe("Sent.");
   });
 
   it("keeps the window to the last messages and drops ones with no words", () => {
     const h = [user("old"), reply("Hello."), base({ content: "" }), user("new")];
-    expect(modelHistory(h, 3).map((m) => m.content)).toEqual([`Hello.\n${NOTHING_SENT}`, "new"]);
+    expect(modelHistory(h, 3).map(messageText)).toEqual([`Hello.\n${NOTHING_SENT}`, "new"]);
   });
 });

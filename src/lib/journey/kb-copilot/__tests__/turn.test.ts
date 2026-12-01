@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AgentModel } from "@/lib/journey/agent";
+import { messageText, type AgentModel } from "@/lib/journey/agent";
 import type { ChangeCard, ThreadMessage } from "@/lib/journey/thread/schema";
 import { KB_CONVERSATION_WINDOW } from "../constants";
 import type { KbContext } from "../context";
@@ -211,7 +211,7 @@ describe("runKbTurn", () => {
     const { model, seen } = scripted([say("ok")]);
     await turn({ model, history });
     expect(seen[0].messages).toHaveLength(KB_CONVERSATION_WINDOW + 1);
-    expect(seen[0].messages[0].content).toBe("message 5");
+    expect(messageText(seen[0].messages[0])).toBe("message 5");
   });
 
   it("shows the model a stored status line that has no words, as its lines (D518)", async () => {

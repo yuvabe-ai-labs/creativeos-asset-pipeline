@@ -22,16 +22,23 @@ function parseArgs(raw: string): unknown {
 /** The conversation as the Responses API takes it. A message with no images is plain text, as it
  *  always was; one with images is its words plus one input_image part per URL (ResponseInputImage). */
 export function responsesInput(messages: AgentMessage[]): ResponseInputItem[] {
-  return messages.map((m) =>
-    m.images && m.images.length > 0
-      ? {
-          role: m.role,
-          content: [
-            { type: "input_text" as const, text: m.content },
-            ...m.images.map((url) => ({ type: "input_image" as const, image_url: url, detail: "auto" as const })),
-          ],
-        }
-      : { role: m.role, content: m.content },
+  return messages.flatMap((m): ResponseInputItem[] =>
+    // A past turn's tool call (D581): the call, then what it returned, paired by call_id. No item id
+    // and no reasoning item: those belong to the response that made it, which is not replayed.
+    m.role === "tool"
+      ? [
+          { type: "function_call", call_id: m.id, name: m.name, arguments: JSON.stringify(m.args) },
+          { type: "function_call_output", call_id: m.id, output: m.output },
+        ]
+      : m.images && m.images.length > 0
+        ? [{
+            role: m.role,
+            content: [
+              { type: "input_text" as const, text: m.content },
+              ...m.images.map((url) => ({ type: "input_image" as const, image_url: url, detail: "auto" as const })),
+            ],
+          }]
+        : [{ role: m.role, content: m.content }],
   );
 }
 

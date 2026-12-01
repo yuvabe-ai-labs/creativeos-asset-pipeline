@@ -3,6 +3,7 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTurnTrace } from "@/hooks/queries/copilot-traces";
+import { messageText } from "@/lib/journey/agent";
 import type { TurnTrace } from "@/lib/journey/kb-copilot/trace";
 import { asJson, TraceSection, TraceText } from "./trace-parts";
 
@@ -45,7 +46,7 @@ function TraceBody({ trace }: { trace: TurnTrace }) {
               </AccordionItem>
               <AccordionItem value="conversation">
                 <AccordionTrigger className="text-xs">Conversation ({sent.messages.length} messages)</AccordionTrigger>
-                <AccordionContent><TraceText>{sent.messages.map((m) => `${m.role}: ${m.content}`).join("\n\n")}</TraceText></AccordionContent>
+                <AccordionContent><TraceText>{sent.messages.map((m) => `${m.role}: ${messageText(m)}`).join("\n\n")}</TraceText></AccordionContent>
               </AccordionItem>
               <AccordionItem value="tools">
                 <AccordionTrigger className="text-xs">Tools ({sent.tools.length})</AccordionTrigger>
