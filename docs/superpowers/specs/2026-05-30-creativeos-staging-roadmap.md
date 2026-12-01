@@ -9966,3 +9966,13 @@ Billing tools send a notice when a trial's end date changes, with the old and ne
 **Rejected.** `tool_choice: required` (a question would change the canvas). A classifier call before every turn (a second call each time, and it can misjudge too). More than one retry (a model that claims twice is told what is true instead).
 
 **Originated →** [2026-12-01-canvas-copilot-history-as-tool-calls-design.md](2026-12-01-canvas-copilot-history-as-tool-calls-design.md).
+
+### D612 — After a draft, the script copilot's chips answer the open item its reply ends on *(recorded 2026-12-01; refines D361)*
+
+**Decision.** Once a script has a draft, the chips the model writes on the first-draft turn and on every edit turn are answers to the first item still open (the one the reply's "First: …" line asks), each a complete message that names what it answers. When nothing is open they are edits the person might ask for, as before. When that item is the post date, the model proposes two dates within the seven days after today ("Post date: Thu 3 Dec"), and code adds a chip, "I'll give a date", that puts "Post date: " in the message box without sending. The edit and draft calls are given today's date for this. Prompt version 13.
+
+**Why.** User, 1 Dec: the copilot asked "What's the post date for this reel?" and offered chips for the purpose, the setting and an on-screen text edit. The question is written by code from the open-items checklist; the chips were written by the model, asked only for "edits they might ask for next", so the two never met.
+
+**Rejected.** Chips written by code for every kind of open item (generic, not written for the brand; kept in reserve for kinds the model keeps missing). A second model call after the change is applied, only for chips (a call and a wait on every turn). Choosing several chips at once in this change (it alters the chip every copilot shares; designed separately).
+
+**Originated →** [2026-12-01-script-chips-answer-open-item-design.md](2026-12-01-script-chips-answer-open-item-design.md).
