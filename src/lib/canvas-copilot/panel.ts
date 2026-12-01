@@ -46,6 +46,17 @@ export function composerContext(s: {
 /** Which nodes a context is, for remembering that it was taken off one message. */
 export const contextSignature = (c: ComposerContext) => `${c.openNodeId ?? ""}|${c.nodes.map((n) => n.id).join(",")}`;
 
+/** Whether the person took the context chip off (the ×), and for which context. */
+export type Dismissal = { seen: string; off: boolean };
+export const NOT_DISMISSED: Dismissal = { seen: "", off: false };
+
+/** The dismissal once the context is `signature`: kept while the same nodes stay in front of the
+ *  person, forgotten the moment they change. So closing a node's panel and opening it again shows its
+ *  chip again; the × never outlives the panel it was pressed on. */
+export function dismissalAfter(d: Dismissal, signature: string): Dismissal {
+  return d.seen === signature ? d : { seen: signature, off: false };
+}
+
 /** What the canvas's message box takes: the pictures a File node takes, and a script as text. */
 export const CANVAS_COMPOSER_ACCEPT = ".png,.jpg,.jpeg,.webp,.md,.txt";
 const SCRIPT_EXTENSIONS = new Set(["md", "txt"]);

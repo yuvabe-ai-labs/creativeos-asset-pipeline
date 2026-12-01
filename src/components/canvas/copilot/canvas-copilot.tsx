@@ -55,8 +55,13 @@ export const CanvasCopilot = memo(function CanvasCopilot({ canvasId, sessionId, 
   // confirm would open hidden. A primitive from the store, so a drag frame does not re-render this.
   const clear = useClearCanvasThread(canvasId);
   const runLive = useCanvasStore((s) => Boolean(s.playbookRun));
+  const [cleared, setCleared] = useState(0);
   const onClear = () =>
-    clear.mutate({ sessionId }, { onError: (e) => toast.error(e instanceof Error && e.message ? e.message : "Could not clear the chat.") });
+    clear.mutate({ sessionId }, {
+      // A chip the person took off comes back with the fresh chat.
+      onSuccess: () => setCleared((n) => n + 1),
+      onError: (e) => toast.error(e instanceof Error && e.message ? e.message : "Could not clear the chat."),
+    });
 
   const cardOf = (messageId: string): CanvasCard | null => {
     const card = thread.data?.messages.find((m) => m.id === messageId)?.card;
@@ -161,6 +166,7 @@ export const CanvasCopilot = memo(function CanvasCopilot({ canvasId, sessionId, 
           canvasId={canvasId}
           sessionId={sessionId}
           busy={turn.busy || clear.isPending || !thread.data}
+          resetKey={cleared}
           onSend={(input, onError) => turn.send(input, { onError })}
         />
       ) : (

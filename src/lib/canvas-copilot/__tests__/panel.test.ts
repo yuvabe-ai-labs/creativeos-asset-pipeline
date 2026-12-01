@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppNode } from "@/lib/canvas-nodes";
-import { ACQUIRING_LINE, askBlockedLine, canvasFileKind, checkCanvasImage, composerContext, isInsideCopilotDock, UNREACHABLE_LINE, VIEW_ONLY_LINE } from "../panel";
+import { ACQUIRING_LINE, askBlockedLine, canvasFileKind, checkCanvasImage, composerContext, dismissalAfter, isInsideCopilotDock, NOT_DISMISSED, UNREACHABLE_LINE, VIEW_ONLY_LINE } from "../panel";
 
 const node = (id: string, type: string, data: Record<string, unknown> = {}, selected = false) =>
   ({ id, type, position: { x: 0, y: 0 }, data, selected }) as unknown as AppNode;
@@ -53,6 +53,26 @@ describe("what the message box says the message is about", () => {
   });
   it("ignores an open id that is not on the canvas", () => {
     expect(composerContext({ ...base, openFocusViewIds: ["gone"] }).openNodeId).toBeNull();
+  });
+});
+
+// The × on a chip leaves the node off while it stays in front of the person, and no longer: closing
+// its panel (or changing the selection, or clearing the chat) brings the chip back next time.
+describe("taking the context chip off", () => {
+  const off = { seen: "s1|s1", off: true };
+  it("holds while the same node stays open", () => {
+    expect(dismissalAfter(off, "s1|s1")).toBe(off);
+  });
+  it("is forgotten once the panel closes, so reopening the node shows its chip again", () => {
+    const closed = dismissalAfter(off, "|");
+    expect(closed).toEqual({ seen: "|", off: false });
+    expect(dismissalAfter(closed, "s1|s1").off).toBe(false);
+  });
+  it("is forgotten when another node comes in front", () => {
+    expect(dismissalAfter(off, "p1|p1").off).toBe(false);
+  });
+  it("starts with the chip on", () => {
+    expect(dismissalAfter(NOT_DISMISSED, "s1|s1").off).toBe(false);
   });
 });
 

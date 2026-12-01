@@ -8,7 +8,7 @@ import { ThreadComposer } from "@/components/journey/thread-composer";
 import { useThreadAttachments, type PendingAttachment } from "@/hooks/use-thread-attachments";
 import { CANVAS_SCRIPT_FILE_MAX_CHARS, CANVAS_TURN_MAX_CHARS, CANVAS_TURN_MAX_IMAGES } from "@/lib/canvas-copilot/constants";
 import {
-  CANVAS_COMPOSER_ACCEPT, canvasFileKind, checkCanvasImage, composerContext, contextSignature, type ComposerContext,
+  CANVAS_COMPOSER_ACCEPT, canvasFileKind, checkCanvasImage, composerContext, contextSignature, dismissalAfter, NOT_DISMISSED, type ComposerContext, type Dismissal,
 } from "@/lib/canvas-copilot/panel";
 import { resolveMentions } from "@/lib/nodes/describe-node";
 import { canvasCopilotService } from "@/services/canvas-copilot.service";
@@ -23,10 +23,12 @@ type ScriptFile = { name: string; text: string };
  *  message is about (the open node, else the selection) and the @-mention picker inside it. Pictures
  *  upload under the canvas the moment they are attached (D576); a .md/.txt script is read here and
  *  sent as text, one at a time. */
-export function CanvasCopilotComposer({ canvasId, sessionId, busy, onSend }: {
+export function CanvasCopilotComposer({ canvasId, sessionId, busy, resetKey = 0, onSend }: {
   canvasId: string;
   sessionId: string;
   busy: boolean;
+  /** Changes when the chat is cleared: a chip taken off comes back. */
+  resetKey?: number;
   /** `onError` hears a turn that failed; `partway` when the canvas had already been sent changes. */
   onSend: (input: CanvasTurnInput, onError: (partway: boolean) => void) => void;
 }) {
@@ -39,10 +41,15 @@ export function CanvasCopilotComposer({ canvasId, sessionId, busy, onSend }: {
   // One string per change of what the box shows, so dragging a node does not re-render it.
   const contextJson = useCanvasStore((s) => JSON.stringify(composerContext(s)));
   const context = useMemo(() => JSON.parse(contextJson) as ComposerContext, [contextJson]);
-  // Taken off one message: holds while the same nodes are in play, and goes once a message is sent.
-  const [dismissed, setDismissed] = useState<string | null>(null);
-  const signature = contextSignature(context);
-  const withContext = context.nodes.length > 0 && dismissed !== signature;
+  // The × takes the chip off while the same nodes stay in front of the person: it goes once a message
+  // is sent, the panel closes, the selection changes, or the chat is cleared (`resetKey`). State is
+  // adjusted during render, React's way to reset state when an input changes, so no frame shows the
+  // old answer.
+  const signature = `${resetKey}#${contextSignature(context)}`;
+  const [stored, setDismissal] = useState<Dismissal>(NOT_DISMISSED);
+  const dismissal = dismissalAfter(stored, signature);
+  if (dismissal !== stored) setDismissal(dismissal);
+  const withContext = context.nodes.length > 0 && !dismissal.off;
 
   const images = useThreadAttachments({
     check: checkCanvasImage,
@@ -98,7 +105,7 @@ export function CanvasCopilotComposer({ canvasId, sessionId, busy, onSend }: {
     setText("");
     images.clear();
     setScript(null);
-    setDismissed(null);
+    setDismissal({ seen: signature, off: false });
     mention.close();
   };
 
@@ -119,7 +126,7 @@ export function CanvasCopilotComposer({ canvasId, sessionId, busy, onSend }: {
       context={hasContext ? (
         <>
           <MentionPicker mention={mention} />
-          {withContext && <ComposerContextChips context={context} onDismiss={() => setDismissed(signature)} />}
+          {withContext && <ComposerContextChips context={context} onDismiss={() => setDismissal({ seen: signature, off: true })} />}
           {script && <ThreadAttachmentChip name={script.name} url={null} onRemove={() => setScript(null)} />}
         </>
       ) : undefined}
