@@ -64,7 +64,9 @@ describe("runCanvasTurn", () => {
       deps: { snap, labels: {}, images: [], scriptFile: null, messageText: "hi", shownIds: [], newId: () => "x" },
       model,
     });
-    expect(seen[0].messages.map(messageText)).toEqual(["message 0", "Opened Hero", "hi"]);
+    // D581: the card reaches the model as the tool call it was, never as the copilot's own words.
+    expect(seen[0].messages.map(messageText)).toEqual(["message 0", 'open_node({"node":"Hero"}) → Sent to the canvas. Opened Hero.', "hi"]);
+    expect(seen[0].messages[1].role).toBe("tool");
     expect(imagesOf(seen[0].messages[2])).toBeUndefined();
   });
 });
@@ -93,7 +95,35 @@ describe("modelHistory", () => {
 
   it("finds a reply's card even when the window starts at the reply", () => {
     const h = [user("a"), reply("Sent."), canvasCard()];
-    expect(messageText(modelHistory(h, 2)[0])).toBe("Sent.");
+    expect(modelHistory(h, 2).map(messageText).at(-1)).toBe("Sent.");
+  });
+
+  // D581: a past change is replayed as the call that made it, before the reply that came with it.
+  const SHOT_ID = "s1";
+  const changeCard = (over: Partial<Extract<NonNullable<ThreadMessage["card"]>, { kind: "canvas" }>> = {}) => base({ id: "c1", card: {
+    kind: "canvas", instructions: [{ kind: "set_field", nodeId: SHOT_ID, field: "shot.action", before: "a", after: "She pours the chai" }],
+    labels: { [SHOT_ID]: "Shot 1" }, results: [{ ok: true }], undone: [], ...over,
+  } });
+
+  it("replays a change card as the tool call it was, before its reply, and never as the copilot's words", () => {
+    const out = modelHistory([user("rewrite shot 1"), reply("I've sent it."), changeCard()], 12);
+    expect(out).toEqual([
+      { role: "user", content: "rewrite shot 1" },
+      { role: "tool", id: "hist-c1-0", name: "set_shot_action", args: { node: "Shot 1", text: "She pours the chai" }, output: "Sent to the canvas. Changed Shot 1's action." },
+      { role: "assistant", content: "I've sent it." },
+    ]);
+  });
+
+  it("says what the canvas reported: a failure, an unconfirmed change, an undo", () => {
+    const output = (card: ThreadMessage) => messageText(modelHistory([card], 12)[0]).split(" → ")[1];
+    expect(output(changeCard({ results: [{ ok: false, reason: "The node is gone." }] }))).toBe("Sent to the canvas. Couldn't change Shot 1's action: The node is gone.");
+    expect(output(changeCard({ results: null }))).toBe("Sent to the canvas. Not confirmed on the canvas: change Shot 1's action.");
+    expect(output(changeCard({ undone: [0] }))).toBe("Sent to the canvas. Changed Shot 1's action. The person undid it later.");
+  });
+
+  it("still replays a card whose reply is just before the window", () => {
+    const out = modelHistory([user("a"), reply("Sent."), changeCard(), user("b")], 2);
+    expect(out.map((m) => m.role)).toEqual(["tool", "user"]);
   });
 
   it("keeps the window to the last messages and drops ones with no words", () => {
