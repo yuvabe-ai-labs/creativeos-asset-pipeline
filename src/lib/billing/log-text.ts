@@ -60,9 +60,14 @@ export function describeBillingChange(c: Change): string {
       return `Plan ended${on}: the owner didn't approve ${formatRupees(Number(after.amount_minor ?? 0))} a month`;
     }
     case "owner_email": {
-      // An email the hourly check sent the owners (D596).
-      if (after.email === "low_credits") return `Told the owner credits are running low (${Number(after.used_percent ?? 0)}% used)`;
+      // An email the hourly check (D596, D601) or a change in Admin (D601) sent the owners.
+      if (after.email === "low_credits") return `Told the owner ${after.free ? "free " : ""}credits are running low (${Number(after.used_percent ?? 0)}% used)`;
       if (after.email === "free_ending") return `Told the owner free credits end after ${formatDay(lastDayOf(String(after.ends_at)))}`;
+      if (after.email === "free_ended") return `Told the owner free credits have ended (${n(after.unused)} unused)`;
+      if (after.email === "credits_added") return `Told the owner about the ${kindWords(after.kind)} added`;
+      if (after.email === "end_changed") return `Told the owner ${kindWords(after.kind)} now work until ${formatDay(lastDayOf(String(after.ends_at)))}`;
+      if (after.email === "ended_now") return `Told the owner ${kindWords(after.kind)} have ended`;
+      if (after.email === "taken_back") return `Told the owner ${n(after.taken)} ${kindWords(after.kind)} were removed`;
       return "Emailed the owner about billing";
     }
     default:

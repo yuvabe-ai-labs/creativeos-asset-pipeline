@@ -1,5 +1,4 @@
 import "server-only";
-import { getOrgById } from "@/lib/db/organizations";
 import { getPurchasablePrice, updateSubscription } from "@/lib/db/billing-subscriptions";
 import {
   approvedOrgIds,
@@ -11,7 +10,7 @@ import {
   recordPriceApproval,
   type AskedPlan,
 } from "@/lib/db/billing-approvals";
-import { loginEmails, ownerIds } from "@/lib/db/people";
+import { ownersOf } from "./owners";
 import { sendEmail } from "@/lib/email/send";
 import { appLink, planPriceApprovalEmail } from "@/lib/email/templates";
 import { cancelSubscription, getSubscription, RazorpayError } from "./razorpay";
@@ -54,13 +53,6 @@ export async function dropPendingApproval(orgId: string, opts: { unapprovedOnly?
   }
   await updateSubscription(sched.id, { status: "ended" });
   return "dropped";
-}
-
-/** The owners' addresses and the agency's name; null when there is no one to tell. */
-async function ownersOf(orgId: string): Promise<{ agency: string; to: string[] } | null> {
-  const [org, owners] = await Promise.all([getOrgById(orgId), ownerIds(orgId)]);
-  const to = await loginEmails(owners);
-  return org && to.length > 0 ? { agency: org.name, to } : null;
 }
 
 /** Emails the owners that the new price needs their approval by the end date. Best effort. */

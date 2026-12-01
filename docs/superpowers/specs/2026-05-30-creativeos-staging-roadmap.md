@@ -9829,3 +9829,38 @@ The buying screens (Plans, Top up) then open a done dialog: "Confirming your pay
 - Adding credits from the browser's success callback: anyone could call it.
 - Waiting only for the webhook or the live update: the reported bug.
 - Polling a new endpoint: `/api/me` already carries the billing figures the header shows.
+
+### D601 — Owners are emailed about every change to their credits, free credits included *(recorded 2026-12-01; refines D582, D587, D596)*
+
+**Decision.** The owners get one email per case, each with its own words (`src/lib/email/credit-templates.ts`):
+
+- **Free credits running low.** An agency on free credits alone gets "You've used N% of your free credits" at 80%, asking it to pick a plan. Before, the "free" state hid the low-credits email. Free and extra credits together get the plain low email, which also asks for a plan. It goes once per credit period, as D596.
+- **Free credits ended.** A free grant that ended with credits unused, on an agency with no plan and no other free credits running, gets one email from the hourly check (migration 0107, `ended_told_at`, a 3-day window so old grants are never emailed).
+- **Yuvabe's changes from Admin:**
+  - credits added (free or extra);
+  - a last day moved later or sooner, with both days;
+  - credits ended now, with what went unused;
+  - credits taken back, with what is left.
+  These go from the server action after the answer (`after()`), best effort, logged as `owner_email` in the billing log. Yuvabe's reason is never in an email.
+- **A moved end and the 3-day reminder.** Moving a free grant's end clears `ending_warned_at`, so the reminder comes again before the new day. When the new day is within 3 days and the change email went, that email counts as the reminder. End now marks the grant told, and the hourly check sends the ended email if that one failed.
+
+Every date is the last day the credits work. The emails with a date add "Credits work until the end of that day, India time."
+
+**Also in this change:**
+- A run refused for too few credits on an agency with no plan says "Not enough credits for this … Pick a plan" (`short`, mapped from the database's `used_up` in `reserveCredits`), not "top up, or wait for your plan's next month".
+- A used-up grant reads "Used up", and its Admin actions are off (YUV-479).
+- The Usage page says "Credits left", not "Free credits left", when extra credits are among them.
+- Admin's Add credits uses "Expires at" with a 14-day default, as Add an agency (`DEFAULT_GRANT_DAYS`).
+
+**Why.** The staging test on 1 Dec 2026 found:
+- a free grant shortened to within 3 days was never announced, since the reminder skips grants given less than 3 days before their end;
+- free-trial agencies were never told they were running out;
+- credits ended or removed from Admin disappeared without a word to the owner.
+
+Billing tools send a notice when a trial's end date changes, with the old and new date. They also re-send the ending reminder for the new date, and show the exact end in the customer's timezone.
+
+**Rejected.**
+- One email that says "your credits changed": it can't state what changed, the old and new day, or what is left.
+- Sending the admin emails inside the request: a slow or failing email would hold up or fail a saved change.
+- A send-log table for the ended email: one time per grant fits a column, as `ending_warned_at` (0105), and the billing log already records each email sent.
+- An email when every free credit is used up: the refused run already says so in the app, and the 80% email came before it.

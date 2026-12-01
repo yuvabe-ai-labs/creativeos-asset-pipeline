@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const m = vi.hoisted(() => ({ rpc: vi.fn() }));
+const m = vi.hoisted(() => ({ rpc: vi.fn(), live: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ rpc: m.rpc }) }));
+vi.mock("@/lib/db/billing-subscriptions", () => ({ getLiveSubscription: m.live }));
 
 import { reserveCredits, settleGeneration, refundReservation } from "../credit-transactions";
 
-beforeEach(() => m.rpc.mockReset());
+beforeEach(() => {
+  m.rpc.mockReset();
+  m.live.mockReset();
+});
 
 describe("reserveCredits", () => {
   it("holds through reserve_credits_v2", async () => {
@@ -15,9 +19,21 @@ describe("reserveCredits", () => {
     expect(m.rpc).toHaveBeenCalledWith("reserve_credits_v2", { p_org_id: "org", p_generation_id: "gen", p_amount: 300 });
   });
 
-  it.each(["limit", "used_up", "free_ended", "no_credits"])("passes on the reason %s", async (reason) => {
+  it.each(["limit", "free_ended", "no_credits", "payment_due"])("passes on the reason %s", async (reason) => {
     m.rpc.mockResolvedValue({ data: reason, error: null });
     await expect(reserveCredits("org", "gen", 300)).resolves.toEqual({ ok: false, reason });
+    expect(m.live).not.toHaveBeenCalled();
+  });
+
+  it("keeps used_up for an agency on a plan, and says short without one (D601)", async () => {
+    m.rpc.mockResolvedValue({ data: "used_up", error: null });
+    m.live.mockResolvedValue({ status: "active" });
+    await expect(reserveCredits("org", "gen", 300)).resolves.toEqual({ ok: false, reason: "used_up" });
+    m.live.mockResolvedValue(null);
+    await expect(reserveCredits("org", "gen", 300)).resolves.toEqual({ ok: false, reason: "short" });
+    m.live.mockResolvedValue({ status: "created" });
+    await expect(reserveCredits("org", "gen", 300)).resolves.toEqual({ ok: false, reason: "short" });
+    expect(m.live).toHaveBeenCalledWith("org");
   });
 
   it("throws on an answer it doesn't know rather than letting the run through", async () => {

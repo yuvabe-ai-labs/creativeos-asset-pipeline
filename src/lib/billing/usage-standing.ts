@@ -126,7 +126,8 @@ export function usageTiles(s: UsageStanding, period: UsageOverview, thisMonth: U
     : plan.status === "cancelling" ? `Your plan ends ${end ? lastDay(end) : "soon"}` : `Plan renews ${end ? dayOf(new Date(end)) : "monthly"}`;
   return [
     {
-      label: free ? "Free credits left" : "Credits left",
+      // "Free" only when every credit left is free; extra credits from Yuvabe are not.
+      label: free && summary.freeLeft === summary.left ? "Free credits left" : "Credits left",
       value: n(summary.left),
       sub: summary.total > 0 ? `Of ${n(summary.total)} · ${Math.round(usedShare * 100)}% used` : "No credits right now",
       meter: summary.total > 0 ? { share: usedShare, tone: shareTone(usedShare) } : undefined,

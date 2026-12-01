@@ -7,7 +7,7 @@ import { BILLING_LOG_PAGE_SIZE } from "@/lib/billing/usage-page-size";
 // it in one transaction. Spec 2026-11-20-admin-agency-billing-design.md.
 
 export type { BillingMode } from "@/lib/billing/grants";
-import type { BillingMode } from "@/lib/billing/grants";
+import type { BillingMode, GrantKind } from "@/lib/billing/grants";
 export type AdminGrantKind = "free" | "admin";
 
 /** False when the agency is missing or already in that mode. */
@@ -58,6 +58,33 @@ export async function setGrantEnd(grantId: string, day: string | null, actorId: 
   });
   if (error) throw error;
   return data as "ok" | "not_found";
+}
+
+export type GrantSnapshot = { id: string; orgId: string; kind: GrantKind; credits: number; used: number; endsAt: string };
+
+/** One grant as it is now, to check it belongs to the agency and to say in an email what changed. */
+export async function getGrant(grantId: string): Promise<GrantSnapshot | null> {
+  const { data, error } = await createServerSupabase()
+    .from("credit_grants")
+    .select("id, org_id, kind, credits, used, ends_at")
+    .eq("id", grantId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const r = data as { id: string; org_id: string; kind: GrantKind; credits: number | string; used: number | string; ends_at: string };
+  return { id: r.id, orgId: r.org_id, kind: r.kind, credits: Number(r.credits), used: Number(r.used), endsAt: r.ends_at };
+}
+
+/** After Yuvabe changes a grant's end and the owners were emailed (D601): whether the 3-day
+ *  reminder (`ending_warned_at`, 0105) and the ended email (`ended_told_at`, 0107) are still to come.
+ *  `null` lets the hourly check send it; a time marks it told. Only the fields given change. */
+export async function setGrantTold(grantId: string, told: { endingWarnedAt?: string | null; endedToldAt?: string | null }): Promise<void> {
+  const patch: Record<string, string | null> = {};
+  if (told.endingWarnedAt !== undefined) patch.ending_warned_at = told.endingWarnedAt;
+  if (told.endedToldAt !== undefined) patch.ended_told_at = told.endedToldAt;
+  if (Object.keys(patch).length === 0) return;
+  const { error } = await createServerSupabase().from("credit_grants").update(patch).eq("id", grantId);
+  if (error) throw error;
 }
 
 export type BillingLogEntry = {
