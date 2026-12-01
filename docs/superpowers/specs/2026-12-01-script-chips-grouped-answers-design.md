@@ -1,6 +1,6 @@
 # Script copilot: answer several open items at once
 
-**Date:** 2026-12-01 · **ADR:** D613 (to record) · **Builds on:** D612,
+**Date:** 2026-12-01 · **ADR:** D613 · **Builds on:** D612,
 [2026-12-01-script-chips-answer-open-item-design.md](2026-12-01-script-chips-answer-open-item-design.md)
 
 ## The problem

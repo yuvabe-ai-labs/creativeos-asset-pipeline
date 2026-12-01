@@ -6,6 +6,7 @@ import { useGenerateState, useLinkCastAvatar, useResolveProposal, useSendTurn } 
 import type { GenerateState } from "@/lib/scripts/copilot/schema";
 import type { TeamScriptReview } from "@/lib/script-review/assemble";
 import type { PartialDraft } from "@/lib/scripts/copilot/partial-draft";
+import { answerGroupsFor } from "@/lib/scripts/copilot/answer-groups";
 import { suggestionsFor } from "@/lib/scripts/copilot/suggestions";
 import { scriptWaiting } from "@/lib/scripts/copilot/waiting";
 import { CopilotChat } from "./copilot-chat";
@@ -59,7 +60,7 @@ export function GenerateWorkspace({ client, initialState, initialReview, signals
         messages={state.messages}
         avatars={state.avatars}
         waiting={waiting}
-        live={{ actions, suggestions: locked && !doc ? [] : suggestionsFor(state) }}
+        live={{ actions, suggestions: locked && !doc ? [] : suggestionsFor(state), answers: answerGroupsFor(state) }}
       />
       <GenerateScriptPane clientId={clientId} state={state} signals={signals} chatBusy={actions.busy} draft={draft} reviewed={Boolean(doc && initialReview)} />
       {doc && initialReview && <GenerateReviewColumn clientId={clientId} scriptId={scriptId} />}

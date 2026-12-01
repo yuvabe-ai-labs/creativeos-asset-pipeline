@@ -5,7 +5,7 @@ import { scriptDocSchema } from "@/lib/scripts/schema";
 import { IMPORT_REPLY_PREFIX } from "../constants";
 import { avatarFits, cleanSuggestions, matchingAvatarOptions, suggestionsFor } from "../suggestions";
 import { clientTermsIn } from "../client-terms";
-import { fillToFinal, POST_DATE_ITEM_ID } from "../fill-to-final";
+import { fillToFinal } from "../fill-to-final";
 import { EMPTY_BRIEF, EMPTY_NOTES, type Angle, type Brief, type GenerateState } from "../schema";
 
 const given = (value: string) => ({ value, status: "given" as const });
@@ -74,29 +74,10 @@ describe("suggestionsFor", () => {
     expect(s.map((x) => x.label)).toEqual(["Shorten the hook"]);
   });
 
-  // D612 — the reply ends on "First: What's the post date for this reel?"; the chips answer that.
-  const noDate = { ...reel06, header: { ...reel06.header, postDate: "" } };
-  const giveDate = { label: "I'll give a date", text: "Post date: ", send: false };
-
-  it("names the open post date by the id the chip looks for", () => {
-    expect(fillToFinal(scriptDocSchema.parse(noDate), EMPTY_NOTES)[0].id).toBe(POST_DATE_ITEM_ID);
-  });
-
-  it("asked for the post date: the copilot's dates, then a chip to type one (D612)", () => {
-    const messages = [msg("assistant", "Done.", ["Post date: Thu 3 Dec", "Post date: Sat 5 Dec"])];
-    expect(suggestionsFor(state({ doc: noDate, messages }))).toEqual([
-      { label: "Post date: Thu 3 Dec", text: "Post date: Thu 3 Dec", send: true },
-      { label: "Post date: Sat 5 Dec", text: "Post date: Sat 5 Dec", send: true },
-      giveDate,
-    ]);
-    expect(suggestionsFor(state({ doc: noDate }))).toEqual([giveDate]);
-  });
-
-  it("offers no date chip when another question comes first, the date is set, or at Visualise", () => {
-    const noRegionNoDate = { ...noDate, header: { ...noDate.header, region: "" } };
-    expect(labels(state({ doc: noRegionNoDate }))).not.toContain(giveDate.label);
-    expect(labels(state({ doc: reel06 }))).toEqual([]);
-    expect(labels(state({ doc: noDate, stage: "visualise" }))).toEqual([]);
+  // D612, D613 — the post date's answers are a group (answer-groups.ts), never a loose chip here.
+  it("adds no chip of its own for an open post date", () => {
+    const noDate = { ...reel06, header: { ...reel06.header, postDate: "" } };
+    expect(labels(state({ doc: noDate }))).toEqual([]);
   });
 
   it("offers to confirm an open item, and no fixed edits when the copilot suggested none", () => {
