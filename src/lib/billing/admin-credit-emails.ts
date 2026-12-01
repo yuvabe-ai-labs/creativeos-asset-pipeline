@@ -1,0 +1,92 @@
+import "server-only";
+import { setGrantTold, type GrantSnapshot } from "@/lib/db/billing-admin";
+import { getLiveSubscription } from "@/lib/db/billing-subscriptions";
+import { logOwnerEmails } from "@/lib/db/owner-credit-emails";
+import { sendEmail, type Email } from "@/lib/email/send";
+import { appLink } from "@/lib/email/templates";
+import { creditsAddedEmail, creditsEndChangedEmail, creditsEndedNowEmail, creditsTakenBackEmail } from "@/lib/email/credit-templates";
+import { endsAtFromDay } from "./dates";
+import { FREE_ENDING_NOTICE_HOURS } from "./owner-credit-emails";
+import { ownersOf } from "./owners";
+
+// The owners hear about every change Yuvabe makes to their credits from Admin (D601): credits
+// added, a last day moved, credits ended now, credits taken back. Best effort: the change is saved
+// before this runs, and an email that can't go is logged, never retried here. An ended free grant
+// left untold is picked up by the hourly check (0107); a moved end resets the 3-day reminder so it
+// comes again before the new day, unless this email already said the day is that close.
+
+const NOTICE_MS = FREE_ENDING_NOTICE_HOURS * 60 * 60 * 1000;
+
+/** Whether the agency pays for a plan (Billing's own rule: a subscription past "created"). */
+async function onPlan(orgId: string): Promise<boolean> {
+  const live = await getLiveSubscription(orgId);
+  return !!live && live.status !== "created";
+}
+
+/** Sends one email to the owners and logs it. True when it went. */
+async function tell(orgId: string, build: (who: { agency: string; to: string[] }, plan: boolean) => Email | null, log: Record<string, unknown>): Promise<boolean> {
+  try {
+    const [who, plan] = await Promise.all([ownersOf(orgId), onPlan(orgId)]);
+    if (!who) return false;
+    const email = build(who, plan);
+    if (!email) return false;
+    const result = await sendEmail(email);
+    if (!result.sent) {
+      console.warn("[billing] owner not emailed about a credit change", orgId, log.email, result.reason);
+      return false;
+    }
+    await logOwnerEmails([{ orgId, after: log }]).catch((e) => console.error("[billing] owner email log not written", orgId, e));
+    return true;
+  } catch (e) {
+    console.error("[billing] could not email the owner about a credit change", orgId, log.email, e);
+    return false;
+  }
+}
+
+export async function tellCreditsAdded(orgId: string, kind: "free" | "admin", amount: number, day: string): Promise<void> {
+  const endsAt = endsAtFromDay(day);
+  await tell(
+    orgId,
+    (who, plan) => creditsAddedEmail({ ...who, kind, amount, endsAt, onPlan: plan, link: appLink("/billing") }),
+    { email: "credits_added", kind, credits: amount, ends_at: endsAt },
+  );
+}
+
+/** `day: null` is End now. `before` is the grant as it was before the change. */
+export async function tellEndChanged(before: GrantSnapshot, day: string | null, now = Date.now()): Promise<void> {
+  const left = Math.max(before.credits - before.used, 0);
+  if (day === null) {
+    if (left <= 0) return;
+    const sent = await tell(
+      before.orgId,
+      (who, plan) => creditsEndedNowEmail({ ...who, kind: before.kind, unused: left, onPlan: plan, link: appLink("/billing"), plansLink: appLink("/billing/plans") }),
+      { email: "ended_now", kind: before.kind, grant_id: before.id, unused: left },
+    );
+    if (sent && before.kind === "free") await setGrantTold(before.id, { endedToldAt: new Date(now).toISOString() }).catch((e) => console.error("[billing] grant not marked told", before.id, e));
+    return;
+  }
+  const toEndsAt = endsAtFromDay(day);
+  const sent =
+    left > 0 &&
+    (await tell(
+      before.orgId,
+      (who, plan) =>
+        creditsEndChangedEmail({ ...who, kind: before.kind, left, fromEndsAt: before.endsAt, toEndsAt, onPlan: plan, link: appLink("/billing"), plansLink: appLink("/billing/plans") }),
+      { email: "end_changed", kind: before.kind, grant_id: before.id, ends_at: toEndsAt },
+    ));
+  if (before.kind !== "free") return;
+  // The 3-day reminder: told already when this email went and said the new day is that close;
+  // otherwise the hourly check sends it before the new day (or now, when the email failed).
+  const close = new Date(toEndsAt).getTime() - now <= NOTICE_MS;
+  const endingWarnedAt = close && sent ? new Date(now).toISOString() : null;
+  await setGrantTold(before.id, { endingWarnedAt, endedToldAt: null }).catch((e) => console.error("[billing] grant reminder not reset", before.id, e));
+}
+
+export async function tellTakenBack(before: GrantSnapshot, taken: number): Promise<void> {
+  const left = Math.max(before.credits - before.used - taken, 0);
+  await tell(
+    before.orgId,
+    (who) => creditsTakenBackEmail({ ...who, kind: before.kind, taken, left, endsAt: before.endsAt, link: appLink("/billing") }),
+    { email: "taken_back", kind: before.kind, grant_id: before.id, taken },
+  );
+}

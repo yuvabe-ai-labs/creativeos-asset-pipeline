@@ -6,6 +6,8 @@ import type { AdminGrantKind } from "@/lib/db/billing-admin";
 import { BillingChangeDialog } from "./billing-change-dialog";
 import { CreditsInput, LastDayInput } from "./grant-fields";
 import { SegmentedChoice } from "./segmented-choice";
+import { daysFromTodayIst } from "@/lib/billing/dates";
+import { DEFAULT_GRANT_DAYS } from "@/lib/billing/constants";
 
 // One way to add credits (D587). Both kinds cost the agency nothing and are spent by end date; they
 // differ only in what the owner is shown, so the choice sits inside the dialog, preset from the
@@ -23,14 +25,14 @@ const SHOWN: Record<AdminGrantKind, string> = {
 export function GrantDialog({ orgId, defaultKind, trigger }: { orgId: string; defaultKind: AdminGrantKind; trigger: ReactElement }) {
   const [kind, setKind] = useState<AdminGrantKind>(defaultKind);
   const [credits, setCredits] = useState("");
-  const [day, setDay] = useState("");
+  const [day, setDay] = useState(() => daysFromTodayIst(DEFAULT_GRANT_DAYS));
   return (
     <BillingChangeDialog
       trigger={trigger}
       title="Add credits"
       description="Free for the agency. Credits that end first are used first; what is left after the last day is gone."
       saveLabel="Add credits"
-      onOpen={() => { setKind(defaultKind); setCredits(""); setDay(""); }}
+      onOpen={() => { setKind(defaultKind); setCredits(""); setDay(daysFromTodayIst(DEFAULT_GRANT_DAYS)); }}
       onSubmit={(reason) => grantCreditsAction(orgId, kind, credits, day, reason)}
     >
       <div className="flex flex-col gap-2">

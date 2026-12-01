@@ -15,6 +15,7 @@ const OWNER: Record<CreditRefusal, RefusalCopy> = {
   free_ended: { title: "Your free credits have ended", text: "Pick a plan to keep generating. Everything you made is still here.", action: { label: "See plans", href: `${BILLING}/plans` } },
   used_up: { title: "You've used your credits", text: "Top up to keep generating this month, or wait for your plan's next month.", action: { label: "Top up", href: BILLING } },
   payment_due: { title: "Your payment didn't go through", text: "AI runs are paused until it does. Nothing is lost; paying starts them again.", action: { label: "Open billing", href: BILLING } },
+  short: { title: "Not enough credits for this", text: "You have fewer credits left than this needs. Pick a plan to keep generating.", action: { label: "See plans", href: `${BILLING}/plans` } },
 };
 
 const MEMBER: Record<CreditRefusal, RefusalCopy> = {
@@ -23,6 +24,7 @@ const MEMBER: Record<CreditRefusal, RefusalCopy> = {
   free_ended: { title: "AI runs are paused", text: "Your agency's free credits have ended. Ask your agency owner.", action: null },
   used_up: { title: "AI runs are paused", text: "Your agency has used its credits. Ask your agency owner.", action: null },
   payment_due: { title: "AI runs are paused", text: "Your agency's payment hasn't gone through. Ask your agency owner.", action: null },
+  short: { title: "Not enough credits for this", text: "Your agency has fewer credits left than this needs. Ask your agency owner.", action: null },
 };
 
 export function refusalCopy(reason: CreditRefusal, isOwner: boolean): RefusalCopy {

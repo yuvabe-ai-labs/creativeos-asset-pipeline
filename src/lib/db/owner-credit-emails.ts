@@ -2,17 +2,17 @@ import "server-only";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { GrantKind, OpenGrant } from "@/lib/billing/grants";
 
-// The owners' credit emails (migration 0105, D596): what is due, the once-only claims, and the
+// The owners' credit emails (migrations 0105 and 0107, D596 and D601): what is due, the once-only claims, and the
 // billing_log rows for the emails that went.
 
-export type OwnerEmailKind = "low_credits" | "free_ending";
+export type OwnerEmailKind = "low_credits" | "free_ending" | "free_ended";
 
 export type DueOwnerEmail = {
   kind: OwnerEmailKind;
   orgId: string;
   agency: string;
   to: string[];
-  /** The free grant ending (free_ending only). */
+  /** The free grant ending or ended (free_ending, free_ended). */
   grantId: string | null;
   grants: OpenGrant[];
   subscription: { status: string; currentPeriodEnd: string | null } | null;
@@ -71,7 +71,7 @@ export async function claimOwnerEmail(due: DueOwnerEmail): Promise<string | null
   const { data, error } =
     due.kind === "low_credits"
       ? await supabase.rpc("claim_low_credits_email", { p_org_id: due.orgId, p_seen: due.warnedAt })
-      : await supabase.rpc("claim_free_ending_email", { p_grant_id: due.grantId });
+      : await supabase.rpc(due.kind === "free_ended" ? "claim_free_ended_email" : "claim_free_ending_email", { p_grant_id: due.grantId });
   if (error) throw error;
   return typeof data === "string" ? data : null;
 }
@@ -82,7 +82,7 @@ export async function releaseOwnerEmail(due: DueOwnerEmail, claimed: string): Pr
   const { error } =
     due.kind === "low_credits"
       ? await supabase.rpc("release_low_credits_email", { p_org_id: due.orgId, p_claimed: claimed, p_previous: due.warnedAt })
-      : await supabase.rpc("release_free_ending_email", { p_grant_id: due.grantId, p_claimed: claimed });
+      : await supabase.rpc(due.kind === "free_ended" ? "release_free_ended_email" : "release_free_ending_email", { p_grant_id: due.grantId, p_claimed: claimed });
   if (error) throw error;
 }
 

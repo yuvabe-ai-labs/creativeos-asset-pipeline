@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { isCreditRefusal, type CreditRefusal } from "@/lib/billing/grants";
+import { getLiveSubscription } from "@/lib/db/billing-subscriptions";
 
 // Thrown by route handlers when reserveCredits rejects a request — callers map this to a
 // 402 response, distinct from a generic generation failure (500).
@@ -11,6 +12,8 @@ export class CreditLimitError extends Error {}
 // against its monthly limit as before; a paying agency's hold is taken from its grants, the one
 // ending first, first. Refusals come back with the reason (never thrown); an answer the code
 // doesn't know throws, so a mismatch between code and database never lets a run through.
+// "used_up" means a plan's credits ran out (top up or wait for the next month); with no plan it
+// becomes "short", read only on a refusal (D601).
 export async function reserveCredits(
   orgId: string,
   generationId: string,
@@ -24,6 +27,10 @@ export async function reserveCredits(
   });
   if (error) throw error;
   if (data === "ok") return { ok: true };
+  if (data === "used_up") {
+    const live = await getLiveSubscription(orgId);
+    return { ok: false, reason: live && live.status !== "created" ? "used_up" : "short" };
+  }
   if (isCreditRefusal(data)) return { ok: false, reason: data };
   throw new Error(`reserve_credits_v2 answered ${JSON.stringify(data)}`);
 }

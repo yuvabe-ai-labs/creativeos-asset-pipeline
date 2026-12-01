@@ -100,6 +100,7 @@ describe("credit emails to the owners (D596)", () => {
     expect(e.text).toBe([
       "Acme has used 82% of its credits. 18,000 of 1,50,000 credits are left. 12,000 of them can be used until 3 Dec 2026.",
       "To keep making things, buy a top-up or move to a bigger plan on the Billing page. Top-ups end with your plan month.",
+      "Credits work until the end of that day, India time.",
       "",
       "Open Billing: https://app.example/billing",
     ].join("\n"));
@@ -120,6 +121,7 @@ describe("credit emails to the owners (D596)", () => {
     expect(e.text).toBe([
       "The free credits for Acme can be used until 3 Dec 2026. You have 32,500 of them left.",
       "Pick a plan before then to keep making things. A plan gives you new credits every month.",
+      "Credits work until the end of that day, India time.",
       "",
       "Pick a plan: https://app.example/billing/plans",
     ].join("\n"));

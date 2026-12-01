@@ -2,8 +2,10 @@
 export type GrantKind = "free" | "plan" | "topup" | "admin";
 
 /** Why reserve_credits_v2 refused a run. `limit` is a managed agency's monthly limit; `payment_due`
- *  a paying agency whose plan payment failed or waits for approval (0095). */
-export const CREDIT_REFUSALS = ["limit", "used_up", "free_ended", "no_credits", "payment_due"] as const;
+ *  a paying agency whose plan payment failed or waits for approval (0095). `short` is never sent by
+ *  the database: reserveCredits turns its `used_up` into it when the agency has no plan, since
+ *  "top up, or wait for your plan's next month" can't apply (D601). */
+export const CREDIT_REFUSALS = ["limit", "used_up", "free_ended", "no_credits", "payment_due", "short"] as const;
 export type CreditRefusal = (typeof CREDIT_REFUSALS)[number];
 
 export function isCreditRefusal(v: unknown): v is CreditRefusal {

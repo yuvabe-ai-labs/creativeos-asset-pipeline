@@ -2269,6 +2269,54 @@ drop function if exists org_usage_overview(uuid, timestamptz, timestamptz, times
 notify pgrst, 'reload schema';
 ```
 
+## Migration 0107 — free credits ended email (D601, 2026-12-01)
+
+Apply after 0106, **before** the code and the Trigger.dev deploy: the hourly `reconcile-billing-orders`
+claims the new email with `claim_free_ended_email`, and Admin's End now writes `ended_told_at`.
+The code from before keeps working on 0107 (the due read's new argument has a default).
+
+- Adds `credit_grants.ended_told_at` (nullable) and a partial index on `ends_at` for free grants not
+  yet told.
+- Replaces `billing_owner_emails_due` (dropped and created again, one more argument
+  `p_ended_within interval default '3 days'`). It also finds `free_ended`: a free grant that ended in
+  the last 3 days with credits unused, not told, on an agency with no live plan and no other free
+  credits running.
+- Adds `claim_free_ended_email(uuid)` and `release_free_ended_email(uuid, timestamptz)`, as 0105's pair.
+- All three `security definer`, service role only.
+- Safe to apply: re-runnable, a new nullable column, no existing row changes. Nothing is backfilled:
+  on the first run, free grants that ended in the 3 days before get their email once.
+
+**Then deploy the Trigger.dev tasks** (`npx trigger.dev deploy`, staging and production). The emails
+need `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL` in each Trigger.dev environment. Staging's
+project had none of the first two until 1 Dec 2026 (every owner email failed with
+"not configured"); check production's before relying on them. Admin's credit-change emails go from
+the app, with the app's own email settings.
+
+**Verify after running:**
+
+```sql
+-- expect one row: ended_told_at
+select column_name from information_schema.columns where table_name = 'credit_grants' and column_name = 'ended_told_at';
+-- expect three rows, all true
+select proname, prosecdef from pg_proc where proname in ('billing_owner_emails_due', 'claim_free_ended_email', 'release_free_ended_email');
+-- expect false
+select has_function_privilege('anon', 'billing_owner_emails_due(numeric, interval, integer, interval)', 'execute');
+-- read-only: what the next hourly run would send
+select kind, agency, grant_id from billing_owner_emails_due(0.8, interval '72 hours', 200);
+```
+
+**Rollback** (deploy the previous code and tasks first, then re-run 0105 to restore its due read):
+
+```sql
+drop function if exists release_free_ended_email(uuid, timestamptz);
+drop function if exists claim_free_ended_email(uuid);
+drop function if exists billing_owner_emails_due(numeric, interval, integer, interval);
+drop index if exists credit_grants_free_ended_idx;
+alter table credit_grants drop column if exists ended_told_at;
+notify pgrst, 'reload schema';
+-- then run supabase/migrations/0105_owner_credit_emails.sql again
+```
+
 ## Razorpay setup for each environment (D589, 2026-11-23) — no migration
 
 Razorpay keeps test mode and live mode apart: each has its own keys, webhooks and webhook secrets.

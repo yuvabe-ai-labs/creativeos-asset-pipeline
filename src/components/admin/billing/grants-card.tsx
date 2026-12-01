@@ -34,7 +34,7 @@ export function GrantsPanel({ orgId, grants, hasPaidPlan = false }: { orgId: str
         actions={(g) => (
           <>
             <TakeBackDialog orgId={orgId} grant={g} trigger={<Button variant="ghost" size="sm" disabled={g.left <= 0}>Take back</Button>} />
-            <GrantEndDialog orgId={orgId} grant={g} trigger={<Button variant="ghost" size="sm">Change end date</Button>} />
+            <GrantEndDialog orgId={orgId} grant={g} trigger={<Button variant="ghost" size="sm" disabled={g.left <= 0}>Change end date</Button>} />
           </>
         )}
       />
