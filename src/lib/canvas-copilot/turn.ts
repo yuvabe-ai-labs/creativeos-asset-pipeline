@@ -17,9 +17,11 @@ function storedWords(m: ThreadMessage): string {
 }
 
 /** The tool call that makes this instruction, as the model would have made it: the tool's name and
- *  its arguments, with nodes named as the card names them. */
-function callOf(i: CanvasInstruction, labels: Record<string, string>): { name: string; args: unknown } {
-  const node = (id: string) => labels[id] ?? id;
+ *  its arguments. */
+function callOf(i: CanvasInstruction): { name: string; args: unknown } {
+  // A node by its id: the one form every tool resolves. A card's label is a display name, which a
+  // tool would refuse, and a model copies the argument forms its history shows (review fix).
+  const node = (id: string) => id;
   switch (i.kind) {
     case "set_field": return { name: i.field === "shot.action" ? "set_shot_action" : "set_prompt", args: { node: node(i.nodeId), text: i.after } };
     case "add_node": return { name: "add_node", args: { type: i.type, ...(i.title ? { title: i.title } : {}), ...(i.near ? { near: node(i.near) } : {}) } };
@@ -44,7 +46,7 @@ const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
  *  history it is shown, and a change shown as a sentence teaches it to say changes, not make them. */
 export function replayedCalls(card: CanvasCard, messageId: string): AgentMessage[] {
   return card.instructions.map((i, k) => ({
-    role: "tool" as const, id: `hist-${messageId}-${k}`, ...callOf(i, card.labels),
+    role: "tool" as const, id: `hist-${messageId}-${k}`, ...callOf(i),
     output: `Sent to the canvas. ${sentence(instructionLine(i, card.results?.[k] ?? null, card.labels).text)}${card.undone.includes(k) ? " The person undid it later." : ""}`,
   }));
 }
@@ -109,10 +111,13 @@ export const NOTHING_CHANGED_REPLY = "I didn't change anything on the canvas. Te
 // The phrasing the prompt tells the model to use for a change it sent ("I've sent …", "sent … to the
 // canvas"). Narrow on purpose: a false alarm costs one more model call, never a wrong change.
 const CLAIMS = [/\b(?:i've|i have|i)\s+(?:just\s+|now\s+)?sent\b/i, /\bsent\b[^.?!]{0,80}\bto the canvas\b/i];
-/** Whether a reply says a change was sent to the canvas. */
+// A sentence that says nothing was sent, offers to send, or sets a condition is not a claim: an honest
+// "nothing was sent to the canvas, open the shot and ask again" must reach the person (review fix).
+const NOT_A_CLAIM = /\b(?:no|not|nothing|never|once|if|when|until|unless|want|can|could|should|shall|would|will)\b|n't\b/i;
+/** Whether a reply says a change was sent to the canvas. Judged a sentence at a time. */
 export function claimsSent(text: string): boolean {
   const plain = text.replace(/[’‘]/g, "'");
-  return CLAIMS.some((re) => re.test(plain));
+  return plain.split(/(?<=[.?!])\s+|\n+/).some((s) => !NOT_A_CLAIM.test(s) && CLAIMS.some((re) => re.test(s)));
 }
 
 export async function runCanvasTurn(input: {
@@ -152,6 +157,8 @@ export async function runCanvasTurn(input: {
   if (instructions.length > 0 || !claimsSent(text)) return { reply: text, instructions, suggestions };
   input.trace?.choice({ tool: "claim_check", args: { draft: text }, output: "The reply said a change was sent, but no tool was called. Asked once more." });
   input.on?.reset?.();
+  // The draft's reply buttons belonged to the reply that is not shown.
+  suggestions = [];
   const again = await ask([...messages, { role: "assistant", content: text }, { role: "user", content: CLAIMED_NOT_SENT }]);
   if (instructions.length === 0 && claimsSent(again.text)) {
     input.on?.reset?.();

@@ -65,7 +65,7 @@ describe("runCanvasTurn", () => {
       model,
     });
     // D581: the card reaches the model as the tool call it was, never as the copilot's own words.
-    expect(seen[0].messages.map(messageText)).toEqual(["message 0", 'open_node({"node":"Hero"}) → Sent to the canvas. Opened Hero.', "hi"]);
+    expect(seen[0].messages.map(messageText)).toEqual(["message 0", `open_node({"node":"${PROMPT}"}) → Sent to the canvas. Opened Hero.`, "hi"]);
     expect(seen[0].messages[1].role).toBe("tool");
     expect(imagesOf(seen[0].messages[2])).toBeUndefined();
   });
@@ -109,7 +109,8 @@ describe("modelHistory", () => {
     const out = modelHistory([user("rewrite shot 1"), reply("I've sent it."), changeCard()], 12);
     expect(out).toEqual([
       { role: "user", content: "rewrite shot 1" },
-      { role: "tool", id: "hist-c1-0", name: "set_shot_action", args: { node: "Shot 1", text: "She pours the chai" }, output: "Sent to the canvas. Changed Shot 1's action." },
+      { role: "tool", id: "hist-c1-0", name: "set_shot_action", // The node by its id: the one form every tool resolves (a card's label is a display name).
+      args: { node: SHOT_ID, text: "She pours the chai" }, output: "Sent to the canvas. Changed Shot 1's action." },
       { role: "assistant", content: "I've sent it." },
     ]);
   });
@@ -147,7 +148,13 @@ describe("the claim check", () => {
 
   it("knows a claim from an offer", () => {
     for (const yes of ["I've sent Shot 1's action with a 50mm lens added to the canvas.", "I have sent it.", "I just sent the new prompt.", "Shot 1's action was sent to the canvas."]) expect(claimsSent(yes), yes).toBe(true);
-    for (const no of ["Want me to send it to the canvas?", "I can send that if you like.", "Nothing was changed.", "A 50mm lens gives a natural field of view."]) expect(claimsSent(no), no).toBe(false);
+    for (const no of [
+      "Want me to send it to the canvas?", "I can send that if you like.", "Nothing was changed.", "A 50mm lens gives a natural field of view.",
+      // Honest replies that mention sending (review fix): a refusal explained, an offer, a condition, D579's own note.
+      "That shot is too long for me to see whole, so nothing was sent to the canvas. Open it and ask again.",
+      "I haven't sent anything to the canvas yet. Want me to?", "I have not sent it.", "No change was sent to the canvas in this turn.",
+      "Once it is sent to the canvas you can press Generate.", "It wasn't sent to the canvas.",
+    ]) expect(claimsSent(no), no).toBe(false);
   });
 
   it("sends a false claim back once, and the change the model then makes is sent like any other", async () => {
