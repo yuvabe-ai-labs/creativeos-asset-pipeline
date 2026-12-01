@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CANVAS_FIELD_MAX_CHARS, CANVAS_KB_MAX_CHARS, CANVAS_OPEN_FIELD_MAX_CHARS, CANVAS_SCRIPT_MAX_CHARS, CANVAS_SUMMARY_MAX_NODES } from "../constants";
-import { cardLabels, chipLabel, inPlayIds, namedShotIds, nodeLabels, renderCanvasContext, renderScriptText, type InPlay } from "../context";
+import { cardLabels, chipLabel, inPlayIds, lastTalkedAbout, namedShotIds, nodeLabels, renderCanvasContext, renderScriptText, type InPlay } from "../context";
+import type { ThreadMessage } from "@/lib/journey/thread/schema";
 import { nodeHandle } from "@/lib/nodes/describe-node";
 import { PROMPT, row, SHOT, SHOT2, shotRow, snapOf } from "./fixtures";
 import type { ScriptDoc } from "@/lib/scripts/schema";
@@ -82,6 +83,49 @@ describe("inPlayIds", () => {
     const snap = snapOf([shotRow(SHOT, "a"), shotRow(SHOT2, "b"), row(PROMPT, "prompt", {}, "p")], [[SHOT, PROMPT]]);
     const ids = inPlayIds(snap, { openNodeId: PROMPT, selectedIds: ["not-on-this-canvas"], mentionedIds: [] });
     expect(ids).toEqual([PROMPT, SHOT]);
+  });
+});
+
+// D578: "it" means the latest thing talked about, as in spoken language.
+describe("lastTalkedAbout", () => {
+  const nodes = [shotRow(SHOT, "She pours the chai", 3), shotRow(SHOT2, "Close on her smile", 4), row(PROMPT, "prompt", {}, "p")];
+  let n = 0;
+  const said = (role: "user" | "assistant", content: string, card: ThreadMessage["card"] = null): ThreadMessage =>
+    ({ id: `m${n++}`, role, content, card, attachments: [], suggestions: [], createdAt: "" });
+  const changed = (nodeId: string): ThreadMessage["card"] =>
+    ({ kind: "canvas", instructions: [{ kind: "set_field", nodeId, field: "shot.action", before: "a", after: "b" }], labels: {}, results: null, undone: [] });
+
+  it("finds the shot a follow-up means: the one the person named a few messages back", () => {
+    const history = [said("user", "rewrite shot 3 to make it longer"), said("assistant", "Done."), said("user", "make it shorter"), said("assistant", "Okay.")];
+    expect(lastTalkedAbout(history, nodes)).toEqual([SHOT]);
+  });
+
+  it("takes the latest thing named, not an older one", () => {
+    const history = [said("user", "rewrite shot 3"), said("assistant", "Done."), said("user", `now @${nodeHandle(nodes[1])} please`)];
+    expect(lastTalkedAbout(history, nodes)).toEqual([SHOT2]);
+  });
+
+  it("counts the node a change card touched, and a shot the copilot's own reply named", () => {
+    expect(lastTalkedAbout([said("user", "rewrite shot 3"), said("assistant", "", changed(SHOT2))], nodes)).toEqual([SHOT2]);
+    expect(lastTalkedAbout([said("user", "rewrite shot 3"), said("assistant", "Shot 4 reads flat, want me to fix it?")], nodes)).toEqual([SHOT2]);
+  });
+
+  it("walks past a node no longer on the canvas, and finds nothing when nothing was named", () => {
+    const history = [said("user", "rewrite shot 3"), said("assistant", "", changed("gone-node"))];
+    expect(lastTalkedAbout(history, nodes)).toEqual([SHOT]);
+    expect(lastTalkedAbout([said("user", "hello"), said("assistant", "Hi.")], nodes)).toEqual([]);
+  });
+});
+
+describe("talked about last, in the canvas the model reads", () => {
+  it("is in play, so a follow-up can rewrite it, and is marked so the model knows what 'it' is", () => {
+    const snap = snapOf([shotRow(SHOT, "She pours the chai", 3), shotRow(SHOT2, "Close on her smile", 4)]);
+    const inPlay: InPlay = { ...NONE, talkedAboutIds: [SHOT] };
+    expect(inPlayIds(snap, inPlay)).toEqual([SHOT]);
+    const text = render(snap, inPlay);
+    expect(text).toContain("talked about last");
+    expect(text).toContain("Action: She pours the chai");
+    expect(text).not.toContain("Action: Close on her smile");
   });
 });
 

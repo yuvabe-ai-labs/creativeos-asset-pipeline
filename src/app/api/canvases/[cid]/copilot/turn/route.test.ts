@@ -125,6 +125,23 @@ describe("POST /api/canvases/[cid]/copilot/turn", () => {
     });
   });
 
+  // D578: "make it shorter" after "rewrite shot 3" means shot 3, as in spoken language.
+  it("lets a follow-up that names nothing change the shot the conversation last talked about", async () => {
+    vi.mocked(loadCanvasTurnContext).mockResolvedValue({
+      snap: snapOf([shotRow(SHOT, "She pours the chai, slowly, in the morning light", 3)]), kb: "Brand", script: null, avatars: "",
+    });
+    vi.mocked(listCanvasMessages).mockResolvedValue([
+      { id: "m1", role: "user", content: "rewrite shot 3 to make it longer", card: null, attachments: [], suggestions: [], createdAt: "" },
+      { id: "m2", role: "assistant", content: "I've sent Shot 3's new action to the canvas.", card: null, attachments: [], suggestions: [], createdAt: "" },
+    ]);
+    const shotModel: AgentModel = async ({ rounds }) => rounds.length === 0
+      ? { text: "", calls: [{ id: "c1", name: "set_shot_action", args: { node: "Shot 3", text: "She pours the chai" } }] }
+      : { text: "Sent.", calls: [] };
+    vi.mocked(openaiAgentModel).mockReturnValue(shotModel);
+    const { events } = await send(body({ text: "make it shorter", openNodeId: null }));
+    expect(events.find((e) => e.type === "instruction")?.instruction).toMatchObject({ kind: "set_field", nodeId: SHOT, after: "She pours the chai" });
+  });
+
   it("records the model's cost for the agency and client", async () => {
     await send(body());
     expect(openaiAgentModel).toHaveBeenCalledWith(CANVAS_COPILOT_MODEL, expect.objectContaining({ orgId: "org-1", clientId: "cl1", userId: "u1" }));

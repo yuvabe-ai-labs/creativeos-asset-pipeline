@@ -9607,3 +9607,13 @@ A new run reads the row valid now from the cached catalog and records it as `gen
 **Known gap.** Trap-focus `aria-hidden`s everything outside the panel, so screen readers can't reach the dock while a panel is open. Left for QA.
 
 **Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D578 — In the canvas copilot, "it" means the latest thing talked about, as in spoken language *(recorded 2026-12-01; refines D575)*
+
+**Decision.** Besides the open, selected and mentioned nodes, a turn also puts in play the node the conversation last talked about (`lastTalkedAbout`). To find it, walk back from the newest stored message to the first one that points at a node still on the canvas: a node named with an @handle or as "shot N" (by the person or in the copilot's own reply), or a node a change card touched. The model sees that node's fields, marked "talked about last", so "make it shorter" after "rewrite shot 1" can rewrite Shot 1. The prompt says "it" and "this" mean that node; with nothing talked about yet, they mean the open node, else the selected ones. If the open node is a different one and it is unclear, the model asks. The prompt also says the copilot may say it sent something only when a tool in that turn answered "Sent to the canvas".
+
+**Why.** In manual QA (2026-11-30), after one named rewrite, four follow-ups ("make it shorter", "do it in 10 words") called no tool and still replied "I've sent…". The shot was not in play, so the model could not see it, and the mini model copied its earlier replies. People refer back to things the way they do in speech (Cyril, 2026-12-01).
+
+**Rejected.** Keeping only the nodes the last change card touched (misses a node that was only talked about). Carrying forward everything ever named (an old shot would stay in play). A code check on the reply's wording (fragile; the change card stays the real check).
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).

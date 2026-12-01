@@ -1,6 +1,7 @@
 import { nodeRowToFlow, type AppNode, type NodeWithActive } from "@/lib/canvas-nodes";
 import { ADD_NODE_OPTIONS } from "@/lib/canvas-node-options";
-import { describeNode, nodeHandle, nodeLabel, shotCardLabel } from "@/lib/nodes/describe-node";
+import type { ThreadMessage } from "@/lib/journey/thread/schema";
+import { describeNode, nodeHandle, nodeLabel, resolveMentions, shotCardLabel } from "@/lib/nodes/describe-node";
 import type { ScriptDoc } from "@/lib/scripts/schema";
 import { CANVAS_FIELD_MAX_CHARS, CANVAS_KB_MAX_CHARS, CANVAS_OPEN_FIELD_MAX_CHARS, CANVAS_SCRIPT_MAX_CHARS, CANVAS_SUMMARY_MAX_NODES } from "./constants";
 import { fieldOf, promptText, shotAction } from "./fields";
@@ -12,8 +13,9 @@ import type { CanvasInstruction } from "./instructions";
 
 /** The saved canvas as a turn reads it. */
 export type CanvasSnapshot = { nodes: NodeWithActive[]; edges: { id: string; source: string; target: string }[] };
-/** The nodes the person is pointing at: open, selected, or @-mentioned. */
-export type InPlay = { openNodeId: string | null; selectedIds: string[]; mentionedIds: string[] };
+/** The nodes the person is pointing at: open, selected, or @-mentioned; and the node the conversation
+ *  last talked about (lastTalkedAbout, D578), which a follow-up's "it" means. */
+export type InPlay = { openNodeId: string | null; selectedIds: string[]; mentionedIds: string[]; talkedAboutIds?: string[] };
 
 /** A saved row as the canvas shows it: the active output is `data.parsed` (D19). */
 export const flowNode = (n: NodeWithActive): AppNode => nodeRowToFlow(n);
@@ -44,11 +46,31 @@ export function namedShotIds(text: string, nodes: { id: string; type?: string; d
   return ids;
 }
 
+/** What the conversation last talked about (D578): "it", as in spoken language. Walking back from the
+ *  newest message, the first that points at a node on this canvas: one named with an @handle or as
+ *  "shot N" (by the person or in the copilot's own reply), or one a change card touched. A message
+ *  whose nodes are all gone is walked past. Empty when nothing was ever named. */
+export function lastTalkedAbout(
+  history: ThreadMessage[],
+  nodes: { id: string; type?: string; data?: Record<string, unknown> | null }[],
+): string[] {
+  const onCanvas = new Set(nodes.map((n) => n.id));
+  for (const m of [...history].reverse()) {
+    const ids = [
+      ...resolveMentions(m.content, nodes),
+      ...namedShotIds(m.content, nodes),
+      ...(m.card?.kind === "canvas" ? m.card.instructions.flatMap(namedBy) : []),
+    ].filter((id) => onCanvas.has(id));
+    if (ids.length > 0) return [...new Set(ids)];
+  }
+  return [];
+}
+
 /** The in-play ids that are on this canvas (an id from elsewhere is dropped), then the shot wired
  *  into each in-play prompt, so "make it moodier" on a prompt also reads its shot. */
 export function inPlayIds(snap: CanvasSnapshot, p: InPlay): string[] {
   const byId = new Map(snap.nodes.map((n) => [n.id, n]));
-  const asked = [p.openNodeId, ...p.selectedIds, ...p.mentionedIds].filter((id): id is string => !!id && byId.has(id));
+  const asked = [p.openNodeId, ...p.selectedIds, ...p.mentionedIds, ...(p.talkedAboutIds ?? [])].filter((id): id is string => !!id && byId.has(id));
   const ids = [...new Set(asked)];
   for (const id of [...ids]) {
     if (!isPromptType(byId.get(id)?.type)) continue;
@@ -142,7 +164,10 @@ function summaryLine(n: NodeWithActive): string {
 }
 
 function inPlayBlock(snap: CanvasSnapshot, n: NodeWithActive, p: InPlay): string {
-  const why = [n.id === p.openNodeId && "open", p.selectedIds.includes(n.id) && "selected", p.mentionedIds.includes(n.id) && "mentioned"].filter(Boolean);
+  const why = [
+    n.id === p.openNodeId && "open", p.selectedIds.includes(n.id) && "selected", p.mentionedIds.includes(n.id) && "mentioned",
+    p.talkedAboutIds?.includes(n.id) && "talked about last",
+  ].filter(Boolean);
   const handleOf = (id: string) => {
     const other = snap.nodes.find((m) => m.id === id);
     return other ? `${nodeHandle(other)} (${other.type})` : null;
@@ -175,8 +200,8 @@ function canvasText(snap: CanvasSnapshot, p: InPlay): string {
   const byId = new Map(snap.nodes.map((n) => [n.id, n]));
   parts.push("");
   parts.push(ids.length
-    ? `The nodes in play (open, selected, mentioned, or the shot of one of those prompts), with their fields:\n${ids.map((id) => inPlayBlock(snap, byId.get(id)!, p)).join("\n")}`
-    : "No node is open, selected or mentioned.");
+    ? `The nodes in play (open, selected, mentioned, talked about last, or the shot of one of those prompts), with their fields:\n${ids.map((id) => inPlayBlock(snap, byId.get(id)!, p)).join("\n")}`
+    : "No node is open, selected, mentioned or talked about.");
   return parts.join("\n");
 }
 
