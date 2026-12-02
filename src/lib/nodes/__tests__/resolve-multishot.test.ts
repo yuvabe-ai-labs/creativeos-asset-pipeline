@@ -248,13 +248,13 @@ describe("buildMultishotUserTurn, the operator's direction (D455)", () => {
   });
 });
 
-// D458 — a camera note in the production notes is for its own shot, not every beat.
-describe("buildMultishotUserTurn, the script's production notes (D458)", () => {
-  it("says the notes are the reel as a whole and a camera note in them is for its own shot", () => {
+// D458, D617 — a camera note or a setting in the production notes is for the shots it fits, not every beat.
+describe("buildMultishotUserTurn, the script's production notes (D458, D617)", () => {
+  it("says the notes are the reel as a whole, each note only for the shots it fits", () => {
     const turn = buildMultishotUserTurn({
       clientContext: "", upstream: [], cuts, instruction: "", cutInstructions: {},
       scriptNotes: "Handheld, top-down on the bowl. Natural light.",
     });
-    expect(turn).toContain("The script's production notes (the reel as a whole; a camera note in them is for the shot it describes):\nHandheld, top-down on the bowl.");
+    expect(turn).toContain("The script's production notes (the reel as a whole; a setting, look or camera note in them is only for the shots it fits):\nHandheld, top-down on the bowl.");
   });
 });

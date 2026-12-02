@@ -341,7 +341,8 @@ export function buildMultishotUserTurn(args: {
   const notes = (args.scriptNotes ?? "").trim();
   // D458 — a camera note in them ("handheld, top-down on the bowl") is for its own shot: on Reel 07
   // the writer opened every beat with it.
-  if (notes) blocks.push(`The script's production notes (the reel as a whole; a camera note in them is for the shot it describes):\n${notes}`);
+  // D617 — the same goes for a setting: "a dark tech studio" was written into every interior beat.
+  if (notes) blocks.push(`The script's production notes (the reel as a whole; a setting, look or camera note in them is only for the shots it fits):\n${notes}`);
 
   const rules = (args.rules ?? "").trim();
   if (rules) {

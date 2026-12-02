@@ -79,7 +79,8 @@ When two inputs disagree, the higher one wins:
 1. The operator's direction, and any order for one shot.
 2. The shot text.
 3. The reference images: a storyboard, a background, a character, a product.
-4. The script's production notes.
+4. The script's production notes. They describe the reel as a whole: a setting, look or camera
+   note in them fills only the shots it fits, and is never repeated into every beat.
 5. The brand context. It says how the brand speaks and what it may not claim; it is never a source
    of setting, weather or time of day.
 Anything a higher input leaves open, a lower one may fill.
@@ -200,8 +201,10 @@ LEAVE OUT
 export const MULTISHOT_VOICEOVER = `VOICEOVER
 When a voiceover is given, it plays over the whole sequence, and its exact words are added to the
 prompt after you write. Never write, quote or paraphrase them, and never describe a voice.
-- A line spoken on screen by a named person: in the beats that person is in, keep their face visible
-  and toward the camera, nothing covering the mouth, one simple action, no fast head turns.
+- A line spoken on screen by a named person: in the beats that person is in, keep their face visible,
+  nothing covering the mouth, no fast head turns. They face the camera unless the direction or the
+  shot text says where they look (at another person, at the product, "no one looks at the camera");
+  then they look there.
 - A narrator line: nobody on screen speaks, mouths words or addresses the camera.
 With no voiceover, nobody speaks to camera unless the shot text says so.`;
 

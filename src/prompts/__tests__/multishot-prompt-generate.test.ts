@@ -364,6 +364,20 @@ describe("voiceover (D615)", () => {
     expect(system).toMatch(/spoken on screen by a named person/);
     expect(system).toMatch(/A narrator line: nobody on screen speaks/);
   });
+
+  // D617 — Madras Sarees: the script gave Alisha a line, the shot had the aunties talk to her and the
+  // operator wanted no one looking at the camera; the speaker rule turned her to the lens anyway.
+  it.each(writers)("%s: a speaker looks where the direction or shot text says", (_, system) => {
+    expect(system).toMatch(/They face the camera unless the direction or the\s+shot text says where they look/);
+    expect(system).not.toMatch(/keep their face visible\s+and toward the camera/);
+  });
+});
+
+// D617 — "Cinematic … transitioning into a dark tech studio" was written into every interior beat.
+describe("production notes fill only the shots they fit (D617)", () => {
+  it.each(writers)("%s: a setting or look in the notes is never repeated into every beat", (_, system) => {
+    expect(system).toMatch(/4\. The script's production notes\. They describe the reel as a whole: a setting, look or camera\s+note in them fills only the shots it fits, and is never repeated into every beat\./);
+  });
 });
 
 describe("references (D281, D319, D441, D491, D615)", () => {

@@ -9014,3 +9014,12 @@ In the user turn the direction moves to directly above the shots (after the voic
 **Rejected.** A separate "follow reference" control per image (the direction already names the image; the writer only had to be allowed to obey it). Turning a must-not order into positive words (the order was lost). Leaving the direction above the production notes and voiceover (it was read before the voiceover rules and lost to them).
 
 **Originated →** this entry.
+### D617 — An on-screen speaker looks where the shot says; production notes fill only the shots they fit *(recorded 2026-12-03; refines D615, D458)*
+
+**Decision.** In the multishot writers' voiceover rules, a person with an on-screen line keeps their face visible with nothing over the mouth, but faces the camera only when neither the direction nor the shot text says where they look; when one does ("at the product", "no one looks at the camera"), they look there. In the order of authority, a setting, look or camera note in the script's production notes fills only the shots it fits and is never repeated into every beat; the user turn's label for the notes says the same (extending D458 from camera notes to settings and looks).
+
+**Why.** Madras Sarees café shot: the script gave Alisha a line while the shot had two aunties talk to her, and the operator's hand edit said no one looks at the camera; the speaker rule turned her to the lens. Replayed on `gpt-6-luna`, she now stays in the conversation. The production-notes change was prompted by "inside a dark tech studio" appearing in every Hyryder interior beat; on replay the writer kept it, rightly, since those reels are the studio half the notes describe and their shot texts name the studio. The rule stays as the general form of D458.
+
+**Rejected.** Dropping the on-screen framing rule altogether (a speaking face turned away or covered still reads badly).
+
+**Originated →** this entry.
