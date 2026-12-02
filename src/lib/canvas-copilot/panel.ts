@@ -2,8 +2,8 @@ import type { LockRole } from "@/lib/canvas/lock-state";
 import type { AppNode } from "@/lib/canvas-nodes";
 import { formatBytes } from "@/lib/kb/utils";
 import { FILE_NODE_IMAGE_SIZE_LIMIT } from "@/lib/nodes/file-constants";
-import { nodeHandle } from "@/lib/nodes/describe-node";
-import { chipLabel } from "./context";
+import { nodeHandle, nodeLabel } from "@/lib/nodes/describe-node";
+import { cardName, chipLabel } from "./context";
 import { CANVAS_IMAGE_EXTENSIONS } from "./constants";
 
 // What the copilot panel on the canvas works out from the canvas and the lock (spec §4, §6). Pure.
@@ -45,6 +45,44 @@ export function composerContext(s: {
 
 /** Which nodes a context is, for remembering that it was taken off one message. */
 export const contextSignature = (c: ComposerContext) => `${c.openNodeId ?? ""}|${c.nodes.map((n) => n.id).join(",")}`;
+
+/** One row of the @-mention picker. `label` is the card's own name ("Shot 1") when it has one that
+ *  differs from `name`, which is what the node shows (a shot's visual description, a file's name). */
+export type MentionOption = { id: string; handle: string; label: string | null; name: string };
+
+/** How many nodes the picker lists, so it stays scannable. */
+export const MENTION_MAX_OPTIONS = 8;
+
+/** The @-reference being typed right before the caret, or null. One space is let through when only a
+ *  number follows it, so "@shot 1" stays one reference while "@shot and" ends it. */
+export function mentionQueryAt(beforeCaret: string): { query: string; start: number } | null {
+  const m = beforeCaret.match(/@([\w-]*(?: \d*)?)$/);
+  return m ? { query: m[1], start: beforeCaret.length - m[0].length } : null;
+}
+
+/** The nodes the picker lists for what was typed after "@": matched by card name ("shot 1", "shot1"),
+ *  handle, or what the node shows. Shots found by card name come first; shots are in shot order. */
+export function mentionOptions(nodes: { id: string; type?: string; data: Record<string, unknown> }[], query: string): MentionOption[] {
+  const q = query.trim().toLowerCase();
+  const squashed = q.replace(/\s+/g, "");
+  return nodes
+    .map((n, at) => {
+      const { name, handle } = nodeLabel(n);
+      const card = cardName(n);
+      const label = card === name ? null : card;
+      const byLabel = label !== null && label.toLowerCase().replace(/\s+/g, "").includes(squashed);
+      const order = label !== null && typeof n.data?.order === "number" ? n.data.order : Infinity;
+      return { option: { id: n.id, handle, label, name }, byLabel, order, at };
+    })
+    .filter((r) => r.byLabel || r.option.handle.toLowerCase().includes(q) || r.option.name.toLowerCase().includes(q))
+    .sort((a, b) => Number(b.byLabel) - Number(a.byLabel) || a.order - b.order || a.at - b.at)
+    .slice(0, MENTION_MAX_OPTIONS)
+    .map((r) => r.option);
+}
+
+/** What choosing a row writes into the message: the handle the turn resolves (resolveMentions stops
+ *  at the space), then the name the person reads in the thread. */
+export const mentionText = (o: MentionOption) => `@${o.handle} ${o.label ?? o.name} `;
 
 /** Whether the person took the context chip off (the ×), and for which context. */
 export type Dismissal = { seen: string; off: boolean };

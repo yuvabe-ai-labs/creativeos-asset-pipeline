@@ -2,17 +2,13 @@
 
 import { useState, type KeyboardEvent, type RefObject } from "react";
 import { useCanvasStoreApi } from "@/components/canvas/canvas-store-provider";
-import { nodeLabel } from "@/lib/nodes/describe-node";
-
-export type MentionOption = { id: string; handle: string; name: string };
-
-/** How many nodes the picker lists, so it stays scannable. */
-const MAX_OPTIONS = 8;
+import { mentionOptions, mentionQueryAt, mentionText, type MentionOption } from "@/lib/canvas-copilot/panel";
 
 /** The @-mention picker's state, ported from the old canvas composer (copilot-composer.tsx). Typing
- *  "@word" lists the canvas's nodes matching it by handle or name; choosing one writes its handle and
- *  name into the message ("@FILE-469A Product image "). The handle is what the turn resolves
- *  (resolveMentions stops at the space); the name is for the person reading the thread. */
+ *  "@word" lists the canvas's nodes matching it by card name ("shot 1"), handle or what they show;
+ *  choosing one writes its handle and name into the message ("@SHOT-D0BA Shot 1 "). The handle is
+ *  what the turn resolves (resolveMentions stops at the space); the name is for the person reading
+ *  the thread. */
 export function useNodeMention({ text, setText, textarea }: {
   text: string;
   setText: (text: string) => void;
@@ -24,29 +20,14 @@ export function useNodeMention({ text, setText, textarea }: {
   const [index, setIndex] = useState(0);
 
   // Read when the picker draws, which is on each keystroke: no subscription to the canvas.
-  const options: MentionOption[] =
-    mention === null
-      ? []
-      : storeApi
-          .getState()
-          .nodes.map((n) => ({ id: n.id, ...nodeLabel(n) }))
-          .filter((o) => {
-            const q = mention.query.toLowerCase();
-            return o.handle.toLowerCase().includes(q) || o.name.toLowerCase().includes(q);
-          })
-          .slice(0, MAX_OPTIONS);
+  const options: MentionOption[] = mention === null ? [] : mentionOptions(storeApi.getState().nodes, mention.query);
 
   /** On each keystroke, an "@word" right before the caret opens or refreshes the picker. */
   const onTextChange = (value: string) => {
     setText(value);
     const caret = textarea.current?.selectionStart ?? value.length;
-    const m = value.slice(0, caret).match(/@([\w-]*)$/);
-    if (m) {
-      setMention({ query: m[1], start: caret - m[0].length });
-      setIndex(0);
-    } else {
-      setMention(null);
-    }
+    setMention(mentionQueryAt(value.slice(0, caret)));
+    setIndex(0);
   };
 
   /** Replaces the "@query" at the caret with the node's handle and name. */
@@ -55,7 +36,7 @@ export function useNodeMention({ text, setText, textarea }: {
     const el = textarea.current;
     const caret = el?.selectionStart ?? text.length;
     const before = text.slice(0, mention.start);
-    const inserted = `@${o.handle} ${o.name} `;
+    const inserted = mentionText(o);
     setText(before + inserted + text.slice(caret));
     setMention(null);
     const pos = (before + inserted).length;

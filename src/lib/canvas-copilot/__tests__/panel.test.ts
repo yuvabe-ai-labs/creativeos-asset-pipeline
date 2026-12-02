@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppNode } from "@/lib/canvas-nodes";
-import { ACQUIRING_LINE, askBlockedLine, canvasFileKind, checkCanvasImage, composerContext, dismissalAfter, isInsideCopilotDock, NOT_DISMISSED, UNREACHABLE_LINE, VIEW_ONLY_LINE } from "../panel";
+import { ACQUIRING_LINE, askBlockedLine, canvasFileKind, checkCanvasImage, composerContext, dismissalAfter, isInsideCopilotDock, MENTION_MAX_OPTIONS, mentionOptions, mentionQueryAt, mentionText, NOT_DISMISSED, UNREACHABLE_LINE, VIEW_ONLY_LINE } from "../panel";
 
 const node = (id: string, type: string, data: Record<string, unknown> = {}, selected = false) =>
   ({ id, type, position: { x: 0, y: 0 }, data, selected }) as unknown as AppNode;
@@ -101,5 +101,72 @@ describe("a key pressed in the docked copilot", () => {
     expect(isInsideCopilotDock(el(false))).toBe(false);
     expect(isInsideCopilotDock(null)).toBe(false);
     expect(isInsideCopilotDock({} as EventTarget)).toBe(false); // the window or the document
+  });
+});
+
+describe("the @-mention picker's list", () => {
+  const shot = (id: string, order: number | undefined, description: string) =>
+    node(id, "shot", { order, script: { visual_script: { shots: [{ description }] } } });
+  const nodes = [
+    node("f1f1-file", "file", { filename: "Product shot 1.png" }),
+    shot("bbbb-s2", 2, "A listing card floats in the void."),
+    shot("aaaa-s1", 1, "The founder stands centred."),
+    shot("cccc-s10", 10, "Logo on white."),
+    shot("dddd-s0", undefined, "A shot with no number yet."),
+  ];
+  const ids = (query: string) => mentionOptions(nodes, query).map((o) => o.id);
+
+  it("names a shot as its card does, beside its handle and what it shows", () => {
+    expect(mentionOptions(nodes, "aaaa")).toEqual([
+      { id: "aaaa-s1", handle: "SHOT-AAAA", label: "Shot 1", name: "The founder stands centred." },
+    ]);
+  });
+  it("gives a node that is not a numbered shot no card name", () => {
+    expect(mentionOptions(nodes, "f1f1")[0].label).toBeNull();
+    expect(mentionOptions(nodes, "dddd")[0].label).toBeNull();
+  });
+  it("finds a shot by its card name, typed with or without the space, in any case", () => {
+    expect(ids("shot 2")[0]).toBe("bbbb-s2");
+    expect(ids("Shot2")[0]).toBe("bbbb-s2");
+  });
+  it("puts shots found by card name first, in shot order, before other matches", () => {
+    expect(ids("shot 1")).toEqual(["aaaa-s1", "cccc-s10", "f1f1-file"]);
+    expect(ids("1").slice(0, 2)).toEqual(["aaaa-s1", "cccc-s10"]);
+  });
+  it("lists shots in shot order before anything else when nothing is typed yet", () => {
+    expect(ids("")).toEqual(["aaaa-s1", "bbbb-s2", "cccc-s10", "f1f1-file", "dddd-s0"]);
+  });
+  it("still finds a node by its handle or by what it shows", () => {
+    expect(ids("listing")).toEqual(["bbbb-s2"]);
+    expect(ids("file-f1")).toEqual(["f1f1-file"]);
+  });
+  it("lists no more than the limit", () => {
+    const many = Array.from({ length: 12 }, (_, i) => shot(`${i}000-s`, i + 1, "x"));
+    expect(mentionOptions(many, "")).toHaveLength(MENTION_MAX_OPTIONS);
+  });
+});
+
+describe("the @-reference being typed", () => {
+  it("is the word after the @ at the caret", () => {
+    expect(mentionQueryAt("open @sho")).toEqual({ query: "sho", start: 5 });
+    expect(mentionQueryAt("@")).toEqual({ query: "", start: 0 });
+  });
+  it("carries on through one space into a number, so '@shot 1' is one reference", () => {
+    expect(mentionQueryAt("open @shot ")).toEqual({ query: "shot ", start: 5 });
+    expect(mentionQueryAt("open @shot 12")).toEqual({ query: "shot 12", start: 5 });
+  });
+  it("ends at a space followed by a word", () => {
+    expect(mentionQueryAt("open @shot and")).toBeNull();
+    expect(mentionQueryAt("@SHOT-AAAA Shot 1 ")).toBeNull();
+    expect(mentionQueryAt("no reference")).toBeNull();
+  });
+});
+
+describe("what choosing a node writes into the message", () => {
+  it("is the handle and the card name for a shot", () => {
+    expect(mentionText({ id: "a", handle: "SHOT-AAAA", label: "Shot 1", name: "The founder stands centred." })).toBe("@SHOT-AAAA Shot 1 ");
+  });
+  it("is the handle and the plain name for anything else", () => {
+    expect(mentionText({ id: "f", handle: "FILE-F1F1", label: null, name: "Product.png" })).toBe("@FILE-F1F1 Product.png ");
   });
 });

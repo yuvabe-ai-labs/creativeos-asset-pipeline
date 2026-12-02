@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import type { NodeMention } from "./use-node-mention";
 
 /** The @-mention picker, as the old canvas composer drew it: above the message box when the person
- *  types "@", listing the canvas's nodes by handle and name. The person drives it; the copilot never
+ *  types "@", listing the canvas's nodes by handle, card name (a shot's "Shot 1") and what they show. The person drives it; the copilot never
  *  volunteers nodes here. */
 export function MentionPicker({ mention }: { mention: NodeMention }) {
   if (!mention.open) return null;
@@ -31,7 +31,8 @@ export function MentionPicker({ mention }: { mention: NodeMention }) {
               )}
             >
               <span className="text-eyebrow text-[9px] text-muted-foreground">{o.handle}</span>
-              <span className="truncate">{o.name}</span>
+              {o.label && <span className="shrink-0 font-medium">{o.label}</span>}
+              <span className={cn("truncate", o.label && "text-muted-foreground")}>{o.name}</span>
             </Button>
           </li>
         ))}
