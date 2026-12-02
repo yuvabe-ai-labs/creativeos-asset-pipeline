@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Permission } from "@/lib/permissions/model";
 import { PERMISSIONS } from "@/lib/permissions/model";
 import { TestAccessProvider } from "@/components/permissions/test-access-provider";
+import { GENERATE_OFF_REASON, SHARE_OFF_REASON } from "@/components/permissions/gated-button";
 import type { TeamScriptReview } from "@/lib/script-review/assemble";
 import type { Script } from "@/lib/scripts/schema";
 import { reelDoc } from "@/lib/script-review/__tests__/fixtures";
@@ -51,10 +52,17 @@ describe("ReviewActions (review board)", () => {
     expect(html).toContain("Comments · 2");
   });
 
-  it("hides Share and Copy link without Share", () => {
+  it("without Share: Share again shows disabled with whom to ask (D602), and there is no link to copy", () => {
     const html = render(script("in_review"), review({}), PERMISSIONS.filter((p) => p !== "share"));
-    expect(html).not.toContain("Share");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>)[\s\S])*Share again/);
+    expect(html).toContain(SHARE_OFF_REASON);
     expect(html).not.toContain("Copy link");
+  });
+
+  it("without Generate: the stage moves show disabled with whom to ask (D602)", () => {
+    const html = render(script("in_review"), review({}), PERMISSIONS.filter((p) => p !== "generate"));
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Move back to Visualise/);
+    expect(html).toContain(GENERATE_OFF_REASON);
   });
 
   it("Approved: Reopen to Visualise, never spec 3's Reopen", () => {

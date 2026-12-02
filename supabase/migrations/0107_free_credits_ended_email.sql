@@ -11,9 +11,10 @@ create index if not exists credit_grants_free_ended_idx on credit_grants (ends_a
   where kind = 'free' and ended_told_at is null;
 
 -- As 0105, plus:
---   free_ended  a free grant that ended in the last p_ended_within with credits unused, not told yet,
---               on an agency with no live plan and no other free credits still running. Its `grants`
---               is that one grant, so the email can say what was left on it.
+--   free_ended  a free grant that ended in the last p_ended_within with at least one credit unused,
+--               not told yet, on an agency with no live plan and no other credits left to use (the
+--               email asks it to pick a plan to keep making things). Its `grants` is that one grant,
+--               so the email can say what was left on it.
 -- An older call without p_ended_within keeps working (3 days).
 drop function if exists billing_owner_emails_due(numeric, interval, integer);
 create or replace function billing_owner_emails_due(p_low_share numeric, p_notice interval, p_limit integer,
@@ -81,14 +82,14 @@ as $$
       join organizations o on o.id = g.org_id and o.billing_mode = 'plans'
      where g.kind = 'free' and g.ended_told_at is null
        and g.ends_at <= now() and g.ends_at > now() - p_ended_within
-       and g.credits - g.used > 0
+       and g.credits - g.used >= 1
        and not exists (
          select 1 from billing_subscriptions s
           where s.org_id = g.org_id and s.status in ('active', 'cancelling', 'payment_due', 'scheduled')
        )
        and not exists (
          select 1 from open_grants og
-          where og.org_id = g.org_id and og.kind = 'free' and og.left_credits > 0
+          where og.org_id = g.org_id and og.left_credits > 0
        )
   )
   select d.kind, d.org_id, o.name, owners.emails, d.grant_id, d.grants, live.status, live.current_period_end, d.warned_at

@@ -9835,7 +9835,7 @@ The buying screens (Plans, Top up) then open a done dialog: "Confirming your pay
 **Decision.** The owners get one email per case, each with its own words (`src/lib/email/credit-templates.ts`):
 
 - **Free credits running low.** An agency on free credits alone gets "You've used N% of your free credits" at 80%, asking it to pick a plan. Before, the "free" state hid the low-credits email. Free and extra credits together get the plain low email, which also asks for a plan. It goes once per credit period, as D596.
-- **Free credits ended.** A free grant that ended with credits unused, on an agency with no plan and no other free credits running, gets one email from the hourly check (migration 0107, `ended_told_at`, a 3-day window so old grants are never emailed).
+- **Free credits ended.** A free grant that ended with a credit or more unused, on an agency with no plan and no other credits left to use, gets one email from the hourly check (migration 0107, `ended_told_at`, a 3-day window so old grants are never emailed).
 - **Yuvabe's changes from Admin:**
   - credits added (free or extra);
   - a last day moved later or sooner, with both days;
@@ -9845,6 +9845,12 @@ The buying screens (Plans, Top up) then open a done dialog: "Confirming your pay
 - **A moved end and the 3-day reminder.** Moving a free grant's end clears `ending_warned_at`, so the reminder comes again before the new day. When the new day is within 3 days and the change email went, that email counts as the reminder. End now marks the grant told, and the hourly check sends the ended email if that one failed.
 
 Every date is the last day the credits work. The emails with a date add "Credits work until the end of that day, India time."
+
+**Rules across the emails:**
+- **A free trial hears at most three things.** "80% used" goes only while the free credits have more than 3 days left; then "ending in 3 days"; then "ended".
+- **A plan started and not paid yet** (`created`: a closed Checkout, or a bank mandate waiting for its first charge) is never asked to pick a plan again. Every plan line becomes "If you've started paying for a plan, its credits are added as soon as the payment goes through", with Open Billing. The two cases can't be told apart, and "pick again" could make the owner pay twice. `planStateOf` in `credit-templates.ts` reads it.
+- **All free credits taken back**, before a paid plan, gets the plan line too.
+- **A managed agency** can't be given credits (the action refuses), and is never emailed about credits.
 
 **Also in this change:**
 - A run refused for too few credits on an agency with no plan says "Not enough credits for this … Pick a plan" (`short`, mapped from the database's `used_up` in `reserveCredits`), not "top up, or wait for your plan's next month".
@@ -9865,6 +9871,19 @@ Billing tools send a notice when a trial's end date changes, with the old and ne
 - A send-log table for the ended email: one time per grant fits a column, as `ending_warned_at` (0105), and the billing log already records each email sent.
 - An email when every free credit is used up: the refused run already says so in the app, and the 80% email came before it.
 
+### D602 — An action someone may not take shows disabled with whom to ask, not hidden *(recorded 2026-12-02; refines D538, D585)*
+**Decision.** On a screen a person already uses, an action their permissions don't allow stays in place, disabled, with a tooltip naming the permission and to ask their agency owner. It goes through `GatedButton`, which now takes `allowed` and `offReason` for permissions other than the canvas's Generate:
+- Mark final (Generate) and Reopen (Visualise) need Approve: "Approving is turned off for you. Ask your agency owner."
+- Share / Share again / Move to In review need Share: "Sharing is turned off for you. Ask your agency owner." Move to In review and the other stage moves also need Generate, and say so when that is what's missing.
+- The editor's Export menu shows Premiere Pro package disabled without Share, as MP4 already was without Generate.
+
+A cancelled plan works the same way: its Plan card keeps a disabled Pick a plan whose tooltip says nothing more is charged, a plan can be picked once this one ends (the last day it works), and top-ups work meanwhile. The cancel confirm says the same before it is pressed; with a payment due it says the plan ends now (D585).
+
+**Why.** A button that disappears reads as a broken page or a missing feature; people get stuck and don't know whom to ask.
+
+**Not changed.** What a person was never meant to reach stays hidden: Admin, Team and Usage in the header, managing clients, invites, and row menus for rename or delete. Copy link stays hidden without Share: there is no link that person could send.
+
+**Rejected.** Hiding (as D538 did for Mark final): the reason above. A toast on click: a disabled button with a tooltip says it before anyone tries.
 ### D602 — Each canvas has its own copilot thread, keyed by `canvas_id` *(recorded 2026-11-27)*
 
 **Decision.** A canvas's copilot conversation is stored in `client_copilot_messages` (and its turns in `copilot_turn_traces`), in a new nullable `canvas_id` column with a foreign key to `canvases` that cascades on delete (migration 0108, not yet applied). The thread kind stays a small closed set, `onboarding` or `canvas`; a pairing check makes a canvas thread always carry a `canvas_id` and an onboarding thread never. The unique opening-message index is rebuilt on `(client_id, thread, coalesce(canvas_id, zero-uuid))`, so each canvas gets one opening and onboarding keeps its own. Everyone who can open the canvas sees its thread.

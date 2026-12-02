@@ -35,7 +35,7 @@ export function VisualiseReadiness({ stage, readiness: r, kitsFound, reopening, 
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
         {extra}
-        {stage === "visualise" && canReopen && <ReopenDialog busy={reopening} onConfirm={onReopen} />}
+        {stage === "visualise" && <ReopenDialog allowed={canReopen} busy={reopening} onConfirm={onReopen} />}
       </div>
     </section>
   );

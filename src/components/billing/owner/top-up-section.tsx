@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { OfferPrice } from "@/lib/db/billing-owner";
 import { formatRupees } from "@/lib/billing/pricing";
+import { formatLastDay } from "@/lib/billing/dates";
 import { useBillingCheckout } from "@/hooks/use-billing-checkout";
 import { CheckoutStatusLine } from "./checkout-status-line";
 import { CheckoutDoneDialog } from "./checkout-done-dialog";
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 // Top-up packs in the Usage page's side column (D581, D597), each with Buy. Only while a plan is
 // running: without one there is nothing to top up, so nothing shows. `id="top-up"` is where the
@@ -21,7 +21,7 @@ export function TopUpSection({ packs, planRunning, planEndsAt }: { packs: OfferP
       <div className="flex flex-col gap-1 p-5 pb-3">
         <h2 className="font-display text-base font-semibold tracking-tight">Top up</h2>
         <p className="text-sm text-muted-foreground">
-          Extra credits until your plan month ends{planEndsAt ? ` on ${day(planEndsAt)}` : ""}. Used after your free and plan credits.
+          Extra credits until your plan month ends{planEndsAt ? ` on ${formatLastDay(planEndsAt)}` : ""}. Used after your free and plan credits.
         </p>
       </div>
       <ul className="flex flex-col divide-y divide-border border-t border-border">
