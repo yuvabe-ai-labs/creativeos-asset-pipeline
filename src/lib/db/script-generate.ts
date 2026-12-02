@@ -4,10 +4,10 @@ import { isUuid } from "@/lib/avatars/utils";
 import { listAvatars } from "@/lib/db/avatars";
 import { SCRIPT_FORMATS } from "@/lib/scripts/copilot/formats";
 import { changeWithRetry, type Change, type ChangeOutcome } from "@/lib/scripts/copilot/change";
-import { rowToGenerateScript, rowToMessage, type GenerateScriptRow, type ScriptMessageRow } from "@/lib/scripts/copilot/rows";
+import { rowToGenerateScript, rowToMessage, toStoredChips, type GenerateScriptRow, type ScriptMessageRow } from "@/lib/scripts/copilot/rows";
 import { fillToFinal } from "@/lib/scripts/copilot/fill-to-final";
 import {
-  briefSchema, type Brief, type CopilotAvatar, type GenerateScript, type GenerateState, type MessageCard,
+  briefSchema, type AnswerGroup, type Brief, type CopilotAvatar, type GenerateScript, type GenerateState, type MessageCard,
   type ImportCard, type ProposalCard, type ScriptMessage, type ScriptNotes, type ScriptPatch, type UnwrittenScript,
 } from "@/lib/scripts/copilot/schema";
 
@@ -107,7 +107,7 @@ export async function listScriptMessages(clientId: string, scriptId: string): Pr
 
 export async function insertScriptMessages(
   clientId: string, scriptId: string, userId: string | null,
-  messages: { role: "user" | "assistant"; content: string; card: MessageCard | null; suggestions?: string[] }[],
+  messages: { role: "user" | "assistant"; content: string; card: MessageCard | null; suggestions?: string[]; answers?: AnswerGroup[] }[],
 ): Promise<void> {
   if (messages.length === 0) return;
   const supabase = createServerSupabase();
@@ -115,7 +115,7 @@ export async function insertScriptMessages(
   const { error } = await supabase.from("client_script_messages").insert(
     messages.map((m) => ({
       script_id: scriptId, client_id: clientId, role: m.role, content: m.content, card: m.card,
-      suggestions: m.suggestions?.length ? m.suggestions : null,
+      suggestions: toStoredChips(m),
       created_by: m.role === "user" ? userId : null,
     })),
   );

@@ -49,7 +49,10 @@ export function useCanvasLock(canvasId: string, { acquire = true }: { acquire?: 
     void trackConnection(() =>
       acquireCanvasLockAction(canvasId, sessionId, nameRef.current),
     ).then((r) => {
-      if (cancelled || !r) return; // null = server unreachable; leave state, badge shows offline
+      if (cancelled) return;
+      // null = server unreachable: the badge shows offline, and the copilot says the canvas could
+      // not be opened rather than that someone else has it.
+      if (!r) return dispatch({ type: "unreachable" });
       dispatch(r.ok ? { type: "acquired" } : { type: "denied", heldByName: r.heldBy.name });
     });
     return () => {
@@ -130,6 +133,8 @@ export function useCanvasLock(canvasId: string, { acquire = true }: { acquire?: 
     canEdit: isEditor,
     viewOnly: !acquire,
     heldByName: state.heldByName,
+    /** Where the lock is: still being acquired, held here, held elsewhere, or never answered. */
+    lockRole: state.role,
     canTakeOver: state.canTakeOver,
     sessionId,
     takeOver,

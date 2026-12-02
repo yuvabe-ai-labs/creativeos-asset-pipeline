@@ -1,6 +1,6 @@
 # Database schema map
 
-Generated from migrations up to **0107** (`supabase/migrations/0001_init.sql` … `0107_free_credits_ended_email.sql`; the model catalog's 0076–0089 follow the copilot journey's 0067, billing's 0090–0100 follow the catalog, the admin agencies list's 0101 follows billing, and Admin's plans and payments reads 0102 follow it, then the plan price moves 0103, the price approvals 0104, the owner credit emails 0105, the owner's Usage page reads 0106 and the free-credits-ended email 0107). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied. 0063, 0064 and 0065 are pairs too: the permission work's `0063_close_views_and_count_resends`, `0064_lock_node_files_bucket`, `0065_client_scoped_reads`, and the copilot journey's `0063_client_market_status`, `0064_client_copilot_messages`, `0065_kb_review_writes` (then `0066_copilot_turn_traces`). A bare number below means the permission work's file; the copilot journey's are named in full.
+Generated from migrations up to **0109** (`supabase/migrations/0001_init.sql` … `0109_canvas_copilot_cleared.sql`; the model catalog's 0076–0089 follow the copilot journey's 0067, billing's 0090–0100 follow the catalog, the admin agencies list's 0101 follows billing, and Admin's plans and payments reads 0102 follow it, then the plan price moves 0103, the price approvals 0104, the owner credit emails 0105, the owner's Usage page reads 0106 and the free-credits-ended email 0107). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied. 0063, 0064 and 0065 are pairs too: the permission work's `0063_close_views_and_count_resends`, `0064_lock_node_files_bucket`, `0065_client_scoped_reads`, and the copilot journey's `0063_client_market_status`, `0064_client_copilot_messages`, `0065_kb_review_writes` (then `0066_copilot_turn_traces`). A bare number below means the permission work's file; the copilot journey's are named in full.
 It shows the state after every migration has run: later `alter`/`drop`/`create or replace` are folded in.
 
 - **Access.** The code reads and writes through the service-role client (`createServerSupabase`, `src/lib/supabase/server.ts`), which bypasses RLS. The browser client is used only for Realtime on the tables marked *Realtime* below; their `org isolation` select policy is what lets it receive rows, and since 0065 it lets a person read only the rows of clients they may see (credit transactions: owners only).
@@ -101,14 +101,14 @@ Brand kit files: logos, backgrounds, products. *0027_brand_kit*
 - Index: `(client_id, category)` · RLS: service role only.
 
 ### client_copilot_messages
-The client-level copilot chat (the Brand KB / market research panel); `thread` is `onboarding`. *`0064_client_copilot_messages`*
-- `id` uuid PK · `seq` bigint identity · `client_id` → clients cascade · `thread` check onboarding · `role` check user/assistant · `content` · `card` jsonb · `attachments` jsonb default `[]` · `suggestions` jsonb default `[]` · `is_opening` bool · `created_by` → auth.users set null
-- Indexes: `(client_id, thread, seq)`; unique `(client_id, thread) where is_opening` (one opening message per thread) · RLS: service role only.
+The client-level copilot chat (the Brand KB / market research panel) and each canvas's copilot thread; `thread` is `onboarding` or `canvas`. *`0064_client_copilot_messages`, `0108_canvas_copilot_thread`, `0109_canvas_copilot_cleared`*
+- `id` uuid PK · `seq` bigint identity · `client_id` → clients cascade · `thread` check onboarding/canvas · `canvas_id` uuid null → canvases cascade (0108) · check `client_copilot_messages_canvas_pair_check`: `(thread = 'canvas') = (canvas_id is not null)` · `role` check user/assistant · `content` · `card` jsonb · `attachments` jsonb default `[]` · `suggestions` jsonb default `[]` · `is_opening` bool · `created_by` → auth.users set null · `cleared_at` timestamptz null (0109: set by "Clear chat" on a canvas thread; a cleared row is never shown or read by the copilot, but is kept for evals, D609)
+- Indexes: `(client_id, thread, seq)`; `(canvas_id, seq) where canvas_id is not null` (0108); unique `(client_id, thread, coalesce(canvas_id, zero-uuid)) where is_opening and cleared_at is null` (one live opening message per thread, per canvas; recreated in 0108 and 0109) · RLS: service role only.
 
 ### copilot_turn_traces
 What each copilot turn sent, called and took, for debugging and evals; swept by age. *`0066_copilot_turn_traces`*
-- `id` uuid PK · `client_id` → clients cascade · `thread` check onboarding · `message_id` → client_copilot_messages set null · `created_by` → auth.users set null · `sent_text` · `tools`, `marks` text[] · `duration_ms` int · `trace` jsonb
-- Indexes: `(client_id, created_at desc)`, `created_at`, `message_id` · RLS: service role only.
+- `id` uuid PK · `client_id` → clients cascade · `thread` check onboarding/canvas · `canvas_id` uuid null → canvases cascade (0108) · check `copilot_turn_traces_canvas_pair_check`: `(thread = 'canvas') = (canvas_id is not null)` · `message_id` → client_copilot_messages set null · `created_by` → auth.users set null · `sent_text` · `tools`, `marks` text[] · `duration_ms` int · `trace` jsonb
+- Indexes: `(client_id, created_at desc)`, `created_at`, `message_id`, `(canvas_id, created_at desc) where canvas_id is not null` (0108) · RLS: service role only.
 
 ---
 
@@ -160,7 +160,7 @@ A video script moving through generate → visualise → in_review → approved.
 
 ### client_script_messages
 The script chat (user and assistant turns). *0052, 0061*
-- `id` uuid PK · `seq` bigint identity · `script_id` → client_scripts cascade · `client_id` → clients cascade · `role` check user/assistant · `content` · `card` jsonb · `suggestions` jsonb · `created_by` → auth.users set null
+- `id` uuid PK · `seq` bigint identity · `script_id` → client_scripts cascade · `client_id` → clients cascade · `role` check user/assistant · `content` · `card` jsonb · `suggestions` jsonb (the reply's chips: a list of strings, or `{ chips, answers }` when it also offers answers by open item, D613; read by `rowToMessage`) · `created_by` → auth.users set null
 - Indexes: `(script_id, seq)`, `client_id` (0063) · RLS: service role only.
 
 ### script_panel_takes

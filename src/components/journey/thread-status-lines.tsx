@@ -2,7 +2,8 @@ import { Check, Loader2, X } from "lucide-react";
 import type { StatusLine } from "@/lib/journey/thread/schema";
 import { cn } from "@/lib/utils";
 
-const TONE: Record<StatusLine["state"], string> = {
+/** The colour of a status line by its state, shared with the canvas card's lines. */
+export const STATUS_TONE: Record<StatusLine["state"], string> = {
   running: "text-foreground",
   done: "text-success-text",
   failed: "text-destructive-text",
@@ -15,7 +16,7 @@ export function ThreadStatusLines({ lines, live = false }: { lines: StatusLine[]
   return (
     <ul className="flex flex-col gap-2" aria-live={live ? "polite" : undefined}>
       {lines.map((line) => (
-        <li key={line.text} className={cn("flex items-center gap-2 text-sm font-medium", TONE[line.state])}>
+        <li key={line.text} className={cn("flex items-center gap-2 text-sm font-medium", STATUS_TONE[line.state])}>
           {line.state === "done" && <Check className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />}
           {line.state === "failed" && <X className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />}
           {line.state === "running" && (

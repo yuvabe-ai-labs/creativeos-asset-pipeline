@@ -3,14 +3,16 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTurnTrace } from "@/hooks/queries/copilot-traces";
+import { messageText } from "@/lib/journey/agent";
 import type { TurnTrace } from "@/lib/journey/kb-copilot/trace";
 import { asJson, TraceSection, TraceText } from "./trace-parts";
 
 const isRefusal = (output: string, refusals: string[]) => output.startsWith("Error:") || refusals.includes(output);
 
-/** One turn's whole trace, in the order of spec §3.1. Loaded when it is opened. */
-export function TurnTraceView({ clientId, traceId }: { clientId: string; traceId: string }) {
-  const query = useTurnTrace(clientId, traceId);
+/** One turn's whole trace, in the order of spec §3.1. Loaded when it is opened; from a canvas's
+ *  thread when `canvasId` is given (D602). */
+export function TurnTraceView({ clientId, traceId, canvasId }: { clientId: string; traceId: string; canvasId?: string }) {
+  const query = useTurnTrace(clientId, traceId, canvasId);
   if (query.isPending) {
     return (
       <div className="flex flex-col gap-2 py-2" aria-label="Loading the trace">
@@ -44,7 +46,7 @@ function TraceBody({ trace }: { trace: TurnTrace }) {
               </AccordionItem>
               <AccordionItem value="conversation">
                 <AccordionTrigger className="text-xs">Conversation ({sent.messages.length} messages)</AccordionTrigger>
-                <AccordionContent><TraceText>{sent.messages.map((m) => `${m.role}: ${m.content}`).join("\n\n")}</TraceText></AccordionContent>
+                <AccordionContent><TraceText>{sent.messages.map((m) => `${m.role}: ${messageText(m)}`).join("\n\n")}</TraceText></AccordionContent>
               </AccordionItem>
               <AccordionItem value="tools">
                 <AccordionTrigger className="text-xs">Tools ({sent.tools.length})</AccordionTrigger>

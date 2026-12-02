@@ -18,6 +18,9 @@ export function findPlaceholder(text: string): string | null {
  *  no theme slot, and seeded Reel 06 has none. */
 const HEADER_FIELDS = ["title", "format", "region", "postDate", "aspect", "targetLength", "production"] as const;
 
+/** The open item for an empty post date: the one question whose answers offer dates (answer-groups.ts, D612, D613). */
+export const POST_DATE_ITEM_ID = "header.postDate";
+
 export function fillToFinal(doc: ScriptDoc | null, notes: ScriptNotes): OpenItem[] {
   if (!doc) return [{ id: "draft", label: "First draft", question: "Finish the brief and I'll write the first draft.", path: null }];
   const items: OpenItem[] = [];

@@ -2388,4 +2388,47 @@ Staging makes its own test-mode Razorpay plans the first time someone subscribes
 -- expect 0
 select count(*) from billing_prices where razorpay_plan_id is not null;
 select count(*) from billing_subscriptions where razorpay_subscription_id is not null;
+
+
+## Migration 0108 — a copilot thread for each canvas (D602, 2026-11-27)
+
+`supabase/migrations/0108_canvas_copilot_thread.sql`. Paste into the Supabase SQL editor → Run, after 0107.
+**Renumbered 2026-12-01:** this file was `0090_canvas_copilot_thread.sql` while the work was local, and was applied to the staging database under that name on 2026-11-28. Billing took 0090–0107 on the remote first. The SQL is unchanged, so a database that already has `canvas_id` on `client_copilot_messages` needs nothing more from this file (it is not safe to re-run).
+Apply before the canvas copilot code deploys. It does three things:
+- `client_copilot_messages` and `copilot_turn_traces` each gain a nullable `canvas_id` (a foreign key to `canvases`, deleted with the canvas). The `thread` check now allows `onboarding` and `canvas`, and a `*_canvas_pair_check` makes a canvas thread always carry a `canvas_id` and an onboarding thread never.
+- Two partial indexes read one canvas's thread and turns: `client_copilot_messages_canvas_idx` and `copilot_turn_traces_canvas_idx`.
+- The unique opening index on `client_copilot_messages` is dropped and recreated with the canvas in the key, so each canvas gets its own opening message.
+
+**Safe to re-run:** no. The `add column` and `add constraint` statements fail the second time. Run it once.
+**Ordering:** apply before deploying the canvas copilot code. Existing rows are all onboarding with a null `canvas_id`, so the new checks hold for them.
+
+```sql
+-- expect 2 rows (client_copilot_messages, copilot_turn_traces), both uuid, nullable
+select table_name, data_type, is_nullable from information_schema.columns
+where table_schema = 'public' and column_name = 'canvas_id'
+  and table_name in ('client_copilot_messages', 'copilot_turn_traces');
+-- expect 2 rows: the two canvas_pair_check constraints
+select conname from pg_constraint where conname like '%canvas_pair_check';
+-- expect 3 rows: the two canvas indexes and the recreated opening index
+select indexname from pg_indexes
+where indexname in ('client_copilot_messages_canvas_idx', 'copilot_turn_traces_canvas_idx', 'client_copilot_messages_opening_idx');
+```
+
+## Migration 0109 — clearing a canvas's copilot chat keeps the rows (D609, 2026-12-01)
+
+`supabase/migrations/0109_canvas_copilot_cleared.sql`. Paste into the Supabase SQL editor → Run, after 0108. (It was `0091_canvas_copilot_cleared.sql` while the work was local; the SQL is unchanged and safe to re-run.)
+**Apply before the code deploys:** every read of a canvas thread filters on the new column, so the copilot fails without it. It does two things:
+- `client_copilot_messages` gains a nullable `cleared_at`. "Clear chat" sets it on every message of a canvas's thread instead of deleting them: cleared messages are hidden from people and from the copilot, and kept for evals.
+- The unique opening index is recreated with `and cleared_at is null`, so a cleared opening never blocks the fresh one stored on the next turn.
+
+**Safe to re-run:** yes (`if not exists`, `drop … if exists`).
+**Ordering:** after 0108, before the code. Existing rows get `cleared_at` null, so nothing changes until someone clears a chat.
+**Rollback:** `drop index client_copilot_messages_opening_idx;` then recreate it as in 0108 (`where is_opening`), then `alter table client_copilot_messages drop column cleared_at;`. If any chat has been cleared, rollback first needs the cleared openings removed: the 0108 index would see two openings for that canvas.
+
+```sql
+-- expect 1 row: cleared_at, timestamp with time zone, nullable
+select column_name, data_type, is_nullable from information_schema.columns
+where table_schema = 'public' and table_name = 'client_copilot_messages' and column_name = 'cleared_at';
+-- expect the index definition to end in: WHERE (is_opening AND (cleared_at IS NULL))
+select indexdef from pg_indexes where indexname = 'client_copilot_messages_opening_idx';
 ```

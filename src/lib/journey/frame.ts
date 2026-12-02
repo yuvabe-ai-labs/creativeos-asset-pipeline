@@ -29,7 +29,7 @@ export function frameFor(pathname: string, slug: string): Frame {
   const [section, ...rest] = path.slice(base.length).split("/").filter(Boolean);
   // The client's home is the Canvases tab: a plain list, with no copilot beside it.
   if (section === undefined) return { tabs: true, tab: "canvases", panel: null };
-  // The canvas editor takes the whole window; its guidance is a later piece.
+  // The canvas editor takes the whole window and docks its own copilot (D606), so the canvas still gets NO_FRAME.
   if (section === "canvases") return NO_FRAME;
   // On the other tabs the panel stays in place and only the page beside it changes. Where the page
   // is not a stage's own (Avatars, Brand assets), it shows the stage the client is at.

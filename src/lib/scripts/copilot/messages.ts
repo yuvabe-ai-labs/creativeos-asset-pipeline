@@ -103,6 +103,8 @@ export function draftPrompt(base: CopilotBase, i: {
     user: [
       section("The confirmed card (JSON)", json(i.card)), section("The brief (JSON)", json(briefView(i.brief))),
       ...(i.builtFrom ? [builtFromSection(i.builtFrom)] : []),
+      // D612 — the chips propose post dates, so the call needs today's.
+      section("Today", base.today),
       conversationSection(i.conversation),
     ].join("\n\n"),
   };
@@ -135,6 +137,7 @@ export function editPrompt(base: CopilotBase, i: {
       section("The script as it stands (JSON, with ids)", json(withoutLocationVersions(i.doc))),
       section("The reel's notes (JSON; confirmations have ids for confirm_item)", json(i.notes)),
       section("Still open before Final", i.openItems.map((o) => `- ${o.label}: ${o.question}`).join("\n")),
+      section("Today", base.today),
       ...(i.builtFrom ? [builtFromSection(i.builtFrom)] : []),
       ...(i.board === undefined ? [] : [section("The storyboard at Visualise", i.board), section("At Visualise", VISUALISE_RULES)]),
       conversationSection(i.conversation),

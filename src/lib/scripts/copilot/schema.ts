@@ -136,8 +136,13 @@ export type ScriptMessage = {
   /** The copilot's brand-aware chips for what the person might send next (brand-neutral spec §3.1);
    *  [] on the person's messages and on replies written before chips were saved. */
   suggestions: string[];
+  /** D613 — answers to the items still open, grouped by item; absent or [] when the reply has none. */
+  answers?: AnswerGroup[];
   createdAt: string;
 };
+
+/** D613 — the answers the copilot offers for one open item (`itemId` is the OpenItem's id). */
+export type AnswerGroup = { itemId: string; label: string; options: string[] };
 
 /** One thing standing between the script and Final (spec 2 §8). `path` points at the field to
  *  fix when there is one (fields.ts). */

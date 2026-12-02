@@ -36,3 +36,14 @@ describe("the market cards", () => {
     expect(threadCardSchema.safeParse({ ...brands, status: "done" }).success).toBe(false);
   });
 });
+
+describe("pendingUserMessage", () => {
+  it("is the person's message as shown while its turn is in flight, before it is stored", async () => {
+    const { pendingUserMessage } = await import("../schema");
+    const attachment = { kind: "image" as const, id: "0b7d7a0e-6a4f-4c0e-9a55-1f1f8f3a2c11", name: "a.png", url: "https://x/a.png" };
+    const m = pendingUserMessage("Hello", [attachment]);
+    expect(m).toMatchObject({ role: "user", content: "Hello", card: null, attachments: [attachment], suggestions: [] });
+    expect(m.id.startsWith("pending-")).toBe(true);
+    expect(Number.isNaN(Date.parse(m.createdAt))).toBe(false);
+  });
+});

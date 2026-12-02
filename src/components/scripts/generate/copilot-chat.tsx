@@ -7,8 +7,10 @@ import { useCopilotCollapsed } from "@/hooks/use-copilot-collapsed";
 import { scriptFoldKey } from "@/lib/journey/frame";
 import { SCRIPT_STAGE_LABEL, type ScriptStage } from "@/lib/scripts/constants";
 import type { CopilotAvatar, ScriptMessage } from "@/lib/scripts/copilot/schema";
+import type { AnswerGroupView } from "@/lib/scripts/copilot/answer-groups";
 import type { Suggestion } from "@/lib/scripts/copilot/suggestions";
 import type { ScriptWaiting } from "@/lib/scripts/copilot/waiting";
+import { CopilotAnswerGroups } from "./copilot-answer-groups";
 import { CopilotChatMessage, type ChatActions } from "./copilot-chat-message";
 import { CopilotComposer } from "./copilot-composer";
 import { CopilotSuggestions } from "./copilot-suggestions";
@@ -25,7 +27,7 @@ export function CopilotChat({ client, scriptId, stage, messages, avatars, waitin
   avatars: CopilotAvatar[];
   waiting: ScriptWaiting | null;
   /** Generate only: the composer, the suggestions and the cards' buttons. null is read-only. */
-  live: { actions: ChatActions; suggestions: Suggestion[] } | null;
+  live: { actions: ChatActions; suggestions: Suggestion[]; answers?: AnswerGroupView[] } | null;
   /** Piece 5.1 — at Visualise, the walk's current step under the thread. Hidden while answering. */
   footer?: ReactNode;
   /** Piece 5.1 — at Visualise, the message box that also takes a picture. */
@@ -69,6 +71,9 @@ export function CopilotChat({ client, scriptId, stage, messages, avatars, waitin
         </ol>
         {/* Under the newest message, so the options sit right below the question they answer. Hidden
             while the copilot works: the thinking line stands in their place. */}
+        {/* D613 — answers to the open items, picked and sent together. Keyed by the newest message, so a
+            new reply starts with nothing picked. */}
+        {live && !busy && <CopilotAnswerGroups key={messages.at(-1)?.id} groups={live.answers ?? []} onSend={live.actions.send} onFill={setText} />}
         {live && !busy && <CopilotSuggestions suggestions={live.suggestions} onSend={live.actions.send} onFill={setText} onLink={live.actions.link} />}
         <div ref={end} />
       </ScrollArea>

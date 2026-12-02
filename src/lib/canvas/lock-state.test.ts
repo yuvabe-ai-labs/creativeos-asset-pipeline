@@ -51,6 +51,21 @@ describe("lockReducer", () => {
     const editor = lockReducer(INITIAL_LOCK_STATE, { type: "acquired" });
     expect(lockReducer(editor, { type: "lockFreed" })).toEqual(editor);
   });
+  it("unreachable while acquiring → unreachable, cannot edit", () => {
+    const s = lockReducer(INITIAL_LOCK_STATE, { type: "unreachable" });
+    expect(s.role).toBe("unreachable");
+    expect(canEdit(s)).toBe(false);
+  });
+  it("unreachable once the lock is settled is a no-op", () => {
+    const editor = lockReducer(INITIAL_LOCK_STATE, { type: "acquired" });
+    expect(lockReducer(editor, { type: "unreachable" })).toEqual(editor);
+    const viewer = lockReducer(INITIAL_LOCK_STATE, { type: "denied", heldByName: "X" });
+    expect(lockReducer(viewer, { type: "unreachable" })).toEqual(viewer);
+  });
+  it("acquired after unreachable → editor (the permission arrived and a retry worked)", () => {
+    const s = lockReducer(lockReducer(INITIAL_LOCK_STATE, { type: "unreachable" }), { type: "acquired" });
+    expect(s.role).toBe("editor");
+  });
   it("tookOver → editor", () => {
     const viewer = lockReducer(INITIAL_LOCK_STATE, { type: "denied", heldByName: "X" });
     const s = lockReducer(viewer, { type: "tookOver" });
