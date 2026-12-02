@@ -25,6 +25,12 @@ export function lastDayOf(endsAt: string): string {
   return new Date(new Date(endsAt).getTime() + IST_MS - 1).toISOString().slice(0, 10);
 }
 
+/** `29 Dec 2026`: the last day something ending at `endsAt` works (credits, or a cancelled plan).
+ *  Every screen that says when something ends uses this, so they all name the same day. */
+export function formatLastDay(endsAt: string): string {
+  return formatDay(lastDayOf(endsAt));
+}
+
 /** Today in India. */
 export function todayIst(now: Date = new Date()): string {
   return new Date(now.getTime() + IST_MS).toISOString().slice(0, 10);

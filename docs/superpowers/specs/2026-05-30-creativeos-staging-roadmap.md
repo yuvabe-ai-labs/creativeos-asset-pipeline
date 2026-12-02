@@ -9851,3 +9851,17 @@ Billing tools send a notice when a trial's end date changes, with the old and ne
 - Sending the admin emails inside the request: a slow or failing email would hold up or fail a saved change.
 - A send-log table for the ended email: one time per grant fits a column, as `ending_warned_at` (0105), and the billing log already records each email sent.
 - An email when every free credit is used up: the refused run already says so in the app, and the 80% email came before it.
+
+### D602 — An action someone may not take shows disabled with whom to ask, not hidden *(recorded 2026-12-02; refines D538, D585)*
+**Decision.** On a screen a person already uses, an action their permissions don't allow stays in place, disabled, with a tooltip naming the permission and to ask their agency owner. It goes through `GatedButton`, which now takes `allowed` and `offReason` for permissions other than the canvas's Generate:
+- Mark final (Generate) and Reopen (Visualise) need Approve: "Approving is turned off for you. Ask your agency owner."
+- Share / Share again / Move to In review need Share: "Sharing is turned off for you. Ask your agency owner." Move to In review and the other stage moves also need Generate, and say so when that is what's missing.
+- The editor's Export menu shows Premiere Pro package disabled without Share, as MP4 already was without Generate.
+
+A cancelled plan works the same way: its Plan card keeps a disabled Pick a plan whose tooltip says nothing more is charged, a plan can be picked once this one ends (the last day it works), and top-ups work meanwhile. The cancel confirm says the same before it is pressed; with a payment due it says the plan ends now (D585).
+
+**Why.** A button that disappears reads as a broken page or a missing feature; people get stuck and don't know whom to ask.
+
+**Not changed.** What a person was never meant to reach stays hidden: Admin, Team and Usage in the header, managing clients, invites, and row menus for rename or delete. Copy link stays hidden without Share: there is no link that person could send.
+
+**Rejected.** Hiding (as D538 did for Mark final): the reason above. A toast on click: a disabled button with a tooltip says it before anyone tries.

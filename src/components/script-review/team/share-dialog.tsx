@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
+import { GatedButton } from "@/components/permissions/gated-button";
 import { useMoveScriptStage, useShareScript } from "@/hooks/queries/script-review";
 import { errorMessage } from "@/lib/avatars/utils";
 import type { TeamScriptReview } from "@/lib/script-review/assemble";
@@ -22,11 +23,13 @@ import { ShareLinkField } from "./share-link-field";
  *  At Visualise it is the Move to In review button: moving into In review also shares (D349, refined),
  *  so the client's link never shows a version older than the one the team sent for review. The
  *  caller keeps this one element mounted across the move, so the link stays on screen after it. */
-export function ShareDialog({ clientId, script, latest, moving = false }: {
+export function ShareDialog({ clientId, script, latest, moving = false, offReason = null }: {
   clientId: string;
   script: Script;
   latest: TeamScriptReview["latest"];
   moving?: boolean;
+  /** Set when the person may not share (or move): the button shows disabled with this reason (D602). */
+  offReason?: string | null;
 }) {
   const router = useRouter();
   const share = useShareScript(clientId, script.id);
@@ -50,6 +53,16 @@ export function ShareDialog({ clientId, script, latest, moving = false }: {
     }
   }
 
+  const label = moving ? TEAM_STAGE_MOVES.to_review.label : latest ? "Share again" : "Share";
+  if (offReason) {
+    return (
+      <GatedButton allowed={false} offReason={offReason} size="sm">
+        <Send strokeWidth={1.5} />
+        {label}
+      </GatedButton>
+    );
+  }
+
   return (
     <Dialog
       open={open}
@@ -60,7 +73,7 @@ export function ShareDialog({ clientId, script, latest, moving = false }: {
     >
       <DialogTrigger render={<Button size="sm" />}>
         <Send strokeWidth={1.5} />
-        {moving ? TEAM_STAGE_MOVES.to_review.label : latest ? "Share again" : "Share"}
+        {label}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

@@ -95,6 +95,14 @@ describe("the owner's billing page", () => {
     expect(renderToStaticMarkup(<PlansGrid plans={next} subscription={moving("refused")} />)).not.toContain("From next payment");
   });
 
+  it("a cancelled plan: no more charges, and Pick a plan waits, saying when and that top-ups work meanwhile", () => {
+    const html = renderToStaticMarkup(<PlanSummary subscription={{ ...sub, status: "cancelling", currentPeriodEnd: "2026-12-31T18:30:00.000Z" }} />);
+    expect(html).toContain("Cancelled. Works until 31 Dec 2026. You won&#x27;t be charged again.");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Pick a plan/);
+    expect(html).toContain("You can pick a plan once it ends after 31 Dec 2026. Until then, top up if you need more credits.");
+    expect(cancelPlanText("active", "31 Dec 2026")).toContain("You won't be charged again");
+  });
+
   it("Cancel plan says when the plan ends: at the paid month's end, or now while a payment is due (D585)", () => {
     expect(cancelPlanText("active", "1 Jan 2027")).toContain("work until 1 Jan 2027");
     const due = cancelPlanText("payment_due", "1 Apr 2027");
