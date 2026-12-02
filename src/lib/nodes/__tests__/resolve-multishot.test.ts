@@ -228,11 +228,19 @@ describe("buildMultishotUserTurn, the operator's direction (D455)", () => {
     cuts,
     instruction: "She should be barefoot",
     cutInstructions: { c2: "close the door slowly" },
+    sequenceVoiceover: [{ speaker: "Narrator", text: "Every step counts." } as never],
   });
 
-  it("labels the direction as orders to write into the beats, ahead of the shots", () => {
-    expect(turn).toContain("The operator's direction. These are orders: write each one into every beat it touches.\nShe should be barefoot");
-    expect(turn.indexOf("She should be barefoot")).toBeLessThan(turn.indexOf("cutId: c1"));
+  it("labels the direction as orders that outrank the rest, to write into the beats", () => {
+    expect(turn).toContain(
+      "The operator's direction. It outranks everything above and the shot text. These are orders: write each one into every beat it touches (FOLLOWING THE DIRECTION).\nShe should be barefoot",
+    );
+  });
+
+  // D616 — the last thing the writer reads before the shots: after the voiceover, right above them.
+  it("sits directly above the shots, after the voiceover", () => {
+    expect(turn.indexOf("Every step counts.")).toBeLessThan(turn.indexOf("She should be barefoot"));
+    expect(turn.indexOf("She should be barefoot")).toBeLessThan(turn.indexOf("Shots (return exactly"));
   });
 
   it("labels a shot's own instruction as an order for that beat", () => {

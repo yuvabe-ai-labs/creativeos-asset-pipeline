@@ -360,11 +360,6 @@ export function buildMultishotUserTurn(args: {
     blocks.push(`${u.label}:\n${u.text.trim()}`);
   }
 
-  // D455 — the video model never reads the direction, so it is framed as orders the beats carry.
-  if (args.instruction.trim()) {
-    blocks.push(`The operator's direction. These are orders: write each one into every beat it touches.\n${args.instruction.trim()}`);
-  }
-
   const shots = args.cuts
     .map((cut, i) => {
       const lines = [
@@ -388,6 +383,14 @@ export function buildMultishotUserTurn(args: {
     blocks.push(
       "Voiceover across the whole sequence — it plays over every shot below, not over any one of them. Do not write these words into any beat:\n" +
         spanning.map((l) => `  ${describeVoLineForWriter(l)}`).join("\n"),
+    );
+  }
+
+  // D455, D616 — the video model never reads the direction, so it is framed as orders the beats
+  // carry. Placed last before the shots, so it is the freshest thing the writer reads before writing.
+  if (args.instruction.trim()) {
+    blocks.push(
+      `The operator's direction. It outranks everything above and the shot text. These are orders: write each one into every beat it touches (FOLLOWING THE DIRECTION).\n${args.instruction.trim()}`,
     );
   }
 

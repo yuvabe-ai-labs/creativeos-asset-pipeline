@@ -8998,3 +8998,19 @@ The prompt is about half its old length (~1,900 words, from ~3,800). Lettering t
 **Rejected.** Sending the shot text to the video model unchanged (loses the reference reading, role handling and graphics rules). Dropping the simple-motion rules (D263's over-narrated motion would return; they now govern only what the writer adds). Patching the old prompt rule by rule (the conflicts were between rules, and it was already ~3,800 words). Letting the storyboard keep priority over the shot text. `gemini-3.8-flash` as the writer: slowest (median 43 s, up to 84 s), kept 74% of the shot's words, and described the product's looks the prompt forbids. Staying on `gpt-5.4-mini`: the rule breaks above, at five times Luna's price. Removing "ultra realistic" from the shared avoid list for single-shot prompts too (those have no operator shot text to defer to).
 
 **Originated →** this entry; analysis in the CreativeOS design folder (Eval, multishot gap report).
+### D616 — The operator's direction outranks the multishot writer's own rules *(recorded 2026-12-03; refines D455, D615, D281)*
+
+**Decision.** In every multishot writer's prompt (FOLLOWING THE DIRECTION), the direction outranks the prompt's own rules as well as the other inputs: what the writer adds, what it leaves out, how it uses a reference. Only three rules stand above it: one beat per shot with its cutId, no reference tokens, never writing the voiceover's words. Each kind of order has its own handling:
+- An order about what must not happen stays a plain sentence in each beat ("No one speaks."). Replaces D455's "plain positive words".
+- An order to follow a reference ("follow this storyboard") ranks that picture with the direction: each beat it covers writes out what the picture shows (framing, who is where, what they do, setting, light). Naming the picture is not following it. The storyboard's "guidance only" rule (D615) gives way when the direction says to follow it.
+- An order about style ("make it cinematic") is carried out through concrete camera, framing, lens, light and pace choices in every beat.
+- On-screen graphics are written when the direction asks for them in the video.
+- An order the writer cannot carry out is followed as far as possible and reported in its notes.
+
+In the user turn the direction moves to directly above the shots (after the voiceover), labelled as outranking everything above it and the shot text. An older node's per-shot orders now have their image chips resolved like the direction's.
+
+**Why.** People reported the writer not taking what the direction gave. Of 224 production multishot versions since 1 Nov 2026, 19 carried a direction (6 distinct). Replayed on `gpt-6-luna` with the D615 prompt, "follow this storyboard" and "should follow [composite]" named the picture and never described it, "make it cinematic" changed nothing, and an infographic direction met the graphics-are-added-later rule. The operators had hand-written what the storyboard showed into those plans. With this change all six were followed: the storyboard's seating, framing and gestures written out, cinematic camera choices made, the infographic described, "no voiceover or dialogue" kept in each beat, and the conflicts noted.
+
+**Rejected.** A separate "follow reference" control per image (the direction already names the image; the writer only had to be allowed to obey it). Turning a must-not order into positive words (the order was lost). Leaving the direction above the production notes and voiceover (it was read before the voiceover rules and lost to them).
+
+**Originated →** this entry.

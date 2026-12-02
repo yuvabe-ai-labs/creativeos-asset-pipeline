@@ -218,9 +218,31 @@ describe("one order of authority (D615)", () => {
   });
 
   // D455 — "Ram should be barefoot" was obeyed by dropping his sneakers, never by saying barefoot.
-  it.each(writers)("%s: an order is written into the beats in positive words", (_, system) => {
-    expect(system).toMatch(/An order is followed only by writing it\s+into every beat it touches/);
-    expect(system).toMatch(/barefoot/);
+  // D616 — production directions that were missed: "follow this storyboard" (named, never described),
+  // "make it cinematic" (nothing changed), an infographic the graphics rule left out.
+  it.each(writers)("%s: the direction outranks the prompt's own rules, bar three", (_, system) => {
+    expect(system).toMatch(/FOLLOWING THE DIRECTION\nThe direction outranks every other rule in this prompt too/);
+    expect(system).toMatch(/Only three rules stand above it: one beat per shot with its cutId, no reference\s+tokens, and never writing the voiceover's words/);
+    expect(system).toMatch(/an\s+order is followed only by writing it into every beat it touches/);
+  });
+
+  it.each(writers)("%s: keeps a must-not order as a sentence, and writes a changed picture", (_, system) => {
+    expect(system).toMatch(/An order about what must not\s+happen stays a plain sentence in each beat \("No one speaks\."\)/);
+    expect(system).toMatch(/barefoot on\s+the rug/);
+    expect(system).not.toMatch(/plain positive words/);
+  });
+
+  it.each(writers)("%s: following a reference means writing out what it shows", (_, system) => {
+    expect(system).toMatch(/An order to follow a reference/);
+    expect(system).toMatch(/Naming the picture is not following it/);
+    expect(system).toMatch(/unless the direction says to follow it \(see FOLLOWING THE DIRECTION\)/);
+  });
+
+  it.each(writers)("%s: a style order becomes concrete choices; graphics when the direction asks", (_, system) => {
+    expect(system).toMatch(/never only by repeating\s+its word/);
+    expect(system).toMatch(/the direction asking for them is enough/);
+    expect(system).toMatch(/unless the direction asks for them in the video/);
+    expect(system).toMatch(/say what you could not in your notes/);
   });
 
   // D262 — the brand context is never a source of setting.

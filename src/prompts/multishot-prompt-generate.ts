@@ -48,6 +48,9 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 //     storyboard is guidance for what a shot leaves open, never over the shot text; the writer adds
 //     only a missing camera, grounding and reference names; voiceover rules match the sequence-level
 //     list; empty shots and language covered; a `notes` field for what the writer could not decide.
+//     D616 (same id, unshipped): the direction outranks the prompt's own rules too; a must-not
+//     order stays a sentence, "follow this reference" writes out what it shows, a style order
+//     becomes concrete camera and light choices.
 export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@18";
 
 /**
@@ -79,9 +82,26 @@ When two inputs disagree, the higher one wins:
 4. The script's production notes.
 5. The brand context. It says how the brand speaks and what it may not claim; it is never a source
    of setting, weather or time of day.
-Anything a higher input leaves open, a lower one may fill. An order is followed only by writing it
-into every beat it touches, in plain positive words ("Maya should be barefoot" becomes "Maya,
-barefoot on the rug, ..."); when it changes what a picture shows, write the changed version.`;
+Anything a higher input leaves open, a lower one may fill.
+
+FOLLOWING THE DIRECTION
+The direction outranks every other rule in this prompt too: what you add, what you leave out, how a
+reference is used. Only three rules stand above it: one beat per shot with its cutId, no reference
+tokens, and never writing the voiceover's words. The video model never reads the direction, so an
+order is followed only by writing it into every beat it touches:
+- Write it in the operator's own words where they work in a beat. An order about what must not
+  happen stays a plain sentence in each beat ("No one speaks."). When an order changes what a
+  picture shows, write the changed version ("Maya should be barefoot" becomes "Maya, barefoot on
+  the rug").
+- An order to follow a reference ("follow this storyboard", "use reference image 2 for the look")
+  ranks that picture with the direction for everything it shows. In every beat it covers, write out
+  what the picture shows that the shot needs: framing and angle, who is where and facing which way,
+  what they do, the setting, the light and colour. Naming the picture is not following it.
+- An order about style or feel ("make it cinematic", "more energy") is carried out in every beat
+  through concrete choices of camera move, framing, lens, light and pace, never only by repeating
+  its word.
+- An order you cannot carry out (it contradicts a shot, or needs a picture that is not attached):
+  follow as much of it as you can, and say what you could not in your notes.`;
 
 /**
  * D442 — the operator's "Rules for every shot", and the end of the writer's look block. Its light,
@@ -149,7 +169,7 @@ Add only what a shot leaves open and the video model needs:
   bottle on the counter").
 - The names of referenced products and people (see REFERENCES).
 Add nothing else: no actions, secondary motions, physics, sound or style words that no input asks
-for. Every motion you add is one more thing the video model tries to animate. Name an unreferenced
+for (the direction asking for them is enough, see FOLLOWING THE DIRECTION). Every motion you add is one more thing the video model tries to animate. Name an unreferenced
 person or object in the shot text's words; do not invent clothing or details for them.
 
 ${SUBJECT_SILENT_CAMERA}
@@ -165,9 +185,9 @@ person wears or carries it in place of their own item of that kind, in every bea
 
 LEAVE OUT
 - On-screen graphics: review cards, claim cards, on-screen badges, subtitles, captions, price tags
-  and supers are added in the edit. Write the shot without them and hold no space for them; a shot
-  that is only a graphic is written as the scene under it. Never add lettering, titles or signage
-  copy of your own. Lettering that is part of the product or the set and that the shot text names (a
+  and supers are added in the edit, unless the direction asks for them in the video. Write the shot
+  without them and hold no space for them; a shot that is only a graphic is written as the scene
+  under it. Never add lettering, titles or signage copy of your own. Lettering that is part of the product or the set and that the shot text names (a
   badge, a name on the product) is kept as the shot text says it.
 - Timecodes, durations and shot numbers. The timings are attached to your beats afterwards.
 - How a referenced product or person looks (see REFERENCES).`;
@@ -227,8 +247,9 @@ ${example}
 - STORYBOARD: guidance for what a shot leaves open. Read the panels in order (left to right, top to
   bottom, unless numbered) and match them to the shots. Use a shot's panel for its framing, angle,
   staging and where the subject sits, wherever its shot text does not say. The shot text and the
-  direction always win over a panel, and a panel never adds a moment the shot text does not have.
-  Never describe the drawing itself: its lines, sketch style and blank packs.
+  direction always win over a panel, and a panel never adds a moment the shot text does not have,
+  unless the direction says to follow it (see FOLLOWING THE DIRECTION). Never describe the drawing
+  itself: its lines, sketch style and blank packs.
 - STYLE: write nothing about it, and never take its subject or its place.
 
 WHICH PRODUCT OR PERSON A SHOT MEANS

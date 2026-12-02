@@ -123,7 +123,11 @@ export async function POST(
         // (name)" over the SAME roster the images are labelled with below. The raw form is what
         // gets recorded (paramsUsed / snapshot), so a version still says which image was meant.
         instruction: resolveRefMentions(instruction, refs),
-        cutInstructions,
+        // An older node's per-shot orders can carry the same chips; unresolved they reach the
+        // writer as raw markup it cannot read.
+        cutInstructions: Object.fromEntries(
+          Object.entries(cutInstructions).map(([id, s]) => [id, typeof s === "string" ? resolveRefMentions(s, refs) : ""]),
+        ),
         scriptNotes: resolved.scriptNotes,
         // D442 — the operator's rules for every shot, which the writer obeys and never writes.
         rules: previousPlan?.look ?? "",
