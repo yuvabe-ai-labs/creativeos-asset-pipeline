@@ -103,18 +103,16 @@ export type VideoProvider = VideoPromptTarget;
 export const SINGLE_TAKE_LINE = "In a single unbroken scene. No scene cuts.";
 
 /**
- * The model `multishotPromptGenerate` (src/prompts/multishot-prompt-generate.ts) runs on — the
- * single consumer of this constant.
+ * The model every multishot plan writer runs on (Omni, Kling and Seedance: see
+ * src/prompts/multishot-prompt-*.ts).
  *
- * Deliberately larger than the mini the single-shot prompts use, and the two jobs are not
- * comparable. A single-shot prompt describes one continuous take from a still that already fixes
- * subject, setting and style. A multishot prompt is a whole storyboard: it must hold a look and a
- * voice contract verbatim across every beat, keep a cut ladder summing to the exact duration,
- * apply screen direction and the 30-degree rule between beats, identify attached reference images
- * by sight and decide which beats they belong in — while writing prose specific enough to be
- * worth generating. The mini produced fluent output that quietly failed several of those at once.
+ * Kept apart from the single-shot prompts' model (D615). On 10 production Toyota plans run against
+ * the D615 prompt (3 Dec 2026), gpt-6-luna kept the shot text as well as gpt-5.4-mini, wrote far
+ * more useful notes (it caught missing references), never wrote reference tokens, and cost about a
+ * sixth as much; it is slower (median 21 s against 13 s). gpt-6.1-terra wrote the best plans at
+ * about 1.4× the mini's price and 29 s; it is the step up if plan quality needs it.
  */
-export const MULTISHOT_AUTHORING_MODEL = "gpt-5.4-mini";
+export const MULTISHOT_AUTHORING_MODEL = "gpt-6-luna";
 
 /**
  * D267 (Task 5) — shared by every writer, single-take and multishot. The script's voiceover words

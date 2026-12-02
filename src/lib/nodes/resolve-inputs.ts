@@ -381,7 +381,7 @@ export function buildMultishotUserTurn(args: {
     .join("\n\n");
 
   // D286 — WHAT is spoken across the whole clip, so the writer keeps faces silent for narration
-  // (VO_PERFORMANCE_RULES). Never an instruction to write the words — renderPlan puts them on the
+  // (MULTISHOT_VOICEOVER, multishot-prompt-generate.ts). Never an instruction to write the words — renderPlan puts them on the
   // wire once, above the ladder.
   const spanning = (args.sequenceVoiceover ?? []).filter((l) => l.text.trim());
   if (spanning.length > 0) {

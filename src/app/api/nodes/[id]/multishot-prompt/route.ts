@@ -1,6 +1,7 @@
 import { createOpenAI } from "@/lib/openai/server";
 import { resolveMultishotPromptInputs, buildMultishotUserTurn } from "@/lib/nodes/resolve-inputs";
 import {
+  asWriterNotes,
   parsePlan,
   renderPlan,
   mergeRefinedPlan,
@@ -299,12 +300,17 @@ export async function POST(
           // numbered over the same attachment order the images were labelled in. A one-shot refine
           // keeps both from the plan it merged into.
           const refRoles = scope === "all" ? refRolesFromReading(raw?.references, refIds) : [];
+          // D615 — a whole write carries only the notes the writer just returned (its reply has
+          // `notes`, never `writerNotes`, so no older note survives); a one-shot refine keeps the
+          // notes of the plan it merged into.
+          const writerNotes = scope === "all" ? asWriterNotes(raw?.notes) : [];
           const stamped =
             scope === "all"
               ? {
                   ...parsed.plan,
                   look: previousPlan?.look ?? "",
                   ...(refRoles.length > 0 ? { refRoles } : {}),
+                  ...(writerNotes.length > 0 ? { writerNotes } : {}),
                   targetModel: multishotCapabilityFor(resolved.targetModel).id,
                 }
               : parsed.plan;

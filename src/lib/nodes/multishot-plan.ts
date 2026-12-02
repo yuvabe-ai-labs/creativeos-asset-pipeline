@@ -34,6 +34,12 @@ export type MultishotPlan = {
    */
   refRoles?: RefRoleEntry[];
   /**
+   * D615 — what the writer could not decide, in its own words: a shot it could not tie to one
+   * product or person, a shot that does not fit its length, an input it could not follow. Shown to
+   * the operator above the beats. Absent or empty when there is nothing to check.
+   */
+  writerNotes?: string[];
+  /**
    * D236 — the model whose writer produced these beats. Absent = Gemini Omni: every plan written
    * before this field existed was Omni's, because it was the only multishot model. That fallback
    * IS the migration; nothing is backfilled.
@@ -63,6 +69,16 @@ export type PlanParseResult =
  * break the operator's budget) and `refs` (derived from the text by `refsCitedIn`, so a beat's
  * citations cannot disagree with its own prose).
  */
+/** D615 — the writer's notes as a clean list: strings only, trimmed, blanks dropped, at most ten. */
+export function asWriterNotes(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((n): n is string => typeof n === "string")
+    .map((n) => n.trim())
+    .filter(Boolean)
+    .slice(0, 10);
+}
+
 export function parsePlan(raw: unknown, cuts: MultishotCut[]): PlanParseResult {
   if (typeof raw !== "object" || raw === null) {
     return { ok: false, reason: "The writer did not return a plan." };
@@ -103,6 +119,7 @@ export function parsePlan(raw: unknown, cuts: MultishotCut[]): PlanParseResult {
   }
 
   const refRoles = asRefRoles(candidate.refRoles);
+  const writerNotes = asWriterNotes(candidate.writerNotes);
 
   // Reordered to CUT order, not rejected: cut order is the edit, and the order the beats happen
   // to arrive in is an artifact of generation.
@@ -123,6 +140,8 @@ export function parsePlan(raw: unknown, cuts: MultishotCut[]): PlanParseResult {
       // D443 — copied for the same reason as the stamp below: a field this does not copy, every
       // refine round-trip silently deletes.
       ...(refRoles ? { refRoles } : {}),
+      // D615 — the writer's notes ride every refine round-trip like the roles above.
+      ...(writerNotes.length > 0 ? { writerNotes } : {}),
       ...(typeof candidate.targetModel === "string"
         ? { targetModel: candidate.targetModel }
         : {}),

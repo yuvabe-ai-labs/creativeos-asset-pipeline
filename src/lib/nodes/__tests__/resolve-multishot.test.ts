@@ -183,7 +183,7 @@ describe("buildMultishotUserTurn rules for every shot", () => {
 // asked to write the words at all: `renderPlan` (multishot-plan.ts) appends each cut's own
 // voiceover to its beat in code. What the writer still gets is CONTEXT — which shot has a line,
 // spoken by whom, on-screen or off — so it can frame a talking face or leave the scene silent for
-// narration (VO_PERFORMANCE_RULES, video-prompt-shared.ts), and (for a model with a per-cut
+// narration (MULTISHOT_VOICEOVER, multishot-prompt-generate.ts), and (for a model with a per-cut
 // ceiling) how much room the line leaves in that shot's beat.
 // D307 — cuts carry no voiceover of their own; every line reaches the writer through the
 // sequence block (resolveMultishotPromptInputs folds an older node's cut lines into it).

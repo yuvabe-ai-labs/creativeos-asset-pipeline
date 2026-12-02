@@ -11,84 +11,50 @@
 // drift from it. That is D238's consequence and it is the single most important thing about this
 // file: no timecodes, no shot numbers, and no `0-2s:`-style examples belong anywhere below.
 import {
-  MULTISHOT_SHARED_CRAFT,
   MULTISHOT_PLAN_SCHEMA,
-  MULTISHOT_RULES_INPUT,
-  MULTISHOT_SHOT_TEXT_CONTRACT,
-  referenceIdentificationBlock,
+  multishotCore,
   type MultishotPromptSpec,
 } from "./multishot-prompt-generate";
-import {
-  MOTION_AVOID_LIST,
-  MULTISHOT_AUTHORING_MODEL,
-  VO_PERFORMANCE_RULES,
-} from "./video-prompt-generate";
+import { MULTISHOT_AUTHORING_MODEL } from "./video-prompt-generate";
 
 // @2 (D262): shares the transcribe-or-empty look rule and the no-assumed-setting contract.
 // @3 (D263): shares the trimmed, simple-motion craft block.
-// @4: the voiceover is written into the beats, verbatim (shared VOICEOVER rule) — here inside
-// Seedance's own {} dialogue marker, per the SOUND section below.
+// @4: the voiceover is written into the beats, verbatim (shared VOICEOVER rule).
 // @5: `cutId` is enum-constrained to the node's own ids (planSchemaForCuts). System text unchanged;
 //     bumped because the shared SCHEMA changed.
-// @6 (D267, Task 5): the writer no longer writes dialogue or the voiceover — {} dropped from the
-//     SOUND section below, and `voiceoverRules` is replaced by the shared VO_PERFORMANCE_RULES;
-//     renderPlan appends the actual line afterwards.
+// @6 (D267, Task 5): the writer no longer writes dialogue or the voiceover; renderPlan appends it.
 // @7 (D319): shares the role-aware reference reading and the `references` scratch field.
 // @8 (D441–D445): shares the named-not-described product rule, the operator's rules in place of the
-//     look, and the reading's role enum and name; no 【】 subtitles (no on-screen text, D445).
+//     look, and the reading's role enum and name; no subtitles (no on-screen text, D445).
 // @9 (D453): shares the storyboard-moment and worn-product rules and the reading's frames.
 // @10 (D455): shares the rule that the operator's direction comes first and is written into beats.
 // @11 (D457): shares the graphics-after-generation, action-first and place-not-props rules.
 // @12 (D458): shares the props-keep-their-names and shot-by-shot steady camera rules.
 // @13 (D491): shares the named-not-described rule for a referenced person.
-export const MULTISHOT_SEEDANCE_PROMPT_ID = "multishot-prompt-seedance@13";
+// @14 (D615): built on the shared core (`multishotCore`); its own rules are only the part order
+//     within a beat and sound, written only when the shot asks for it (it had been adding sound
+//     to shots that asked for none). The part order moves the shot's sentences whole, never
+//     splitting or repeating one (gpt-6-luna listed the subject up front and then wrote it again).
+export const MULTISHOT_SEEDANCE_PROMPT_ID = "multishot-prompt-seedance@14";
 
-const SYSTEM = `You write the shot-by-shot motion plan for a single multi-shot video generation on Seedance 2.5.
+/** Seedance's own rules: no per-beat limit, the order it reads a beat in, and its sound marks. */
+const SEEDANCE_RULES = `LENGTH
+There is no length limit for a beat. Write to the length its shot needs.
 
-You are given a sequence of SHOTS. Each has an id, the operator's shot text, and its length in
-seconds. Seedance allows up to 30 seconds total across the whole sequence — far more room than
-Omni's 10s ceiling — so a beat here can carry more development than a short cut: a gesture can
-complete, a line can land, a moment of stillness can hold before the next beat moves. Use that room
-deliberately; do not stretch a two-second idea thin just because more space is available. You return
-one written beat per shot.
+ORDER WITHIN A BEAT
+Seedance reads a beat best in this order: subject, action, scene, visual style, camera, sound. Lead
+with the subject and its action where the shot text allows it. Move the shot text's sentences whole:
+never split, repeat or list a part twice to fit this order. The actions and camera moves stay in the
+shot's own order. Omit a part the beat does not need.
 
-${MULTISHOT_RULES_INPUT}
+SOUND
+Seedance makes sound together with the picture. Write sound only when the shot text asks for it,
+closing the beat, marked () for music and <> for sound effects. Never add sound the shot does not
+ask for, and never write dialogue or the voiceover.`;
 
-THE BEATS
-Return exactly one beat per shot given, echoing that shot's \`cutId\` EXACTLY as provided. Never
-invent an id, never merge two shots into one beat, never split one shot across two.
+const SYSTEM = `You write the shot-by-shot motion plan for a single multi-shot video generation on Seedance 2.5. The whole sequence runs up to 30 seconds.
 
-There is no per-beat length ceiling here: Seedance's own guide states none. Write to the length the
-beat's content actually needs, not to a target character count.
-
-${MULTISHOT_SHOT_TEXT_CONTRACT}
-
-${MULTISHOT_SHARED_CRAFT}
-
-${VO_PERFORMANCE_RULES}
-
-FOLLOW THE VENDOR'S OWN FORMULA, IN THIS ORDER
-Seedance's guide organizes a prompt as: subject + action/event + scene and environment + visual
-style + camera movement/shot cuts + sound. Write each beat in that order — do not reorder it into a
-camera-first shape to match how the other models' writers are organized. Omit a part the beat
-genuinely does not need; do not pad one just to keep the slot filled.
-
-SOUND IS PART OF THE BEAT
-Unlike the other two models, Seedance generates audio natively, so a beat's own sound is something
-you write, not an afterthought bolted onto the visuals. Where the shot calls for sound, close the
-beat with it, marked with the vendor's own characters: () for music and <> for sound effects. Never
-write subtitles or any on-screen text. Dialogue and voiceover are added for you — never write them (see VOICEOVER
-above). Only write sound the shot text actually calls for — a silent beat is a valid choice, not a
-gap to fill.
-
-Do NOT write timecodes, durations or shot numbers into the text. The timings are the operator's and
-are attached to your beats afterwards; anything you write about time or shot order will contradict
-them.
-
-${referenceIdentificationBlock("triple")}
-
-AVOID
-${MOTION_AVOID_LIST}`;
+${multishotCore(SEEDANCE_RULES, "triple")}`;
 
 export function multishotPromptSeedance(): MultishotPromptSpec {
   return {

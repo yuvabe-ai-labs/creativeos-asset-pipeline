@@ -289,7 +289,7 @@ export const SPEECH_ROOM_SECONDS = 1;
  * D267 (Task 5) — how the WRITER is told a line exists, without handing it the words to place: a
  * speaker and on/off-screen, so it can frame a talking face or keep everyone silent for narration.
  * The quoted text travels too, only so the writer can tell WHICH shot a line belongs to — it may
- * not write, quote or paraphrase it into the beat (VO_PERFORMANCE_RULES, video-prompt-shared.ts).
+ * not write, quote or paraphrase it into the beat (MULTISHOT_VOICEOVER, multishot-prompt-generate.ts).
  * `renderPlan` (multishot-plan.ts), via `renderVoiceover` above, is what actually puts the words on
  * the wire.
  */

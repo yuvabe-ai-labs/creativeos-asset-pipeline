@@ -56,6 +56,7 @@ import {
 } from "@/hooks/queries/node-versions";
 import type { NodeVersionsResponse } from "@/services/node-versions.service";
 import { MultishotBeatCard } from "./multishot-beat-card";
+import { MultishotWriterNotes } from "./multishot-writer-notes";
 import { VoLinesEditor } from "./vo-lines-editor";
 import { RefineWithAI } from "./refine-with-ai";
 import { RefineProgress } from "./refine-progress";
@@ -1104,6 +1105,8 @@ export function MultishotPromptFocusView({
                             </>
                           )}
                         </div>
+
+                        <MultishotWriterNotes notes={planDraft.writerNotes} />
 
                         <div className="shrink-0 overflow-hidden rounded-xl border border-border bg-card shadow-card">
                           {beatRows.map((beat, i) => (

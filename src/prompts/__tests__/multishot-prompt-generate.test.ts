@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import { clientTermsIn } from "@/lib/scripts/copilot/client-terms";
 import {
   multishotPromptGenerate,
+  multishotCore,
   MULTISHOT_PROMPT_ID,
-  REFERENCE_IDENTIFICATION_BLOCK,
   MULTISHOT_BEAT_SCHEMA,
   refineInstruction,
   MULTISHOT_PLAN_SCHEMA,
@@ -14,11 +14,18 @@ import { multishotPromptKling, MULTISHOT_KLING_PROMPT_ID } from "../multishot-pr
 import { MULTISHOT_MODELS } from "@/lib/nodes/multishot-models";
 import { SEEDANCE_MODEL_ID } from "@/lib/video-gen/client-models";
 import { REF_ROLES } from "@/lib/nodes/ref-roles";
-import {
-  MULTISHOT_AUTHORING_MODEL,
-  SUBJECT_SILENT_CAMERA,
-  VO_PERFORMANCE_RULES,
-} from "../video-prompt-generate";
+import { MULTISHOT_AUTHORING_MODEL, SUBJECT_SILENT_CAMERA } from "../video-prompt-generate";
+
+const omni = multishotPromptGenerate().system;
+const kling = multishotPromptKling().system;
+const seedance = multishotPromptFor(SEEDANCE_MODEL_ID).system;
+
+/** Every writer, so a shared rule is checked on all three: a writer that lost one would quietly drift. */
+const writers = [
+  ["Omni", omni],
+  ["Kling", kling],
+  ["Seedance", seedance],
+] as const;
 
 describe("multishotPromptGenerate", () => {
   const spec = multishotPromptGenerate();
@@ -35,28 +42,27 @@ describe("multishotPromptGenerate", () => {
 
   // The schema is the contract parsePlan validates against. If they disagree, every generation
   // is rejected at full price.
-  // D319 — `references` is scratch work parsePlan drops; it must come FIRST, because strict
-  // structured output generates in schema order and the point is to read the images before writing.
-  // D442 — no look: the operator writes the rules for every shot.
-  it("asks for a reference reading, then beats keyed by cutId, and nothing else", () => {
+  // D319 — `references` is scratch work and comes FIRST, because strict structured output generates
+  // in schema order and the point is to read the images before writing.
+  // D615 — `notes` comes LAST: what the writer could not decide is only known once it has written.
+  it("asks for a reference reading, then beats keyed by cutId, then notes", () => {
     const props = spec.schema.properties;
-    expect(Object.keys(props)).toEqual(["references", "beats"]);
+    expect(Object.keys(props)).toEqual(["references", "beats", "notes"]);
+    expect(props.notes.type).toBe("array");
 
     const beat = props.beats.items;
     expect(Object.keys(beat.properties).sort()).toEqual(["cutId", "text"]);
     // Durations are the operator's, taken from the cuts. Offering the writer a `seconds` field
     // would let it break the budget the whole design protects.
     expect(Object.keys(beat.properties)).not.toContain("seconds");
-    expect([...beat.required].sort()).toEqual(["cutId", "text"]);
   });
 
   // OpenAI structured outputs with strict: true REQUIRE additionalProperties: false and a complete
-  // `required` array at EVERY level of the schema. Missing either breaks generation at full price,
-  // and the property-name assertions above wouldn't catch it.
-  it("is a valid strict-mode schema at both the root and the beat item", () => {
+  // `required` array at EVERY level of the schema. Missing either breaks generation at full price.
+  it("is a valid strict-mode schema at the root, the beat and the reading", () => {
     const root = spec.schema;
     expect(root.additionalProperties).toBe(false);
-    expect([...root.required].sort()).toEqual(["beats", "references"]);
+    expect([...root.required].sort()).toEqual(["beats", "notes", "references"]);
 
     const beat = root.properties.beats.items;
     expect(beat.additionalProperties).toBe(false);
@@ -67,15 +73,6 @@ describe("multishotPromptGenerate", () => {
     expect([...reading.required].sort()).toEqual(Object.keys(reading.properties).sort());
   });
 
-  it("reuses the canonical reference-identification block rather than a copy", () => {
-    expect(spec.system).toContain(REFERENCE_IDENTIFICATION_BLOCK);
-  });
-
-  it("tells the writer it writes no look, and to echo each cutId exactly", () => {
-    expect(spec.system).toMatch(/There is no look or atmosphere paragraph/);
-    expect(spec.system).toMatch(/cutId/);
-  });
-
   // D443 — the reading's role and name label each image in the video request, so the role is an
   // enum the code can switch on, never free text.
   it("reads each reference into a role from a fixed list and a short name", () => {
@@ -84,68 +81,8 @@ describe("multishotPromptGenerate", () => {
     expect(reading.required).toContain("name");
   });
 
-  // The levitation bug: a generated crane clause ("...lifts gently upward so the jar feels more
-  // elevated") made Kling literally levitate the product off its plinth, because an i2v model
-  // executes subject-state language as subject motion. This prompt asks the model to write camera
-  // movement per beat and is exposed to the identical failure mode — do not "tidy away" this guard.
-  it("carries the subject-silent camera guard so per-beat camera movement can't relitigate the levitation bug", () => {
-    expect(spec.system).toContain(SUBJECT_SILENT_CAMERA);
-  });
-
-  // Added after the operator reported generations "missing even basic things of laws of physics"
-  // and shots that "aren't being got right". Both trace to guidance this prompt did not carry:
-  // nothing told the writer to stay faithful to the operator's shot text, nothing capped a beat at
-  // one action (Omni blends competing actions, and blending is what reads as melting/sliding), and
-  // nothing asked for surface contact. These are the three most likely to be shortened away by
-  // someone trimming a long prompt, so they are pinned.
-  it("holds the writer to the operator's shot text rather than substituting its own", () => {
-    expect(spec.system).toMatch(/shot text is the brief/i);
-  });
-
-  it("caps a beat at one dominant action", () => {
-    expect(spec.system).toMatch(/one dominant action/i);
-  });
-
-  // The fix for sliding and hovering survives D263's trim: it is one short line now, not a
-  // five-rule physics section, but a subject still has to be told to stay grounded.
-  it("keeps subjects grounded, the fix for sliding and hovering", () => {
-    expect(spec.system).toMatch(/keeps contact/i);
-    expect(spec.system).toMatch(/floats, hovers or slides/i);
-  });
-
-  // D233: the writer identifies a reference but never binds it. It used to assign
-  // `<IMAGE_REF_N>` itself, which fails silently — a token pointing at the wrong photograph
-  // raises no error and is only visible in a clip already paid for. The operator attaches the
-  // reference by hand instead, so the writer must name what it saw in prose and stop there.
-  it("forbids the writer from assigning reference tokens itself", () => {
-    expect(spec.system).toMatch(/do not write reference tokens/i);
-    expect(spec.system).toMatch(/<IMAGE_REF_0>/);
-    expect(spec.system).toMatch(/the operator's decision/i);
-  });
-
-  // The identifying phrase is what survives the loss of the token: it is how the operator knows
-  // which attachment a beat meant, and so which one to attach.
-  it("still asks the writer to look at the images and name what it saw", () => {
-    expect(spec.system).toMatch(/LOOK AT THEM/);
-    expect(spec.system).toMatch(/name what you saw/i);
-    expect(spec.system).toMatch(/carrying the mug, exactly as in its reference/);
-    expect(clientTermsIn(spec.system)).toEqual([]);
-  });
-
-  // A CHUPPS logo on white was attached alongside three product shots and the writer cited it as
-  // if it were a slipper — the beat then asked the model to animate a wordmark as footwear. The
-  // identification list named only "product, garment, person or surface", so a brand mark had no
-  // category and fell to the nearest one it knew.
-  it("classifies a brand mark as a graphic, never as a product to name", () => {
-    expect(spec.system).toMatch(/brand mark/i);
-    expect(spec.system).toMatch(/never name it as a product/i);
-  });
-
-  // The end-card case: a shot saying "...followed by logo" must produce the framing the mark will
-  // sit in, not an attempt to render the mark. This codebase's standing position is that a brand
-  // lock-up is composited in post, because generated lettering is not typographically exact.
-  it("sends a logo end-card to post rather than asking the model to render it", () => {
-    expect(spec.system).toMatch(/composited in post/i);
+  it("is the shared core with no model rules", () => {
+    expect(spec.system).toContain(multishotCore("", "timecode"));
   });
 });
 
@@ -179,10 +116,8 @@ describe("refineInstruction", () => {
     expect(without).not.toContain("Apply this change");
   });
 
-  // Regression test for the Critical: scope "all" used to return "" unconditionally, so the
-  // header's "Refine the whole sequence with AI" note was validated, capped and recorded on the
-  // version row, but never reached the model — it billed a plain regenerate while claiming a
-  // steer was applied.
+  // Scope "all" used to return "" unconditionally, so a whole-sequence note was recorded on the
+  // version row but never reached the model.
   it("carries the note on a whole-sequence refine, without the narrow scopes' framing", () => {
     const out = refineInstruction({ scope: "all", cutId: null, note: "punchier", plan });
     expect(out).toContain("punchier");
@@ -190,7 +125,7 @@ describe("refineInstruction", () => {
   });
 
   // "Change shots 5 and 6" is only answerable if the writer can SEE the beats it is meant to
-  // leave alone. Without the plan there is nothing to copy from, so it rewrote everything.
+  // leave alone.
   it("sends the current plan and asks for untouched beats back verbatim", () => {
     const out = refineInstruction({ scope: "all", cutId: null, note: "change shot 2", plan });
     expect(out).toContain(JSON.stringify({ beats: plan.beats }, null, 2));
@@ -206,73 +141,23 @@ describe("refineInstruction", () => {
   });
 
   it("omits the preservation block on a first generate, which has no plan", () => {
-    const out = refineInstruction({
-      scope: "all",
-      cutId: null,
-      note: "punchier",
-      plan: { beats: [] },
-    });
+    const out = refineInstruction({ scope: "all", cutId: null, note: "punchier", plan: { beats: [] } });
     expect(out).toContain("punchier");
     expect(out).not.toMatch(/character for character/i);
   });
 
-  it("returns nothing for a full generate with a blank note", () => {
-    expect(refineInstruction({ scope: "all", cutId: null, note: "   ", plan })).toBe("");
-  });
-
-  // The signature allows scope: "cut" with cutId: null even though the route should never send
-  // that combination. Left unguarded, this falls through to a broken instruction — "Rewrite ONLY
-  // the beat whose cutId is null" — sent straight to the model. The model answers it as best it
-  // can and nothing flags the mistake; it's only visible in a beat rewritten against the wrong
-  // (or no) cut. Throwing here turns a silent bad prompt into a loud programmer error instead.
+  // Left unguarded, a cut refine with no cutId falls through to "Rewrite ONLY the beat whose cutId
+  // is null", sent straight to the model. Throwing turns a silent bad prompt into a loud error.
   it("throws rather than emit a broken instruction for a cut refine with no cutId", () => {
-    expect(() => refineInstruction({ scope: "cut", cutId: null, note: "", plan })).toThrow(
-      /cutId/,
-    );
+    expect(() => refineInstruction({ scope: "cut", cutId: null, note: "", plan })).toThrow(/cutId/);
   });
 });
 
-// D262 — the look comes only from what the script or the operator states, and the brand context is
-// never a source of setting. Checked on EVERY model's writer, since all three share these blocks and
-// a writer that dropped one would quietly go back to inventing monsoons.
-describe("no assumed look or setting (D262)", () => {
-  const systems = MULTISHOT_MODELS.map((m) => [m.label, multishotPromptFor(m.id).system] as const);
-
-  // D442 — no writer composes a look any more; each obeys the operator's rules instead.
-  it("tells every writer there is no look, and to obey the operator's rules", () => {
-    for (const [label, system] of systems) {
-      expect(system, label).toMatch(/There is no look or atmosphere paragraph/);
-      expect(system, label).toMatch(/RULES FOR EVERY SHOT/);
-    }
-  });
-
-  it("tells every writer the brand context is not a source of setting", () => {
-    for (const [label, system] of systems) {
-      expect(system, label).toMatch(/brand context/i);
-      expect(system, label).toMatch(/weather, season, time of day/i);
-    }
-  });
-
-  // The old physics example put rain in every writer's head.
-  it("no longer seeds wet weather through its examples", () => {
-    for (const [label, system] of systems) {
-      expect(system, label).not.toMatch(/wet asphalt/i);
-    }
-  });
-
-  it("has no look in the schema", () => {
-    expect("look" in MULTISHOT_PLAN_SCHEMA.properties).toBe(false);
-  });
-});
-
-// The fix for the intermittent "The writer referenced a shot that isn't in this node." 422: cut ids
-// are UUIDs the writer used to transcribe by instruction alone, and one slipped character rejected
-// the whole plan at full price. With `enum`, strict structured outputs constrain decoding, so a
-// foreign id is unrepresentable rather than caught.
+// The fix for the intermittent "The writer referenced a shot that isn't in this node." 422: with
+// `enum`, strict structured outputs constrain decoding, so a foreign id is unrepresentable.
 describe("planSchemaForCuts", () => {
   const CUT_IDS = ["9f1c3a7e-2b44-4d51-8a0e-1c7d6f0b2e93", "0b8e5d21-7c3f-42aa-9de4-5f6a1b8c0d77"];
   const cutIdSchema = (schema: Record<string, unknown>) =>
-    // Walked rather than destructured so a schema whose shape drifts fails here loudly.
     (schema.properties as Record<string, { items: { properties: { cutId: Record<string, unknown> } } }>)
       .beats.items.properties.cutId;
 
@@ -280,50 +165,39 @@ describe("planSchemaForCuts", () => {
     expect(cutIdSchema(planSchemaForCuts(CUT_IDS)).enum).toEqual(CUT_IDS);
   });
 
-  // The whole point: the model cannot emit an id that is not the node's.
   it("does not admit an id the node does not have", () => {
     const allowed = cutIdSchema(planSchemaForCuts(CUT_IDS)).enum as string[];
-    // A one-character slip in the first id — the exact shape of the bug this fixes.
     expect(allowed).not.toContain("9f1c3a7e-2b44-4d51-8a0e-1c7d6f0b2e83");
   });
 
-  // Strict mode needs additionalProperties: false and a complete `required` at EVERY level. The
-  // enum is a narrowing of one leaf; a spread that lost either would break generation at full price.
-  it("stays a valid strict-mode schema", () => {
+  it("stays a valid strict-mode schema, with the reading first and the notes kept", () => {
     const schema = planSchemaForCuts(CUT_IDS) as {
       additionalProperties: boolean;
       required: string[];
-      properties: {
-        beats: { items: { additionalProperties: boolean; required: string[]; properties: object } };
-      };
+      properties: Record<string, { items?: { additionalProperties: boolean; required: string[] } }>;
     };
     expect(schema.additionalProperties).toBe(false);
-    expect([...schema.required].sort()).toEqual(["beats", "references"]);
-    // The reading must stay first even after the spread rebuilds `properties`.
-    expect(Object.keys(schema.properties)).toEqual(["references", "beats"]);
+    expect([...schema.required].sort()).toEqual(["beats", "notes", "references"]);
+    expect(Object.keys(schema.properties)).toEqual(["references", "beats", "notes"]);
 
-    const beat = schema.properties.beats.items;
+    const beat = schema.properties.beats.items!;
     expect(beat.additionalProperties).toBe(false);
     expect([...beat.required].sort()).toEqual(["cutId", "text"]);
-    expect(Object.keys(beat.properties).sort()).toEqual(["cutId", "text"]);
   });
 
   // Built per request from a module-level constant: a mutating implementation would leak one node's
-  // cut ids into the next request's schema, which on a busy server is a cross-node plan rejection.
+  // cut ids into the next request's schema.
   it("leaves the canonical schema untouched", () => {
     planSchemaForCuts(CUT_IDS);
     expect(MULTISHOT_PLAN_SCHEMA.properties.beats.items.properties.cutId).not.toHaveProperty("enum");
   });
 
-  // `enum: []` is unsatisfiable and OpenAI rejects the request outright. The route 400s a node with
-  // no cuts long before here, so this only has to not make things worse.
+  // `enum: []` is unsatisfiable and OpenAI rejects the request outright.
   it("returns the unconstrained schema when there are no cuts", () => {
     expect(planSchemaForCuts([])).toBe(MULTISHOT_PLAN_SCHEMA);
   });
 
-  // planSchemaForCuts derives from MULTISHOT_PLAN_SCHEMA instead of the spec's own `schema`, which
-  // is only sound while every writer answers against that one object (D238). If a writer ever forks
-  // its schema, this fails HERE rather than that writer silently getting Omni's shape.
+  // Sound only while every writer answers against the one schema (D238).
   it("is derived from the schema every writer actually answers against", () => {
     for (const m of MULTISHOT_MODELS) {
       expect(multishotPromptFor(m.id).schema, m.label).toBe(MULTISHOT_PLAN_SCHEMA);
@@ -331,171 +205,226 @@ describe("planSchemaForCuts", () => {
   });
 });
 
-// D263 — the operator reported the motion "overcomplicated". Every rule below asked the writer to
-// narrate one more motion per beat, and every narrated motion is one more thing the video model
-// tries to animate. Pinned OUT on every writer so a later "prompt quality" pass cannot quietly
-// restore them.
-describe("simple motion (D263)", () => {
-  const systems = MULTISHOT_MODELS.map((m) => [m.label, multishotPromptFor(m.id).system] as const);
+// D615 — the shared core. A review of production plans found the writer keeping 41% of a shot's
+// words, splitting chained moves, letting a storyboard override the shot text, adding sound nobody
+// asked for, dropping the operator's reference placeholders and guessing which product a shot meant.
+describe("one order of authority (D615)", () => {
+  it.each(writers)("%s: ranks direction, shot text, references, production notes, brand", (_, system) => {
+    const order = ["WHAT DECIDES WHAT", "1. The operator's direction", "2. The shot text", "3. The reference images", "4. The script's production notes", "5. The brand context"];
+    const at = order.map((s) => system.indexOf(s));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(system).toMatch(/Anything a higher input leaves open, a lower one may fill/);
+  });
 
-  it("tells every writer to write the action as the shot text puts it and stop", () => {
-    for (const [label, system] of systems) {
-      expect(system, label).toMatch(/keep the motion simple/i);
-      expect(system, label).toMatch(/static or on one slow, simple move/i);
-    }
+  // D455 — "Ram should be barefoot" was obeyed by dropping his sneakers, never by saying barefoot.
+  it.each(writers)("%s: an order is written into the beats in positive words", (_, system) => {
+    expect(system).toMatch(/An order is followed only by writing it\s+into every beat it touches/);
+    expect(system).toMatch(/barefoot/);
+  });
+
+  // D262 — the brand context is never a source of setting.
+  it.each(writers)("%s: the brand context never sets the scene", (_, system) => {
+    expect(system).toMatch(/never a source\s+of setting, weather or time of day/);
+    expect(system).not.toMatch(/wet asphalt/i);
+  });
+
+  // D442 — the operator's rules are sent as written; no writer composes a look.
+  it.each(writers)("%s: obeys the rules for every shot and writes no look", (_, system) => {
+    expect(system).toMatch(/RULES FOR EVERY SHOT/);
+    expect(system).toMatch(/never restate, quote or paraphrase them/);
+    expect(system).toMatch(/Do not write a look or\s+atmosphere paragraph/);
+    expect("look" in MULTISHOT_PLAN_SCHEMA.properties).toBe(false);
+  });
+});
+
+describe("the shot text is the brief (D615)", () => {
+  it.each(writers)("%s: one beat per shot, its cutId echoed", (_, system) => {
+    expect(system).toMatch(/exactly one beat per shot, echoing that shot's `cutId` exactly/);
+  });
+
+  it.each(writers)("%s: carries every kind of specific the shot text states", (_, system) => {
+    expect(system).toMatch(/KEEP THE SHOT'S OWN WORDS/);
+    for (const kind of [
+      /exact numbers: frame rates, speeds, angles/,
+      /what must stay the same or must not happen/,
+      /the quality and realism wording the person chose/,
+      /light, colour and time of day/,
+      /camera body, lens, aperture and depth of field/,
+      /a transition or cut/,
+      /the motion and physics it describes/,
+      /the sound it calls for/,
+      /a reference placeholder the operator left/,
+    ]) expect(system).toMatch(kind);
+    expect(system).toMatch(/where a length limit forces a cut, these are the last words to go/);
+  });
+
+  // 43 production shots chained moves; the old "one dominant action" rule kept 22 of them.
+  it.each(writers)("%s: keeps chained moves and listed setups as one take", (_, system) => {
+    expect(system).toMatch(/A SHOT WITH SEVERAL MOMENTS/);
+    expect(system).toMatch(/keep every one, in its order, as one continuous take/);
+    expect(system).toMatch(/say so in your notes/);
+    expect(system).not.toMatch(/one dominant action/i);
+  });
+
+  it.each(writers)("%s: covers a shot with no text and the language of the beats", (_, system) => {
+    expect(system).toMatch(/A SHOT WITH NO TEXT/);
+    expect(system).toMatch(/Write every beat in English/);
+  });
+
+  it("names no brand, product or format in the shot-text rules", () => {
+    const rules = omni.split("THE SHOT TEXT IS THE BRIEF")[1].split("WHAT YOU ADD")[0];
+    // The placeholder example quotes the operator's own convention, not a brand.
+    const withoutPlaceholder = rules.replace(/"Exact car reference-"/, "");
+    expect(withoutPlaceholder).not.toMatch(/\b(toyota|hilux|vehicle|saree|shoe|sneaker)\b/i);
+    expect(clientTermsIn(omni)).toEqual([]);
+  });
+});
+
+describe("what the writer adds (D615, refines D263 and D457)", () => {
+  it.each(writers)("%s: adds only a missing camera, grounding and reference names", (_, system) => {
+    expect(system).toMatch(/Add only what a shot leaves open/);
+    expect(system).toMatch(/Add nothing else: no actions, secondary motions, physics, sound or style words/);
+    expect(system).toMatch(/Write handheld only when an input\s+asks for it/);
+  });
+
+  // The levitation bug: a crane clause made the product rise off its plinth. Do not tidy away.
+  it.each(writers)("%s: carries the subject-silent camera guard", (_, system) => {
+    expect(system).toContain(SUBJECT_SILENT_CAMERA);
+  });
+
+  // D458 — apple became jackfruit; an unlabelled tub got a brand.
+  it.each(writers)("%s: props keep their names, worn products replace the person's own", (_, system) => {
+    expect(system).toMatch(/PROPS KEEP THEIR NAMES/);
+    expect(system).toMatch(/"plain, no label"/);
+    expect(system).toMatch(/in place of their own item of that kind/);
+  });
+
+  // D457 — review and claim cards were rendered as real cards with garbled text.
+  it.each(writers)("%s: graphics are left to the edit", (_, system) => {
+    expect(system).toMatch(/On-screen graphics/);
+    expect(system).toMatch(/added in the edit/);
+    expect(system).toMatch(/hold no space for them/);
+  });
+
+  // The benchmark of 3 Dec 2026: a writer dropped "the text TOYOTA on the front of the car" under the
+  // no-lettering rule meant for added graphics.
+  it.each(writers)("%s: keeps lettering that is part of the product and that the shot names", (_, system) => {
+    expect(system).toMatch(/Never add lettering, titles or signage\s+copy of your own/);
+    expect(system).toMatch(/Lettering that is part of the product or the set and that the shot text names/);
+    expect(system).not.toMatch(/Never write lettering, titles or signage copy\./);
+  });
+
+  it.each(writers)("%s: drops a rule for every shot that a shot text repeats", (_, system) => {
+    expect(system).toMatch(/When a shot text repeats one\s+of these rules, leave that part out of the beat/);
+  });
+
+  it.each(writers)("%s: the avoid list bans only words the writer adds", (_, system) => {
+    expect(system).toMatch(/AVOID ADDING\nNever add these on your own: "cinematic masterpiece"/);
+    expect(system).toMatch(/When the shot text uses one, keep it/);
   });
 
   it("no longer asks any writer to narrate physics or choreography", () => {
-    const removed = [
-      /force verbs/i,
-      /takes the weight/i,
-      /let materials behave/i,
-      /heel-first/i,
-      /30 degrees/i,
-      /screen direction/i,
-      /timing of small movements/i,
-      /micro-detail/i,
-    ];
-    for (const [label, system] of systems) {
-      for (const pattern of removed) expect(system, `${label} ${pattern}`).not.toMatch(pattern);
+    for (const [label, system] of writers) {
+      for (const pattern of [/force verbs/i, /takes the weight/i, /heel-first/i, /30 degrees/i, /screen direction/i, /micro-detail/i]) {
+        expect(system, `${label} ${pattern}`).not.toMatch(pattern);
+      }
     }
   });
 });
 
-// D267 (Task 5) — inverts the old "voiceover rule" below it. Asked to write every line of a whole
-// reel's voiceover into one node's beats ("no line is dropped"), the writer kept one and dropped
-// the rest on a short sequence — trading a shot's own action away to fit a line that belonged to a
-// different clip entirely. The writer no longer writes the words at all: `renderPlan`
-// (src/lib/nodes/multishot-plan.ts) appends each cut's own voiceover to its beat in code, so a line
-// the writer never places is a line it cannot misplace. VO_PERFORMANCE_RULES (shared verbatim by
-// every writer, single-take and multishot) tells it a line is coming and how to frame for it,
-// without handing it anything to write.
-describe("voiceover performance rules", () => {
-  it("is in every multishot writer's system prompt, verbatim", () => {
-    for (const m of MULTISHOT_MODELS) {
-      const system = multishotPromptFor(m.id).system;
-      expect(system, m.label).toContain(VO_PERFORMANCE_RULES);
-    }
-  });
-
-  it("forbids writing the words and covers both speaker kinds", () => {
-    expect(VO_PERFORMANCE_RULES).toContain("NEVER write, quote or paraphrase them");
-    expect(VO_PERFORMANCE_RULES).toContain("ON SCREEN");
-    expect(VO_PERFORMANCE_RULES).toContain("NARRATOR");
-  });
-
-  // ALSO IN SCOPE — Seedance's own {} dialogue marker is gone; the renderer owns dialogue now.
-  // Its () music and <> sound-effect markers are untouched.
-  it("seedance no longer asks for {} dialogue; its music and effects markers stay", () => {
-    const system = multishotPromptFor(SEEDANCE_MODEL_ID).system;
-    expect(system).not.toContain("{} for dialogue");
-    expect(system).toContain("() for music");
-    expect(system).toContain("<> for sound effects");
-    // D445 — no on-screen text on any model, so no subtitle marker either.
-    expect(system).not.toContain("【】");
+// D267/D286 — the writer never writes the spoken words; renderPlan adds them. The rules now match
+// what the writer is actually sent: one voiceover across the whole sequence.
+describe("voiceover (D615)", () => {
+  it.each(writers)("%s: never writes the words, frames an on-screen speaker, silences a narrator", (_, system) => {
+    expect(system).toMatch(/plays over the whole sequence/);
+    expect(system).toMatch(/Never write, quote or paraphrase them/);
+    expect(system).toMatch(/spoken on screen by a named person/);
+    expect(system).toMatch(/A narrator line: nobody on screen speaks/);
   });
 });
 
-// D281 — an operator attached a three-angle character turnaround on a grey seamless, and the
-// writer put a light studio backdrop into the look. That guard survives D319: a character or
-// product reference still never lends its backdrop.
-//
-// D319 — background images, storyboards and character refs were attached (cited in the Direction
-// or not) and the plan named them in passing, so the video model dropped most of what they showed.
-// Every reference now gets a role, stated or inferred, and its role is written out in full.
-describe("references get a role and are honoured in full (D281, D319)", () => {
-  const writers = [
-    ["Omni", multishotPromptGenerate().system],
-    ["Kling", multishotPromptKling().system],
-    ["Seedance", multishotPromptFor(SEEDANCE_MODEL_ID).system],
-  ] as const;
-
-  it.each(writers)("%s: a character or product reference never lends its backdrop", (_, system) => {
-    expect(system).toMatch(/backdrop, studio lighting/i);
-    expect(system).toMatch(/identity sheet, never a location/i);
+describe("references (D281, D319, D441, D491, D615)", () => {
+  it.each(writers)("%s: gives every image a role, a stated role winning", (_, system) => {
+    expect(system).toMatch(/A role the direction states always wins/);
+    for (const role of ["BACKGROUND", "STORYBOARD", "CHARACTER", "PRODUCT", "BRAND MARK", "STYLE"]) {
+      expect(system).toMatch(new RegExp(`- ${role}:`));
+    }
   });
 
-  it.each(writers)("%s: infers a role when the direction gives none", (_, system) => {
-    expect(system).toMatch(/EVERY REFERENCE HAS A ROLE/);
-    expect(system).toMatch(/When it does NOT, infer the role from the image itself/);
-    expect(system).toMatch(/A direction that states a role always wins/);
-  });
-
-  it.each(writers)("%s: inventories backgrounds, storyboards and characters", (_, system) => {
-    expect(system).toMatch(/reproduces only the elements the prompt NAMES/);
-    expect(system).toMatch(/BACKGROUND \/ LOCATION/);
-    expect(system).toMatch(/read the panels in order/i);
-  });
-
-  // D491 — the writer listed skin tone and every outfit item, and the words fought the avatar's picture.
-  it.each(writers)("%s: a person is named and pinned, never described", (_, system) => {
-    expect(system).not.toMatch(/EVERY visible wardrobe item/);
-    expect(system).not.toMatch(/a young woman in a loose oatmeal shirt/);
-    expect(system).toMatch(/Maya, exactly as in her reference/);
-    expect(system).toMatch(/never describe their skin tone, face, hair, build or clothing/);
-    expect(system).toMatch(/write that change, and only that/);
-  });
-
-  // D441 — text about a product competes with its picture and the model draws a hybrid.
-  it.each(writers)("%s: a product is named and pinned, never described", (_, system) => {
-    expect(system).not.toMatch(/each one's colour and material/);
-    expect(system).not.toMatch(/every component and colour/);
-    expect(system).not.toMatch(/lettering or logo held exactly/);
+  it.each(writers)("%s: names a product or person and never describes them", (_, system) => {
     expect(system).toMatch(/exactly as in its reference/);
+    expect(system).toMatch(/Never describe a product's colour, material, shape, label or logo/);
+    expect(system).toMatch(/Never carry their backdrop, studio light or framing/);
   });
 
-  // D453 — the canvas analysis: S4's beat ignored its panel, S3 put sneakers AND sliders on him.
-  it.each(writers)("%s: shows every storyboard moment whatever the shot count, and a worn product replaces the person's own", (_, system) => {
-    expect(system).toMatch(/A STORYBOARD IS THE APPROVED PICTURE OF THE CLIP/);
-    expect(system).toMatch(/whatever the number of either/);
-    expect(system).toMatch(/Every frame's moment appears; none is dropped for being short/);
-    expect(system).toMatch(/the storyboard wins/);
-    expect(system).toMatch(/in place of their own item of that kind: never\s+describe both/);
+  it.each(writers)("%s: a brand mark is a graphic, never a product", (_, system) => {
+    expect(system).toMatch(/BRAND MARK: a logo or wordmark\. It is a graphic, never an object/);
   });
 
-  // D444 — the presenter is wired by default (D438); B-roll must not pull them in.
-  it.each(writers)("%s: a product-only shot shows nobody", (_, system) => {
-    expect(system).toMatch(/A product-only shot shows nobody/);
+  // The user's ask: no storyboard-restricted flow. A panel guides what a shot leaves open.
+  it.each(writers)("%s: a storyboard guides, the shot text and direction win", (_, system) => {
+    expect(system).toMatch(/STORYBOARD: guidance for what a shot leaves open/);
+    expect(system).toMatch(/The shot text and the\s+direction always win over a panel/);
+    expect(system).toMatch(/a panel never adds a moment the shot text does not have/);
+    expect(system).not.toMatch(/the storyboard wins/i);
+    expect(system).not.toMatch(/APPROVED PICTURE/);
   });
 
-  // D455 — on Reel 04 "Ram should be barefoot" was obeyed by dropping his sneakers from the beat,
-  // never by saying barefoot, so his pictures put the sneakers back.
-  it.each(writers)("%s: the operator's direction outranks everything and is written into the beats", (_, system) => {
-    expect(system).toMatch(/THE OPERATOR'S DIRECTION COMES FIRST/);
-    expect(system).toMatch(/outrank everything else here: the shot text, the storyboard/);
-    expect(system).toMatch(/Leaving something out is not\s+following it/);
-    expect(system).toMatch(/the operator's direction still outranks both/);
-    expect(system).toMatch(/the direction or the shot text changes something the picture shows/);
+  // 26 production shots said "the car" with several cars attached; the writer guessed.
+  it.each(writers)("%s: keeps the shot's own words when it cannot tell which product is meant", (_, system) => {
+    expect(system).toMatch(/WHICH PRODUCT OR PERSON A SHOT MEANS/);
+    expect(system).toMatch(/keep\s+the shot's own words \("the car"\) rather than guess, and say so in your notes/);
   });
 
-  // D457 — Reel 07: a review card and a claim card were rendered as real cards with garbled text; the
-  // phone buzz and the tote were lost under lists of counter props; the plate's props rode every clip.
-  it.each(writers)("%s: graphics come after generation, the action leads, a background gives its place", (_, system) => {
-    expect(system).toMatch(/GRAPHICS ARE ADDED AFTER GENERATION/);
-    expect(system).toMatch(/no space held for it in the frame/);
-    expect(system).toMatch(/THE ACTION COMES FIRST/);
-    expect(system).toMatch(/at most\s+two props/);
-    expect(system).toMatch(/Loose things lying in the picture/);
-    expect(system).not.toMatch(/uncluttered space where the mark will sit/);
+  // D233 — a token pointing at the wrong photograph fails silently.
+  it.each(writers)("%s: writes no reference tokens and keeps the operator's placeholders", (_, system) => {
+    expect(system).toMatch(/DO NOT WRITE REFERENCE TOKENS/);
+    expect(system).toMatch(/<IMAGE_REF_0>, "reference image 2"/);
+    expect(system).toMatch(/keep any\s+placeholder they left for it/);
+  });
+});
+
+describe("the writer's notes (D615)", () => {
+  it.each(writers)("%s: returns notes only for what the operator must check", (_, system) => {
+    expect(system).toMatch(/YOUR NOTES/);
+    expect(system).toMatch(/Return no notes when there is nothing to check/);
+  });
+});
+
+describe("each model's own rules (D615)", () => {
+  it("Kling keeps beats under its 512-character limit, cutting the shot's words last", () => {
+    expect(kling).toMatch(/Keep each beat under 512 characters/);
+    expect(kling).toMatch(/say in your notes which shot was cut/);
+    expect(kling).toMatch(/TELLING THINGS APART/);
   });
 
-  // D458 — Reel 07: apple became jackfruit, an unlabelled tub got a brand, and one camera note
-  // ("Handheld, top-down on the bowl") opened every beat.
-  it.each(writers)("%s: props keep their names, and the camera is set shot by shot, steady by default", (_, system) => {
-    expect(system).toMatch(/PROPS KEEP THEIR NAMES/);
-    expect(system).toMatch(/never turn the product's name into an\s+ingredient or a prop/);
-    expect(system).toMatch(/"plain, no label"/);
-    expect(system).toMatch(/THE CAMERA IS SET SHOT BY SHOT/);
-    expect(system).toMatch(/write handheld only when the shot text or the direction asks for it/);
+  it("Seedance orders a beat's parts and writes sound only when asked", () => {
+    expect(seedance).toMatch(/subject, action, scene, visual style, camera, sound/);
+    expect(seedance).toMatch(/never split, repeat or list a part twice to fit this order/);
+    expect(seedance).toMatch(/Write sound only when the shot text asks for it/);
+    expect(seedance).toMatch(/Never add sound the shot does not\s+ask for/);
+    expect(seedance).toMatch(/\(\) for music and <> for sound effects/);
+    // D267 — the renderer owns dialogue; D445 — no subtitles on any model.
+    expect(seedance).not.toContain("{} for dialogue");
+    expect(seedance).not.toContain("【】");
   });
 
-  it.each(writers)("%s: still forbids writing the reference numbers into beats", (_, system) => {
-    expect(system).toMatch(/"reference image 2"/);
+  it("Omni has neither model's rules", () => {
+    expect(omni).not.toMatch(/512 characters|ORDER WITHIN A BEAT|TELLING THINGS APART/);
+  });
+
+  // The writer sees only its own prompt: a line that compares it to other models, cites a vendor
+  // guide it never read, or leans on a request it never sees gives it nothing to act on.
+  it.each(writers)("%s: every line stands on its own", (name, system) => {
+    const others = { Omni: /\b(Kling|Seedance|Veo)\b/, Kling: /\b(Seedance|Veo|Gemini)\b|\bOmni's\b/, Seedance: /\b(Kling|Veo|Omni)\b/ }[name];
+    expect(system).not.toMatch(others);
+    expect(system).not.toMatch(/other (two )?models|vendor's own|own guide|guide states|the API|request carries|paid for/i);
   });
 
   it("bumps every prompt id", () => {
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@17");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@14");
-    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@13");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@18");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@15");
+    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@14");
   });
 });

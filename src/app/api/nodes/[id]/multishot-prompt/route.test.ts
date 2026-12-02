@@ -245,7 +245,7 @@ describe("POST multishot-prompt — per-model writer routing", () => {
     expect(res.status).toBe(200);
     const systemSent = create.mock.calls[0][0].messages[0].content;
     expect(systemSent).toContain("Kling 3.0 Omni");
-    expect(systemSent).toContain("512 CHARACTERS");
+    expect(systemSent).toContain("under 512 characters");
   });
 
   // D236 — the third writer, keyed on the same capability id as the other two branches.
@@ -501,6 +501,30 @@ describe("POST multishot-prompt — reference binding", () => {
     const res = await post({ scope: "cut", cutId: "c1", plan: withRoles });
     const json = (await res.json()) as { plan: MultishotPlan };
     expect(json.plan.refRoles).toEqual(withRoles.refRoles);
+  });
+
+  // D615 — what the writer could not decide reaches the operator with the plan.
+  it("stores the writer's notes from a whole write", async () => {
+    returns({ references: [], beats: PLAN.beats, notes: [" Shot 2 could be either car. ", ""] });
+    const res = await post({});
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as { plan: MultishotPlan };
+    expect(json.plan.writerNotes).toEqual(["Shot 2 could be either car."]);
+  });
+
+  it("stores no notes when the writer returns none", async () => {
+    returns({ references: [], beats: PLAN.beats, notes: [] });
+    const res = await post({});
+    const json = (await res.json()) as { plan: MultishotPlan };
+    expect("writerNotes" in json.plan).toBe(false);
+  });
+
+  it("keeps the writer's notes through a one-shot rewrite", async () => {
+    returns({ references: [], text: "Rewritten." });
+    const withNotes: MultishotPlan = { ...PLAN, targetModel: GEMINI_OMNI_MODEL_ID, writerNotes: ["Shot 2 is short."] };
+    const res = await post({ scope: "cut", cutId: "c1", plan: withNotes });
+    const json = (await res.json()) as { plan: MultishotPlan };
+    expect(json.plan.writerNotes).toEqual(["Shot 2 is short."]);
   });
 });
 

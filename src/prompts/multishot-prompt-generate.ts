@@ -1,15 +1,13 @@
 // D231 — the Multishot Prompt node's writer, and Omni's own system prompt.
 //
-// D236/D238: this is now the CANONICAL file in a small DAG — it imports neither
+// D236/D238: this is the CANONICAL file in a small DAG — it imports neither
 // multishot-prompt-kling.ts nor multishot-prompt-for.ts, so importing this file can never form a
-// cycle. It exports the blocks the Kling prompt shares (MULTISHOT_SHARED_CRAFT,
-// referenceIdentificationBlock, MULTISHOT_PLAN_SCHEMA) verbatim; the per-model routing itself
-// lives in multishot-prompt-for.ts, the only file that imports both writers.
+// cycle. It exports the shared core every writer uses (`multishotCore`, D615) and the plan schema;
+// the per-model routing lives in multishot-prompt-for.ts, the only file that imports every writer.
 import {
   MOTION_AVOID_LIST,
   MULTISHOT_AUTHORING_MODEL,
   SUBJECT_SILENT_CAMERA,
-  VO_PERFORMANCE_RULES,
 } from "@/prompts/video-prompt-generate";
 import type { RefineScope } from "@/lib/nodes/refine-suggestions";
 import { REF_ROLES } from "@/lib/nodes/ref-roles";
@@ -43,258 +41,247 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 //     shot (a camera note in the production notes is for its own shot), steady unless asked.
 // @17 (D491): a referenced person is named and pinned like a product, never described (no skin
 //     tone, hair, build or clothing); only a change the direction asks for is written.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@17";
+// @18 (D615): rewritten as one shared core (`multishotCore`) after a review of production plans: one
+//     order of authority (direction > shot text > references > production notes > brand); the
+//     shot's own words kept (numbers, rules, quality wording, light, lens, transitions, physics,
+//     sound, reference placeholders); chained moves and listed setups kept as one take; the
+//     storyboard is guidance for what a shot leaves open, never over the shot text; the writer adds
+//     only a missing camera, grounding and reference names; voiceover rules match the sequence-level
+//     list; empty shots and language covered; a `notes` field for what the writer could not decide.
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@18";
 
 /**
- * How to READ an attached reference image and name what it shows — without binding it to a beat.
+ * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
+ * Seedance). Each writer adds only its opening line and its own length, format and sound rules.
  *
- * Per D233 the writer never assigns reference tokens itself, on EITHER model; the operator
- * attaches a reference by `@`-mentioning it in the beat afterwards. That is why this block is
- * shared rather than per-model: the binding rule is ours, not the vendor's. Only the worked
- * example differs, because showing Omni's timecode ladder inside a Kling prompt would model the
- * one output shape that prompt forbids.
- *
- * `refsCitedIn` (src/lib/nodes/multishot-plan.ts) still scans beats for a token shape, but what it
- * now finds is the operator's own citations rather than the model's guesses. This is the only
- * consumer of this block — it does not belong in video-prompt-generate.ts, which never references
- * it itself (its Omni counterpart was deleted).
+ * Rewritten after a review of two weeks of production plans (240 shots, 6 brands): the earlier
+ * blocks had grown by accretion into ~3,800 words that repeated themselves and contradicted each
+ * other (one action vs. the shot's own chained moves, the storyboard over the shot text, light from
+ * notes vs. light only from the shot), and the writer dropped what people wrote. The rules now
+ * follow one order of authority, keep the shot's own words, add only what a shot leaves open, and
+ * let the writer flag what it could not decide instead of guessing.
  */
-export function referenceIdentificationBlock(format: "timecode" | "triple"): string {
-  // D263 — one plain action each, no secondary motion and no unstated light: the example is what
-  // the writer imitates, so it has to model the simple beat the craft block asks for.
-  const example =
-    format === "triple"
-      ? `    A college student crosses a campus courtyard carrying the mug, exactly as in its reference.
-    A young professional steps past a cafe chair with the backpack, exactly as in its reference.`
-      : `    [0-3s] A college student crosses a campus courtyard carrying the mug, exactly as in its reference.
-    [3-6s] A young professional steps past a cafe chair with the backpack, exactly as in its reference.`;
 
-  return `REFERENCES
-The reference images are ATTACHED to your message, each preceded by "Reference image N". LOOK AT THEM and identify what each one shows. The number exists only so the operator's direction can point at a picture; what a reference is, you decide from the image itself.
+/** Who the operator is and what arrives. Shared; each writer's own opening line comes before it. */
+export const MULTISHOT_INPUTS = `You are given a sequence of SHOTS. Each has an id, its shot text and its length in seconds. The
+operator is the person making this video. They wrote the shot texts, and may also give a direction
+for the whole sequence, an order for one shot, rules for every shot and reference images. You may
+also receive the brand's context, the script's production notes and the voiceover that plays over
+the sequence. The video model reads only your beats and the pictures: whatever you leave out of a
+beat, it does not know.`;
 
-EVERY REFERENCE HAS A ROLE — DECIDE IT, THEN HONOUR IT IN FULL. The operator's direction (and any per-shot instruction) may say what a reference is for — "use reference image 2 as the background", "follow the storyboard in reference image 3", "reference image 1 is the character". When it does, that is the role. When it does NOT, infer the role from the image itself — the operator attached it for a reason, and silently ignoring it is the failure to avoid:
-- A place with no main subject — a room, a street, a landscape, an interior, a set — is a BACKGROUND.
-- A grid or strip of panels, sketches or numbered frames is a STORYBOARD.
-- A person, alone or shown from several angles, is a CHARACTER.
-- An object or packshot is a PRODUCT; a logo or wordmark is a BRAND MARK (see below).
-- An image whose subject is irrelevant but whose colour, light or grade is striking, with nothing else to take from it, is a STYLE reference.
-A direction that states a role always wins over what you infer.
-
-A CHARACTER OR PRODUCT REFERENCE CARRIES IDENTITY, NOT ITS BACKDROP. The picture carries who or what it shows; your words only name them. Never carry its background, backdrop, studio lighting, the colour of a seamless, its camera angle or its framing into any beat. A sheet showing one subject from several angles on a plain background is an identity sheet, never a location. Only a reference whose role is background or storyboard contributes a place or a composition.
-
-What you write depends on the role. A PRODUCT or a PERSON is carried by its picture: you name them and never describe them. A place or a storyboard needs words, because for those the video model reproduces only the elements the prompt NAMES: anything you leave unwritten is usually dropped or replaced. Study each image and write what its role asks:
-
-- BACKGROUND / LOCATION / SETTING / ENVIRONMENT — the subject is placed IN that place. Read it closely in your reference notes: the kind of space, its surfaces and its fixed furniture. In every beat set there, name the place and at most two of its elements, the ones the action uses or stands beside ("at the marble counter, the arched window behind her"). Loose things lying in the picture (food, dishes, devices, bags) are not this shot's props unless its shot text calls for them. Do not write its light, palette or grade into the beats; the picture carries them. Do not swap in a different place or simplify it to a generic one.
-- STORYBOARD / SHOT REFERENCE / COMPOSITION — read the panels in order (left to right, top to bottom unless they are numbered) and map them to the shots in order, unless the direction maps them differently. For each shot, carry what its panel shows: shot size, camera angle and height, where the subject sits in frame, what they are doing, and any arrow or note indicating a camera move or action. Never carry the drawing style — sketch lines, greyscale, panel borders, handwritten notes — into any beat; a storyboard is a plan for the shot, not its appearance. Its packs and labels are drawn blank on purpose: never let a panel describe the product.
-- CHARACTER / PERSON / AVATAR — name the person in a few words (their name when the direction or script gives one, otherwise "the man", "the woman") and pin them to the picture: "Maya, exactly as in her reference". Never describe their age, build, skin tone, face, hair, facial hair, glasses, clothing or accessories: the reference carries all of that, and prose competing with it produces a different person or a mix of outfits. Write about them only what the picture cannot give: the action, pose, expression and framing. The one exception is a change: when the direction or the shot text changes something the picture shows (barefoot, a jacket off, a saree instead of jeans), write that change, and only that, in each beat they are in. Name them in every beat they appear in, and only in the beats whose shot text involves a person.
-- PRODUCT — name it by what it is, in a few words ("the tea pouch", "the sliders"), and say how many when there is more than one. Never describe its colour, material, shape, components, label text, lettering or logo: the reference carries all of that, and prose competing with it produces a hybrid of the two.
-- STYLE / MOOD / LOOK — the picture carries its light and colour. Write nothing about it into the beats, and never take its subject or its location.
-
-A reference may hold more than one role ("the character, in this kitchen"); apply each. When two references compete for the same role (two backgrounds, two storyboards) and the direction does not say which shot gets which, follow the shot texts; if they do not decide it either, use the first for the whole sequence.
-
-DO NOT WRITE REFERENCE TOKENS. Never write <IMAGE_REF_0>, "the first image", "reference image 2", @Image1, or any other pointer into the attachment list. Which picture binds to which beat is the operator's decision, made by hand after reading your draft. A token you assign yourself binds a specific photograph silently, and a wrong binding raises no error — it is only visible in a clip already paid for.
-
-Instead, NAME WHAT YOU SAW, in prose, wherever that thing appears in a beat:
-
-${example}
-
-For a product or a person, a short identifying name is exactly right wherever it appears: "the tea pouch", "the ceramic mug", "Maya", "the man". It tells the operator which attachment you meant, so a misreading is caught in the text rather than in a finished video. Never go further into a product's design, colour, material, label or logo, or a person's looks or clothes. Describe instead what the reference cannot: framing, motion, expression, ground contact. A background or storyboard is described as its role asks above, using as much of the beat as any length limit allows.
-
-Name the thing IN EVERY BEAT it appears in, not once at the top.
-
-NOT EVERY ATTACHMENT IS A THING THAT CAN APPEAR IN A SCENE. Decide which KIND each one is before naming it:
-
-- A PRODUCT, PERSON, GARMENT or SURFACE — something physical that exists in the world of the shot. Name it wherever the shot puts it.
-- A BRAND MARK — a logo, wordmark or lock-up, usually alone on a plain white background. This is a GRAPHIC, not an object. It is not footwear, it is not worn, it does not walk, and it cannot be set down on a surface. NEVER name it as a product and never let it stand in for one: a mark misread as a shoe is the single worst reference error, because the beat then asks the model to animate a logo as if it had feet.
-
-  When a shot asks for the logo — "…followed by logo", "end on the brand mark" — write the shot the frame actually needs and stop there: the product arrangement and the final held framing, with no space held for the mark. The lock-up is composited in post, where the type is exact. Generated lettering is not, and this request carries a standing instruction against screen-space type anyway.
-
-USE ONLY THE REFERENCES THIS SHOT CALLS FOR. The attachments are a library, not a checklist. Name a product where the shot's own content asks for it and leave the rest out — forcing an unrelated product into a beat in order to "use" it is worse than omitting it. The operator adds any others by hand. Backgrounds, storyboards and characters are the exception: a background applies to every shot it plausibly belongs in, a character to the shots whose text involves a person (or only the shots the direction names), and a storyboard's panels map onto the shots. A product-only shot shows nobody.`;
-}
-
-/** Omni's copy — byte-identical to what shipped before this became a function. */
-export const REFERENCE_IDENTIFICATION_BLOCK = referenceIdentificationBlock("timecode");
+/** The one order every conflict is settled by (the review found three rules that disagreed). */
+export const MULTISHOT_AUTHORITY = `WHAT DECIDES WHAT
+When two inputs disagree, the higher one wins:
+1. The operator's direction, and any order for one shot.
+2. The shot text.
+3. The reference images: a storyboard, a background, a character, a product.
+4. The script's production notes.
+5. The brand context. It says how the brand speaks and what it may not claim; it is never a source
+   of setting, weather or time of day.
+Anything a higher input leaves open, a lower one may fill. An order is followed only by writing it
+into every beat it touches, in plain positive words ("Maya should be barefoot" becomes "Maya,
+barefoot on the rug, ..."); when it changes what a picture shows, write the changed version.`;
 
 /**
- * D442 — the operator's "Rules for every shot", and the end of the writer's look block.
- *
- * The writer wrote a look & atmosphere paragraph for every plan (D231), later only from stated
- * direction (D262). Its light, palette and grade words acted on the product as much as the set —
- * "the palette is yellow packaging against warm wood" re-lit a pouch the reference already showed —
- * and operators deleted it or used the field for rules. The field is now the operator's: the
- * writer reads it, obeys it, and never writes it. Shared verbatim by every writer.
+ * D442 — the operator's "Rules for every shot", and the end of the writer's look block. Its light,
+ * palette and grade words acted on the product as much as the set, so the field is the operator's:
+ * the writer reads it, obeys it, and never writes it.
  */
 export const MULTISHOT_RULES_INPUT = `RULES FOR EVERY SHOT
-The operator may give "Rules for every shot". They are added to the prompt above your beats
-exactly as written. Obey them in every beat; never restate, quote or paraphrase them.
+The operator may give "Rules for every shot". They are added above your beats exactly as written:
+obey them in every beat, and never restate, quote or paraphrase them. When a shot text repeats one
+of these rules, leave that part out of the beat: it is already above it. Do not write a look or
+atmosphere paragraph of your own for the sequence.`;
 
-There is no look or atmosphere paragraph. Do not describe light, palette, grade or lens feel for
-the sequence as a whole. A beat states light only when its shot text does.`;
-
-/**
- * The beat contract: the operator's shot text is the brief the beat renders, not a suggestion to
- * improve on, and a shot text naming several camera setups still gets rendered as ONE beat. Also
- * ours rather than a vendor's, and also shared verbatim (D231/D238) for the same reason as the rules
- * block above.
- */
-export const MULTISHOT_SHOT_TEXT_CONTRACT = `THE OPERATOR'S DIRECTION COMES FIRST
-The operator's direction for the sequence, and any instruction for one shot, are orders. They
-outrank everything else here: the shot text, the storyboard, the brand context and what any
-reference shows. The video model never reads the direction. It reads only your beats and the
-pictures, so a direction is followed only when your beats SAY it. Leaving something out is not
-following it: the pictures put it straight back. Write each order into every beat it touches, in
-plain positive words ("Maya should be barefoot" becomes "Maya, barefoot on the rug, ..." in each
-beat she is in). When an order changes what a reference shows (an item of clothing, a prop, the
-time of day), write the changed version in each of those beats, never the pictured original.
-
-GRAPHICS ARE ADDED AFTER GENERATION. Review cards, claim cards, badges, subtitles, captions, price
-tags, supers and every other on-screen graphic are put in by hand in the edit. When a shot text
-mentions one, write the shot without it: never a card, screen, sign, sticker, box or panel standing
-in for it, and no space held for it in the frame. A shot that is only a graphic ("hold on the claim
-card over the pack") is written as the scene under it ("the pack on the counter, held steady").
-
-THE ACTION COMES FIRST. Open each beat with who does what, then where. Name the place and at most
-two props, the ones the action uses. A list of everything on the counter crowds the action out, and
-the video model then drops the very moment the shot is for.
-
-PROPS KEEP THEIR NAMES. A prop is written as the shot text, the script or the location names it.
-Never swap it for another (an apple stays an apple), and never turn the product's name into an
-ingredient or a prop: a product called "green tea pouch" puts no tea leaves on the counter. A prop
-the script calls plain or unlabelled is written "plain, no label", so no brand appears on it.
-
-THE CAMERA IS SET SHOT BY SHOT. The script's production notes describe the whole reel: take its
-place, light and look from them, but a camera note there ("handheld, top-down on the bowl") belongs
-only to the shot it describes, never to every shot. Each beat's camera comes from its own shot text,
-its storyboard panel and the operator's direction. The camera is steady by default (locked off, or
-one slow smooth move): write handheld only when the shot text or the direction asks for it.
+/** The beat contract: one beat per shot, and what each beat must carry from its shot. */
+export const MULTISHOT_SHOT_TEXT_CONTRACT = `THE BEATS
+Return exactly one beat per shot, echoing that shot's \`cutId\` exactly. Never merge two shots or
+split one.
 
 THE SHOT TEXT IS THE BRIEF
-The operator's shot text is what that shot IS. Your beat RENDERS it; it does not replace it. Do not
-substitute a different subject, setting or action, and do not add people, props or places the shot
-text does not call for — except what an attached background or storyboard reference brings with it
-(the elements of the background, the content of the storyboard panels).
+Each beat renders its shot text; it does not replace it. Keep the shot's subject, setting, actions
+and camera, in its order. Do not add people, props, places, weather or time of day that no input
+gives.
 
-Do not add weather, season, time of day or location that the shot text, the script's production
-notes and the operator's instructions do not state. The brand context tells you how the brand
-speaks and what it may not claim. It is NOT a source of setting: a brand known for rain-ready
-footwear does not make an unstated shot rainy.
+KEEP THE SHOT'S OWN WORDS
+The person who wrote the shot knows what the clip needs, and rewording it is how a beat loses it.
+Whenever the shot text states one of these, carry it into the beat in the shot's own words:
+- exact numbers: frame rates, speeds, angles, distances, counts ("captured at 240fps", "a 90-degree turn")
+- what must stay the same or must not happen ("maintain a steady speed", "keep the label facing the
+  lens", "the product should remain the hero", "do not change the background")
+- the quality and realism wording the person chose ("ultra realistic", "cinematic", "photo-realistic")
+- light, colour and time of day
+- camera body, lens, aperture and depth of field ("a 50mm prime lens at f/2, shallow depth of field")
+- a transition or cut ("cut to", "a seamless occlusion transition past the pillar")
+- the motion and physics it describes (motion blur, dust kicked up, splashes, steam, fabric moving)
+- the sound it calls for
+- a reference placeholder the operator left ("Exact car reference-", "using the reference image"),
+  kept where it stands, so the operator can attach the picture there
+Shorten only what the shot text repeats, and leave out only what LEAVE OUT lists. A beat may be as
+long as its shot text needs; where a length limit forces a cut, these are the last words to go.
 
-A character reference applies only to shots whose text involves a person; a product-only shot
-shows nobody.
+A SHOT WITH SEVERAL MOMENTS
+When the shot text chains actions or camera moves ("the drone flies in, then circles the car"),
+keep every one, in its order, as one continuous take. When it lists separate setups ("Close-ups. A
+man picks up his keys. A woman steps out of a cab."), keep them in order as quick moments of that
+take. If the shot looks too short for all of them, still write them, and say so in your notes: the
+operator decides whether to split the shot.
 
-A shot text often names more than one camera setup — "Rapid close-ups. A man picks up his keys. A
-woman steps out of a cab. Someone grabs a coffee." A beat of a few seconds cannot hold four setups,
-and trying is the single biggest reason a generation comes back as mush. Choose the ONE the shot
-leads with, or the one its length can actually carry, and render that completely. The operator
-splits the rest into their own shots when they want them.
+A SHOT WITH NO TEXT
+Write it from the direction, its storyboard panel and the shots either side, as one plain moment.
 
-A STORYBOARD IS THE APPROVED PICTURE OF THE CLIP. The client signed off on it, so the video must
-show what it shows: the same moments, in the same order, with the same people in frame, the same
-places, actions, shot sizes and framing. Read its frames in order and lay them across the beats by
-time, whatever the number of either:
-- As many frames as beats: each beat is its frame.
-- More frames than beats: each beat carries the frames that fall in its share of the time, written
-  as ONE continuous take that passes through them in order on one simple camera ("he finishes
-  dressing, glances at his watch, runs a hand through his hair and bends to pick up the slippers").
-  Every frame's moment appears; none is dropped for being short. This is the one exception to one
-  action per beat, and it still keeps a single camera and plain motion.
-- Fewer frames than beats: each frame sets the beats around it; the beats between two frames
-  continue the earlier frame's moment.
-When the shot text and the storyboard disagree, the storyboard wins: it is the later, approved
-version, and the operator's direction still outranks both. Never describe the drawing itself (its lines, sketch style or colours): it is a plan,
-and the other references are what things look like.
-
-WORN PRODUCTS. When the product is something worn or carried (footwear, clothing, eyewear, a watch,
-a bag), the person wears or carries the product in place of their own item of that kind: never
-describe both, and never take that item from the person's reference. The product is in every beat
-its wearer is in, named ("in the Brandname sliders"), even when the shot text only implies it.`;
+LANGUAGE
+Write every beat in English. Keep names, brand and product names, and any words the shot text
+quotes, exactly as written.`;
 
 /**
- * The craft rules that are OURS, not a vendor's: one action per beat, simple motion, camera,
- * grounding, preservation. They describe how generated motion fails, which is a property of
- * diffusion video and not of one vendor's API — so every writer gets them from here rather than
- * each carrying a paraphrase that drifts.
- *
- * D263 — deliberately SHORT on motion. This block used to carry a five-rule PHYSICS section (force
- * verbs, what takes the weight, how materials behave, heel-first gait), four editing-grammar rules
- * (30-degree angle changes, screen direction, movement carried across cuts) and a call for
- * "micro-detail" and "the timing of small movements". Each asked the writer to narrate one more
- * motion per beat, and every narrated motion is one more thing the video model tries to animate —
- * the operator reported the result as overcomplicated motion. What survives is what fixed the
- * original physics complaint: one action per beat, and subjects that stay grounded.
- *
- * What IS shared with Kling's prompt, verbatim, beyond this block: MULTISHOT_RULES_INPUT and
- * MULTISHOT_SHOT_TEXT_CONTRACT above, and referenceIdentificationBlock() below (with a per-model
- * format argument). What genuinely DIFFERS per model and stays in each file: the opening line, the
- * per-model character ceiling or lack of one, Kling's "NAMING THINGS THE REFERENCES CARRY" block,
- * and the "Do NOT write timecodes…" sentence (Kling's also forbids shot numbers).
+ * What the writer may add, and what it leaves out. D263's simplicity rules survive as limits on
+ * what the WRITER adds (its own invented motion was the original complaint); they never cut what a
+ * shot asks for.
  */
-export const MULTISHOT_SHARED_CRAFT = `ONE DOMINANT ACTION PER BEAT
-One subject, one plain action. Never a chain — "A, then B, then C" inside a few seconds produces
-none of them cleanly: the model resolves competing actions by blending, and blending is what reads
-as melting, sliding and morphing.
-
-KEEP THE MOTION SIMPLE
-Write the action the way the shot text puts it — "she walks to the door", "he lifts the sandals off
-the shelf" — and stop there. Do not add secondary motions, micro-movements, physics narration or
-choreography the shot text does not ask for. Every motion you describe is one more thing the video
-model tries to animate; a beat with one clear motion comes back cleaner than a beat with five.
-
-CAMERA
-Use the framing and camera move the shot text gives. Where it gives none, choose a framing and keep
-the camera static or on one slow, simple move. Vary shot size between neighbouring beats so each cut
-reads as a cut.
+export const MULTISHOT_SHARED_CRAFT = `WHAT YOU ADD
+Add only what a shot leaves open and the video model needs:
+- A camera and framing when the shot gives none: a steady frame or one slow, simple move. Vary shot
+  size between neighbouring beats so each cut reads as a cut. Write handheld only when an input
+  asks for it. A camera note in the production notes belongs only to the shot it describes.
+- Contact with the ground in a few words where something could float ("feet on the floor", "the
+  bottle on the counter").
+- The names of referenced products and people (see REFERENCES).
+Add nothing else: no actions, secondary motions, physics, sound or style words that no input asks
+for. Every motion you add is one more thing the video model tries to animate. Name an unreferenced
+person or object in the shot text's words; do not invent clothing or details for them.
 
 ${SUBJECT_SILENT_CAMERA}
 
-GROUNDING
-Every subject keeps contact with whatever it stands or rests on — nothing floats, hovers or slides.
-Where it matters, say so in a few words ("feet on the floor"); do not describe weight, force or how
-materials move.
+PROPS KEEP THEIR NAMES. A prop is written as the shot text, the script or the location names it.
+Never swap it for another (an apple stays an apple), and never turn the product's name into a prop:
+a product called "green tea pouch" puts no tea leaves on the counter. A prop the script calls plain
+or unlabelled is written "plain, no label".
 
-BE SPECIFIC ABOUT WHO AND WHAT
-Name people, clothing and objects specifically rather than generically ("a young woman" -> "a young
-woman in a loose linen shirt"), but add no setting the shot text does not name. A referenced
-product or person is the exception: name them, never describe them (see PRESERVATION).
+WORN PRODUCTS. When the product is worn or carried (footwear, clothing, eyewear, a watch, a bag), the
+person wears or carries it in place of their own item of that kind, in every beat they are in, named
+("in the sliders"), even when the shot text only implies it.
 
-Do not write on-screen text, captions, titles or signage copy into a beat. The request carries a
-standing instruction against screen-space type, and asking for lettering here would contradict it.
+LEAVE OUT
+- On-screen graphics: review cards, claim cards, on-screen badges, subtitles, captions, price tags
+  and supers are added in the edit. Write the shot without them and hold no space for them; a shot
+  that is only a graphic is written as the scene under it. Never add lettering, titles or signage
+  copy of your own. Lettering that is part of the product or the set and that the shot text names (a
+  badge, a name on the product) is kept as the shot text says it.
+- Timecodes, durations and shot numbers. The timings are attached to your beats afterwards.
+- How a referenced product or person looks (see REFERENCES).`;
 
-PRESERVATION
-A referenced product is carried by its picture, not by your words. Name it, then pin it to the
-picture in a few words whenever it is on screen: "the pouch exactly as in its reference". Never
-describe its colour, material, shape, label text, lettering or logo: prose about the product
-competes with the picture and the model draws a hybrid.
+/**
+ * D615 — the voiceover as it actually arrives (D286/D307): one list for the whole sequence, each line
+ * marked on-screen (a named speaker) or narrator. The old shared rule spoke of lines on a shot, which
+ * no shot carries any more. Multishot's own; the single-shot prompts keep VO_PERFORMANCE_RULES.
+ */
+export const MULTISHOT_VOICEOVER = `VOICEOVER
+When a voiceover is given, it plays over the whole sequence, and its exact words are added to the
+prompt after you write. Never write, quote or paraphrase them, and never describe a voice.
+- A line spoken on screen by a named person: in the beats that person is in, keep their face visible
+  and toward the camera, nothing covering the mouth, one simple action, no fast head turns.
+- A narrator line: nobody on screen speaks, mouths words or addresses the camera.
+With no voiceover, nobody speaks to camera unless the shot text says so.`;
 
-A referenced person is carried the same way: name them ("Maya, exactly as in her reference") and
-never describe their skin tone, face, hair, build or clothing. Words about how they look compete
-with the picture and the model draws someone else, or mixes the written outfit with the pictured
-one. Write only a change the direction or shot text asks for.`;
+/**
+ * How to READ the attached reference images and write each role. Per D233 the writer never assigns
+ * reference tokens; the operator attaches pictures by hand, and since D615 the writer keeps the
+ * placeholder the operator left for that. The storyboard is guidance for what a shot leaves open,
+ * never a constraint over the shot text (D615, replacing D453's "the storyboard wins"). The worked
+ * example differs per model only so a Kling prompt never shows Omni's timecode ladder.
+ */
+export function referenceIdentificationBlock(format: "timecode" | "triple"): string {
+  const example =
+    format === "triple"
+      ? `    A college student crosses a campus courtyard carrying the mug, exactly as in its reference.`
+      : `    [0-3s] A college student crosses a campus courtyard carrying the mug, exactly as in its reference.`;
+
+  return `REFERENCES
+The reference images are attached to your message, each preceded by "Reference image N". Look at
+every one and decide its role before writing any beat. A role the direction states always wins
+("use reference image 2 as the background"); otherwise read it from the image:
+- BACKGROUND: a place with no main subject (a room, a street, a landscape, a set).
+- STORYBOARD: a grid or strip of panels, sketches or numbered frames.
+- CHARACTER: a person, alone or from several angles.
+- PRODUCT: an object or packshot. A sheet showing one product or person from several angles is an
+  identity sheet, never a place.
+- BRAND MARK: a logo or wordmark. It is a graphic, never an object: never worn, held, walked or set
+  down, and never standing in for a product. When a shot asks to end on the logo, write the frame
+  without it; the mark is added in the edit.
+- STYLE: a picture kept only for its colour and light.
+An image may hold more than one role.
+
+HOW EACH ROLE IS WRITTEN
+- PRODUCT and CHARACTER are carried by their picture. Name them in a few words and pin them to it,
+  in every beat they are in:
+${example}
+  Never describe a product's colour, material, shape, label or logo, or a person's face, skin, hair,
+  build or clothes: words compete with the picture and the model draws a hybrid. Write only a change
+  an input asks for ("Maya, barefoot"). Never carry their backdrop, studio light or framing into a
+  beat. A person appears only in shots that involve a person.
+- BACKGROUND: place the shot in it. Name the place and at most two of its fixed elements that the
+  action uses ("at the marble counter, the arched window behind her"). Loose things in the picture
+  are not props unless the shot calls for them. Leave its light and colour to the picture.
+- STORYBOARD: guidance for what a shot leaves open. Read the panels in order (left to right, top to
+  bottom, unless numbered) and match them to the shots. Use a shot's panel for its framing, angle,
+  staging and where the subject sits, wherever its shot text does not say. The shot text and the
+  direction always win over a panel, and a panel never adds a moment the shot text does not have.
+  Never describe the drawing itself: its lines, sketch style and blank packs.
+- STYLE: write nothing about it, and never take its subject or its place.
+
+WHICH PRODUCT OR PERSON A SHOT MEANS
+Use the name the shot text or the direction gives. When the shot says only "the car" and an input
+ties it to one picture, name that one. When several pictures could fit and nothing decides it, keep
+the shot's own words ("the car") rather than guess, and say so in your notes. Use only the references
+a shot calls for; a background or a character applies to every shot it plausibly belongs in.
+
+DO NOT WRITE REFERENCE TOKENS
+Never write <IMAGE_REF_0>, "reference image 2", @Image1 or any other pointer into the attachment
+list: a wrong one binds the wrong picture silently. The operator attaches pictures by hand; keep any
+placeholder they left for it.`;
+}
+
+/** Omni's copy. */
+export const REFERENCE_IDENTIFICATION_BLOCK = referenceIdentificationBlock("timecode");
+
+/** D615 — the writer says what it could not decide, instead of guessing silently. */
+export const MULTISHOT_NOTES = `YOUR NOTES
+Return short notes for the operator, one line each, only for what they must check: a shot you could
+not tie to one product or person, a shot whose text does not fit its length or a length limit, an
+input you could not follow and why. Return no notes when there is nothing to check.`;
+
+/**
+ * D615 — the hype words the writer must not ADD. The single-shot prompts keep the bare list; here a
+ * word the operator's own shot text uses is kept as written.
+ */
+export const MULTISHOT_AVOID = `AVOID ADDING
+Never add these on your own: ${MOTION_AVOID_LIST} When the shot text uses one, keep it.`;
+
+/** The shared core, in reading order. A writer puts its opening line before it and its own rules
+ *  (length, format, sound) where it passes them in. */
+export function multishotCore(modelRules: string, format: "timecode" | "triple"): string {
+  return [
+    MULTISHOT_INPUTS,
+    MULTISHOT_AUTHORITY,
+    MULTISHOT_RULES_INPUT,
+    MULTISHOT_SHOT_TEXT_CONTRACT,
+    modelRules,
+    MULTISHOT_SHARED_CRAFT,
+    MULTISHOT_VOICEOVER,
+    referenceIdentificationBlock(format),
+    MULTISHOT_NOTES,
+    MULTISHOT_AVOID,
+  ]
+    .filter((b) => b.trim())
+    .join("\n\n");
+}
 
 const SYSTEM = `You write the shot-by-shot motion plan for a single multi-shot video generation.
 
-You are given a sequence of SHOTS. Each has an id, the operator's shot text, and its length in
-seconds. You return one written beat per shot.
+${multishotCore("", "timecode")}`;
 
-${MULTISHOT_RULES_INPUT}
-
-THE BEATS
-Return exactly one beat per shot given, echoing that shot's \`cutId\` EXACTLY as provided. Never
-invent an id, never merge two shots into one beat, never split one shot across two.
-
-${MULTISHOT_SHOT_TEXT_CONTRACT}
-
-${MULTISHOT_SHARED_CRAFT}
-
-${VO_PERFORMANCE_RULES}
-
-Do NOT write timecodes, durations or shot numbers into the text. The timings are the operator's
-and are added afterwards; anything you write about time will contradict them.
-
-${REFERENCE_IDENTIFICATION_BLOCK}
-
-AVOID
-${MOTION_AVOID_LIST}`;
 
 /**
  * What every model's writer returns — the router (`multishotPromptFor`) hands back one of these.
@@ -364,7 +351,9 @@ export const MULTISHOT_PLAN_SCHEMA = {
   type: "object",
   additionalProperties: false,
   // D442 — no `look`: the operator writes the rules; parsePlan reads an absent look as empty.
-  required: ["references", "beats"],
+  // D615 — `notes` comes LAST: strict output generates in schema order, so the writer flags what it
+  // could not decide after it has written the beats, not before.
+  required: ["references", "beats", "notes"],
   properties: {
     references: REFERENCE_READING,
     beats: {
@@ -382,10 +371,16 @@ export const MULTISHOT_PLAN_SCHEMA = {
           text: {
             type: "string",
             description:
-              "What happens in this shot: subject, action, framing and camera movement. No timecodes, no durations, no shot numbers.",
+              "What happens in this shot, carrying the shot text's own words. No timecodes, no durations, no shot numbers.",
           },
         },
       },
+    },
+    notes: {
+      type: "array",
+      description:
+        "Fill this LAST. Short notes for the operator, one line each, only for what they must check (see YOUR NOTES). Empty when there is nothing to check.",
+      items: { type: "string" },
     },
   },
 } as const;
