@@ -20,6 +20,24 @@ function Panel({ eyebrow, children }: { eyebrow: string; children: ReactNode }) 
   );
 }
 
+// The images a change dropped (dimmed) or brought in, as thumbnails.
+function DeltaImages({ urls, dropped }: { urls: string[]; dropped?: boolean }) {
+  if (urls.length === 0) return <span className="text-muted-foreground">∅</span>;
+  return (
+    <>
+      {urls.map((u) => (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          key={u}
+          src={u}
+          alt=""
+          className={cn("size-10 rounded-md border object-cover", dropped ? "border-border opacity-50" : "border-emerald-300")}
+        />
+      ))}
+    </>
+  );
+}
+
 // Open coding only (spec §3): Good/Bad + a free note. Keyed by versionId in the
 // parent so the note draft resets when the viewed version changes.
 function OpenCoding({
@@ -126,13 +144,30 @@ export function TraceDetail({
       {delta && (
         <div className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
           <p className="text-eyebrow mb-1 text-primary">Δ vs v{vNum(ix + 1)} — what changed</p>
-          {delta.reroll ? (
+          {delta.unknown && (
+            <p className="text-xs text-muted-foreground">
+              One of these versions saved nothing about what it was sent, so they cannot be compared.
+            </p>
+          )}
+          {delta.reroll && (
             <p className="text-xs text-amber-700">Re-roll — same request, output moved (model nondeterminism).</p>
-          ) : (
-            <ul className="space-y-0.5 text-xs">
+          )}
+          {delta.changes.length > 0 && (
+            <ul className="space-y-1 text-xs">
               {delta.changes.map((c) => (
                 <li key={c.field}>
-                  <b>{c.field}</b>: <span className="text-muted-foreground line-through">{c.from || "∅"}</span> → <span className="text-emerald-700">{c.to || "∅"}</span>
+                  <b>{c.field}</b>:{" "}
+                  {c.fromImages || c.toImages ? (
+                    <span className="inline-flex flex-wrap items-center gap-1.5 align-middle">
+                      <DeltaImages urls={c.fromImages ?? []} dropped />
+                      <span className="text-muted-foreground">→</span>
+                      <DeltaImages urls={c.toImages ?? []} />
+                    </span>
+                  ) : (
+                    <>
+                      <span className="text-muted-foreground line-through">{c.from || "∅"}</span> → <span className="text-emerald-700">{c.to || "∅"}</span>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>
@@ -146,6 +181,11 @@ export function TraceDetail({
             <div className="mb-2"><OutputRenderer slot={{ kind: "image", urls: version.input.images }} /></div>
           )}
           <p className="whitespace-pre-wrap text-xs leading-relaxed text-foreground">{version.input.text || "—"}</p>
+          {version.input.live && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              This version did not save what it was sent. This is the upstream as it is now.
+            </p>
+          )}
         </Panel>
         <Panel eyebrow="C · Output">
           <OutputRenderer slot={version.output} />

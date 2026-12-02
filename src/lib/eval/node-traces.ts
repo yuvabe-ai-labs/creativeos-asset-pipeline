@@ -11,10 +11,24 @@ const OUTPUT_KIND: Record<NodeAction, Modality> = {
   "image-gen": "image", "video-gen": "video",
 };
 
+// What a video / image run sent its provider, frozen at generate time. These nodes
+// write no `request` envelope; their inputs_used carries the resolved prompt and image
+// roles instead (video-generate / image-generate routes).
+export type SentToModel = {
+  prompt?: string;
+  promptVersionId?: string;
+  startFrame?: string;
+  endFrame?: string;
+  baseImage?: string;
+  references: string[];
+  settings: Record<string, unknown>;
+};
+
 export type TraceVersion = {
   versionId: string;
   createdAt: string;
-  input: { text?: string; images?: string[] };
+  // `live` = this version saved no input of its own, so the upstream as it is NOW is shown.
+  input: { text?: string; images?: string[]; live?: boolean };
   output: { kind: Modality; text?: string; urls?: string[] };
   request: ModelRequestRecord | null;
   instruction?: string;
@@ -22,6 +36,9 @@ export type TraceVersion = {
   kbSlices?: string[];
   upstream?: { nodeId: string; versionId: string }[];
   promptVersion?: string;
+  sent?: SentToModel;
+  // False when the row saved nothing to compare — a diff must not call that a re-roll.
+  captured?: boolean;
   decision: "pass" | "fail" | null;
   note: string | null;
 };
@@ -51,6 +68,7 @@ export type TraceVersionRow = {
   created_at: string;
   inputs_used: Record<string, unknown> | null;
   params_used: Record<string, unknown> | null;
+  model_used?: string | null;
   generated_output: unknown;
   output: unknown;
   decision: unknown;
@@ -77,6 +95,27 @@ function deriveInputText(inp: Record<string, unknown>, request: ModelRequestReco
   return text || undefined;
 }
 
+const MEDIA_ACTIONS: NodeAction[] = ["image-gen", "video-gen"];
+// params_used also carries what the run measured afterwards; those are results, not settings.
+const MEASURED_PARAMS = new Set(["modelId", "tokensUsed", "imageWidth", "imageHeight", "fileSizeBytes", "durationSeconds"]);
+
+function toSent(row: TraceVersionRow, inp: Record<string, unknown>, params: Record<string, unknown>): SentToModel {
+  const settings: Record<string, unknown> = {};
+  const model = str(row.model_used) ?? str(params.modelId);
+  if (model) settings.model = model;
+  for (const [k, v] of Object.entries(params)) if (!MEASURED_PARAMS.has(k)) settings[k] = v;
+  const refs = [inp.referenceUrls, inp.referenceImageUrls, inp.extraReferenceUrls].map(strArr).find((r) => r.length > 0) ?? [];
+  return {
+    prompt: str(inp.prompt) ?? str(inp.editPrompt),
+    promptVersionId: str(inp.promptVersionId),
+    startFrame: str(inp.startFrameUrl),
+    endFrame: str(inp.endFrameUrl),
+    baseImage: str(inp.baseImageUrl),
+    references: refs,
+    settings,
+  };
+}
+
 function toVersion(action: NodeAction, row: TraceVersionRow, up?: ResolvedUpstream): TraceVersion {
   const inp = (row.inputs_used ?? {}) as Record<string, unknown>;
   const params = (row.params_used ?? {}) as Record<string, unknown>;
@@ -89,16 +128,21 @@ function toVersion(action: NodeAction, row: TraceVersionRow, up?: ResolvedUpstre
       ? { kind, text }
       : { kind, urls: str(row.output) ? [str(row.output)!] : [] };
 
-  const attachments = request?.attachments ?? [];
+  const sent = MEDIA_ACTIONS.includes(action) ? toSent(row, inp, params) : undefined;
+  const sentImages = sent
+    ? [sent.baseImage, sent.startFrame, sent.endFrame, ...sent.references].filter((u): u is string => !!u)
+    : [];
+  const frozenText = deriveInputText(inp, request) ?? sent?.prompt;
+  const frozenImages = request?.attachments?.length ? request.attachments : sentImages;
+  // Prefer what the version froze at generate time; only a version that froze nothing
+  // falls back to the resolved live upstream, and says so (`live`).
+  const input = frozenText || frozenImages.length
+    ? { text: frozenText, images: frozenImages, ...(sent ? { live: false } : {}) }
+    : { text: up?.text || undefined, images: up?.images ?? [], ...(sent ? { live: true } : {}) };
   return {
     versionId: row.id,
     createdAt: row.created_at,
-    input: {
-      // Prefer frozen at-generation input; fall back to the resolved live upstream
-      // so old / media nodes (no captured request) aren't blank.
-      text: deriveInputText(inp, request) ?? (up?.text || undefined),
-      images: attachments.length ? attachments : (up?.images ?? []),
-    },
+    input,
     output,
     request,
     instruction: str(params.instruction),
@@ -106,6 +150,8 @@ function toVersion(action: NodeAction, row: TraceVersionRow, up?: ResolvedUpstre
     kbSlices: strArr(inp.kbSlices),
     upstream: Array.isArray(inp.upstream) ? (inp.upstream as { nodeId: string; versionId: string }[]) : [],
     promptVersion: str(params.promptVersion),
+    sent,
+    captured: Object.keys(inp).length > 0 || Object.keys(params).length > 0,
     decision: row.decision === "pass" || row.decision === "fail" ? row.decision : null,
     note: str(row.note) ?? null,
   };
