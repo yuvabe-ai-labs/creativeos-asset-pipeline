@@ -16,6 +16,7 @@ import { PlansGrid } from "../owner/plans-grid";
 import { PaymentsList } from "../owner/payments-list";
 import { cancelPlanText, PlanSummary } from "../owner/plan-summary";
 import { PriceApprovalBanner } from "../owner/price-approval-banner";
+import { summarizeBilling } from "@/lib/billing/summary";
 import { CreditGrantList } from "../credit-grant-list";
 import { ProfileCredits } from "@/components/identity/profile-credits";
 import type { OwnerBillingSummary } from "@/lib/billing/summary";
@@ -43,7 +44,11 @@ describe("the workspace bar", () => {
   it("warns about a due payment and credits used up; nudges at 80%", () => {
     expect(ownerLine(summary({ state: "payment_due" }))).toMatchObject({ tone: "warn", action: { href: "/billing" } });
     expect(ownerLine(summary({ state: "used_up" }))).toMatchObject({ tone: "warn", action: { label: "Top up" } });
-    expect(ownerLine(summary({ state: "low", left: 20_000 }))?.text).toBe("You've used 80% of this month's credits. 20,000 left.");
+    // The real share used, not the 80% that starts the low state.
+    expect(ownerLine(summary({ state: "low", left: 20_000, total: 100_000 }))?.text).toBe("You've used 80% of your credits. 20,000 left.");
+    expect(ownerLine(summary({ state: "low", left: 3, total: 25_000 }))?.text).toBe("You've used over 99% of your credits. 3 left.");
+    expect(ownerLine(summary({ state: "low", left: 1_000, total: 10_000 }))?.text).toBe("You've used 90% of your credits. 1,000 left.");
+    expect(ownerLine(summary({ state: "used_up" }))?.text).toBe("You've used your credits, so AI runs are paused.");
   });
 
   it("says nothing when all is well or the agency is managed", () => {
@@ -126,11 +131,22 @@ describe("the owner's billing page", () => {
     const emptied = { id: "e", kind: "free" as const, credits: 0, used: 0, left: 0, endsAt: "2026-12-01T18:30:00.000Z" };
     expect(renderToStaticMarkup(<CreditGrantList grants={[emptied]} empty="No credits right now." />)).toContain("No credits right now.");
     expect(renderToStaticMarkup(<CreditGrantList grants={[emptied, { ...emptied, id: "f", credits: 2_000, left: 2_000 }]} empty="none" />)).not.toContain("0 of 0 left");
-    // YUV-479: nothing left, or only a fraction of a credit, reads "Used up", never "0 of 90 left".
-    for (const left of [0, 0.4]) {
-      const html = renderToStaticMarkup(<CreditGrantList grants={[{ ...emptied, credits: 90, used: 90 - left, left }]} empty="none" />);
-      expect(html).toContain("Used up");
-      expect(html).not.toContain("of 90 left");
+    // YUV-479: a grant with nothing left drops off the list the same way however it got there.
+    const g = (id: string, credits: number, used: number) => ({ id, kind: "free" as const, credits, used, left: credits - used, endsAt: "2026-12-07T18:30:00.000Z" });
+    const live = g("live", 50_000, 0);
+    const paths = {
+      "partly used, then the rest taken back": g("a", 90, 90),
+      "unused, all taken back": g("b", 0, 0),
+      "used up normally": g("c", 5, 5),
+      "a fraction of a credit left": g("d", 90, 89.6),
+    };
+    for (const [path, empty] of Object.entries(paths)) {
+      const html = renderToStaticMarkup(<CreditGrantList grants={[empty, live]} empty="none" />);
+      expect(html.match(/ left</g), path).toHaveLength(1);
+      expect(html, path).toContain("50,000 of 50,000 left");
+      expect(html, path).not.toContain("Used up");
+      expect(summarizeBilling("plans", [empty, live], null).total, path).toBe(50_000);
+      expect(renderToStaticMarkup(<CreditGrantList grants={[empty]} empty="No credits right now." />), path).toContain("No credits right now.");
     }
     expect(renderToStaticMarkup(<CreditGrantList grants={[{ ...emptied, credits: 90, used: 9.6, left: 80.4 }]} empty="none" />)).toContain("80 of 90 left");
     const payment = { id: "x", kind: "renewal" as const, status: "paid" as const, amountMinor: 1_200_000, taxMinor: 216_000, totalMinor: 1_416_000, credits: 100_000, paidAt: "2026-11-21T06:00:00Z", createdAt: "2026-11-21T06:00:00Z", name: "Starter" };

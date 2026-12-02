@@ -10,15 +10,18 @@ export const GRANT_KIND_LABEL: Record<GrantKind, string> = {
 };
 
 const n = (v: number) => v.toLocaleString("en-IN");
-/** Whole credits left: a fraction left over can't pay for anything, so it reads "Used up", never "0 of 90". */
+/** Whole credits left: a fraction left over can't pay for anything. */
 export const wholeLeft = (g: Pick<OpenGrant, "left">) => Math.floor(Math.max(g.left, 0));
+
+/** The grants worth listing: those with at least one credit left. One with nothing left drops off
+ *  however it got there (used, taken back, or both), as it drops out of the "Of N" total; the billing
+ *  log keeps the record (YUV-479). */
+export const grantsWithCredits = <G extends Pick<OpenGrant, "left">>(grants: G[]): G[] => grants.filter((g) => wholeLeft(g) >= 1);
 
 // An agency's open credits, the one ending first at the top: the same list on the owner's billing
 // page and in Admin, where `actions` adds Take back and Change end date to each row (D582).
-// A grant whose credits were all taken back (0 of 0) is left out: nothing to show or act on, and the
-// billing log keeps the record. One with less than one credit left reads "Used up" (YUV-479).
 export function CreditGrantList({ grants, actions, empty }: { grants: OpenGrant[]; actions?: (g: OpenGrant) => ReactNode; empty: string }) {
-  const shown = grants.filter((g) => g.credits > 0);
+  const shown = grantsWithCredits(grants);
   if (shown.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return (
     <>
@@ -34,7 +37,7 @@ export function CreditGrantList({ grants, actions, empty }: { grants: OpenGrant[
                 <div className="h-full rounded-full bg-primary/70" style={{ width: `${g.credits > 0 ? Math.min(100, (g.left / g.credits) * 100) : 0}%` }} />
               </div>
               <span className="text-xs text-muted-foreground">
-                {wholeLeft(g) >= 1 ? `${n(wholeLeft(g))} of ${n(g.credits)} left` : "Used up"}
+                {`${n(wholeLeft(g))} of ${n(g.credits)} left`}
               </span>
             </div>
             {actions && <div className="flex gap-1">{actions(g)}</div>}

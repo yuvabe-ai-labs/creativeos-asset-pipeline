@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useIdentity } from "@/hooks/use-identity";
 import { formatDay, lastDayOf } from "@/lib/billing/dates";
 import type { OwnerBillingSummary } from "@/lib/billing/summary";
+import { usedPercent } from "@/lib/billing/usage-standing";
 import { cn } from "@/lib/utils";
 import { withReturn } from "@/lib/billing/return-path";
 
@@ -34,9 +35,9 @@ export function ownerLine(s: OwnerBillingSummary): Line | null {
         action: { label: "See plans", href: "/billing/plans" },
       };
     case "used_up":
-      return { tone: "warn", icon: TriangleAlert, text: "You've used this month's credits, so AI runs are paused.", action: { label: "Top up", href: "/billing" } };
+      return { tone: "warn", icon: TriangleAlert, text: "You've used your credits, so AI runs are paused.", action: { label: "Top up", href: "/billing" } };
     case "low":
-      return { tone: "quiet", icon: Zap, text: `You've used 80% of this month's credits. ${n(s.left)} left.`, action: { label: "Top up", href: "/billing" } };
+      return { tone: "quiet", icon: Zap, text: `You've used ${usedPercent(s.total > 0 ? (s.total - s.left) / s.total : 1)} of your credits. ${n(Math.floor(s.left))} left.`, action: { label: "Top up", href: "/billing" } };
     default:
       return null;
   }
