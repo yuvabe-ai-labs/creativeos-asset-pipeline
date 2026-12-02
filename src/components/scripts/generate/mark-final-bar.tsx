@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { APPROVE_OFF_REASON, GatedButton } from "@/components/permissions/gated-button";
 import type { OpenItem } from "@/lib/scripts/copilot/schema";
 
 /** How an open item reads in the confirm: a confirmation by what to confirm, anything else by its label. */
@@ -34,7 +35,8 @@ export function MarkFinalBar({ leading, openItems, canUndo, onUndo, onMarkFinal,
   onMarkFinal: () => void;
   pending: boolean;
   disabled: boolean;
-  /** False without Approve: Mark final and its confirm are not shown (D538). */
+  /** False without Approve: Mark final shows disabled with the reason, and its confirm can't open
+   *  (D538, D602). */
   canMarkFinal?: boolean;
 }) {
   const [asking, setAsking] = useState(false);
@@ -50,6 +52,12 @@ export function MarkFinalBar({ leading, openItems, canUndo, onUndo, onMarkFinal,
       <span className="text-sm text-muted-foreground" aria-live="polite">
         {open > 0 ? `${open} still open` : "Ready for the client to read"}
       </span>
+      {!canMarkFinal && (
+        <GatedButton allowed={false} offReason={APPROVE_OFF_REASON}>
+          <CheckCircle2 strokeWidth={1.5} />
+          Mark final
+        </GatedButton>
+      )}
       {canMarkFinal && (<>
       <TooltipProvider>
         <Tooltip>

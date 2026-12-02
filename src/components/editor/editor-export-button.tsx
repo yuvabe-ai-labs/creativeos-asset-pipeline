@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useCan } from "@/components/permissions/use-can";
 import { useClientId } from "@/components/canvas/client-id-context";
-import { GENERATE_OFF_REASON } from "@/components/permissions/gated-button";
+import { GENERATE_OFF_REASON, SHARE_OFF_REASON } from "@/components/permissions/gated-button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useStartExport } from "@/hooks/queries/editor";
 import { dubLanguageLabel } from "@/lib/dubbing/types";
@@ -73,15 +73,13 @@ export function EditorExportButton({ canvasId, nodeId, title, flush }: { canvasI
               <span className="text-xs text-muted-foreground">{canRender ? "Ready to post or send" : GENERATE_OFF_REASON}</span>
             </span>
           </DropdownMenuItem>
-          {canPackage && (
-            <DropdownMenuItem onClick={() => void run()} className="items-start gap-3 py-2">
-              <Clapperboard className="mt-0.5 size-4" strokeWidth={1.5} />
-              <span className="flex flex-col gap-0.5">
-                <span className="font-medium">Premiere Pro package</span>
-                <span className="text-xs text-muted-foreground">An editable sequence for your editor</span>
-              </span>
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuItem disabled={!canPackage} onClick={() => void run()} className="items-start gap-3 py-2">
+            <Clapperboard className="mt-0.5 size-4" strokeWidth={1.5} />
+            <span className="flex flex-col gap-0.5">
+              <span className="font-medium">Premiere Pro package</span>
+              <span className="text-xs text-muted-foreground">{canPackage ? "An editable sequence for your editor" : SHARE_OFF_REASON}</span>
+            </span>
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <EditorRenderDialog canvasId={canvasId} nodeId={nodeId} open={mp4Open} onClose={() => setMp4Open(false)} flush={flush} />
