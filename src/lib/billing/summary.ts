@@ -37,7 +37,8 @@ export function summarizeBilling(mode: BillingMode, grants: OpenGrant[], subscri
   const left = grants.reduce((s, g) => s + g.left, 0);
   // Out of what is still usable: a grant used up (or taken back) to under one credit no longer
   // counts, or 95 used-up credits would read as "60,000 of 60,095" (YUV-479).
-  const total = grants.filter((g) => g.left >= 1).reduce((s, g) => s + g.credits, 0);
+  // Same rule as the credits list (grantsWithCredits): whole credits left.
+  const total = grants.filter((g) => Math.floor(g.left) >= 1).reduce((s, g) => s + g.credits, 0);
   const free = grants.filter((g) => g.kind === "free");
   const freeLeft = free.reduce((s, g) => s + g.left, 0);
   // The soonest end among free grants that still have credits; an emptied grant ends nothing.
