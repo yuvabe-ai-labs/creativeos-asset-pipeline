@@ -30,6 +30,13 @@ function PlanCard({ badge, children }: { badge?: React.ReactNode; children: Reac
 // The owner's plan in the Usage page's side column (D582, D597): which plan, when it renews or ends,
 // and Change plan / Cancel plan. No plan: one way to pick one. A due payment is marked here; its
 // Pay now is the page's notice.
+/** What Cancel plan does, said before it is pressed. With a payment due there is no paid month
+ *  left, so the plan ends at once (D585); otherwise it works until the paid month ends. */
+export function cancelPlanText(status: LiveSubscription["status"], end: string | null): string {
+  if (status === "payment_due") return "Your plan ends now, because this month's payment hasn't gone through. There's no refund. Everything you made stays.";
+  return `There's no refund. Your plan and its credits work until ${end ?? "the paid month ends"}, then AI runs stop until you pick a plan again. Everything you made stays.`;
+}
+
 export function PlanSummary({ subscription }: { subscription: LiveSubscription | null }) {
   const router = useRouter();
   const returnHref = useReturnHref();
@@ -82,7 +89,7 @@ export function PlanSummary({ subscription }: { subscription: LiveSubscription |
           <ConfirmStepDialog
             trigger={<Button variant="ghost" size="sm">Cancel plan</Button>}
             title="Cancel your plan?"
-            description={`There's no refund. Your plan and its credits work until ${end ?? "the paid month ends"}, then AI runs stop until you pick a plan again. Everything you made stays.`}
+            description={cancelPlanText(paid.status, end)}
             confirmLabel="Cancel plan"
             onConfirm={async () => {
               try {

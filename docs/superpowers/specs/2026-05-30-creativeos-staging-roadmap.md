@@ -9816,7 +9816,7 @@ The buying screens (Plans, Top up) then open a done dialog: "Confirming your pay
 **Decision.** The owners get one email per case, each with its own words (`src/lib/email/credit-templates.ts`):
 
 - **Free credits running low.** An agency on free credits alone gets "You've used N% of your free credits" at 80%, asking it to pick a plan. Before, the "free" state hid the low-credits email. Free and extra credits together get the plain low email, which also asks for a plan. It goes once per credit period, as D596.
-- **Free credits ended.** A free grant that ended with credits unused, on an agency with no plan and no other free credits running, gets one email from the hourly check (migration 0107, `ended_told_at`, a 3-day window so old grants are never emailed).
+- **Free credits ended.** A free grant that ended with a credit or more unused, on an agency with no plan and no other credits left to use, gets one email from the hourly check (migration 0107, `ended_told_at`, a 3-day window so old grants are never emailed).
 - **Yuvabe's changes from Admin:**
   - credits added (free or extra);
   - a last day moved later or sooner, with both days;
@@ -9826,6 +9826,12 @@ The buying screens (Plans, Top up) then open a done dialog: "Confirming your pay
 - **A moved end and the 3-day reminder.** Moving a free grant's end clears `ending_warned_at`, so the reminder comes again before the new day. When the new day is within 3 days and the change email went, that email counts as the reminder. End now marks the grant told, and the hourly check sends the ended email if that one failed.
 
 Every date is the last day the credits work. The emails with a date add "Credits work until the end of that day, India time."
+
+**Rules across the emails:**
+- **A free trial hears at most three things.** "80% used" goes only while the free credits have more than 3 days left; then "ending in 3 days"; then "ended".
+- **A plan started and not paid yet** (`created`: a closed Checkout, or a bank mandate waiting for its first charge) is never asked to pick a plan again. Every plan line becomes "If you've started paying for a plan, its credits are added as soon as the payment goes through", with Open Billing. The two cases can't be told apart, and "pick again" could make the owner pay twice. `planStateOf` in `credit-templates.ts` reads it.
+- **All free credits taken back**, before a paid plan, gets the plan line too.
+- **A managed agency** can't be given credits (the action refuses), and is never emailed about credits.
 
 **Also in this change:**
 - A run refused for too few credits on an agency with no plan says "Not enough credits for this … Pick a plan" (`short`, mapped from the database's `used_up` in `reserveCredits`), not "top up, or wait for your plan's next month".

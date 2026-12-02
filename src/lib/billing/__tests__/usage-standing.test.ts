@@ -55,6 +55,9 @@ describe("the Usage page's four numbers (D597)", () => {
   it("free credits ending with no plan: says when, and offers the plans", () => {
     const s = paying({ plan: null, planRunning: false, summary: summary({ state: "free", left: 18_000, total: 50_000, freeLeft: 18_000, freeEndsAt: "2026-11-30T18:30:00.000Z" }) });
     expect(values(s)[0]).toEqual(["Free credits left", "18,000"]);
+    // No credits of any kind: the tile isn't called free.
+    const none = paying({ plan: null, planRunning: false, summary: summary({ state: "no_plan", left: 0, total: 0, freeLeft: 0, freeEndsAt: null }) });
+    expect(values(none)[0]).toEqual(["Credits left", "0"]);
     expect(usageTiles(s, month(), month(), NOW)[3].sub).toBe("Free credits end 30 Nov 2026");
     expect(usageNotice(s, month(), NOW)).toMatchObject({ title: "Your free credits end on 30 Nov 2026", action: "plans" });
   });

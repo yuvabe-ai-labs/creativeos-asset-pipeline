@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { OpenGrant } from "@/lib/billing/grants";
-import { CreditGrantList } from "@/components/billing/credit-grant-list";
+import { CreditGrantList, wholeLeft } from "@/components/billing/credit-grant-list";
 import { GrantDialog } from "./grant-dialog";
 import { TakeBackDialog } from "./take-back-dialog";
 import { GrantEndDialog } from "./grant-end-dialog";
@@ -33,8 +33,8 @@ export function GrantsPanel({ orgId, grants, hasPaidPlan = false }: { orgId: str
         empty="No credits. AI runs are stopped until credits are added or a plan is bought."
         actions={(g) => (
           <>
-            <TakeBackDialog orgId={orgId} grant={g} trigger={<Button variant="ghost" size="sm" disabled={g.left <= 0}>Take back</Button>} />
-            <GrantEndDialog orgId={orgId} grant={g} trigger={<Button variant="ghost" size="sm" disabled={g.left <= 0}>Change end date</Button>} />
+            <TakeBackDialog orgId={orgId} grant={g} trigger={<Button variant="ghost" size="sm" disabled={wholeLeft(g) < 1}>Take back</Button>} />
+            <GrantEndDialog orgId={orgId} grant={g} trigger={<Button variant="ghost" size="sm" disabled={wholeLeft(g) < 1}>Change end date</Button>} />
           </>
         )}
       />

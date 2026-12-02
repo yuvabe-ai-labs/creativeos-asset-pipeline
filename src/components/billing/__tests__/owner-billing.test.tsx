@@ -14,7 +14,7 @@ vi.mock("@/hooks/queries/billing-history", () => ({ useOwnerPaymentsPage: () => 
 import { ownerLine } from "../billing-bar";
 import { PlansGrid } from "../owner/plans-grid";
 import { PaymentsList } from "../owner/payments-list";
-import { PlanSummary } from "../owner/plan-summary";
+import { cancelPlanText, PlanSummary } from "../owner/plan-summary";
 import { PriceApprovalBanner } from "../owner/price-approval-banner";
 import { CreditGrantList } from "../credit-grant-list";
 import { ProfileCredits } from "@/components/identity/profile-credits";
@@ -95,6 +95,13 @@ describe("the owner's billing page", () => {
     expect(renderToStaticMarkup(<PlansGrid plans={next} subscription={moving("refused")} />)).not.toContain("From next payment");
   });
 
+  it("Cancel plan says when the plan ends: at the paid month's end, or now while a payment is due (D585)", () => {
+    expect(cancelPlanText("active", "1 Jan 2027")).toContain("work until 1 Jan 2027");
+    const due = cancelPlanText("payment_due", "1 Apr 2027");
+    expect(due).toContain("Your plan ends now");
+    expect(due).not.toContain("1 Apr 2027");
+  });
+
   it("marks a due payment on the plan without naming the payment company (Pay now is the page's notice)", () => {
     const html = renderToStaticMarkup(<PlanSummary subscription={{ ...sub, status: "payment_due", paymentDueSince: "2026-11-21T06:00:00Z" }} />);
     expect(html).toContain("Payment due");
@@ -111,6 +118,13 @@ describe("the owner's billing page", () => {
     const emptied = { id: "e", kind: "free" as const, credits: 0, used: 0, left: 0, endsAt: "2026-12-01T18:30:00.000Z" };
     expect(renderToStaticMarkup(<CreditGrantList grants={[emptied]} empty="No credits right now." />)).toContain("No credits right now.");
     expect(renderToStaticMarkup(<CreditGrantList grants={[emptied, { ...emptied, id: "f", credits: 2_000, left: 2_000 }]} empty="none" />)).not.toContain("0 of 0 left");
+    // YUV-479: nothing left, or only a fraction of a credit, reads "Used up", never "0 of 90 left".
+    for (const left of [0, 0.4]) {
+      const html = renderToStaticMarkup(<CreditGrantList grants={[{ ...emptied, credits: 90, used: 90 - left, left }]} empty="none" />);
+      expect(html).toContain("Used up");
+      expect(html).not.toContain("of 90 left");
+    }
+    expect(renderToStaticMarkup(<CreditGrantList grants={[{ ...emptied, credits: 90, used: 9.6, left: 80.4 }]} empty="none" />)).toContain("80 of 90 left");
     const payment = { id: "x", kind: "renewal" as const, status: "paid" as const, amountMinor: 1_200_000, taxMinor: 216_000, totalMinor: 1_416_000, credits: 100_000, paidAt: "2026-11-21T06:00:00Z", createdAt: "2026-11-21T06:00:00Z", name: "Starter" };
     const payments = renderToStaticMarkup(<PaymentsList initial={{ payments: [payment], total: 1 }} />);
     expect(payments).not.toContain("Page 1 of");
