@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { formatRupees } from "@/lib/billing/pricing";
+import { formatLastDay } from "@/lib/billing/dates";
 import { adminRenewalNote } from "@/lib/billing/plan-move-copy";
 import { adminApprovalLine, adminNotApprovedLine } from "@/lib/billing/price-approval-copy";
 import type { LiveSubscription } from "@/lib/db/billing-subscriptions";
@@ -44,7 +45,7 @@ export function PlanLine({ subscription, endedNotApproved = null }: { subscripti
       </span>
       {end && (
         <span className="text-xs text-muted-foreground">
-          {subscription.status === "cancelling" ? `Ends ${end}` : subscription.status === "payment_due" ? `AI runs are stopped until the payment goes through` : `Renews ${end}`}
+          {subscription.status === "cancelling" ? `Works until ${formatLastDay(subscription.currentPeriodEnd!)}` :subscription.status === "payment_due" ? `AI runs are stopped until the payment goes through` : `Renews ${end}`}
           {subscription.status === "active" && !approval ? adminRenewalNote(subscription.planName, subscription.next) : ""}
         </span>
       )}

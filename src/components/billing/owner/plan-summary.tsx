@@ -11,9 +11,11 @@ import type { LiveSubscription } from "@/lib/db/billing-subscriptions";
 import { formatRupees } from "@/lib/billing/pricing";
 import { ownerRenewalLine } from "@/lib/billing/plan-move-copy";
 import { ApiError } from "@/services/read-json";
+import { formatLastDay } from "@/lib/billing/dates";
+import { GatedButton } from "@/components/permissions/gated-button";
 import { ConfirmStepDialog } from "./confirm-step-dialog";
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const day =(iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 function PlanCard({ badge, children }: { badge?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -34,7 +36,13 @@ function PlanCard({ badge, children }: { badge?: React.ReactNode; children: Reac
  *  left, so the plan ends at once (D585); otherwise it works until the paid month ends. */
 export function cancelPlanText(status: LiveSubscription["status"], end: string | null): string {
   if (status === "payment_due") return "Your plan ends now, because this month's payment hasn't gone through. There's no refund. Everything you made stays.";
-  return `There's no refund. Your plan and its credits work until ${end ?? "the paid month ends"}, then AI runs stop until you pick a plan again. Everything you made stays.`;
+  return `You won't be charged again, and there's no refund. Your plan and its credits work until ${end ?? "the paid month ends"}. After that, pick a plan to keep making things; until then you can top up. Everything you made stays.`;
+}
+
+/** Why Pick a plan waits on a cancelled plan: nothing more is charged, and a new plan can start
+ *  once this one ends. Top-ups work meanwhile. */
+export function pickAfterCancelText(end: string | null): string {
+  return `Your plan won't renew, so you won't be charged again. You can pick a plan once it ends${end ? ` after ${end}` : ""}. Until then, top up if you need more credits.`;
 }
 
 export function PlanSummary({ subscription }: { subscription: LiveSubscription | null }) {
@@ -55,7 +63,8 @@ export function PlanSummary({ subscription }: { subscription: LiveSubscription |
     );
   }
 
-  const end = paid.currentPeriodEnd ? day(paid.currentPeriodEnd) : null;
+  // The last day the plan works, as the credits list and the tiles say it (D601).
+  const end = paid.currentPeriodEnd ? formatLastDay(paid.currentPeriodEnd) : null;
   // Ending because a new price waits for approval, not because the owner cancelled (D595).
   const approval = paid.approval;
   const line =
@@ -63,7 +72,7 @@ export function PlanSummary({ subscription }: { subscription: LiveSubscription |
       ? approval.state === "asked"
         ? `Ends ${day(approval.endsAt)} unless you approve the new price.`
         : `Continues ${approval.startsAt ? `on ${day(approval.startsAt)}` : "soon"} at the new price.`
-    : paid.status === "cancelling" ? `Cancelled. Works until ${end ?? "the paid month ends"}.`
+    : paid.status === "cancelling" ? `Cancelled. Works until ${end ?? "the paid month ends"}. You won't be charged again.`
     : paid.status === "payment_due" ? "AI runs are paused until the payment goes through."
     : ownerRenewalLine(paid.planName, paid.currentPeriodEnd, paid.next);
   const badge =
@@ -102,6 +111,11 @@ export function PlanSummary({ subscription }: { subscription: LiveSubscription |
             }}
           />
         </div>
+      )}
+      {paid.status === "cancelling" && !approval && (
+        <GatedButton allowed variant="outline" size="sm" className="w-fit" disabled disabledReason={pickAfterCancelText(end)} triggerClassName="inline-block w-fit">
+          Pick a plan
+        </GatedButton>
       )}
     </PlanCard>
   );

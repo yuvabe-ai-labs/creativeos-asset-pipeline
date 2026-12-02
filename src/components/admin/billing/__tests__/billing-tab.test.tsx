@@ -101,7 +101,7 @@ describe("Billing tab", () => {
     expect(renderToStaticMarkup(<BillingTab {...base} mode="plans" grants={[]} subscription={{ ...sub, status: "payment_due" }} />))
       .toContain("AI runs are stopped until the payment goes through");
     expect(renderToStaticMarkup(<BillingTab {...base} mode="plans" grants={[]} subscription={{ ...sub, status: "cancelling" }} />))
-      .toContain("Ends 21 Dec 2026");
+      .toContain("Works until 21 Dec 2026");
   });
 
   it("says when a paying agency has no plan yet", () => {

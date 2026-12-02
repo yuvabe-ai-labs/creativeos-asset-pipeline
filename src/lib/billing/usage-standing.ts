@@ -1,7 +1,7 @@
 // The four numbers at the top of the Usage page and its one notice (D597), for an agency that pays
 // for a plan and for one Yuvabe manages. Pure and client-safe; computed on every render, nothing
 // stored. The pace is the last 7 days' charges ÷ 7; how long credits last is what is left ÷ pace.
-import { formatDay, formatShortDay, lastDayOf, todayIst } from "./dates";
+import { formatDay, formatLastDay, formatShortDay, lastDayOf, todayIst } from "./dates";
 import { PAYMENT_DUE_END_DAYS } from "./constants";
 import { withGst } from "./gst";
 import { formatRupees } from "./pricing";
@@ -45,7 +45,13 @@ const DAY_MS = 86_400_000;
 const n = (v: number) => Math.round(v).toLocaleString("en-IN");
 const plural = (v: number, one: string, many: string) => `${n(v)} ${v === 1 ? one : many}`;
 /** The day an exclusive end (stored as the next day's 00:00 India time) falls on. */
-const lastDay = (iso: string) => formatDay(lastDayOf(iso));
+const lastDay = formatLastDay;
+/** Some use never reads as 0%, and some left never reads as 100%. */
+export function usedPercent(share: number): string {
+  if (share > 0 && share < 0.01) return "under 1%";
+  if (share < 1 && share > 0.99) return "over 99%";
+  return `${Math.round(share * 100)}%`;
+}
 const shortLastDay = (iso: string) => formatShortDay(lastDayOf(iso));
 const dayOf = (d: Date) => formatDay(todayIst(d));
 const shortDayOf = (d: Date) => formatShortDay(todayIst(d));
@@ -130,7 +136,7 @@ export function usageTiles(s: UsageStanding, period: UsageOverview, thisMonth: U
       // credits at all, none of them is free.
       label: free && summary.left > 0 && summary.freeLeft === summary.left ? "Free credits left" : "Credits left",
       value: n(summary.left),
-      sub: summary.total > 0 ? `Of ${n(summary.total)} · ${Math.round(usedShare * 100)}% used` : "No credits right now",
+      sub: summary.total > 0 ? `Of ${n(summary.total)} · ${usedPercent(usedShare)} used` : "No credits right now",
       meter: summary.total > 0 ? { share: usedShare, tone: shareTone(usedShare) } : undefined,
     },
     usedTile(period),
@@ -163,14 +169,17 @@ export function usageNotice(s: UsageStanding, thisMonth: UsageOverview, now: Dat
   if (summary.state === "free" && summary.freeEndsAt) {
     return { tone: "warn", title: `Your free credits end on ${lastDay(summary.freeEndsAt)}`, body: `${n(summary.freeLeft)} left. Pick a plan to keep making things after that. Its credits are added on top.`, action: "plans" };
   }
+  const end = plan?.endsAt ?? null;
+  // A cancelled plan ends on its last day; a running one renews on the day it is charged.
+  const ending = plan?.status === "cancelling";
+  const untilPlan = !end ? (ending ? "your plan ends" : "your plan renews") : ending ? `your plan ends on ${lastDay(end)}` : `your plan renews on ${dayOf(new Date(end))}`;
   if (summary.state === "used_up") {
-    return { tone: "bad", title: "Your credits are used up", body: planRunning ? "AI runs are paused. Top up to keep going until your plan renews." : "AI runs are paused until your plan renews.", action: planRunning ? "top_up" : null };
+    return { tone: "bad", title: "Your credits are used up", body: planRunning ? `AI runs are paused. Top up to keep going until ${untilPlan}.` : `AI runs are paused until ${untilPlan}.`, action: planRunning ? "top_up" : null };
   }
   const out = runOutAt(summary.left, pace, now);
-  const end = plan?.endsAt ?? null;
   const early = !!out && !!end && out.getTime() < new Date(end).getTime();
   if (summary.state === "low" || early) {
-    const when = early && out ? ` At this week's pace they run out around ${dayOf(out)}, before your plan ${plan?.status === "cancelling" ? "ends" : "renews"} on ${dayOf(new Date(end!))}.` : "";
+    const when = early && out ? ` At this week's pace they run out around ${dayOf(out)}, before ${untilPlan}.` : "";
     return { tone: "warn", title: "Credits are running low", body: `${n(summary.left)} left.${when}`, action: planRunning ? "top_up" : null };
   }
   return null;
