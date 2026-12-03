@@ -4,9 +4,11 @@ import * as z from "zod";
 // reset link (D598). 8 characters is the floor everywhere a password gets set (also
 // src/lib/orgs/org-schema.ts's parseResetPassword). 72 is the most the sign-in service uses of a
 // password; anything longer would be cut silently.
+export const PASSWORD_MIN_LENGTH = 8;
+
 export const NewPasswordField = z
   .string()
-  .min(8, { error: "Password must be at least 8 characters." })
+  .min(PASSWORD_MIN_LENGTH, { error: `Password must be at least ${PASSWORD_MIN_LENGTH} characters.` })
   .max(72, { error: "Password must be 72 characters or fewer." });
 
 /** The confirmation check, shared by every form with a Confirm password field. */

@@ -10,7 +10,7 @@ export function CreditLimitField() {
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor="creditLimit">Monthly credit limit</Label>
-      <Input id="creditLimit" name="creditLimit" inputMode="numeric" placeholder="Unlimited" className="max-w-48" />
+      <Input id="creditLimit" name="creditLimit" inputMode="numeric" placeholder="Unlimited" />
     </div>
   );
 }

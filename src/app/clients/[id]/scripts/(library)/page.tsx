@@ -14,9 +14,12 @@ export default async function ScriptsPage({ params }: { params: Promise<{ id: st
   // D503: no scripts or avatars until the Brand KB is set up, the same rule as the canvases page.
   redirectUnlessKbReady(client);
 
-  const [scripts, unwritten, feedback, deleteBlocks] = await Promise.all([
+  const [byReel, unwritten, feedback, deleteBlocks] = await Promise.all([
     listScripts(client.id), listUnwrittenScripts(client.id), listFeedbackCounts(client.id), listScriptDeleteBlocks(client.id),
   ]);
+  // The library shows the newest script first. listScripts keeps reel order for its other readers
+  // (the canvas gallery, the copilot's context).
+  const scripts = [...byReel].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-12 pt-4">
