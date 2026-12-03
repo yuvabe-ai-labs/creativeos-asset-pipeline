@@ -10,8 +10,8 @@ const hidden = (name: string, value: string) =>
 describe("Add an agency: billing", () => {
   it("starts managed by Yuvabe, with the monthly credit limit and no free credits", () => {
     const html = renderToStaticMarkup(<BillingModeField />);
-    expect(html).toContain("Pays for a plan");
     expect(html).toContain("Managed by Yuvabe");
+    expect(html).toContain('aria-checked="true"');
     expect(html).toMatch(hidden("billingMode", "managed"));
     expect(html).toContain("Monthly credit limit");
     expect(html).not.toContain("Free credits to start");

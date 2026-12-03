@@ -72,6 +72,21 @@ describe("the owner's plans page", () => {
     expect(html).toContain("Change to Studio");
     expect(html).not.toContain("Pick Studio");
   });
+
+  it("marks the popular plan, and only it, when nobody is on it", () => {
+    const withGrowth = [...plans, { ...plans[1], priceId: "p3", productId: "c", name: "Growth" }];
+    const html = renderToStaticMarkup(<PlansGrid plans={withGrowth} subscription={null} />);
+    expect(html.match(/Popular/g)?.length).toBe(1);
+    expect(renderToStaticMarkup(<PlansGrid plans={plans} subscription={null} />)).not.toContain("Popular");
+  });
+
+  it("drops the Popular mark once the agency is on a plan", () => {
+    const withGrowth = [...plans, { ...plans[1], priceId: "p3", productId: "c", name: "Growth" }];
+    const html = renderToStaticMarkup(<PlansGrid plans={withGrowth} subscription={sub} />);
+    expect(html).not.toContain("Popular");
+    expect(html).toContain("Your plan");
+    expect(html).toContain("Change to Growth");
+  });
 });
 
 describe("the owner's billing page", () => {

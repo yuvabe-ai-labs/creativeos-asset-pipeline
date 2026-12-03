@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { requireBillingOwner } from "@/lib/billing/owner-page";
 import { getOwnerBilling } from "@/lib/db/billing-owner";
@@ -17,10 +18,13 @@ export default async function BillingPlansPage({ searchParams }: { searchParams:
   if (!billing || billing.mode !== "plans") notFound();
   const freeLeft = billing.grants.filter((g) => g.kind === "free").reduce((s, g) => s + g.left, 0);
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-14">
+    <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-14">
       <RefreshOnBillingChange />
-      <Link href={withReturn("/billing", from)} className="text-sm text-muted-foreground hover:text-foreground">← Usage</Link>
-      <div className="mt-4 mb-8 flex flex-col gap-1">
+      <Link href={withReturn("/billing", from)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-3.5" strokeWidth={1.5} aria-hidden />
+        Usage
+      </Link>
+      <div className="mt-6 mb-10 flex flex-col gap-2">
         <h1 className="font-display text-2xl font-semibold tracking-tight">Plans</h1>
         <p className="text-sm text-muted-foreground">
           Every plan renews monthly with new credits.
