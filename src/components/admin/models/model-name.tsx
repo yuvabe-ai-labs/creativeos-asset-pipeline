@@ -31,7 +31,7 @@ export function ModelName({ id, label }: { id: string; label: string }) {
   }
 
   return (
-    <h1 className="min-w-0 font-display text-2xl font-semibold tracking-tight md:text-[1.75rem]">
+    <h2 className="min-w-0 font-display text-2xl font-semibold tracking-tight md:text-[1.75rem]">
       <EditableField
         value={name}
         onCommit={(v) => void rename(v)}
@@ -41,6 +41,6 @@ export function ModelName({ id, label }: { id: string; label: string }) {
         className="-mx-1.5 w-auto px-1.5 py-0.5"
         editClassName="h-auto py-0.5 font-display text-2xl font-semibold tracking-tight md:text-[1.75rem]"
       />
-    </h1>
+    </h2>
   );
 }

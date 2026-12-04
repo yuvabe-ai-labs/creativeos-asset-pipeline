@@ -210,7 +210,7 @@ describe("buildModelsList", () => {
     const { attention, settingsLine } = buildModelsList(input({
       creditSettings: [settings(0, 5), settings(20, 10, "2026-12-02T18:30:00Z")],
     }));
-    expect(settingsLine).toBe("1 credit = $0.001, margin 0%, rounds up to the next 5 credits");
+    expect(settingsLine).toBe("1 credit = $0.001 · margin 0% · rounds up to the next 5 credits");
     expect(attention[0]).toEqual({
       key: "credit-settings",
       modelId: null,
@@ -224,7 +224,7 @@ describe("buildModelsList", () => {
   });
 
   it("words a step of 1 as the next credit", () => {
-    expect(buildModelsList(input({ creditSettings: [settings(10, 1)] })).settingsLine).toBe("1 credit = $0.001, margin 10%, rounds up to the next credit");
+    expect(buildModelsList(input({ creditSettings: [settings(10, 1)] })).settingsLine).toBe("1 credit = $0.001 · margin 10% · rounds up to the next credit");
   });
 });
 

@@ -20,7 +20,7 @@ type HeaderProps = Omit<React.ComponentProps<typeof ModelHeader>, "onChangePrice
 const emptyPrice = (modelId: string): AiModelPrice => ({ id: "", modelId, effectiveFrom: "", lines: [], estimate: {}, sourceUrl: null, note: null });
 
 /**
- * The model page's header, price sheet and side column, with the change-prices flow: Change prices
+ * The open model's header, price sheet and, below it, history and this month, with the change-prices flow: Change prices
  * (or the chooser, when a change is scheduled) turns the sheet into an editable grid with an edit bar
  * above it; When and Review are dialogs; saving goes through the server checks and refreshes the page.
  */
@@ -146,7 +146,7 @@ export function ModelWorkspace({
       ) : (
         notice
       )}
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="flex flex-col gap-8">
         {!sheet ? (
           problems
         ) : editing ? (

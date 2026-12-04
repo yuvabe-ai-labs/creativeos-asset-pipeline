@@ -9884,6 +9884,17 @@ A cancelled plan works the same way: its Plan card keeps a disabled Pick a plan 
 **Not changed.** What a person was never meant to reach stays hidden: Admin, Team and Usage in the header, managing clients, invites, and row menus for rename or delete. Copy link stays hidden without Share: there is no link that person could send.
 
 **Rejected.** Hiding (as D538 did for Mark final): the reason above. A toast on click: a disabled button with a tooltip says it before anyone tries.
+
+### D603 — Models is one screen of three columns; Credits puts History beside the settings *(recorded 2026-12-04; refines D591, D594)*
+**Decision.** Admin › Models follows the "Models – browse" design: the kinds down the left with their counts and Retired last, the open kind's models in picker order in the middle (a typical run in credits and this month's runs on each), and the open model's page on the right. The first two columns are the `/admin/models` layout, so they stay put while the page beside them changes model; `/admin/models` opens the first model of the first kind. The search covers every model. "Needs a look" is a "2 need a look" button at the foot of the kinds, opening the same list Plans and Payments show, and each model it names carries a dot ("Needs a look" or "Price change coming"). A kind's "Picker order" sits beside its count. The model page keeps its header, prices and Try a run, with Price history and This month below them.
+
+Admin › Credits shows the settings card with Change settings in its header, "How credits are worked out" as its own card, and History in a side column with the model page's Price history look (the same `ChangeTimeline`). The copy is cut to one line each.
+
+Admin › Plans and prices drops its "Show: Everything / What agencies see" switch (D592), so Models and Plans no longer carry a preview of the owner's page.
+
+**Why.** Moving between models was a round trip to the catalog and back. Side by side, the list stays in view while each model opens. On Credits, the two fold-out panels hid the history and the sum behind clicks.
+
+**Rejected.** Keeping the catalog of cards with a side sheet for the model: the sheet repeats the model page and the cards repeat the list. "What agencies see" and "Most used" in the catalog: the middle column is already in picker order, and the month's runs sit on each row.
 ### D602 — Each canvas has its own copilot thread, keyed by `canvas_id` *(recorded 2026-11-27)*
 
 **Decision.** A canvas's copilot conversation is stored in `client_copilot_messages` (and its turns in `copilot_turn_traces`), in a new nullable `canvas_id` column with a foreign key to `canvases` that cascades on delete (migration 0108, not yet applied). The thread kind stays a small closed set, `onboarding` or `canvas`; a pairing check makes a canvas thread always carry a `canvas_id` and an onboarding thread never. The unique opening-message index is rebuilt on `(client_id, thread, coalesce(canvas_id, zero-uuid))`, so each canvas gets one opening and onboarding keeps its own. Everyone who can open the canvas sees its thread.
