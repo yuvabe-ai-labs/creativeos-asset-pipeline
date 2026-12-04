@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { CalendarDays } from "lucide-react";
 import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
-import { getAdminModel, listAdminModels, listAdminPrices, modelMonthStats, modelRunsByAgency } from "@/lib/db/ai-models-admin";
-import { listAdminCreditSettings } from "@/lib/db/credit-settings-admin";
+import { getAdminModel, listAdminPrices, modelRunsByAgency } from "@/lib/db/ai-models-admin";
+import { adminCreditSettings, adminModels, monthRange, monthStats } from "@/lib/admin/models-data";
 import { RUNNABLE_ADAPTER_KEYS } from "@/lib/ai-models/runnable-keys";
 import { currentPrice } from "@/lib/ai-models/pricing";
 import { creditSettingsAt } from "@/lib/credits/units";
@@ -13,7 +13,6 @@ import { ModelWorkspace } from "@/components/admin/models/change-prices/model-wo
 import { ModelProblems } from "@/components/admin/models/model-problems";
 import { MonthSummary } from "@/components/admin/models/month-summary";
 import { PriceTimeline } from "@/components/admin/models/price-timeline";
-import { adminPageClass } from "@/components/admin/admin-page";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Model — Admin" };
@@ -33,15 +32,15 @@ export default async function AdminModelPage({
   const openChange = (await searchParams).change === "1";
 
   const now = new Date();
-  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString();
+  const { from, to } = monthRange(now);
 
-  const [row, models, priceRows, stats, creditRows, agencyRuns] = await Promise.all([
+  // The models, the month's stats and the credit settings are the layout's reads, shared within the render.
+  const [row, models, priceRows, allStats, creditRows, agencyRuns] = await Promise.all([
     getAdminModel(id),
-    listAdminModels(),
+    adminModels(),
     listAdminPrices(id),
-    modelMonthStats(from, to, id),
-    listAdminCreditSettings(),
+    monthStats(from, to),
+    adminCreditSettings(),
     // One grouped query: this month's runs per agency, for the change-prices review.
     modelRunsByAgency(from, to, id),
   ]);
@@ -92,11 +91,11 @@ export default async function AdminModelPage({
     { now, provider, callerId: caller.userId },
   );
   const notice = m && next ? scheduledNotice(current, next, now) : null;
-  const s = stats[0];
+  const s = allStats.find((x) => x.modelId === id);
   const month = now.toLocaleString("en-US", { month: "long", timeZone: "UTC" });
 
   return (
-    <main className={adminPageClass("wide")}>
+    <>
       <ModelWorkspace
         header={{
           model: { id, kind, label, provider, status, replacedBy, replacedByLabel, broken: !m },
@@ -129,17 +128,15 @@ export default async function AdminModelPage({
         agencies={agencyRuns.map((a) => ({ orgName: a.orgName, runs: a.runs }))}
         openOnLoad={openChange && !!m}
         aside={
-          <aside aria-label="History and this month" className="flex flex-col gap-6">
+          <aside aria-label="History and this month" className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <section aria-labelledby="history-title">
               <h2 id="history-title" className="mb-3 font-display text-base font-semibold tracking-tight">Price history</h2>
               <PriceTimeline modelId={id} timeline={timeline} />
             </section>
-            <div className="border-t pt-6">
-              <MonthSummary month={month} summary={monthSummary(s)} />
-            </div>
+            <MonthSummary month={month} summary={monthSummary(s)} />
           </aside>
         }
       />
-    </main>
+    </>
   );
 }

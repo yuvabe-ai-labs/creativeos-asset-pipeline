@@ -1,7 +1,7 @@
-// The admin models catalog (D591, prototype "model-list-catalog-v2"): one entry per model with what it
-// costs us at its cheapest setting, the credits for a typical run at the credit settings live now, the
-// next scheduled price change, a recent one, and this month's runs; and the "Needs a look" items above
-// it. The server builds it once; models-catalog.ts searches, groups and orders it in the browser.
+// The admin models list (D603, "Models – browse"): one entry per model with what it costs us at its
+// cheapest setting, the credits for a typical run at the credit settings live now, the next scheduled
+// price change, a recent one, and this month's runs; and the "Needs a look" items. The server builds it
+// once; models-browse.ts searches, groups and orders it in the browser.
 // Client-safe.
 import { currentPrice } from "@/lib/ai-models/pricing";
 import { creditSettingsAt } from "@/lib/credits/units";
@@ -10,7 +10,7 @@ import { lineKey, startingPrice, type StartingPrice } from "./price-grid";
 import { runCredits, runSpec, specLabel } from "./typical-runs";
 import { formatIstDate, formatIstWhen, relativeIstDay } from "./ist";
 import { BIG_CHANGE_PERCENT, percentChange, percentChipText } from "./percent-edit";
-import { settingsWords } from "./credits-page";
+import { settingsWords, stepWords } from "./credits-page";
 
 type PercentTone = "down" | "up" | "big" | "new";
 
@@ -286,5 +286,5 @@ export function buildModelsList(input: ModelsListInput): { rows: ModelListRow[];
     });
   }
 
-  return { rows, attention, settingsLine: `1 credit = $0.001, ${settingsWords(settings)}` };
+  return { rows, attention, settingsLine: `1 credit = $0.001 · margin ${settings.marginPercent}% · rounds up to ${stepWords(settings.roundStep)}` };
 }

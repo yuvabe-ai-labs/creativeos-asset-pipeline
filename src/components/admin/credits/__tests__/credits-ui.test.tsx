@@ -24,16 +24,16 @@ const SCHEDULED = { ...LIVE_ROW, id: "n", effectiveFrom: "2026-12-01T18:30:00Z",
 const emptyHistory = { timeline: { items: [], source: null }, kept: {} };
 
 describe("settings card", () => {
-  it("shows Now, no change scheduled, the fixed rate and two closed disclosures", () => {
-    const t = text(renderToStaticMarkup(<CreditsCard now={nowRow(LIVE_ROW)} live={ZERO} next={null} history={emptyHistory} />));
+  it("shows Now, no change scheduled, the fixed rate and Change settings", () => {
+    const html = renderToStaticMarkup(<CreditsCard now={nowRow(LIVE_ROW)} next={null} onStart={() => {}} />);
+    const t = text(html);
+    expect(t).toContain("Credit settings");
     expect(t).toContain("Margin 0% · rounds up to the next 5 credits");
     expect(t).toContain("Since 1 Jan 2026");
     expect(t).toContain("No change scheduled.");
     expect(t).toContain("1 credit is $0.001 of what we pay, always.");
-    const html = renderToStaticMarkup(<CreditsCard now={nowRow(LIVE_ROW)} live={ZERO} next={null} history={emptyHistory} />);
-    expect(html.match(/aria-expanded="false"/g)).toHaveLength(2);
-    expect(t).toContain("How credits are worked out");
-    expect(t).toContain("History");
+    expect(html).toContain('id="credits-change-start"');
+    expect(t).toContain("Change settings");
   });
   it("the Next row says the change, a typical run, held credits and offers Cancel", () => {
     const next = nextCreditChange({ settings: [LIVE_ROW, SCHEDULED], now: NOW, reference: { name: "Kling 3.0", usd: 0.62, flat: null }, runs, agencyRuns: [], modelRuns: {} });
@@ -113,7 +113,7 @@ describe("history and page", () => {
     expect(t).toContain("Cancel this change");
     expect(t).toContain("Live now");
   });
-  it("the workspace shows the title, its one action and the card, with the flow closed", () => {
+  it("the workspace shows the settings card, how credits are worked out and History beside them, with the flow closed", () => {
     const html = renderToStaticMarkup(
       <CreditsWorkspace
         now={nowRow(LIVE_ROW)}
@@ -130,6 +130,9 @@ describe("history and page", () => {
     expect(text(html)).toContain("What runs cost agencies in credits. One setting for every agency.");
     expect(html).toContain('id="credits-change-start"');
     expect(text(html)).toContain("No change scheduled.");
+    expect(text(html)).toContain("How credits are worked out");
+    expect(html).toContain('id="credits-history-title"');
+    expect(text(html)).toContain("No settings yet.");
     expect(text(html)).not.toContain("What this does");
   });
 });

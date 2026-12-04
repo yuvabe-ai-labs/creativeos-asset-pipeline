@@ -21,14 +21,23 @@ function ItemIcon({ item }: { item: AttentionItem }) {
 const needsColon = (item: AttentionItem) => item.tone === "next" || /^[A-Z]/.test(item.text);
 
 /**
- * Problems and scheduled changes above an admin list (Models, Plans and prices, Payments), one line
+ * Problems and scheduled changes above an admin list (Plans and prices, Payments; in a popover on Models), one line
  * and one action each. Nothing when there are none. The action links to `href`, unless
  * `renderAction` gives an item its own control (a dialog that opens in place).
  */
-export function NeedsALookCard({ items, renderAction }: { items: AttentionItem[]; renderAction?: (item: AttentionItem) => React.ReactNode }) {
+export function NeedsALookCard({
+  items,
+  renderAction,
+  className,
+}: {
+  items: AttentionItem[];
+  renderAction?: (item: AttentionItem) => React.ReactNode;
+  /** Replaces the card's own frame, e.g. inside the Models popover. */
+  className?: string;
+}) {
   if (!items.length) return null;
   return (
-    <section aria-labelledby="needs-a-look" className="mb-5 overflow-hidden rounded-xl border bg-card shadow-card">
+    <section aria-labelledby="needs-a-look" className={className ?? "mb-5 overflow-hidden rounded-xl border bg-card shadow-card"}>
       <h2 id="needs-a-look" className="border-b px-4 py-2.5 text-sm font-semibold">
         Needs a look <span className="font-medium text-muted-foreground">{items.length}</span>
       </h2>

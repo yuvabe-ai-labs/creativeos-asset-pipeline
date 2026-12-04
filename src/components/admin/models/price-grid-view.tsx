@@ -80,11 +80,9 @@ export function PriceGridView({
   const was = compare ? new Map(compare.lines.map((l) => [lineKey(l.meter, l.when), l.unit_usd])) : null;
   const extras = g.otherCharges.length > 0 && <OtherCharges charges={g.otherCharges} compare={was} />;
   if (!g.cells.length) return <div>{extras}</div>;
-  // With many columns, other charges go below so every column shows.
-  const wide = g.colValues.length > 3;
-
+  // Other charges go below the table (D603): beside it, the table would scroll sideways in the Models column.
   return (
-    <div className={cn("grid grid-cols-1 items-start gap-6", extras && !wide && "md:grid-cols-[minmax(0,1fr)_240px]")}>
+    <div className="flex flex-col gap-6">
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
@@ -103,7 +101,7 @@ export function PriceGridView({
                   {r.detail && <span className="block text-xs font-normal text-muted-foreground">{r.detail}</span>}
                 </th>
                 {g.cells[i].map((cell) => (
-                  <td key={cell.key} className="min-w-[120px] px-3.5 py-3">
+                  <td key={cell.key} className="min-w-[92px] px-3.5 py-3">
                     <Cell cell={cell} old={was?.get(cell.key) ?? null} settings={settings} />
                   </td>
                 ))}
@@ -113,7 +111,7 @@ export function PriceGridView({
         </table>
       </div>
       {extras && (
-        <div className={cn(!wide && "md:border-l md:pl-5", wide && "border-t pt-5")}>
+        <div className="border-t pt-5">
           <h3 className="mb-1 text-sm font-semibold">Other charges</h3>
           {extras}
         </div>

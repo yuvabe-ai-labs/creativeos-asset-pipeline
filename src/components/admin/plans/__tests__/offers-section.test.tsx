@@ -16,8 +16,8 @@ const studio: CatalogProduct = { id: "p1", kind: "plan", name: "Studio", descrip
 const h = (over: Partial<PriceHealth>): PriceHealth => ({ agencies: 0, active: 0, ending: 0, due: 0, monthlyMinor: 0, paidCount: 0, paidMinor: 0, ...over });
 const health = { new: h({ agencies: 2, active: 1, ending: 1, monthlyMinor: 1_200_000 }), old: h({ agencies: 1, active: 1, monthlyMinor: 1_010_000 }) };
 
-const plans = (products: CatalogProduct[], hl: Record<string, PriceHealth> = health, agency = false) =>
-  renderToStaticMarkup(<OffersSection kind="plan" views={products.map((p) => offerView(p, hl, settings))} health={hl} settings={settings} agency={agency} />);
+const plans = (products: CatalogProduct[], hl: Record<string, PriceHealth> = health) =>
+  renderToStaticMarkup(<OffersSection kind="plan" views={products.map((p) => offerView(p, hl, settings))} health={hl} settings={settings} />);
 
 describe("Plans and prices, cards with health", () => {
   it("says the settings in one sentence, with Change", () => {
@@ -48,7 +48,7 @@ describe("Plans and prices, cards with health", () => {
 
   it("says when the agencies on an older price move to today's price, and offers the price history (D593)", () => {
     const moves = [{ priceId: "old", nextPriceId: "new", state: "scheduled" as const, refused: null, agencies: 1, firstRenewal: "2026-12-03T06:00:00Z", lastRenewal: "2026-12-03T06:00:00Z", firstEnd: null, lastEnd: null, orgs: [] }];
-    const html = renderToStaticMarkup(<OffersSection kind="plan" views={[offerView(studio, health, settings, moves)]} health={health} settings={settings} agency={false} />);
+    const html = renderToStaticMarkup(<OffersSection kind="plan" views={[offerView(studio, health, settings, moves)]} health={health} settings={settings} />);
     expect(html).toContain("1 agency moves from ₹10,100 + GST to the new price at its next renewal, on 3 Dec 2026.");
     expect(html).not.toContain("still pays");
     expect(html).toContain("2 prices");
@@ -82,14 +82,5 @@ describe("Plans and prices, cards with health", () => {
     expect(html).toContain("Bought 2 times this month");
     expect(html).toContain("₹7,375");
     expect(html).toContain("2 top-ups this month · ₹7,375 with GST");
-  });
-
-  it("What agencies see: shown offers only, the owner's step, no costs or counts", () => {
-    const html = plans([studio, { ...studio, id: "p0", name: "Pilot", active: false }], health, true);
-    expect(html).toContain("Pick Studio");
-    expect(html).not.toContain("Pilot");
-    expect(html).not.toContain("margin");
-    expect(html).not.toContain("agencies");
-    expect(html).not.toContain("Add a plan");
   });
 });

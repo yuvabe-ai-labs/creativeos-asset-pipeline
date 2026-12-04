@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil } from "lucide-react";
 import { buildCreditReview, settingsBefore } from "@/lib/admin/credits-change";
 import { changeWhenProblem, replacedRow } from "@/lib/admin/change-prices-when";
 import { exampleRuns, type NextChange } from "@/lib/admin/credits-overview";
@@ -9,15 +8,17 @@ import { creditRunRows, type AgencyModelRuns, type CreditRun, type PricedRun, ty
 import { istDate, istTime } from "@/lib/admin/ist";
 import type { PriceTimeline } from "@/lib/admin/price-sheet";
 import type { CreditSettings } from "@/lib/ai-models/types";
-import { Button } from "@/components/ui/button";
 import { ChangeCreditSettingsDialog } from "./change-credit-settings-dialog";
+import { CreditHistory } from "./credit-history";
 import { CreditsCard } from "./credits-card";
+import { HowCreditsWorkedOut } from "./how-credits-worked-out";
 import { creditDraft, useChangeCreditSettings } from "./use-change-credit-settings";
 import { useSaveCreditSettings } from "./use-save-credit-settings";
 
 /**
- * The Credits page (D594): the title with its one action, the settings card, and the change flow in
- * one dialog. Saving goes through the server checks and refreshes the page.
+ * The Credits page (D594, D603): the settings card with its one action, how credits are worked out,
+ * and History beside them in the model price history's look; the change flow is one dialog. Saving
+ * goes through the server checks and refreshes the page.
  */
 export function CreditsWorkspace({
   now: nowRow,
@@ -87,17 +88,20 @@ export function CreditsWorkspace({
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-        <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight">Credits</h1>
-          <p className="mt-1 text-sm text-muted-foreground">What runs cost agencies in credits. One setting for every agency.</p>
-        </div>
-        <Button id="credits-change-start" onClick={start} className="max-sm:w-full">
-          <Pencil aria-hidden strokeWidth={1.5} />
-          Change credit settings
-        </Button>
+      <div className="mb-6">
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Credits</h1>
+        <p className="mt-1 text-sm text-muted-foreground">What runs cost agencies in credits. One setting for every agency.</p>
       </div>
-      <CreditsCard now={nowRow} live={live} next={next} history={history} />
+      <div className="grid max-w-6xl grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex flex-col gap-5">
+          <CreditsCard now={nowRow} next={next} onStart={start} />
+          <HowCreditsWorkedOut settings={live} />
+        </div>
+        <aside aria-labelledby="credits-history-title">
+          <h2 id="credits-history-title" className="mb-3 font-display text-base font-semibold tracking-tight">History</h2>
+          <CreditHistory timeline={history.timeline} kept={history.kept} />
+        </aside>
+      </div>
 
       <ChangeCreditSettingsDialog
         flow={flow}
