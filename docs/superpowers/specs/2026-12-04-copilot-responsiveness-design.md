@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-04
 **Builds on:** [2026-11-17-copilot-streaming-design.md](2026-11-17-copilot-streaming-design.md) (D514: a copilot shows its work as it happens).
-**Status:** draft for Cyril. Nothing here is built. The open questions in section 8 are his to answer.
+**Status:** the five questions in section 8 were answered by Cyril on 2026-12-04. Nothing here is built.
 
 ## 1. The problem
 
@@ -73,7 +73,7 @@ With the rule applied:
   one."
 
 If it fails partway, the cards already shown stay, and one line says it could not finish and how many
-it found (see question 8.1).
+it found (decided, 8.1).
 
 ## 4. Every step a person waits on
 
@@ -86,7 +86,7 @@ reply has come back and the work goes on.
 | Step | Today | With the rule |
 |---|---|---|
 | Answering a message (in the turn) | Words appear as written; each save shows as it happens. | No change. This is D514. |
-| The build (background) | A line for each thing running: reading the website, reading documents, collecting images and video. Each turns into a done line. | Each line moves. Collecting says how many are in so far. Reading documents says which one it is on. |
+| The build (background) | A line for each thing running: reading the website, reading documents, collecting images and video. Each turns into a done line. | *Second pass (8.5).* Each line moves. Collecting says how many are in so far. Reading documents says which one it is on. |
 | Collecting images from Instagram or the website (background) | "Collecting…", then "Adding n…". | A count that goes up while it collects. |
 | Studying the images (background) | "Starting", "Reading n images", "Writing". | "Reading image 7 of 20…" |
 | Reading a new document (background) | "Reading {file}…" | Enough for one file. With several files, which file it is on. |
@@ -95,7 +95,7 @@ reply has come back and the work goes on.
 
 | Step | Today | With the rule |
 |---|---|---|
-| Finding brands on the web (in the turn) | "Searching the web…", unchanged for the whole search. No time limit. | The line counts the searches as they run ("Searching the web… 3 searches so far"), then says it is putting the list together. A time limit, and a plain "that took too long, ask me again" when it runs out. |
+| Finding brands on the web (in the turn) | "Searching the web…", unchanged for the whole search. No time limit. | The line counts the searches as they run ("Searching the web… 3 searches so far"), then says it is putting the list together. A time limit set from real timings (8.3), and a plain "that took too long, ask me again" when it runs out. |
 | Bringing in the brands' posts (background) | "Bringing in posts from n brands… m posts in so far." Posts appear on the page as they arrive. | Already close. It should also name the brand it is on ("…from @brand, 2 of 5"). |
 | Drafting signals (background) | Section 3. | Section 3. |
 
@@ -140,17 +140,21 @@ reply has come back and the work goes on.
 - When Cyril or QA reports "it just seems to be loading", the server log already says which step, how
   long, and what happened, without anyone adding logging first.
 
-## 8. Open questions for Cyril
+## 8. Decided by Cyril on 2026-12-04
 
-1. **When drafting signals fails partway, do the cards already shown stay?** Leaning yes: a person may
-   already be acting on them. The other choice is all or nothing, as today.
-2. **May a person act on an early card while the rest are still coming?** Leaning yes; it is the point
-   of showing them early. It means "Keep" can be pressed while drafting is still running.
-3. **How long is too long for the web search?** The turn is cut off at two minutes today. Leaning a
-   ninety-second limit on the search, with "The search took too long. Ask me again and I'll retry."
-4. **Which piece first?** Leaning this order, by how much waiting each one removes: drafting signals,
-   then finding brands, then the build's lines, then the rest.
-5. **Should the build's lines be part of this, or left for later?** They work today and change least.
+1. **A person can act on a draft signal as soon as it appears,** while the rest are still coming. Keep,
+   Edit and Drop work on an early card.
+2. **If drafting fails partway, the cards already shown stay.** One line says it could not finish and
+   how many it found. A card someone has kept is a saved signal and is never taken back. Asking again
+   after a partial run does not repeat a signal already saved or a draft still waiting, as today.
+3. **The web search gets a time limit, set from real timings.** The search now logs how long it takes.
+   After a few runs, the limit is set a little above the normal slow case, so a healthy search is never
+   cut off. When it runs out the copilot says: "The search took too long. Ask me again and I'll retry."
+   No number is fixed until those timings are in.
+4. **The order of work:** drafting signals first, then finding brands, then the rest (collecting
+   images, studying images, storyboard panel counts, the canvas items).
+5. **The brand KB build's lines are left for a second pass.** They break the rule least. Section 4
+   keeps their rows so the second pass has them.
 
 ## 9. Where each step lives today
 
