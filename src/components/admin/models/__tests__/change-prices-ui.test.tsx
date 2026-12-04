@@ -66,12 +66,12 @@ describe("PriceEditorCard and EditBar", () => {
     const flow = { ...editing, values: { [k720]: "0.05" } };
     const after = { ...scheduled, lines: applyEdits(omni, scheduled, flow.values) };
     const html = renderToStaticMarkup(
-      <PriceEditorCard model={omni} flow={flow} base={scheduled} after={after} changeCount={1} invalidCount={0} settings={ZERO} onType={() => {}} onReset={() => {}} onKeys={() => {}} editable />,
+      <PriceEditorCard model={omni} flow={flow} base={scheduled} after={after} changeCount={1} invalidCount={0} settings={ZERO} onType={() => {}} onReset={() => {}} editable />,
     );
     expect(html).toContain("New prices for the 3 Dec change");
     expect(html).toContain("Starting from the change scheduled for 3 Dec 2026, 13:30 IST.");
     expect(html).toContain("1 change");
-    expect(html).toContain("Keyboard");
+    expect(html).not.toContain("Keyboard");
     expect(html).toContain("Try a run");
   });
 
@@ -80,7 +80,7 @@ describe("PriceEditorCard and EditBar", () => {
     const empty = { id: "", modelId: gpt5.id, effectiveFrom: "", lines: [], estimate: {}, sourceUrl: null, note: null };
     const flow = changePricesReducer(closedFlow, { type: "start", whens: defaultWhens(null, NOW) });
     const html = renderToStaticMarkup(
-      <PriceEditorCard model={gpt5} flow={flow} base={empty} after={empty} changeCount={0} invalidCount={0} settings={ZERO} onType={() => {}} onReset={() => {}} onKeys={() => {}} editable={false} />,
+      <PriceEditorCard model={gpt5} flow={flow} base={empty} after={empty} changeCount={0} invalidCount={0} settings={ZERO} onType={() => {}} onReset={() => {}} editable={false} />,
     );
     expect(html).toContain("The first price for this kind of model can&#x27;t be entered here yet.");
     expect(html).not.toContain("<input");

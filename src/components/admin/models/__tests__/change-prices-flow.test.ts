@@ -20,19 +20,14 @@ describe("changePricesReducer", () => {
     expect(s.stage).toBe("choose");
     expect(s.pick).toBe("next");
     const edit = run(s, { type: "choose" });
-    expect(edit).toMatchObject({ stage: "prices", base: "next", when: whens.next, keysOpen: true, keysSeen: true });
+    expect(edit).toMatchObject({ stage: "prices", base: "next", when: whens.next });
     const fresh = run(s, { type: "pick", pick: "live" }, { type: "choose" });
     expect(fresh).toMatchObject({ stage: "prices", base: "live", when: whens.live });
   });
 
   it("without one, goes straight to the grid from today's prices", () => {
     const s = run(closedFlow, { type: "start", whens: defaultWhens(null, NOW) });
-    expect(s).toMatchObject({ stage: "prices", base: "live", keysOpen: true });
-  });
-
-  it("shows the keyboard help only the first time", () => {
-    const s = run(closedFlow, { type: "start", whens: defaultWhens(null, NOW) }, { type: "cancel" }, { type: "start", whens: defaultWhens(null, NOW) });
-    expect(s.keysOpen).toBe(false);
+    expect(s).toMatchObject({ stage: "prices", base: "live" });
   });
 
   it("choosing again starts the cells over", () => {
@@ -79,7 +74,7 @@ describe("changePricesReducer", () => {
     const s = run(closedFlow, { type: "start", whens: defaultWhens(null, NOW) }, { type: "step", stage: "review" }, { type: "saving", on: true });
     expect(s.saving).toBe(true);
     expect(run(s, { type: "back" }).stage).toBe("review");
-    expect(run(s, { type: "done" })).toMatchObject({ stage: "closed", saving: false, keysSeen: true });
+    expect(run(s, { type: "done" })).toMatchObject({ stage: "closed", saving: false });
   });
 });
 

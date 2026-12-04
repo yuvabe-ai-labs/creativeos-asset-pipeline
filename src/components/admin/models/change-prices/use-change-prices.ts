@@ -26,9 +26,6 @@ export type FlowState = {
   when: When;
   whens: { live: When; next: When | null };
   saving: boolean;
-  keysOpen: boolean;
-  /** The keyboard help opens by itself once, the first time the grid shows. */
-  keysSeen: boolean;
 };
 
 const NOW_WHEN: When = { mode: "now", date: "", time: "00:00" };
@@ -45,8 +42,6 @@ export const closedFlow: FlowState = {
   when: NOW_WHEN,
   whens: { live: NOW_WHEN, next: null },
   saving: false,
-  keysOpen: false,
-  keysSeen: false,
 };
 
 /** Today's prices start now (the date field ready at tomorrow 00:00 IST); a scheduled change keeps its start. */
@@ -77,8 +72,7 @@ export type FlowAction =
   | { type: "stale" }
   | { type: "when"; when: Partial<When> }
   | { type: "saving"; on: boolean }
-  | { type: "done" }
-  | { type: "keys"; open: boolean };
+  | { type: "done" };
 
 /** Opens the grid from `base` with nothing typed. */
 function editFrom(s: FlowState, base: FlowBase): FlowState {
@@ -91,8 +85,6 @@ function editFrom(s: FlowState, base: FlowBase): FlowState {
     bulk: "",
     bulkMessage: null,
     when: base === "next" && s.whens.next ? s.whens.next : s.whens.live,
-    keysOpen: !s.keysSeen,
-    keysSeen: true,
   };
 }
 
@@ -103,7 +95,7 @@ export function changePricesReducer(s: FlowState, a: FlowAction): FlowState {
   if (s.saving && a.type !== "saving" && a.type !== "done" && a.type !== "stale") return s;
   switch (a.type) {
     case "start": {
-      const fresh = { ...closedFlow, keysSeen: s.keysSeen, whens: a.whens };
+      const fresh = { ...closedFlow, whens: a.whens };
       return a.whens.next ? { ...fresh, stage: "choose", pick: "next" } : editFrom(fresh, "live");
     }
     case "pick":
@@ -111,10 +103,10 @@ export function changePricesReducer(s: FlowState, a: FlowAction): FlowState {
     case "choose":
       return editFrom(s, s.pick);
     case "rechoose":
-      return { ...s, stage: "choose", pick: "next", keysOpen: false };
+      return { ...s, stage: "choose", pick: "next" };
     case "cancel":
     case "done":
-      return { ...closedFlow, keysSeen: s.keysSeen };
+      return closedFlow;
     case "type":
       return { ...s, values: { ...s.values, [a.key]: a.text }, percentKeys: without(s.percentKeys, a.key) };
     case "reset": {
@@ -143,7 +135,7 @@ export function changePricesReducer(s: FlowState, a: FlowAction): FlowState {
       };
     }
     case "step":
-      return { ...s, stage: a.stage, keysOpen: false };
+      return { ...s, stage: a.stage };
     case "back":
       return s.stage === "review" ? { ...s, stage: "when" } : s.stage === "when" ? { ...s, stage: "prices" } : s;
     case "close":
@@ -154,8 +146,6 @@ export function changePricesReducer(s: FlowState, a: FlowAction): FlowState {
       return { ...s, when: { ...s.when, ...a.when } };
     case "saving":
       return { ...s, saving: a.on };
-    case "keys":
-      return { ...s, keysOpen: a.open };
   }
 }
 
