@@ -161,7 +161,6 @@ export function ModelWorkspace({
               settings={sheet.settings}
               onType={(key, text) => dispatch({ type: "type", key, text })}
               onReset={(key) => dispatch({ type: "reset", key })}
-              onKeys={(open) => dispatch({ type: "keys", open })}
               editable={hasEditablePrices(sheet.model, base)}
             />
           </div>

@@ -5,7 +5,6 @@ import { sheetFootnote } from "@/lib/admin/price-sheet";
 import type { AiModel, AiModelPrice, CreditSettings } from "@/lib/ai-models/types";
 import { TryARun } from "@/components/admin/models/try-a-run";
 import { GridEditor } from "./grid-editor";
-import { KeyboardChip } from "./keyboard-chip";
 import type { FlowState } from "./use-change-prices";
 
 type SheetModel = Pick<AiModel, "id" | "kind" | "label" | "params" | "providerLabel">;
@@ -21,7 +20,6 @@ export function PriceEditorCard({
   settings,
   onType,
   onReset,
-  onKeys,
   editable,
 }: {
   model: SheetModel;
@@ -33,7 +31,6 @@ export function PriceEditorCard({
   settings: Pick<CreditSettings, "marginPercent" | "roundStep">;
   onType: (key: string, text: string) => void;
   onReset: (key: string) => void;
-  onKeys: (open: boolean) => void;
   /** False for a model with no price whose kind has no price grid: there is nothing to type into here. */
   editable: boolean;
 }) {
@@ -60,7 +57,6 @@ export function PriceEditorCard({
             <span className="text-muted-foreground">No changes yet</span>
           )}
         </span>
-        <KeyboardChip open={flow.keysOpen} onOpenChange={onKeys} />
       </div>
       <div className="px-5 pb-5 md:px-[22px]">
         {editable ? (
