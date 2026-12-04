@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import { adminModelsList } from "@/lib/admin/models-data";
 import { CREDITS_HREF } from "@/lib/admin/models-list";
-import { monthTotals } from "@/lib/admin/models-browse";
+import { firstModelId, monthTotals } from "@/lib/admin/models-browse";
 import { Button } from "@/components/ui/button";
 import { adminPageClass } from "@/components/admin/admin-page";
 import { ModelsBrowse } from "@/components/admin/models/models-browse";
@@ -50,7 +50,7 @@ export default async function AdminModelsLayout({ children }: { children: React.
       </div>
 
       <div className="grid grid-cols-1 overflow-hidden rounded-xl border bg-card shadow-card lg:h-[calc(100dvh-19.5rem)] lg:min-h-[36rem] lg:grid-cols-[200px_340px_minmax(0,1fr)]">
-        {list ? <ModelsBrowse rows={list.rows} attention={list.attention} /> : <ModelsLoadFailed />}
+        {list ? <ModelsBrowse rows={list.rows} attention={list.attention} firstId={firstModelId(list.rows)} /> : <ModelsLoadFailed />}
         <section aria-label="Model details" className="min-w-0 p-5 md:p-7 lg:overflow-y-auto">
           {children}
         </section>

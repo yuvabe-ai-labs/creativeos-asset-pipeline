@@ -15,10 +15,10 @@ import { NeedsALookButton } from "./needs-a-look-button";
 const typing = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || t.closest("input, textarea, select, [role='textbox']") !== null);
 
-/** The open model's id, from /admin/models/<id>. */
-function openId(pathname: string): string | null {
+/** The open model's id, from /admin/models/<id>; /admin/models itself shows the first model. */
+function openId(pathname: string, firstId: string | null): string | null {
   const m = /^\/admin\/models\/([^/?#]+)/.exec(pathname);
-  return m ? decodeURIComponent(m[1]) : null;
+  return m ? decodeURIComponent(m[1]) : firstId;
 }
 
 /** What a model's dot says: a problem first, else a scheduled price change. */
@@ -37,9 +37,9 @@ function flags(items: readonly AttentionItem[]): Map<string, string> {
  * model; the open model is the page beside these columns, so they stay put while it changes. The
  * search covers every model; "/" focuses it.
  */
-export function ModelsBrowse({ rows, attention }: { rows: ModelListRow[]; attention: AttentionItem[] }) {
+export function ModelsBrowse({ rows, attention, firstId = null }: { rows: ModelListRow[]; attention: AttentionItem[]; firstId?: string | null }) {
   const router = useRouter();
-  const selectedId = openId(usePathname() ?? "");
+  const selectedId = openId(usePathname() ?? "", firstId);
   const selected = rows.find((r) => r.id === selectedId) ?? null;
   // A kind picked with no model in it stays picked; otherwise the column follows the open model.
   const [picked, setPicked] = useState<{ group: BrowseGroup; forId: string | null } | null>(null);
