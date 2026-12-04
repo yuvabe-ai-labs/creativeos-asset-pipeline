@@ -83,7 +83,9 @@ export function castStillAsked(state: GenerateState): CastMember | undefined {
   return [...script.doc.cast].sort((a, b) => Number(b.isLead) - Number(a.isLead)).find((c) => !c.avatarId && c.name !== NARRATOR);
 }
 
-export function suggestionsFor(state: GenerateState): Suggestion[] {
+/** `grouped` (D613): answers to the open items are showing under the reply (answer-groups.ts), so the
+ *  copilot's own one-tap edits are left out; they would sit under the groups asking the same things. */
+export function suggestionsFor(state: GenerateState, opts: { grouped?: boolean } = {}): Suggestion[] {
   const { script } = state;
   // Piece 5.1 — at Visualise only the chips the copilot wrote with its last reply.
   if (script.stage === "visualise") return script.doc ? modelChips(state, []) : [];
@@ -122,6 +124,6 @@ export function suggestionsFor(state: GenerateState): Suggestion[] {
   if (confirm) out.push(send(`Yes, confirmed: ${confirm.text}`, `Confirm: ${confirm.text}`));
 
   // Edits come from the copilot, written for this brand; none are fixed text.
-  out.push(...modelChips(state, out.map((c) => c.text)));
+  if (!opts.grouped) out.push(...modelChips(state, out.map((c) => c.text)));
   return out;
 }

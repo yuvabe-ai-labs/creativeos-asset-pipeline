@@ -23,6 +23,9 @@ export type ShotFields = z.infer<typeof shotFieldsSchema>;
 const productOutputSchema = z.object({ key: z.string(), name: z.string() });
 const locationOutputSchema = z.object({ key: z.string(), name: z.string(), description: z.string() });
 
+/** D613 — answers to the items still open, by item name; code keeps only those open (answer-groups.ts). */
+export const answersSchema = z.array(z.object({ item: z.string(), options: z.array(z.string()) }));
+
 export const draftOutputSchema = z.object({
   header: z.object({
     title: z.string(), format: z.string(), region: z.string(), postDate: z.string(),
@@ -42,6 +45,7 @@ export const draftOutputSchema = z.object({
   summary: z.string(),
   /** Edits the person might ask for next, for this brand (brand-neutral spec §3.1). */
   suggestions: z.array(z.string()),
+  answers: answersSchema,
 });
 export type DraftOutput = z.infer<typeof draftOutputSchema>;
 
@@ -141,7 +145,7 @@ export const editOpSchema = z.object({
 export type EditOp = z.infer<typeof editOpSchema>;
 
 export const editTurnSchema = z.object({
-  ops: z.array(editOpSchema), reply: z.string(), suggestions: z.array(z.string()),
+  ops: z.array(editOpSchema), reply: z.string(), suggestions: z.array(z.string()), answers: answersSchema,
   /** Only when the person asked to research or search for something: their question (D532). */
   research: z.string().nullable(),
 });

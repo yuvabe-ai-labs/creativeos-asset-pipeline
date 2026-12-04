@@ -31,7 +31,7 @@ const draft = (over: Partial<DraftOutput> = {}): DraftOutput => ({
   products: [{ key: "pouch", name: "Jackfruit365 pouch" }, { key: "jar", name: "Jar" }],
   locations: [{ key: "studio", name: "Podcast set", description: "A warm studio desk, microphone arm." }],
   summary: "",
-  suggestions: [],
+  suggestions: [], answers: [],
   ...over,
 });
 

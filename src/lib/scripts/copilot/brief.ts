@@ -218,7 +218,10 @@ export function cardToNotes(card: ConfirmationCard): ScriptNotes {
   };
 }
 
-export function openItemsLine(items: OpenItem[]): string {
+/** `grouped` (D613): answers to pick from sit under the reply, so the line points at them and names
+ *  no single item. */
+export function openItemsLine(items: OpenItem[], grouped = false): string {
   if (items.length === 0) return "Nothing is left open: it's ready to mark final.";
+  if (grouped) return `${items.length} thing${items.length === 1 ? "" : "s"} to settle before it's final. Pick what fits below, or type your own.`;
   return `${items.length} thing${items.length === 1 ? "" : "s"} to settle before it's final. First: ${items[0].question}`;
 }

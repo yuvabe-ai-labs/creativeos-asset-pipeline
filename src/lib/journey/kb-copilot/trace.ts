@@ -46,6 +46,8 @@ export type TurnTrace = TraceRecord & {
 
 export type NewTurnTrace = {
   clientId: string; messageId: string | null; createdBy: string;
+  /** Set for a canvas turn; absent for an onboarding turn. */
+  canvasId?: string | null;
   sentText: string; tools: string[]; marks: TraceMark[]; durationMs: number; trace: TurnTrace;
 };
 

@@ -23,7 +23,7 @@ const draft = (over: Partial<DraftOutput> = {}): DraftOutput => ({
   products: [],
   locations: [],
   summary: "First draft.",
-  suggestions: [],
+  suggestions: [], answers: [],
   ...over,
 });
 

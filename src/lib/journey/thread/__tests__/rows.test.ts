@@ -10,6 +10,13 @@ describe("rowToThreadMessage", () => {
     });
   });
 
+  it("marks the stored opening, and only it", () => {
+    const row = { ...base, card: null, attachments: [], suggestions: [] };
+    expect(rowToThreadMessage({ ...row, is_opening: true }).opening).toBe(true);
+    expect(rowToThreadMessage({ ...row, is_opening: false })).not.toHaveProperty("opening");
+    expect(rowToThreadMessage(row)).not.toHaveProperty("opening");
+  });
+
   it("keeps a valid card, attachments and suggestions", () => {
     const m = rowToThreadMessage({
       ...base,

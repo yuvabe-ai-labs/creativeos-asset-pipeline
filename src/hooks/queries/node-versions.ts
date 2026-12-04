@@ -118,18 +118,18 @@ export function useNodeVersionsLiveSync(canvas: {
  *  the cache (Image Gen showing its Prompt, the History list) kept the old text until a re-read. */
 export function useSetActiveVersionOutput(nodeId: string) {
   const queryClient = useQueryClient();
-  return useCallback(
-    (output: unknown) => {
-      queryClient.setQueryData<NodeVersionsResponse<{ id: string; output?: unknown }>>(
-        nodeVersionKeys.list(nodeId),
-        (prev: NodeVersionsResponse<{ id: string; output?: unknown }> | undefined) =>
-          prev && {
-            ...prev,
-            versions: prev.versions.map((v) => (v.id === prev.activeVersionId ? { ...v, output } : v)),
-          },
-      );
-    },
-    [queryClient, nodeId],
+  return useCallback((output: unknown) => setActiveVersionOutput(queryClient, nodeId, output), [queryClient, nodeId]);
+}
+
+/** The same write for any node, for a caller that is not one node's view (the canvas copilot). */
+export function setActiveVersionOutput(queryClient: QueryClient, nodeId: string, output: unknown): void {
+  queryClient.setQueryData<NodeVersionsResponse<{ id: string; output?: unknown }>>(
+    nodeVersionKeys.list(nodeId),
+    (prev: NodeVersionsResponse<{ id: string; output?: unknown }> | undefined) =>
+      prev && {
+        ...prev,
+        versions: prev.versions.map((v) => (v.id === prev.activeVersionId ? { ...v, output } : v)),
+      },
   );
 }
 

@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { KbSaved } from "@/lib/journey/kb-copilot/turn";
-import type { SignalDraftDecision, ThreadState } from "@/lib/journey/thread/schema";
+import { pendingUserMessage, type SignalDraftDecision, type ThreadState } from "@/lib/journey/thread/schema";
 import type { KbTurnEvent } from "@/lib/journey/thread/turn-events";
 import { applyTurnEvent, NO_PROGRESS, type TurnProgress } from "@/lib/journey/thread/turn-progress";
 import { applyTargetEvent, askingTargetOf, NO_TARGET_ACTIVITY, type TargetActivity, type TargetEvent } from "@/lib/journey/thread/target-activity";
@@ -118,10 +118,7 @@ export function withPendingMessage(state: ThreadState, body: KbTurnBody): Thread
   return {
     ...state,
     suggestions: [],
-    messages: [
-      ...state.messages,
-      { id: `pending-${Date.now()}`, role: "user", content: body.text, card: null, attachments: body.attachments, suggestions: [], createdAt: new Date().toISOString() },
-    ],
+    messages: [...state.messages, pendingUserMessage(body.text, body.attachments)],
   };
 }
 

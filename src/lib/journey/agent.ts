@@ -24,7 +24,18 @@ export type AgentTool = {
  *  no listener runs exactly the same. `reset` means the words sent so far are not the reply after
  *  all, because the model went on to ask for a tool. */
 export type AgentEvents = { text?: (delta: string) => void; reset?: () => void; step?: (label: string) => void };
-export type AgentMessage = { role: "user" | "assistant"; content: string };
+/** `images` are public https URLs, only on a user message: the model looks at them with the words. */
+/** One message of the history a turn hands the model: words, or (D610) a tool call an earlier turn
+ *  made with what it returned, so the model's history shows changes being made by calling tools. */
+export type AgentMessage =
+  | { role: "user" | "assistant"; content: string; images?: string[] }
+  | { role: "tool"; id: string; name: string; args: unknown; output: string };
+
+/** A history message as one line of text, for a trace or a test: a tool call reads as the call and
+ *  what it returned. */
+export function messageText(m: AgentMessage): string {
+  return m.role === "tool" ? `${m.name}(${JSON.stringify(m.args)}) → ${m.output}` : m.content;
+}
 export type ToolCall = { id: string; name: string; args: unknown };
 export type ToolResult = { id: string; output: string };
 export type AgentRound = { calls: ToolCall[]; results: ToolResult[] };
@@ -37,6 +48,8 @@ export type AgentModel = (input: {
   answer?: z.ZodType;
   /** When set, the model's words are passed here piece by piece as it writes them. */
   onText?: (delta: string) => void;
+  /** A tool the model must call in this one answer. The loop never sets it; a stage's own retry may. */
+  force?: string;
 }) => Promise<{ text: string; calls: ToolCall[]; answer?: unknown }>;
 
 /** A tool as the model is told about it: its name, description and JSON schema. The adapter sends

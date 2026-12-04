@@ -67,7 +67,7 @@ export async function listNodeTraces(canvasId: string): Promise<NodeTrace[]> {
 
   const { data: versions, error: vErr } = await supabase
     .from("node_versions")
-    .select("id, node_id, created_at, inputs_used, params_used, generated_output, output, decision, note")
+    .select("id, node_id, created_at, inputs_used, params_used, model_used, generated_output, output, decision, note")
     .in("node_id", nodeIds);
   if (vErr) throw vErr;
 

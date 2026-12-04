@@ -5,7 +5,8 @@ import { ArrowLeft, Clock, Plus, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SheetTitle } from "@/components/ui/sheet";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -163,10 +164,8 @@ export function MultishotFocusView({
   }
 
   return (
-    <Sheet open={open} onOpenChange={(next) => (next ? onOpenChange(true) : requestClose())}>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
+    <NodeFocusSheet open={open} onOpenChange={(next) => (next ? onOpenChange(true) : requestClose())}>
+      <NodeFocusSheetContent
         className="gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]"
       >
         <div className="shrink-0 border-b border-border">
@@ -453,7 +452,7 @@ export function MultishotFocusView({
           </section>
           </div>
         </div>
-      </SheetContent>
+      </NodeFocusSheetContent>
 
       <AlertDialog
         open={!!confirm}
@@ -479,6 +478,6 @@ export function MultishotFocusView({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Sheet>
+    </NodeFocusSheet>
   );
 }
