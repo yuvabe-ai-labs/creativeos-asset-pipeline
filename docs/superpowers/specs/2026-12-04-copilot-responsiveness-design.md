@@ -152,7 +152,29 @@ reply has come back and the work goes on.
    then finding brands, then the build's lines, then the rest.
 5. **Should the build's lines be part of this, or left for later?** They work today and change least.
 
-## 9. What is left to the plan
+## 9. Where each step lives today
+
+Pointers for whoever plans this, as the code stood on 4 December 2026. They say where to look, not how
+to build it.
+
+- **The line a background step shows** is set when the step starts and when it moves to a new part
+  (`startJob`, `setJobPhase`). The panel re-reads it every 3 seconds while something is running
+  (`src/hooks/queries/copilot-thread.ts`), so a line that is updated more often shows up without any
+  new channel.
+- **Drafting signals:** `src/lib/journey/market-copilot/draft.ts`. The four parts of section 3 are in
+  one function, in order.
+- **Finding brands:** `src/lib/journey/market-copilot/brands.ts`. One call, inside the copilot's turn.
+  It logs its start, time taken and failures (`[market-brands]`, added 4 December).
+- **Bringing in posts:** `src/lib/journey/market-copilot/fetch.ts`.
+- **Collecting images, studying images, reading a document:** `src/lib/asset-import/run.ts`,
+  `src/lib/image-analysis/run.ts`, `src/lib/kb/changes/propose.ts`.
+- **A line shown during the copilot's own turn** is the tool's `label` (`src/lib/journey/agent.ts`). It
+  is sent once, when the tool starts. A tool has no way yet to change it while it runs, which finding
+  brands needs.
+- **The canvas copilot's turn:** `src/lib/canvas-copilot/turn.ts` and
+  `src/components/canvas/copilot/`.
+
+## 10. What is left to the plan
 
 How each line is moved, how early cards are saved in order, the time limits' exact values, and which
 steps can show partial results at all. Section 3's early cards depend on the signal-finding step being
