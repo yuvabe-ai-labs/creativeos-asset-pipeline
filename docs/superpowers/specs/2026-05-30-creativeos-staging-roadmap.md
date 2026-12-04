@@ -9254,6 +9254,15 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 
 **Originated →** as D524.
 
+### D528 — The Brand KB review is one box: a section rail and field cards *(recorded 2026-11-23)*
+
+**Decision.** The Brand KB review step is a title row ("Brand KB", what to do, then Source files, Discard and Save / Mark KB ready pinned to the right; Brand assets is reached from its own tab) over one bordered box: a section rail on the left (names only, no ticks; a scrolling strip on narrow screens), the section's header ("N fields", "X / N reviewed": that section's own fields, Approve all) and its fields as cards on a 6-column grid (colours share a row, long values take a full row, short ones pair up; `layoutFieldCards`). Each card is still a copilot target (D520); its actions show on hover or focus. The client bar and the copilot panel are unchanged, and nothing about saving, approving or the copilot changed.
+
+**Why.** User, 23 Nov 2026: match the shared Brand KB artifact's approval area, leaving the header and side panel as they are.
+
+**Rejected.** Also restyling the client bar and copilot panel to the artifact (tried the same day, undone at the user's request). The artifact's fonts and colours (the Yuvabe system's stay). A separate form layout for Visual Identity (one card grid for every section).
+
+**Originated →** this log.
 ### D528 — A field is marked only when the copilot changes it, not while it asks about it *(recorded 2026-11-23; refines D520)*
 
 **Decision.** A target the copilot is asking about carries no mark: no "Copilot is asking" label, no tint, no ring. It shows the copilot's work only when its value changes: the sweep while it is written, then the landed highlight. The page still brings the asked field into view; that is a move, not a mark. This holds everywhere CopilotTarget is used (brand KB review fields, the pre-build form, Visualise's cast slots).
@@ -9303,6 +9312,16 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 **Rejected.** Research kept with the script that asked (it would be lost to every other script). Giving the script copilot its own web search (two ways to research, two places for findings).
 
 **Originated →** `2026-11-24-copilot-market-research-design.md` §5, §9 question 1.
+
+### D533 — Questions about empty brand KB fields offer likely answers *(recorded 2026-11-25; refines brand KB copilot spec §6)*
+
+**Decision.** In the review walk, a question about a field the build found nothing for offers up to 4 likely answers as buttons, before "There is none" and "Skip this one", and says they are guesses ("Some likely answers are below, or type your own."). They come from one quick model call when the question is asked, reading the field and the brand KB as it stands; a failure or a wait over 5 seconds sends the question without them. They are kept on the question card, and a tap is saved in code as the person's own answer (D519). Questions about an inferred value are unchanged. Compliance Rules fields (content rules, claims and words never to use, disclaimers) never get likely answers (`offersAnswers`).
+
+**Why.** Cyril, 2026-11-25: typing every empty field's answer is most of the walk's work; a tap is quicker. Empty fields only: an inferred value already has a guess on screen, and alternatives to it would read as the copilot arguing with the KB. Compliance left out (Cyril, same day): one tap would make a guessed rule the brand's own, and the script copilot treats those rules as binding.
+
+**Rejected.** Likely answers on every question. Working them out for all empty fields at the end of the build (stale once answers come in, and a heavier build). Letting the chat model offer them with its own reply choices (questions are written by code, the first one when a build lands, with no model).
+
+**Originated →** `2026-11-25-kb-question-answer-options-design.md`.
 
 D551–D572 were D528–D549 on the model-catalog branch; migrations 0076–0089 and older comments use the old numbers.
 
@@ -9876,3 +9895,124 @@ Admin › Plans and prices drops its "Show: Everything / What agencies see" swit
 **Why.** Moving between models was a round trip to the catalog and back. Side by side, the list stays in view while each model opens. On Credits, the two fold-out panels hid the history and the sum behind clicks.
 
 **Rejected.** Keeping the catalog of cards with a side sheet for the model: the sheet repeats the model page and the cards repeat the list. "What agencies see" and "Most used" in the catalog: the middle column is already in picker order, and the month's runs sit on each row.
+### D602 — Each canvas has its own copilot thread, keyed by `canvas_id` *(recorded 2026-11-27)*
+
+**Decision.** A canvas's copilot conversation is stored in `client_copilot_messages` (and its turns in `copilot_turn_traces`), in a new nullable `canvas_id` column with a foreign key to `canvases` that cascades on delete (migration 0108, not yet applied). The thread kind stays a small closed set, `onboarding` or `canvas`; a pairing check makes a canvas thread always carry a `canvas_id` and an onboarding thread never. The unique opening-message index is rebuilt on `(client_id, thread, coalesce(canvas_id, zero-uuid))`, so each canvas gets one opening and onboarding keeps its own. Everyone who can open the canvas sees its thread.
+
+**Why.** The id is a real foreign key, so deleting a canvas deletes its thread and no code parses a name to find a canvas. The same tables mean the script's thread and a canvas's can be combined later without moving rows.
+
+**Rejected.** A thread name per canvas (`canvas:<id>`): no foreign key, and the id has to be parsed back out. A separate table: it would block combining with the script's thread later.
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D603 — Canvas changes are instructions the editor applies and confirms; a card says "done" only from confirmed results *(recorded 2026-11-27; builds on D514)*
+
+**Decision.** The shared agent loop decides, and each canvas change is streamed to the browser as a small instruction (NDJSON, through one server-only `ndjsonTurn` helper that the KB route shares). The editor applies each instruction exactly once through the canvas store, and confirms the results to the server. A turn confirms only a stored card whose instructions equal its own, compared as canonical (sorted-key) JSON, so a retry or a second turn can't confirm the wrong card. Until then the card reads "Not confirmed on the canvas"; tool results given to the model say "Sent to the canvas", never "done". The copilot rewrites a field only if it was shown that field this turn.
+
+**Why.** The editor saves the whole canvas itself, so a second writer on the server would race it (the D31/D32 autosave bugs). The model must not claim a change the canvas never received, so "done" can come only from the browser's confirmation.
+
+**Rejected.** B: moving the old panel over (no streaming or traces, and a second copilot engine every later ability works around). C: the server writes the canvas in the database (races autosave).
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D604 — The copilot changes a shot's action and a generated prompt, with a once-only Undo; "image for a shot" is a guided run *(recorded 2026-11-27; refines D603)*
+
+**Decision.** The text it may change is a shot's action and a prompt node's generated text. Never the instruction box, and never a prompt that has not been generated yet. The open node's field is shown to the model up to 6000 characters (other nodes' fields up to 1500); a longer field is refused, not cut. A change applies at once and the thread line carries Undo, stored once in `card.undone` so it survives a reload and can't be used twice; Undo works only while the field still holds the copilot's text. "Image for a shot" is a guided run: its code steps write their own thread lines with no model call, worded on the server from the playbook (the browser sends only an exact step label), and each line says whose turn it is ("Your turn: …").
+
+**Why.** Editing shots and iterating on generated prompts is what the panel is for; the instruction box belongs to the person. A line the model never wrote can't claim something the run didn't do.
+
+**Rejected.** A before/after confirmation card for every change (slows the main use). Letting the browser send free text for a guided line (it would reach the thread unchecked). Refusing every prompt over 1500 characters (it would block iterating on a generated prompt).
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D605 — A picture attached in the canvas chat is uploaded under the canvas and used as a reference or looked at, never added on a guess *(recorded 2026-11-27)*
+
+**Decision.** An attached picture uploads under `clients/<id>/canvases/<id>/copilot/` (PNG, JPG or WebP, up to 10 MB; the extension and the content type are both checked and must agree). The agent model sees it as an OpenAI `input_image`. When the person asks for it as a reference, it becomes a File node connected into the target node; a picture with no clear ask gets a question back. Only pictures in the current message can be added.
+
+**Why.** The bucket is public, so a text file named `.png` or a mismatched type must never be stored under an image name. Adding a node the person didn't ask for is hard to notice and undo.
+
+**Rejected.** Refusing pictures for now (overruled by Cyril, 2026-11-26). Adding a File node for every attached picture.
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D606 — The copilot is docked left on the canvas editor; node detail panels open beside it, modal to the canvas only *(recorded 2026-11-27; refines D138)*
+
+**Decision.** The copilot is a panel docked on the left of the canvas editor, open by default; Ctrl+Space folds it, and the old floating copilot is retired. A node's detail panel opens beside the dock through one shared `NodeFocusSheet`, using Base UI `modal="trap-focus"`: it gets no internal backdrop and no scroll lock, Tab stays inside the panel, and a click into the composer keeps its focus (checked in `@base-ui/react` 1.5.0: `DialogPortal.js`, `DialogPopup.js`, `FloatingFocusManager.js`, `useDialogRoot.js`). The dim covers the whole window, and the dock is lifted above it only while a panel is open and drops back under the panel's own dialogs (CSS `:has` on `data-nested-dialog-open`). It keeps D138's z-50 blocker layering; the dock drops below a panel's own dialogs. The canvas area goes `inert` while a panel is open. Escape typed in the dock and presses in it don't close the panel; a node the copilot opens leaves focus in the composer.
+
+**Why.** "Modal to the canvas, not to the copilot": someone mid-sentence in the composer must be able to keep typing, and use Undo, while a panel is open. The full-window dim keeps the header's unsaved-changes confirm from being skipped.
+
+**Rejected.** `modal={true}` (its backdrop covers the dock). `modal={false}` (a click into the composer would close the panel). A dim that starts at the dock's edge (the header's breadcrumb would navigate away unconfirmed).
+
+**Known gap.** Trap-focus `aria-hidden`s everything outside the panel, so screen readers can't reach the dock while a panel is open. Left for QA.
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D607 — In the canvas copilot, "it" means the latest thing talked about, as in spoken language *(recorded 2026-12-01; refines D604)*
+
+**Decision.** Besides the open, selected and mentioned nodes, a turn also puts in play the node the conversation last talked about (`lastTalkedAbout`). To find it, walk back from the newest stored message to the first one that points at a node still on the canvas: a node named with an @handle or as "shot N" (by the person or in the copilot's own reply), or a node a change card touched. The model sees that node's fields, marked "talked about last", so "make it shorter" after "rewrite shot 1" can rewrite Shot 1. The prompt says "it" and "this" mean that node; with nothing talked about yet, they mean the open node, else the selected ones. If the open node is a different one and it is unclear, the model asks. The prompt also says the copilot may say it sent something only when a tool in that turn answered "Sent to the canvas".
+
+**Why.** In manual QA (2026-11-30), after one named rewrite, four follow-ups ("make it shorter", "do it in 10 words") called no tool and still replied "I've sent…". The shot was not in play, so the model could not see it, and the mini model copied its earlier replies. People refer back to things the way they do in speech (Cyril, 2026-12-01).
+
+**Rejected.** Keeping only the nodes the last change card touched (misses a node that was only talked about). Carrying forward everything ever named (an old shot would stay in play). A code check on the reply's wording (fragile; the change card stays the real check).
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D608 — The canvas copilot reads its earlier replies next to what actually happened *(recorded 2026-12-01; refines D607)*
+
+**Decision.** When a turn hands the model its recent history (`modelHistory`, the last 12 messages), every earlier reply of the copilot's own that has words, isn't the opening, and has no canvas change card right after it carries one more line: "(No change was sent to the canvas in this turn.)". It goes on every such reply, whatever the reply's wording says, and the reply's card is looked for in the whole history, not just the window. People see the chat unchanged; the turn's trace shows the line as sent.
+
+**Why.** In manual QA (2026-11-30), a save bug left four replies saying "I've sent…" with nothing sent. After the fix the model kept hedging ("I need to actually change Shot 1's action first", "paste the exact 10-word version"), because it read its own unchecked claims as history. It is the context-engineering rule "keep verified working memory": the change card is the check we already have, so history is replayed with it.
+
+**Rejected.** Reading the reply's wording for claims (fragile). Summarising older turns (compaction): not needed at a 12-message window, kept for when threads grow long. Relying on Clear chat alone (it asks a person to notice bad context and fix it by hand).
+
+**Originated →** [2026-12-01-canvas-copilot-clear-history-design.md](2026-12-01-canvas-copilot-clear-history-design.md).
+
+### D609 — "Clear chat" marks a canvas's thread cleared; it never deletes it *(recorded 2026-12-01; refines D602)*
+
+**Decision.** The canvas copilot's header has Clear chat. After a confirm ("It's cleared for everyone on this canvas, and Undo on earlier changes goes with it. Changes already on the canvas stay."), every message of the canvas's thread gets `cleared_at` (migration 0109). Every canvas-thread read and write skips cleared rows, so they are never shown, read by the copilot, confirmed or undone again, and the next turn stores a fresh opening (the one-opening index ignores cleared rows). The rows and the turn traces stay. Only the session holding the canvas can clear; the action is disabled during a turn, a guided run, or while a node's panel is open (its dialogs sit under the raised dock, D606).
+
+**Why.** A thread can hold context that misleads the copilot, and starting a new topic should be possible. Cyril first chose delete, then kept the rows once evals came up: a change card's outcome (landed, failed, undone) is the label an eval needs, and turn traces are swept after 30 days, so the messages are the only lasting record.
+
+**Rejected.** Deleting the rows (loses the outcomes for good). "Start fresh below a line" with older messages still visible (the thread is never actually cleared). Clearing the onboarding thread too (not asked for).
+
+**Originated →** [2026-12-01-canvas-copilot-clear-history-design.md](2026-12-01-canvas-copilot-clear-history-design.md).
+
+### D610 — The canvas copilot's past changes are replayed to the model as tool calls *(recorded 2026-12-01; refines D608)*
+
+**Decision.** `AgentMessage` gains a `tool` kind (`id`, `name`, `args`, `output`), which the OpenAI adapter sends as a `function_call` and its `function_call_output` (no item id, no reasoning item). `modelHistory` replays each canvas change card as the calls that made it (`replayedCalls`: the tool's name, its arguments with each node by its id (the one form every tool resolves), and "Sent to the canvas. <what the editor reported>." plus "The person undid it later." when undone), placed before the reply the card follows. A card's line never reaches the model as an assistant message. D608's "(No change was sent…)" stays on replies with no card. The Turns view shows a replayed call as a `tool:` line.
+
+**Why.** In manual QA (2026-12-01), "have the 50mm lens added to the shot" called no tool and the reply ended with "Changed Shot 1's action", the change card's own line, word for word. Earlier turns were flattened to text, so the history showed changes as sentences and never as calls, and a model copies the history it is shown. A probe on 2026-12-01 (made-up content) confirmed the API accepts a replayed call from an earlier turn without its reasoning item.
+
+**Rejected.** Keeping card lines as assistant text with a label (still words to copy). Storing the raw response items of every turn (a migration and a second copy of each turn; the card already holds what is needed).
+
+**Originated →** [2026-12-01-canvas-copilot-history-as-tool-calls-design.md](2026-12-01-canvas-copilot-history-as-tool-calls-design.md).
+
+### D611 — A canvas copilot reply that claims a change no tool made is sent back once *(recorded 2026-12-01; refines D603)*
+
+**Decision.** When a turn ends with no instruction emitted and its reply says a change was sent (`claimsSent`: "I've/I have/I sent…", "sent … to the canvas", the prompt's own phrasing, judged a sentence at a time and never on a sentence that negates, offers or sets a condition, so an honest "nothing was sent" reaches the person), `runCanvasTurn` does not pass it on. It records a `claim_check` choice in the trace, clears the streamed words, and asks the model once more with the draft and a note that nothing was sent. A change made on that second ask is emitted like any other. If the second reply still claims a change with no tool called, the reply is "I didn't change anything on the canvas. Tell me what to change and I'll send it."
+
+**Why.** The model chooses each turn whether to call a tool (`tool_choice: auto`), and nothing checked that choice: a false "I've sent…" reached the person with no card under it. D610 removes the cause but cannot be proven sufficient, so this is the net.
+
+**Rejected.** `tool_choice: required` (a question would change the canvas). A classifier call before every turn (a second call each time, and it can misjudge too). More than one retry (a model that claims twice is told what is true instead).
+
+**Originated →** [2026-12-01-canvas-copilot-history-as-tool-calls-design.md](2026-12-01-canvas-copilot-history-as-tool-calls-design.md).
+
+### D612 — After a draft, the script copilot's chips answer the open item its reply ends on *(recorded 2026-12-01; refines D361)*
+
+**Decision.** Once a script has a draft, the chips the model writes on the first-draft turn and on every edit turn are answers to the first item still open (the one the reply's "First: …" line asks), each a complete message that names what it answers. When nothing is open they are edits the person might ask for, as before. When that item is the post date, the model proposes two dates within the seven days after today ("Post date: Thu 3 Dec"), and code adds a chip, "I'll give a date", that puts "Post date: " in the message box without sending. The edit and draft calls are given today's date for this. Prompt version 13.
+
+**Why.** User, 1 Dec: the copilot asked "What's the post date for this reel?" and offered chips for the purpose, the setting and an on-screen text edit. The question is written by code from the open-items checklist; the chips were written by the model, asked only for "edits they might ask for next", so the two never met.
+
+**Rejected.** Chips written by code for every kind of open item (generic, not written for the brand; kept in reserve for kinds the model keeps missing). A second model call after the change is applied, only for chips (a call and a wait on every turn). Choosing several chips at once in this change (it alters the chip every copilot shares; designed separately).
+
+**Originated →** [2026-12-01-script-chips-answer-open-item-design.md](2026-12-01-script-chips-answer-open-item-design.md).
+
+### D613 — The script copilot offers answers grouped by open item, picked and sent together *(recorded 2026-12-01; refines D612, D361)*
+
+**Decision.** At Generate, once there is a draft, the first-draft call and every edit call return `answers`: up to three open items by name, each with two or three answers. Code keeps a group only for an item still open after the change is made (`cleanAnswerGroups`), never for a "To confirm" item, and the screen drops a group again if the person settles its item by hand. A chip in a group selects, one per group; a "Send N answers" button sends every pick as one message, a line each ("Post date: Sat 5 Dec"). The post date's group carries two proposed dates and "I'll give a date", which fills the message box. When groups are offered, the line under the reply points at them ("Pick what fits below, or type your own") and names no single item, and the model is told to ask nothing in its own words. While groups are showing, the copilot's one-tap edits ("Shorten the hook") are left out (user, 1 Dec: "both single and multiple options are coming together"); they come back when nothing is offered by item. A Confirm chip and the avatar chip, which only code offers, stay. Groups are stored with the reply's chips in the existing `client_script_messages.suggestions` column (`{ chips, answers }`; a plain list when there are none). A turn that ends on a before-and-after card offers no groups. Prompt version 14.
+
+**Why.** User, 1 Dec: "the chips should be multiselect so that multiple questions can be clubbed at once". With eight items open, one answer per message is eight round trips. After D612 the reply could still ask one thing in the model's words ("Next: where is this set?") while the line under it asked another ("First: what's the post date?"), and nothing checked that a chip answered an open item.
+
+**Rejected.** Flat chips grouped on screen by the words before the colon (breaks when the model words a chip differently). Groups written by code (generic: no real dates, no proposed purpose). Any chips ticked together with no groups (two dates could be picked). A new column or table for the groups (the chips column already holds a reply's offers). Groups in the brand KB and canvas copilots now (they share only the selected chip's look, `REPLY_CHIP_SELECTED_CLASS`, until they need it).
+
+**Originated →** [2026-12-01-script-chips-grouped-answers-design.md](2026-12-01-script-chips-grouped-answers-design.md).

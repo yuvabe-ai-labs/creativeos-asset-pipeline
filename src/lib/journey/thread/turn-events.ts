@@ -1,5 +1,6 @@
 import type { KbSaved } from "@/lib/journey/kb-copilot/turn";
-import type { ThreadState } from "./schema";
+import type { CanvasInstruction } from "@/lib/canvas-copilot/instructions";
+import type { ThreadMessage, ThreadState } from "./schema";
 
 // What a brand KB turn sends to the browser while it runs (D514, D515): one JSON object per line,
 // the same wire format the script copilot's first draft uses (D337). The last line is always
@@ -21,5 +22,16 @@ export type KbTurnEvent =
   | { type: "target"; target: string; phase: "writing" | "written" | "unwritten" }
   | { type: "state"; state: ThreadState; changed: boolean; saved: KbSaved }
   | { type: "error"; error: string };
+
+// What a canvas copilot turn sends (D603), in the same format. `instruction` is a change for the
+// editor to carry out on the canvas, in order; the thread only reports what the editor confirms.
+// The last line is always `state` (the whole thread as stored) or `error`.
+export type CanvasTurnEvent =
+  | { type: "step"; text: string }
+  | { type: "text"; delta: string }
+  | { type: "reset" }
+  | { type: "instruction"; instruction: CanvasInstruction }
+  | { type: "state"; messages: ThreadMessage[] }
+  | { type: "error"; message: string };
 
 export const NDJSON_HEADERS = { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-cache" } as const;

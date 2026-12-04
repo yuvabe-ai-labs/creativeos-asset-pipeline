@@ -5,7 +5,8 @@ const create = vi.fn();
 const stream = vi.fn();
 vi.mock("@/lib/openai/server", () => ({ createOpenAI: () => ({ responses: { create, stream } }) }));
 
-import { openaiAgentModel } from "../agent-model";
+import { z } from "zod";
+import { openaiAgentModel, responsesInput } from "../agent-model";
 
 const RESPONSE = { output: [], output_text: "Hi" };
 const base = { system: "s", messages: [{ role: "user" as const, content: "hello" }], tools: {}, rounds: [] };
@@ -94,5 +95,57 @@ describe("openaiAgentModel", () => {
   it("gives a streamed call a limit that covers the whole reply, not only the start of it", async () => {
     await openaiAgentModel("m")({ ...base, onText: vi.fn() });
     expect(stream.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("makes the model call a tool only when asked, and only while that tool is offered", async () => {
+    const tool = { description: "d", schema: z.object({}), run: async () => "ok" };
+    await openaiAgentModel("m")({ ...base, tools: { propose_change: tool } });
+    expect(create.mock.calls[0][0].tool_choice).toBeUndefined();
+    await openaiAgentModel("m")({ ...base, tools: { propose_change: tool }, force: "propose_change" });
+    expect(create.mock.calls[1][0].tool_choice).toEqual({ type: "function", name: "propose_change" });
+    await openaiAgentModel("m")({ ...base, tools: { other: tool }, force: "propose_change" });
+    expect(create.mock.calls[2][0].tool_choice).toBeUndefined();
+  });
+});
+
+
+describe("responsesInput", () => {
+  it("maps a message without images exactly as the adapter always sent it", () => {
+    expect(responsesInput([{ role: "user", content: "hi" }, { role: "assistant", content: "yo" }]))
+      .toEqual([{ role: "user", content: "hi" }, { role: "assistant", content: "yo" }]);
+  });
+
+  it("sends the request body input unchanged for a text-only turn", async () => {
+    create.mockResolvedValue({ output: [], output_text: "Hi" });
+    await openaiAgentModel("m")({ ...base });
+    expect(create.mock.calls[0][0].input).toEqual([{ role: "user", content: "hello" }]);
+  });
+
+  it("turns a user message with images into text plus input_image parts", () => {
+    expect(responsesInput([{ role: "user", content: "hi", images: ["https://x/a.png", "https://x/b.png"] }])).toEqual([
+      { role: "user", content: [
+        { type: "input_text", text: "hi" },
+        { type: "input_image", image_url: "https://x/a.png", detail: "auto" },
+        { type: "input_image", image_url: "https://x/b.png", detail: "auto" },
+      ] },
+    ]);
+  });
+
+  it("treats an empty images list as no images", () => {
+    expect(responsesInput([{ role: "user", content: "hi", images: [] }])).toEqual([{ role: "user", content: "hi" }]);
+  });
+
+  // D610: a past turn's tool call reaches the model as the call and its result, not as words, so the
+  // model's history shows that changes are made by calling tools. No `id` and no reasoning item: the
+  // API accepts a replayed call from an earlier turn without them (probe, 2026-12-01).
+  it("replays a past tool call as a function_call and its function_call_output", () => {
+    expect(responsesInput([
+      { role: "user", content: "a" },
+      { role: "tool", id: "hist-m1-0", name: "set_shot_action", args: { node: "Shot 1", text: "x" }, output: "Sent to the canvas. Changed Shot 1's action." },
+    ])).toEqual([
+      { role: "user", content: "a" },
+      { type: "function_call", call_id: "hist-m1-0", name: "set_shot_action", arguments: "{\"node\":\"Shot 1\",\"text\":\"x\"}" },
+      { type: "function_call_output", call_id: "hist-m1-0", output: "Sent to the canvas. Changed Shot 1's action." },
+    ]);
   });
 });

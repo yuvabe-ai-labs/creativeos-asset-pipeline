@@ -251,6 +251,28 @@ describe("after the draft: chat edits", () => {
     expect(out.result[0].suggestions).toEqual(["Shorten the hook"]);
   });
 
+  // D613 — the copilot asked for the post date and offered answers to other things.
+  describe("answers by open item (D613)", () => {
+    const gappy = script({ doc: { ...doc, header: { ...doc.header, postDate: "" }, context: { ...doc.context, purpose: "" } }, brief: { ...EMPTY_BRIEF, phase: "written" } });
+    const answers = [{ item: "Post date", options: ["Thu 3 Dec", "Sat 5 Dec"] }, { item: "Purpose", options: [" Brand awareness "] }, { item: "Region", options: ["Kerala"] }];
+
+    it("offers answers only for items still open once the change is made, and points at them", async () => {
+      const m = fakeModel({ script_edit: [{ ops: [op({ op: "set_field", path: "header.postDate", value: "Thu 3 Dec" })], reply: "Set the post date.", answers }] });
+      const out = ok(await run(gappy, "post it on Thursday", deps(m.call)));
+      expect(out.result[0].answers).toEqual([{ itemId: "context.purpose", label: "Purpose", options: ["Brand awareness"] }]);
+      expect(out.result[0].content).toMatch(/^Set the post date\.\n\n\d+ things? to settle before it's final\. Pick what fits below, or type your own\.$/);
+    });
+
+    it("offers them with an answer to a question too, and names the first item when it has none to offer", async () => {
+      const asked = fakeModel({ script_edit: [{ ops: [], reply: "It runs 52 seconds.", answers }] });
+      expect(ok(await run(gappy, "how long is it?", deps(asked.call))).result[0].answers?.map((g) => g.label)).toEqual(["Post date", "Purpose"]);
+      const none = fakeModel({ script_edit: [{ ops: [op({ op: "set_field", path: "shots.s01.vo", value: "Golu begins." })], reply: "Done." }] });
+      const out = ok(await run(gappy, "shorter hook", deps(none.call)));
+      expect(out.result[0].answers).toBeUndefined();
+      expect(out.result[0].content).toMatch(/First: What's the post date for this reel\?$/);
+    });
+  });
+
   it("shows an edit that touches several shots as a before-and-after, and saves nothing yet", async () => {
     const m = fakeModel({ script_edit: [{ ops: [
       op({ op: "set_field", path: "shots.s01.vo", value: "a" }),

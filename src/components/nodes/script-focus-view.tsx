@@ -5,7 +5,8 @@ import { motion, AnimatePresence } from "motion/react";
 import { ArrowLeft, Eye, EyeOff, RefreshCw, FileUp, Clapperboard, MoreHorizontal } from "lucide-react";
 import { ScriptDocumentSkeleton } from "./script-document-skeleton";
 import { toast } from "sonner";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SheetTitle } from "@/components/ui/sheet";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import { EditableField } from "./editable-field";
 import { normalizeTitle } from "@/lib/nodes/title";
 import { Button } from "@/components/ui/button";
@@ -242,16 +243,14 @@ export function ScriptFocusView({
   }
 
   return (
-    <Sheet
+    <NodeFocusSheet
       open={open}
       onOpenChange={(next) => {
         if (next) onOpenChange(true);
         else requestClose();
       }}
     >
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
+      <NodeFocusSheetContent
         className="gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]"
       >
         <div className="shrink-0 border-b">
@@ -450,7 +449,7 @@ export function ScriptFocusView({
             )}
           </div>
         </div>
-      </SheetContent>
+      </NodeFocusSheetContent>
 
       <AlertDialog
         open={!!confirm}
@@ -478,6 +477,6 @@ export function ScriptFocusView({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Sheet>
+    </NodeFocusSheet>
   );
 }

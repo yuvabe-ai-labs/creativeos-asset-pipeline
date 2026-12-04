@@ -555,6 +555,20 @@
   z-index: 50;
 }
 
+/* ─── The canvas copilot under a detail panel's own dialog (D606, R25) ─────────
+   While a node's detail panel is open, the docked copilot sits at z-60, above the
+   panel's full-window overlay (canvas-copilot.tsx), so it stays usable beside it.
+   A dialog the panel opens (the unsaved-changes confirm, any Dialog/AlertDialog
+   inside it) is viewport-centred at z-50 with its pointer blocker at z-50 (D138):
+   a z-60 dock would cover the confirm's left part on narrower windows and stay
+   typeable above its blocker. So while the panel has a nested dialog open (Base UI
+   puts data-nested-dialog-open on the panel's popup) the dock drops back to the
+   page's layer, under the dialog and its blocker. Unlayered, so it beats the
+   lg:z-[60] utility. */
+body:has([data-node-focus-sheet][data-nested-dialog-open]) [data-copilot-dock-section] {
+  z-index: auto;
+}
+
 /* ─── Sign-in page backdrop ──────────────────────────────────────────────────
    The surface /login's card floats on — the page behind the card, not the card
    itself. Built from the design system's own background vocabulary rather than a

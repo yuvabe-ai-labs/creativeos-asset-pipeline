@@ -5,6 +5,7 @@ import { useCanvasStoreApi } from "./canvas-store-provider";
 import { useGalleryDrawer as useDrawerCtx } from "./gallery-drawer-context";
 import { useGalleryPaneDrop, type GalleryPaneDropHandlers } from "@/hooks/use-gallery-pane-drop";
 import { GalleryDrawer } from "./gallery-drawer/gallery-drawer";
+import { isInsideCopilotDock } from "@/lib/canvas-copilot/panel";
 
 export function GalleryDrawerIntegration({
   canvasId,
@@ -46,8 +47,9 @@ export function GalleryDrawerIntegration({
         return;
       }
 
-      // Bare "g" toggles, but not while Alt is held or a field is focused.
-      if (e.altKey) return;
+      // Bare "g" toggles, but not while Alt is held, a field is focused, or the key is the docked
+      // copilot's (D606: a focused Undo or chip there).
+      if (e.altKey || isInsideCopilotDock(e.target)) return;
       const active = document.activeElement as HTMLElement | null;
       if (
         active &&

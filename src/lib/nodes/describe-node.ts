@@ -65,6 +65,11 @@ export function describeNode(node: { type?: string; data: Record<string, unknown
   }
 }
 
+/** What a Shot node's card calls it: "Shot 3", or "Shot" before it has an order. */
+export function shotCardLabel(order: number | undefined): string {
+  return `Shot${order ? ` ${order}` : ""}`;
+}
+
 // ── Ref handles ───────────────────────────────────────────────────────────────
 // A node's THIRD identity (alongside the uuid it's stored under and the optional
 // title): a short, stable, human-visible handle like "PRM-A3F9". It lets a human —

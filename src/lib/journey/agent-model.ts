@@ -4,7 +4,7 @@ import { toResponseInputItems } from "openai/lib/responses/ResponseInputItems";
 import type { FunctionTool, ResponseInputItem } from "openai/resources/responses/responses";
 import { createOpenAI } from "@/lib/openai/server";
 import { openAiCost, recordAfterResponse, type RecordFor } from "@/lib/generations/record-for";
-import { toolDefinitions, type AgentModel, type ToolCall } from "./agent";
+import { toolDefinitions, type AgentMessage, type AgentModel, type ToolCall } from "./agent";
 
 // The OpenAI adapter for the shared agent loop (D509): Responses API function tools. This is the
 // thin edge the loop's tests do not cover; everything that decides anything lives in agent.ts.
@@ -17,6 +17,29 @@ function parseArgs(raw: string): unknown {
     // The tool's own schema rejects this and the model is told why.
     return {};
   }
+}
+
+/** The conversation as the Responses API takes it. A message with no images is plain text, as it
+ *  always was; one with images is its words plus one input_image part per URL (ResponseInputImage). */
+export function responsesInput(messages: AgentMessage[]): ResponseInputItem[] {
+  return messages.flatMap((m): ResponseInputItem[] =>
+    // A past turn's tool call (D610): the call, then what it returned, paired by call_id. No item id
+    // and no reasoning item: those belong to the response that made it, which is not replayed.
+    m.role === "tool"
+      ? [
+          { type: "function_call", call_id: m.id, name: m.name, arguments: JSON.stringify(m.args) },
+          { type: "function_call_output", call_id: m.id, output: m.output },
+        ]
+      : m.images && m.images.length > 0
+        ? [{
+            role: m.role,
+            content: [
+              { type: "input_text" as const, text: m.content },
+              ...m.images.map((url) => ({ type: "input_image" as const, image_url: url, detail: "auto" as const })),
+            ],
+          }]
+        : [{ role: m.role, content: m.content }],
+  );
 }
 
 /** How long one model call may take. Five of them (four rounds and the forced answer) must fit
@@ -44,7 +67,7 @@ export function openaiAgentModel(modelId: string, recordFor?: RecordFor): AgentM
   let roundsSent = 0;
   let lastTools: FunctionTool[] = [];
 
-  return async ({ system, messages, tools, rounds, answer, onText }) => {
+  return async ({ system, messages, tools, rounds, answer, onText, force }) => {
     if (rounds.length === 0) {
       carried.length = 0;
       roundsSent = 0;
@@ -67,10 +90,12 @@ export function openaiAgentModel(modelId: string, recordFor?: RecordFor): AgentM
     const body = {
       model: modelId,
       instructions: system,
-      input: [...messages.map((m) => ({ role: m.role, content: m.content })), ...carried],
+      input: [...responsesInput(messages), ...carried],
       // The loop takes the tools away to force an answer. Earlier calls in the input still refer to
       // them, so they stay declared and the model is told to call none.
       ...(functionTools.length > 0 ? { tools: functionTools } : lastTools.length > 0 ? { tools: lastTools, tool_choice: "none" as const } : {}),
+      // The model must call this tool. Only while it is offered: the API refuses a tool it was not given.
+      ...(force && functionTools.some((t) => t.name === force) ? { tool_choice: { type: "function" as const, name: force } } : {}),
       ...(answer ? { text: { format: zodTextFormat(answer, "answer") } } : {}),
     };
     const options = { timeout: CALL_TIMEOUT_MS, maxRetries: 0 };

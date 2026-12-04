@@ -72,3 +72,50 @@ describe("mapNodeTraces", () => {
     expect(GENERATED_TYPES).not.toContain("text");
   });
 });
+
+describe("mapNodeTraces — what a video / image version was sent", () => {
+  const videoNode = { id: "vn", type: "video-gen", data: {}, active_version_id: "vv2" };
+  const vv = (id: string, at: string, prompt: string, seconds: number) => ({
+    id, node_id: "vn", created_at: at, model_used: "omni",
+    inputs_used: { promptNodeId: "p", promptVersionId: `${id}-p`, prompt,
+      startFrameUrl: "https://cdn/start.png", endFrameUrl: null, referenceUrls: ["https://cdn/ref.png"] },
+    params_used: { seconds, resolution: "720p", durationSeconds: 5.04 },
+    generated_output: null, output: `https://cdn/${id}.mp4`, decision: null, note: null,
+  });
+  const live = new Map([["vn", { text: "the prompt as it is TODAY", images: ["https://cdn/live.png"] }]]);
+
+  it("shows each version the prompt and images it was actually sent, not the live upstream", () => {
+    const [t] = mapNodeTraces([videoNode], [vv("vv1", "2026-07-01T10:00:00Z", "rear view", 5), vv("vv2", "2026-07-01T11:00:00Z", "front view", 8)], live);
+    const [v2, v1] = t.versions;
+    expect(v2.input).toEqual({ text: "front view", images: ["https://cdn/start.png", "https://cdn/ref.png"], live: false });
+    expect(v1.input.text).toBe("rear view");
+    expect(v2.captured).toBe(true);
+    expect(v2.sent).toEqual({
+      prompt: "front view", promptVersionId: "vv2-p",
+      startFrame: "https://cdn/start.png", endFrame: undefined, baseImage: undefined,
+      references: ["https://cdn/ref.png"],
+      settings: { model: "omni", seconds: 8, resolution: "720p" }, // measured output values are not settings
+    });
+  });
+
+  it("marks the input as live when the version saved none of its own", () => {
+    const bare = { id: "old", node_id: "vn", created_at: "2026-06-01T10:00:00Z",
+      inputs_used: {}, params_used: {}, generated_output: null, output: "https://cdn/old.mp4", decision: null, note: null };
+    const [t] = mapNodeTraces([videoNode], [bare], live);
+    expect(t.versions[0].input).toEqual({ text: "the prompt as it is TODAY", images: ["https://cdn/live.png"], live: true });
+    expect(t.versions[0].captured).toBe(false);
+  });
+
+  it("reads an image edit's own prompt, base image and references", () => {
+    const imgNode = { id: "in", type: "image-gen", data: {}, active_version_id: "e1" };
+    const e1 = { id: "e1", node_id: "in", created_at: "2026-07-01T10:00:00Z",
+      inputs_used: { promptVersionId: "pv", baseImageUrl: "https://cdn/base.png", editPrompt: "make it dusk", extraReferenceUrls: ["https://cdn/x.png"] },
+      params_used: { modelId: "gpt-image", size: "1024", tokensUsed: { total: 9 }, imageWidth: 1024, imageHeight: 1024, fileSizeBytes: 1 },
+      generated_output: null, output: "https://cdn/e1.png", decision: null, note: null };
+    const [t] = mapNodeTraces([imgNode], [e1]);
+    expect(t.versions[0].sent).toMatchObject({
+      prompt: "make it dusk", baseImage: "https://cdn/base.png", references: ["https://cdn/x.png"],
+      settings: { model: "gpt-image", size: "1024" },
+    });
+  });
+});

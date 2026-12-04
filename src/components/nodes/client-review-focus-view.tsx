@@ -5,7 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, History, MessageSquare, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SheetTitle } from "@/components/ui/sheet";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import { useCanvasEditable } from "@/components/canvas/canvas-editable-context";
 import { useCanvasPermissions } from "@/components/permissions/client-permissions";
 import { CommentList } from "@/components/client-review/comment-list";
@@ -100,10 +101,8 @@ export function ClientReviewFocusView({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
+    <NodeFocusSheet open={open} onOpenChange={onOpenChange}>
+      <NodeFocusSheetContent
         className="gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]"
       >
         <div className="shrink-0 border-b">
@@ -210,7 +209,7 @@ export function ClientReviewFocusView({
             </aside>
           </div>
         </div>
-      </SheetContent>
-    </Sheet>
+      </NodeFocusSheetContent>
+    </NodeFocusSheet>
   );
 }

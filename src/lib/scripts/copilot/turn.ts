@@ -5,6 +5,7 @@ import type { CopilotContext } from "./context";
 import { newShotId as randomShotId, toScriptDoc } from "./draft";
 import { fieldLabel, parseFieldPath, readField, writeField } from "./fields";
 import { fillToFinal } from "./fill-to-final";
+import { cleanAnswerGroups } from "./answer-groups";
 import { MAX_MESSAGE_CHARS, RESEARCH_HANDED } from "./constants";
 import { streamDraftCall } from "./draft-call";
 import { mightBeScript } from "./import";
@@ -18,7 +19,7 @@ import { anglesOutputSchema, cardOutputSchema, detectOutputSchema, draftOutputSc
 import { nextReelNumber, renderAvatars, renderLibrary, renderSignalBrief } from "./prompt-context";
 import { renderFormatMenu, SCRIPT_FORMATS } from "./formats";
 import { cleanSuggestions } from "./suggestions";
-import type { Brief, GenerateScript, MessageCard, OfferCard, ProposalCard, ScriptMessage, ScriptNotes } from "./schema";
+import type { AnswerGroup, Brief, GenerateScript, MessageCard, OfferCard, ProposalCard, ScriptMessage, ScriptNotes } from "./schema";
 import { visualiseTurnSchema, type EditOp } from "./output";
 import { boardText, type BoardFacts } from "./board-text";
 import { routeVisualiseOps, VISUALISE_REFUSALS } from "./visualise-edits";
@@ -34,6 +35,8 @@ import {
 /** `suggestions`: the brand-aware chips the model wrote with this reply (brand-neutral spec §3.1). */
 export type Reply = {
   content: string; card: MessageCard | null; suggestions?: string[];
+  /** D613 — answers to the items still open after this turn, by item. */
+  answers?: AnswerGroup[];
   /** Piece 5.1 — panel versions to pick, at Visualise only. The route sets them and drops them
    *  before the reply is saved. */
   picks?: { shotId: string; version: number }[];
@@ -161,6 +164,8 @@ async function prepareBrief(input: TurnInput, deps: TurnDeps, base: CopilotBase)
   // The chips of the model call that wrote the turn's last reply; format and lead are asked with
   // code chips (the format menu, the client's avatars), so only the occasion takes the reader's.
   let chips: readonly unknown[] = [];
+  // D613 — after the draft, answers to what it leaves open, by item.
+  let answers: AnswerGroup[] = [];
 
   // A card that is showing is rebuilt when the person changed a piece or a line of it.
   let step: Step = brief.card && (changed || merged.cardChange) ? { kind: "card" } : nextStep(brief, false);
@@ -209,7 +214,9 @@ async function prepareBrief(input: TurnInput, deps: TurnDeps, base: CopilotBase)
       doc = toScriptDoc(out, { reelNumber: card.reelNumber, avatarIds, leadAvatarId: lead?.avatarId ?? null });
       notes = cardToNotes(card);
       brief = { ...brief, phase: "written" };
-      say(`The first draft is in: ${shotSummary(doc)}. ${out.summary.trim()}\n\n${openItemsLine(fillToFinal(doc, notes))}`);
+      const open = fillToFinal(doc, notes);
+      answers = cleanAnswerGroups(out.answers, open);
+      say(`The first draft is in: ${shotSummary(doc)}. ${out.summary.trim()}\n\n${openItemsLine(open, answers.length > 0)}`);
       chips = out.suggestions ?? [];
       break;
     }
@@ -218,6 +225,7 @@ async function prepareBrief(input: TurnInput, deps: TurnDeps, base: CopilotBase)
   const last = replies.at(-1);
   const cleaned = cleanSuggestions(chips);
   if (last && cleaned.length) last.suggestions = cleaned;
+  if (last && answers.length) last.answers = answers;
 
   const finalBrief = brief;
   const finalDoc = doc;
@@ -242,9 +250,12 @@ async function prepareEdit(input: TurnInput, deps: TurnDeps, base: CopilotBase, 
   const handed = handOff(deps, out.research);
   const reply = [out.reply.trim() || (handed ? "" : "Done."), handed].filter(Boolean).join("\n\n");
   const suggestions = cleanSuggestions(out.suggestions ?? []);
-  const answer = (content: string, card: MessageCard | null = null): Reply[] => [{ content, card, suggestions }];
+  const answer = (content: string, card: MessageCard | null = null, answers: AnswerGroup[] = []): Reply[] =>
+    [{ content, card, suggestions, ...(answers.length ? { answers } : {}) }];
+  // D613 — only for items open once the change is made: a group never asks what is settled.
+  const groupsFor = (open: ReturnType<typeof fillToFinal>) => cleanAnswerGroups(out.answers, open);
   return (current) => {
-    if (out.ops.length === 0) return { patch: null, result: answer(reply) };
+    if (out.ops.length === 0) return { patch: null, result: answer(reply, null, current.doc ? groupsFor(fillToFinal(current.doc, current.notes)) : []) };
     if (!current.doc) return { error: "There's no draft to change.", status: 409 };
     // A shot the person typed into while the model worked is not overwritten (spec 2 §9).
     const stale = staleTargets(out.ops, doc.shots, current.doc);
@@ -257,7 +268,9 @@ async function prepareEdit(input: TurnInput, deps: TurnDeps, base: CopilotBase, 
       const card: ProposalCard = { kind: "proposal", status: "pending", summary: reply, ops: out.ops, ...beforeAfter(current.doc, r.doc, r.touchedShotIds) };
       return { patch: null, result: answer(`${reply} It touches ${r.touchedShotIds.length} shots, so here it is before and after.`, card) };
     }
-    return { patch: { doc: r.doc, notes: r.notes }, result: answer(`${reply}\n\n${openItemsLine(fillToFinal(r.doc, r.notes))}`) };
+    const open = fillToFinal(r.doc, r.notes);
+    const answers = groupsFor(open);
+    return { patch: { doc: r.doc, notes: r.notes }, result: answer(`${reply}\n\n${openItemsLine(open, answers.length > 0)}`, null, answers) };
   };
 }
 

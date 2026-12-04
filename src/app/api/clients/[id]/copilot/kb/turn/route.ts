@@ -1,5 +1,4 @@
 import { revalidatePath } from "next/cache";
-import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, withClient, withTryCatch } from "@/lib/api/route-helpers";
 import { IMPORT_SOURCES } from "@/lib/asset-import/constants";
@@ -13,18 +12,20 @@ import { insertTurnTrace } from "@/lib/db/copilot-traces";
 import { getActiveKBVersion, patchKBFields } from "@/lib/db/kb";
 import { openaiAgentModel } from "@/lib/journey/agent-model";
 import {
-  KB_COPILOT_MODEL, KB_TURN_FAILED_AFTER_SAVE_REPLY, KB_TURN_FAILED_REPLY, KB_TURN_MAX_ATTACHMENTS, KB_TURN_MAX_CHARS,
+  FINDING_ANSWERS, KB_COPILOT_MODEL, KB_TURN_FAILED_AFTER_SAVE_REPLY, KB_TURN_FAILED_REPLY, KB_TURN_MAX_ATTACHMENTS, KB_TURN_MAX_CHARS,
 } from "@/lib/journey/kb-copilot/constants";
 import { isBuilding, openingMessage } from "@/lib/journey/kb-copilot/context";
 import { reviewFields } from "@/lib/journey/kb-copilot/review";
-import { walkMessages, walkOf, type TurnWalk } from "@/lib/journey/kb-copilot/walk";
+import { needsAnswers, walkMessages, walkOf, type TurnWalk } from "@/lib/journey/kb-copilot/walk";
+import { withAnswers } from "@/lib/journey/kb-copilot/answers";
 import { loadKbContext } from "@/lib/journey/kb-copilot/load";
 import { kbTraceRow, kbTurnMarks } from "@/lib/journey/kb-copilot/trace";
 import { runKbTurn, type KbActions, type KbReview, type KbSaved } from "@/lib/journey/kb-copilot/turn";
 import { traceRecorder } from "@/lib/journey/trace/recorder";
 import { loadThread } from "@/lib/journey/thread/load";
 import { ONBOARDING, VIRTUAL_OPENING_ID, type Attachment, type BrandsCard, type ChangeCard, type ThreadMessage } from "@/lib/journey/thread/schema";
-import { NDJSON_HEADERS, type KbTurnEvent } from "@/lib/journey/thread/turn-events";
+import type { KbTurnEvent } from "@/lib/journey/thread/turn-events";
+import { ndjsonTurn } from "@/lib/journey/thread/ndjson-turn";
 import type { TraceableBrandKB } from "@/lib/kb/schema";
 import { startKBBuild } from "@/lib/kb/start-build";
 import { startImageAnalysisQuietly } from "@/lib/image-analysis/start";
@@ -97,19 +98,6 @@ export async function POST(req: Request, { params }: Ctx) {
           })
         : null;
 
-      // From here the answer is a stream of event lines (D514): what the copilot does is sent as it
-      // happens, and the last line is the whole thread, as the turn used to answer in one piece.
-      // A line that cannot be sent (the browser has gone) is dropped; it never stops the turn.
-      const encoder = new TextEncoder();
-      let controller: ReadableStreamDefaultController<Uint8Array> | null = null;
-      const emit = (event: KbTurnEvent) => {
-        try {
-          controller?.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
-        } catch {
-          // Nobody is reading any more.
-        }
-      };
-
       // What this turn's trace keeps (D521): filled in as the turn runs, stored once it is over.
       const recorder = traceRecorder();
       const began = Date.now();
@@ -120,14 +108,20 @@ export async function POST(req: Request, { params }: Ctx) {
         written: string[];
       } = { replyId: null, reply: "", error: null, walk: null, pending: null, added: [], card: false, askedAgain: false, written: [] };
 
-      const turn = async () => {
+      // From here the answer is a stream of event lines (D514, ndjsonTurn): what the copilot does is
+      // sent as it happens, and the last line is the whole thread, as the turn used to answer in one piece.
+      const turn = async (emit: (event: KbTurnEvent) => void) => {
         try {
           // The review walk as the thread stood before this message. A question only counts as waiting
           // while its field is still unreviewed: one settled by hand on the page is no longer asked.
           const walk = walkOf(history);
           const fields = version && reviewing ? reviewFields(version.output as unknown as TraceableBrandKB) : null;
           const review: KbReview | null = fields
-            ? { fields, pending: fields.some((f) => f.path === walk.pending && f.status === "needs_review") ? walk.pending : null }
+            ? (() => {
+                const pending = fields.some((f) => f.path === walk.pending && f.status === "needs_review") ? walk.pending : null;
+                // A tapped likely answer (D533) counts only while its question is still waiting.
+                return { fields, pending, answers: pending ? walk.answers : [] };
+              })()
             : null;
           kept.pending = review?.pending ?? null;
 
@@ -192,14 +186,16 @@ export async function POST(req: Request, { params }: Ctx) {
           let turnWalk: TurnWalk | null = null;
           let saved: KbSaved = {};
           let card: ChangeCard | BrandsCard | null = null;
+          // Whether the reply's words are on screen now: a step would wipe them (applyTurnEvent).
+          let showing = false;
           try {
             const result = await runKbTurn({
               ctx: { ...ctx, market: marketWithThread(ctx.market, history) }, history, text, attachments, actions, review, model: openaiAgentModel(KB_COPILOT_MODEL, { orgId: client.org_id, clientId, userId, userEmail: caller.email }), trace: recorder,
               kb: version ? { versionId: version.id, output: version.output as unknown as TraceableBrandKB } : null,
               on: {
-                step: (line) => emit({ type: "step", text: line }),
-                text: (delta) => emit({ type: "text", delta }),
-                reset: () => emit({ type: "reset" }),
+                step: (line) => { showing = false; emit({ type: "step", text: line }); },
+                text: (delta) => { showing = true; emit({ type: "text", delta }); },
+                reset: () => { showing = false; emit({ type: "reset" }); },
                 saved: (stored) => emit({ type: "saved", saved: stored }),
                 page: () => emit({ type: "page" }),
                 target: (target, phase) => emit({ type: "target", target, phase }),
@@ -220,9 +216,17 @@ export async function POST(req: Request, { params }: Ctx) {
           // after a turn that failed. The fields are the ones read above with this turn's answers laid
           // over them.
           const settled = turnWalk?.settled ?? [];
-          const extra: NewCopilotMessage[] = fields && turnWalk && !isBuilding(ctx)
+          // A question about an empty field comes with likely answers (D533); they never hold it up.
+          const questions: NewCopilotMessage[] = fields && turnWalk && !isBuilding(ctx)
             ? walkMessages({ fields: fields.map((f) => (settled.includes(f.path) ? { ...f, status: "approved" as const } : f)), walk, turn: turnWalk })
             : [];
+          // While they are found, a line says so, unless the reply's words are already showing (D514).
+          if (fields && !showing && needsAnswers(questions, fields)) emit({ type: "step", text: FINDING_ANSWERS });
+          const extra = fields
+            ? await withAnswers(questions, fields, version ? renderKbText(version.output as unknown as TraceableBrandKB) : "", {
+              recordFor: { orgId: client.org_id, clientId, userId, userEmail: caller.email },
+            })
+            : questions;
           // The reply's id is made here so the trace can name the reply this turn produced.
           const replyId = crypto.randomUUID();
           kept.reply = reply.content;
@@ -255,12 +259,6 @@ export async function POST(req: Request, { params }: Ctx) {
           console.error("[kb-copilot] turn could not finish", e);
           kept.error ??= e instanceof Error ? e.message : String(e);
           emit({ type: "error", error: "The copilot could not answer." });
-        } finally {
-          try {
-            controller?.close();
-          } catch {
-            // Already closed by the browser going away.
-          }
         }
       };
 
@@ -290,16 +288,7 @@ export async function POST(req: Request, { params }: Ctx) {
         }
       };
 
-      const stream = new ReadableStream<Uint8Array>({
-        start(c) {
-          controller = c;
-        },
-      });
-      // The turn is seen through even if the browser leaves in the middle of it: a reply is never
-      // lost to a closed tab.
-      const work = Promise.all([turn().then(keepTrace), study, proposing]);
-      after(() => work);
-      return new NextResponse(stream, { headers: NDJSON_HEADERS });
+      return ndjsonTurn(turn, { afterwards: keepTrace, alongside: [study, proposing] });
     }),
   );
 }
