@@ -83,6 +83,20 @@ reply has come back and the work goes on.
 
 ### Brand KB copilot
 
+**What "the build's lines" means.** Building a brand KB starts when a person presses "Start the build".
+Several jobs then run at the same time, and the panel shows one line for each job while it runs:
+
+- reading the brand's website;
+- reading the documents the person attached;
+- collecting images and video from the website and Instagram;
+- studying the images, once they are in.
+
+Each line stays while its job runs and turns into a done line when the job ends. When all are done,
+the copilot says what it found and asks its first review question. These lines already say *which*
+jobs are running and when each ends. What they do not do is move *inside* a job: "collecting images
+and video" does not count up, and "reading documents" does not say which file it is on. That is the
+gap the rule would close here, and why it is the smallest one (8.5).
+
 | Step | Today | With the rule |
 |---|---|---|
 | Answering a message (in the turn) | Words appear as written; each save shows as it happens. | No change. This is D514. |
@@ -153,7 +167,8 @@ reply has come back and the work goes on.
    No number is fixed until those timings are in.
 4. **The order of work:** drafting signals first, then finding brands, then the rest (collecting
    images, studying images, storyboard panel counts, the canvas items).
-5. **The brand KB build's lines are left for a second pass.** They break the rule least. Section 4
+5. **The brand KB build's lines are left for a second pass** (the lines shown while a brand KB is built;
+   section 4 says what they are). They break the rule least. Section 4
    keeps their rows so the second pass has them.
 
 ## 9. Where each step lives today
