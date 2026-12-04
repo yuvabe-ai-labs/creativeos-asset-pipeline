@@ -8,13 +8,14 @@ import { formatLastDay } from "@/lib/billing/dates";
 import { useBillingCheckout } from "@/hooks/use-billing-checkout";
 import { CheckoutStatusLine } from "./checkout-status-line";
 import { CheckoutDoneDialog } from "./checkout-done-dialog";
-
+import { CheckoutHandoff } from "./checkout-handoff";
+import { OpeningLabel } from "./opening-label";
 
 // Top-up packs in the Usage page's side column (D581, D597), each with Buy. Only while a plan is
 // running: without one there is nothing to top up, so nothing shows. `id="top-up"` is where the
 // running-low notice's Top up goes.
 export function TopUpSection({ packs, planRunning, planEndsAt }: { packs: OfferPrice[]; planRunning: boolean; planEndsAt: string | null }) {
-  const { buyTopUp, busy, status, paid, closePaid } = useBillingCheckout();
+  const { buyTopUp, busy, stage, target, status, paid, closePaid } = useBillingCheckout();
   if (packs.length === 0 || !planRunning) return null;
   return (
     <Card id="top-up" className="scroll-mt-24 gap-0 py-0 shadow-card">
@@ -31,16 +32,19 @@ export function TopUpSection({ packs, planRunning, planEndsAt }: { packs: OfferP
               <span className="text-sm font-medium tabular-nums">{p.credits.toLocaleString("en-IN")} credits</span>
               <span className="text-xs text-muted-foreground">{formatRupees(p.amountMinor)} + GST</span>
             </span>
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => void buyTopUp(p.priceId)}>Buy</Button>
+            <Button size="sm" variant="outline" disabled={busy} aria-busy={target === p.priceId} onClick={() => void buyTopUp(p.priceId)}>
+              {target === p.priceId ? <OpeningLabel /> : "Buy"}
+            </Button>
           </li>
         ))}
       </ul>
       {status && (
         <div className="border-t border-border px-5 py-3">
           <CheckoutStatusLine status={status} />
-      <CheckoutDoneDialog paid={paid} onClose={closePaid} />
         </div>
       )}
+      <CheckoutDoneDialog paid={paid} onClose={closePaid} />
+      <CheckoutHandoff stage={stage} />
     </Card>
   );
 }

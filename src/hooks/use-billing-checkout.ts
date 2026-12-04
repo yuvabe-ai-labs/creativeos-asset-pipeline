@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateMe } from "@/hooks/queries/me";
@@ -18,6 +18,10 @@ import { ApiError } from "@/services/read-json";
 // follows it until the plan or credits show (`paid`), so success is never claimed before it is so.
 
 export type CheckoutStatus = { tone: "info" | "ok" | "error"; text: string } | null;
+
+/** Where a payment is: getting it ready (the server and the payment window's script), the payment
+ *  window open, or checking a payment it reported. The hand-off screen covers the first and last. */
+export type CheckoutStage = "starting" | "paying" | "confirming" | null;
 
 /** A payment Checkout reported as made, followed by the done dialog until it shows (D600).
  *  `before` is the agency's billing as it was when the payment started; any change means it landed. */
@@ -51,20 +55,37 @@ export function useBillingCheckout() {
     if (next.settled) void invalidateMe(queryClient);
     router.refresh();
   }
-  const [open, setOpen] = useState(false);
-  const busy = open || subscribe.isPending || confirmSubscription.isPending || startTopUp.isPending || confirmTopUp.isPending || approve.isPending;
+  const [stage, setStage] = useState<CheckoutStage>(null);
+  // What the person clicked (a price id, or "approve"), so only that button says it's opening.
+  const [target, setTarget] = useState<string | null>(null);
+  const busy = stage !== null || subscribe.isPending || confirmSubscription.isPending || startTopUp.isPending || confirmTopUp.isPending || approve.isPending;
+
+  // Load the payment window's script with the page, so a click waits only for the server.
+  useEffect(() => {
+    loadCheckout().catch(() => {});
+  }, []);
+
+  function begin(what: string) {
+    setStatus(null);
+    setTarget(what);
+    setStage("starting");
+  }
+  function end() {
+    setStage(null);
+    setTarget(null);
+  }
 
   const dismiss = () => {
-    setOpen(false);
+    end();
     setStatus((s) => s ?? { tone: "info", text: CLOSED });
   };
 
   /** Subscribe to a monthly plan. */
   async function buyPlan(priceId: string, label: string) {
-    setStatus(null);
+    begin(priceId);
     try {
       const [started] = await Promise.all([subscribe.mutateAsync(priceId), loadCheckout()]);
-      setOpen(true);
+      setStage("paying");
       openCheckout(
         {
           key: started.keyId,
@@ -72,6 +93,7 @@ export function useBillingCheckout() {
           name: "CreativeOS",
           description: `${label}, monthly`,
           handler: async (r: SubscriptionCheckoutSuccess) => {
+            setStage("confirming");
             try {
               const confirmed = await confirmSubscription.mutateAsync({ subscriptionId: r.razorpay_subscription_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature });
               setStatus({ tone: "ok", text: RECEIVED });
@@ -80,7 +102,7 @@ export function useBillingCheckout() {
               setStatus({ tone: "error", text: NOT_CONFIRMED });
               router.refresh();
             } finally {
-              setOpen(false);
+              end();
             }
           },
           modal: { ondismiss: dismiss },
@@ -88,17 +110,17 @@ export function useBillingCheckout() {
         () => setStatus({ tone: "error", text: "The payment didn't go through. Try again or use another method." }),
       );
     } catch (e) {
-      setOpen(false);
+      end();
       setStatus({ tone: "error", text: plainError(e, "Could not start the plan.") });
     }
   }
 
   /** Buy a top-up pack. */
   async function buyTopUp(priceId: string) {
-    setStatus(null);
+    begin(priceId);
     try {
       const [order] = await Promise.all([startTopUp.mutateAsync(priceId), loadCheckout()]);
-      setOpen(true);
+      setStage("paying");
       openCheckout(
         {
           key: order.keyId,
@@ -108,6 +130,7 @@ export function useBillingCheckout() {
           name: "CreativeOS",
           description: order.name,
           handler: async (r: CheckoutSuccess) => {
+            setStage("confirming");
             try {
               const confirmed = await confirmTopUp.mutateAsync({ orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature });
               setStatus({ tone: "ok", text: RECEIVED });
@@ -116,7 +139,7 @@ export function useBillingCheckout() {
               setStatus({ tone: "error", text: NOT_CONFIRMED });
               router.refresh();
             } finally {
-              setOpen(false);
+              end();
             }
           },
           modal: { ondismiss: dismiss },
@@ -124,7 +147,7 @@ export function useBillingCheckout() {
         () => setStatus({ tone: "error", text: "The payment didn't go through. No credits were added." }),
       );
     } catch (e) {
-      setOpen(false);
+      end();
       setStatus({ tone: "error", text: plainError(e, "Could not start the payment.") });
     }
   }
@@ -132,10 +155,10 @@ export function useBillingCheckout() {
   /** Approve a new price (D595): Checkout authorises the new subscription with a small refunded
    *  check; the first payment is on the day it starts. `amountMinor` is the new price before GST. */
   async function approvePrice(amountMinor: number) {
-    setStatus(null);
+    begin("approve");
     try {
       const [started] = await Promise.all([approve.mutateAsync(), loadCheckout()]);
-      setOpen(true);
+      setStage("paying");
       openCheckout(
         {
           key: started.keyId,
@@ -143,13 +166,14 @@ export function useBillingCheckout() {
           name: "CreativeOS",
           description: "Approve the new price",
           handler: async (r: SubscriptionCheckoutSuccess) => {
+            setStage("confirming");
             try {
               await confirmSubscription.mutateAsync({ subscriptionId: r.razorpay_subscription_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature });
               setStatus({ tone: "ok", text: approvedText({ amountMinor, startsAt: started.startsAt }) });
             } catch {
               setStatus({ tone: "error", text: "We couldn't confirm the approval here. If it went through, this page shows it within a few minutes." });
             } finally {
-              setOpen(false);
+              end();
               router.refresh();
             }
           },
@@ -158,10 +182,10 @@ export function useBillingCheckout() {
         () => setStatus({ tone: "error", text: "The check didn't go through. Try again or use another method." }),
       );
     } catch (e) {
-      setOpen(false);
+      end();
       setStatus({ tone: "error", text: plainError(e, "Could not start the approval.") });
     }
   }
 
-  return { buyPlan, buyTopUp, approvePrice, busy, status, setStatus, paid, closePaid: () => setPaid(null) };
+  return { buyPlan, buyTopUp, approvePrice, busy, stage, target, status, setStatus, paid, closePaid: () => setPaid(null) };
 }
