@@ -15,6 +15,8 @@ import { ApiError } from "@/services/read-json";
 import { PlanCardFace } from "@/components/billing/plan-card-face";
 import { CheckoutStatusLine } from "./checkout-status-line";
 import { CheckoutDoneDialog } from "./checkout-done-dialog";
+import { CheckoutHandoff } from "./checkout-handoff";
+import { OpeningLabel } from "./opening-label";
 import { ConfirmStepDialog } from "./confirm-step-dialog";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +45,7 @@ const isPopular = (p: OfferPrice) => p.name.trim().toLowerCase() === POPULAR_PLA
 // Pick this plan (pays now). On a plan: Current, or Change to this from the next payment.
 export function PlansGrid({ plans, subscription }: { plans: OfferPrice[]; subscription: LiveSubscription | null }) {
   const router = useRouter();
-  const { buyPlan, busy, status, paid: paidCheckout, closePaid } = useBillingCheckout();
+  const { buyPlan, busy, stage, target, status, paid: paidCheckout, closePaid } = useBillingCheckout();
   const change = useChangePlan();
   // The card under the pointer or holding focus; with neither, the popular plan stays raised.
   const [hovered, setHovered] = useState<string | null>(null);
@@ -114,7 +116,9 @@ export function PlansGrid({ plans, subscription }: { plans: OfferPrice[]; subscr
                     }}
                   />
                 ) : (
-                  <Button className={pickButton(active)} variant="outline" disabled={busy} onClick={() => void buyPlan(p.priceId, p.name)}>Pick {p.name}</Button>
+                  <Button className={pickButton(active)} variant="outline" disabled={busy} aria-busy={target === p.priceId} onClick={() => void buyPlan(p.priceId, p.name)}>
+                    {target === p.priceId ? <OpeningLabel /> : `Pick ${p.name}`}
+                  </Button>
                 )}
               </div>
             </Card>
@@ -123,6 +127,7 @@ export function PlansGrid({ plans, subscription }: { plans: OfferPrice[]; subscr
       </div>
       <CheckoutStatusLine status={status} />
       <CheckoutDoneDialog paid={paidCheckout} onClose={closePaid} />
+      <CheckoutHandoff stage={stage} />
       <p className="text-center text-xs text-muted-foreground">Prices are before 18% GST. Plans renew every month until you cancel. Cancel any time; your plan works until the paid month ends.</p>
     </div>
   );
