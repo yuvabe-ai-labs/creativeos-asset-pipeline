@@ -70,4 +70,21 @@ describe("findBrands", () => {
       { openai: { responses: { create } } as never },
     )).rejects.toThrow();
   });
+  // The search is one long call with nothing streamed: the log is how a slow or failed one is seen.
+  it("logs when the search starts, how long it took, and why it failed", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const input = { clientName: "Tamarind & Tide", kbText: "", ownHandle: null, focus: null, known: [] };
+    const ok = vi.fn().mockResolvedValue({ output_text: JSON.stringify({ brands: [{ handle: "@a", name: "A", why: "w", group: "direct" }] }) });
+    await findBrands(input, { openai: { responses: { create: ok } } as never });
+    const lines = log.mock.calls.map((c) => String(c[0]));
+    expect(lines[0]).toMatch(/^\[market-brands\] searching the web for Tamarind & Tide/);
+    expect(lines[1]).toMatch(/^\[market-brands\] answered in \d+ ms: 1 brands kept of 1/);
+
+    const down = vi.fn().mockRejectedValue(new Error("Request timed out."));
+    await expect(findBrands(input, { openai: { responses: { create: down } } as never })).rejects.toThrow("Request timed out.");
+    expect(String(error.mock.calls[0][0])).toMatch(/^\[market-brands\] failed after \d+ ms: Request timed out\./);
+    log.mockRestore();
+    error.mockRestore();
+  });
 });

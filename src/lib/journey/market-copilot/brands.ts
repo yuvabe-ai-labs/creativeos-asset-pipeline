@@ -61,16 +61,37 @@ export async function findBrands(
   deps: { openai?: Pick<OpenAI, "responses">; recordFor?: RecordFor } = {},
 ): Promise<MarketBrand[]> {
   const openai = deps.openai ?? createOpenAI();
-  const res = await openai.responses.create({
-    model: MARKET_BRANDS_MODEL,
-    input: [
-      { role: "system", content: marketBrandsSystem(MARKET_BRANDS_PER_GROUP) },
-      { role: "user", content: marketBrandsUser(input) },
-    ],
-    tools: [{ type: "web_search" }],
-  });
-  // D560: paid once it answered, whatever the answer turns out to be.
-  recordAfterResponse(openAiCost(deps.recordFor, "copilot", MARKET_BRANDS_MODEL, res.usage, "responses"));
+  // One long call with nothing streamed (reasoning plus several web searches): logged at each end,
+  // so a slow or failed search shows in the server log and not only as a spinner.
+  const began = Date.now();
+  const took = () => `${Date.now() - began} ms`;
+  console.log(`[market-brands] searching the web for ${input.clientName} (${MARKET_BRANDS_MODEL} + web_search${input.focus ? `, focus: ${input.focus}` : ""})`);
+  let text: string;
+  try {
+    const res = await openai.responses.create({
+      model: MARKET_BRANDS_MODEL,
+      input: [
+        { role: "system", content: marketBrandsSystem(MARKET_BRANDS_PER_GROUP) },
+        { role: "user", content: marketBrandsUser(input) },
+      ],
+      tools: [{ type: "web_search" }],
+    });
+    // D560: paid once it answered, whatever the answer turns out to be.
+    recordAfterResponse(openAiCost(deps.recordFor, "copilot", MARKET_BRANDS_MODEL, res.usage, "responses"));
+    text = res.output_text ?? "";
+  } catch (e) {
+    console.error(`[market-brands] failed after ${took()}: ${e instanceof Error ? e.message : String(e)}`);
+    throw e;
+  }
   const exclude = new Set([input.ownHandle, ...input.known].flatMap((h) => (h ? [normalizeHandle(h) ?? h] : [])));
-  return toBrands(parseAnswer(res.output_text ?? "").brands, exclude);
+  let answer: z.infer<typeof answerSchema>;
+  try {
+    answer = parseAnswer(text);
+  } catch (e) {
+    console.error(`[market-brands] answered in ${took()}, but not as the list asked for: ${text.slice(0, 200)}`);
+    throw e;
+  }
+  const brands = toBrands(answer.brands, exclude);
+  console.log(`[market-brands] answered in ${took()}: ${brands.length} brands kept of ${answer.brands.length}`);
+  return brands;
 }
