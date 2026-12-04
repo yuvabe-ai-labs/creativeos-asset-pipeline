@@ -62,7 +62,7 @@ export function TryARun({
                     value={String(o.value)}
                     variant="outline"
                     size="sm"
-                    className="rounded-full bg-card aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:text-primary"
+                    className="rounded-full bg-card aria-pressed:border-primary aria-pressed:bg-card aria-pressed:text-primary hover:aria-pressed:bg-card"
                   >
                     {o.label}
                   </ToggleGroupItem>

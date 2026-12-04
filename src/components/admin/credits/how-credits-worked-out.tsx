@@ -1,19 +1,13 @@
 import type { Settings } from "@/lib/admin/credits-page";
 import { WorkedExample } from "./worked-example";
 
-/** "How credits are worked out", open in place on the card: the sum in words and worked at the live settings. */
+/** "How credits are worked out": the sum worked at the live settings. The estimate and the charge use it alike. */
 export function HowCreditsWorkedOut({ settings }: { settings: Settings }) {
   return (
-    <div className="flex flex-col gap-3 text-[0.8125rem]">
-      <p>
-        We take what the run costs us, count 1 credit for every $0.001, add the margin, then round up. The estimate before a run and the
-        charge after it use the same sum.
-      </p>
+    <section aria-labelledby="how-title" className="flex flex-col gap-3 rounded-xl border bg-card px-4 py-4 text-[0.8125rem] shadow-card md:px-5">
+      <h2 id="how-title" className="text-sm font-semibold">How credits are worked out</h2>
       <WorkedExample settings={settings} />
-      <p className="text-xs text-muted-foreground">
-        A run uses the settings live when it started, so a change never touches runs already made or still running. The credit rate changes
-        only with plan prices, since it sets what the credits agencies hold are worth.
-      </p>
-    </div>
+      <p className="text-xs text-muted-foreground">A run keeps the settings live when it started.</p>
+    </section>
   );
 }
