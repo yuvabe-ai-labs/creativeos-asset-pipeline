@@ -1,6 +1,7 @@
 import { createOpenAI } from "@/lib/openai/server";
 import { resolveMultishotPromptInputs, buildMultishotUserTurn } from "@/lib/nodes/resolve-inputs";
 import {
+  asWriterNotes,
   parsePlan,
   renderPlan,
   mergeRefinedPlan,
@@ -122,7 +123,11 @@ export async function POST(
         // (name)" over the SAME roster the images are labelled with below. The raw form is what
         // gets recorded (paramsUsed / snapshot), so a version still says which image was meant.
         instruction: resolveRefMentions(instruction, refs),
-        cutInstructions,
+        // An older node's per-shot orders can carry the same chips; unresolved they reach the
+        // writer as raw markup it cannot read.
+        cutInstructions: Object.fromEntries(
+          Object.entries(cutInstructions).map(([id, s]) => [id, typeof s === "string" ? resolveRefMentions(s, refs) : ""]),
+        ),
         scriptNotes: resolved.scriptNotes,
         // D442 — the operator's rules for every shot, which the writer obeys and never writes.
         rules: previousPlan?.look ?? "",
@@ -165,6 +170,8 @@ export async function POST(
         type: "prompt",
         model,
         attachmentCount: resolved.upstream.filter(isVisionAttachment).length,
+        // D618 — the writer's own model prices the recorded token cost (its catalog row, 0110/0111).
+        tokenPriceModelId: model,
         generationParamsSnapshot: {
           model: spec.model,
           promptId: spec.id,
@@ -298,12 +305,17 @@ export async function POST(
           // numbered over the same attachment order the images were labelled in. A one-shot refine
           // keeps both from the plan it merged into.
           const refRoles = scope === "all" ? refRolesFromReading(raw?.references, refIds) : [];
+          // D615 — a whole write carries only the notes the writer just returned (its reply has
+          // `notes`, never `writerNotes`, so no older note survives); a one-shot refine keeps the
+          // notes of the plan it merged into.
+          const writerNotes = scope === "all" ? asWriterNotes(raw?.notes) : [];
           const stamped =
             scope === "all"
               ? {
                   ...parsed.plan,
                   look: previousPlan?.look ?? "",
                   ...(refRoles.length > 0 ? { refRoles } : {}),
+                  ...(writerNotes.length > 0 ? { writerNotes } : {}),
                   targetModel: multishotCapabilityFor(resolved.targetModel).id,
                 }
               : parsed.plan;

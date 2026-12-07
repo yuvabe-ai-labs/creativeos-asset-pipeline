@@ -150,4 +150,16 @@ describe("promptRunRecord", () => {
   it("is null when the row has no flat price", () => {
     expect(promptRunRecord(row([{ meter: "input_token", unit_usd: 0.000001 }]), null, 0)).toBeNull();
   });
+  // D618 — the multishot writer runs on another model than the prompt row's.
+  it("records the token cost at the writing model's rates, and keeps the flat credits", () => {
+    const writer = row([{ meter: "input_token", unit_usd: 1e-7 }, { meter: "text_output_token", unit_usd: 5e-7 }]);
+    const r = promptRunRecord(flat, usage, 1, writer)!;
+    expect(r.credits).toBe(7.5);
+    expect(r.costUsd).toBeCloseTo(100 * 1e-7 + 10 * 5e-7, 12);
+  });
+  it("records no cost when the writing model has no row, rather than another model's rates", () => {
+    const r = promptRunRecord(flat, usage, 1, null)!;
+    expect(r.credits).toBe(7.5);
+    expect(r.costUsd).toBeNull();
+  });
 });

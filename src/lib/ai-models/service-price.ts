@@ -117,11 +117,16 @@ export function promptCharge(
   price: AiModelPrice,
   usage: PromptUsage,
   attachmentCount: number,
+  // D618 — the row of the model that actually wrote the run, when it is not the prompt row's own
+  // (the multishot writer). Its token rates price the recorded cost; null means that model has no
+  // row, so the cost is unknown rather than priced at another model's rates.
+  tokenPrice?: AiModelPrice | null,
 ): { usd: number; recordedUsd: number | null; bill: ProviderBill } | null {
   const usd = promptFlatUsd(price, attachmentCount);
   if (usd === null) return null;
   const meters: Meters = openAiChatMeters(usage);
-  return { usd, recordedUsd: priced(price, meters), bill: { source: "provider_usage", meters } };
+  const rates = tokenPrice === undefined ? price : tokenPrice;
+  return { usd, recordedUsd: rates ? priced(rates, meters) : null, bill: { source: "provider_usage", meters } };
 }
 
 /**
@@ -133,10 +138,11 @@ export function promptRunRecord(
   price: AiModelPrice,
   usage: PromptUsage | null,
   attachmentCount: number,
+  tokenPrice?: AiModelPrice | null,
 ): { credits: number; costUsd: number | null; bill: ProviderBill } | null {
   const credits = promptFlatCredits(price, attachmentCount);
   if (credits === null) return null;
-  const charge = usage ? promptCharge(price, usage, attachmentCount) : null;
+  const charge = usage ? promptCharge(price, usage, attachmentCount, tokenPrice) : null;
   if (usage && charge) return { credits, costUsd: charge.recordedUsd, bill: { ...charge.bill, raw: { ...usage } } };
   return { credits, costUsd: null, bill: { source: "request", meters: { request: 1, input_image: attachmentCount } } };
 }

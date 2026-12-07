@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  asWriterNotes,
   parsePlan,
   renderPlan,
   mergeRefinedPlan,
@@ -63,6 +64,40 @@ describe("parsePlan", () => {
   it("leaves refRoles absent when the plan has none", () => {
     const result = parsePlan(raw(), cuts);
     expect(result.ok && "refRoles" in result.plan).toBe(false);
+  });
+
+  // D615 — the writer's notes ride on the plan like the roles, so a refine or a save keeps them.
+  it("keeps the writer's notes, trimmed, dropping blanks and non-strings", () => {
+    const result = parsePlan(raw({ writerNotes: ["  Shot 2 is too short for both moves. ", "", 7, "   "] }), cuts);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.plan.writerNotes).toEqual(["Shot 2 is too short for both moves."]);
+  });
+
+  it("leaves writerNotes absent when there are none", () => {
+    const result = parsePlan(raw({ writerNotes: [] }), cuts);
+    expect(result.ok && "writerNotes" in result.plan).toBe(false);
+  });
+});
+
+describe("asWriterNotes", () => {
+  it("returns nothing for anything that is not a list", () => {
+    expect(asWriterNotes(undefined)).toEqual([]);
+    expect(asWriterNotes("a note")).toEqual([]);
+    expect(asWriterNotes({ 0: "a note" })).toEqual([]);
+  });
+
+  // A runaway writer must not fill the panel.
+  it("keeps at most ten", () => {
+    expect(asWriterNotes(Array.from({ length: 14 }, (_, i) => `note ${i}`))).toHaveLength(10);
+  });
+});
+
+describe("parsePlan (continued)", () => {
+  it("a one-shot refine keeps the writer's notes", () => {
+    const parsed = parsePlan(raw({ writerNotes: ["Shot 3 could be either car."] }), cuts);
+    if (!parsed.ok) throw new Error(parsed.reason);
+    const merged = mergeRefinedPlan(parsed.plan, "cut", { text: "Feet hit the kerb." }, "c3", cuts);
+    expect(merged.ok && merged.plan.writerNotes).toEqual(["Shot 3 could be either car."]);
   });
 
   // Rejected WHOLE, never partially applied — a half-applied plan leaves the node in a state

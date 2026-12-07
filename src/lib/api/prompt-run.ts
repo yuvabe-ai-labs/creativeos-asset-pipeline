@@ -56,6 +56,10 @@ export async function runPromptGeneration<T>(args: {
   model: string;
   // D559 — the flat price is `request` + one `input_image` per attachment, read from the row.
   attachmentCount: number;
+  // D618 — the catalog id of the model that writes this run ("openai:gpt-6-luna"), when it is not
+  // the prompt row's own. Credits stay the prompt row's flat price; this model's token rates price
+  // the recorded cost.
+  tokenPriceModelId?: string;
   generationParamsSnapshot?: Record<string, unknown>;
   generationInputsSnapshot?: Record<string, unknown>;
   // Everything the success version's inputs_used/params_used should carry EXCEPT tokensUsed,
@@ -72,7 +76,11 @@ export async function runPromptGeneration<T>(args: {
   onFailure?: (error: unknown) => Promise<void> | void;
 }): Promise<{ output: T; versionId: string; generationId: string; usage: ModelUsage | null }> {
   // D559 — the row is looked up before anything is recorded: no row, no run.
-  const price = await priceForNewRun(PROMPT_MODEL_ID);
+  const ownTokenPrice = !args.tokenPriceModelId || args.tokenPriceModelId === PROMPT_MODEL_ID;
+  const [price, tokenPrice] = await Promise.all([
+    priceForNewRun(PROMPT_MODEL_ID),
+    ownTokenPrice ? Promise.resolve(undefined) : priceForNewRun(args.tokenPriceModelId!),
+  ]);
   const estimate = price ? promptFlatCredits(price, args.attachmentCount) : null;
   if (!price || estimate === null) throw new NoPriceError(NO_PRICE_MESSAGE);
 
@@ -109,7 +117,7 @@ export async function runPromptGeneration<T>(args: {
 
     // D559 — a prompt run keeps its flat price, set in the database, for reserve and settle. The
     // token cost OpenAI billed is recorded for comparison and never drives credits_charged.
-    const record = promptRunRecord(price, usage, args.attachmentCount);
+    const record = promptRunRecord(price, usage, args.attachmentCount, tokenPrice);
     const credits = record?.credits ?? estimate;
     await settleGeneration({ orgId: args.orgId, generationId: generation.id, actualAmount: credits });
     await succeedGeneration({
