@@ -569,7 +569,7 @@ describe("POST /api/clients/[id]/copilot/kb/turn", () => {
       vi.mocked(loadKbContext).mockResolvedValue({ ctx: { ...ctx, kbStatus: "ready", market: { open: true, pendingBrands: null } as never }, sources: new Map() });
       await send({ text: "research the market", attachments: [] });
       const given = vi.mocked(runKbTurn).mock.calls[0][0];
-      expect(marketActions).toHaveBeenCalledWith(expect.objectContaining({ client: expect.objectContaining({ id: "c1" }), userId: "u1", history: stored }));
+      expect(marketActions).toHaveBeenCalledWith(expect.objectContaining({ client: expect.objectContaining({ id: "c1" }), userId: "u1" }));
       expect(given.actions.market).toMatchObject({ market: true });
       expect(given.ctx.market?.pendingBrands).toEqual({ messageId: "old", card: brands });
     });

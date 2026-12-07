@@ -7,8 +7,9 @@
  */
 export type JobKind =
   | "asset-import" | "image-analysis" | "editor-export" | "editor-transcribe" | "editor-render" | "kb-propose"
-  /** The market research agent (D530): bring in confirmed brands' posts; draft signals from them. */
-  | "market-fetch" | "market-draft";
+  /** The market research agent (D530): find brands to look at by web search (D614); bring in
+   *  confirmed brands' posts; draft signals from them. */
+  | "market-brands" | "market-fetch" | "market-draft";
 
 export const JOB_STATUSES = ["queued", "running", "succeeded", "failed"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];

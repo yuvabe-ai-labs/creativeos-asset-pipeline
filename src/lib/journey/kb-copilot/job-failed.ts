@@ -30,6 +30,7 @@ export function jobFailedLine(kind: JobKind, input: unknown): string | null {
     return proposalCopy.couldNotReadLine(readingWhat({ added: proposal.added ?? [], removed: proposal.removed ?? [] }));
   }
   // Market research (D530).
+  if (kind === "market-brands") return "I could not finish searching for brands. Nothing was changed; ask me to try again.";
   if (kind === "market-fetch") return "I could not finish bringing in their posts. Nothing else changed; ask me to try again.";
   if (kind === "market-draft") return "I could not finish drafting signals. Nothing else changed; ask me to try again.";
   return null;

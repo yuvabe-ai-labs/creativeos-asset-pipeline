@@ -1,5 +1,9 @@
-import type { BrandsCard, MarketBrand, StatusLine, ThreadMessage } from "@/lib/journey/thread/schema";
+import type { BrandsCard, StatusLine, ThreadMessage } from "@/lib/journey/thread/schema";
 import type { MarketJobKind } from "./constants";
+
+/** The line shown while the brand search runs (D614). Here, not in start.ts, so this pure module
+ *  imports nothing server-only. */
+export const SEARCHING_LINE = "Searching the web for brands…";
 
 // What the onboarding copilot knows about market research once the brand KB is ready (D530), and
 // what it says about it without a model. Pure: the database read is in load.ts.
@@ -21,8 +25,9 @@ export type MarketContext = {
 
 /** What the market tools do outside the turn (the route supplies them; tests fake them). */
 export type MarketActions = {
-  /** Brands to look at, by web search; may be empty. */
-  findBrands: (focus: string | null) => Promise<MarketBrand[]>;
+  /** Starts the background web search for brands to look at (D614); its list lands in the thread
+   *  later. Throws with a sentence for the person when it could not start. */
+  startSearch: (focus: string | null) => Promise<void>;
   /** Writes the edited pending card; false when it was confirmed or replaced meanwhile. */
   updateBrands: (messageId: string, card: BrandsCard) => Promise<boolean>;
   /** Confirms the pending card, as this turn last left it, and starts bringing in its kept brands'
@@ -69,6 +74,6 @@ export function marketSuggestions(m: MarketContext): string[] {
 
 export function marketLive(m: MarketContext): StatusLine[] {
   if (!marketJobRunning(m) || !m.job) return [];
-  const fallback = m.job.kind === "market-fetch" ? "Bringing in their posts…" : "Reading the posts…";
+  const fallback = { "market-brands": SEARCHING_LINE, "market-fetch": "Bringing in their posts…", "market-draft": "Reading the posts…" }[m.job.kind];
   return [{ text: m.job.phaseMessage ?? fallback, state: "running" }];
 }

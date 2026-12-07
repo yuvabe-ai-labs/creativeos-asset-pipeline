@@ -162,12 +162,8 @@ export async function POST(req: Request, { params }: Ctx) {
             // Market research (D530). Building them reads nothing; the tools refuse until the KB is
             // approved. What starts paid work counts as acted.
             market: (() => {
-              const market = marketActions({
-                client, userId, history,
-                kbText: version ? renderKbText(version.output as unknown as TraceableBrandKB) : "",
-                ownHandle: ctx.market?.ownHandle ?? null,
-              });
-              return { ...market, startFetch: done(market.startFetch), startDraft: done(market.startDraft) };
+              const market = marketActions({ client, userId });
+              return { ...market, startSearch: done(market.startSearch), startFetch: done(market.startFetch), startDraft: done(market.startDraft) };
             })(),
             startBuild: done(async () => {
               await startKBBuild(clientId);
