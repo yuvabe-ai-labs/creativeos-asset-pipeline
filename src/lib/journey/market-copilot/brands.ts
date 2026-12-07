@@ -2,7 +2,8 @@ import "server-only";
 import type OpenAI from "openai";
 import { z } from "zod";
 import { createOpenAI } from "@/lib/openai/server";
-import { openAiCost, recordAfterResponse, type RecordFor } from "@/lib/generations/record-for";
+import { openAiCost, type RecordFor } from "@/lib/generations/record-for";
+import { recordProviderCost } from "@/lib/generations/record-cost";
 import type { MarketBrand } from "@/lib/journey/thread/schema";
 import { marketBrandsSystem, marketBrandsUser } from "@/prompts/market-brands";
 import { MARKET_BRANDS_MODEL, MARKET_BRANDS_PER_GROUP } from "./constants";
@@ -76,8 +77,11 @@ export async function findBrands(
       ],
       tools: [{ type: "web_search" }],
     });
-    // D560: paid once it answered, whatever the answer turns out to be.
-    recordAfterResponse(openAiCost(deps.recordFor, "copilot", MARKET_BRANDS_MODEL, res.usage, "responses"));
+    // D560: paid once it answered, whatever the answer turns out to be. Awaited, not `after()`: this
+    // runs in the market-brands Trigger task (D614), which has no request for `after` to attach to.
+    // recordProviderCost never rejects.
+    const cost = openAiCost(deps.recordFor, "copilot", MARKET_BRANDS_MODEL, res.usage, "responses");
+    if (cost) await recordProviderCost(cost);
     text = res.output_text ?? "";
   } catch (e) {
     console.error(`[market-brands] failed after ${took()}: ${e instanceof Error ? e.message : String(e)}`);

@@ -39,6 +39,12 @@ describe("loadMarketContext", () => {
     expect((await loadMarketContext(client, NOW)).job).toEqual({ kind: "market-draft", status: "running", phaseMessage: "market-draft line" });
   });
 
+  it("reads the brand search job too (D614)", async () => {
+    vi.mocked(listRecentJobs).mockImplementation(async (_c, kind) =>
+      (kind === "market-brands" ? [job("market-brands", "running", 30_000)] : kind === "market-fetch" ? [job("market-fetch", "succeeded", 600_000)] : []) as never);
+    expect((await loadMarketContext(client, NOW)).job).toEqual({ kind: "market-brands", status: "running", phaseMessage: "market-brands line" });
+  });
+
   it("does not show a job that stopped reporting as running", async () => {
     vi.mocked(listRecentJobs).mockImplementation(async (_c, kind) =>
       (kind === "market-fetch" ? [job("market-fetch", "running", 3 * 3_600_000)] : []) as never);
