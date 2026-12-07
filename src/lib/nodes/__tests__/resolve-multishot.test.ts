@@ -183,7 +183,7 @@ describe("buildMultishotUserTurn rules for every shot", () => {
 // asked to write the words at all: `renderPlan` (multishot-plan.ts) appends each cut's own
 // voiceover to its beat in code. What the writer still gets is CONTEXT — which shot has a line,
 // spoken by whom, on-screen or off — so it can frame a talking face or leave the scene silent for
-// narration (VO_PERFORMANCE_RULES, video-prompt-shared.ts), and (for a model with a per-cut
+// narration (MULTISHOT_VOICEOVER, multishot-prompt-generate.ts), and (for a model with a per-cut
 // ceiling) how much room the line leaves in that shot's beat.
 // D307 — cuts carry no voiceover of their own; every line reaches the writer through the
 // sequence block (resolveMultishotPromptInputs folds an older node's cut lines into it).
@@ -228,11 +228,19 @@ describe("buildMultishotUserTurn, the operator's direction (D455)", () => {
     cuts,
     instruction: "She should be barefoot",
     cutInstructions: { c2: "close the door slowly" },
+    sequenceVoiceover: [{ speaker: "Narrator", text: "Every step counts." } as never],
   });
 
-  it("labels the direction as orders to write into the beats, ahead of the shots", () => {
-    expect(turn).toContain("The operator's direction. These are orders: write each one into every beat it touches.\nShe should be barefoot");
-    expect(turn.indexOf("She should be barefoot")).toBeLessThan(turn.indexOf("cutId: c1"));
+  it("labels the direction as orders that outrank the rest, to write into the beats", () => {
+    expect(turn).toContain(
+      "The operator's direction. It outranks everything above and the shot text. These are orders: write each one into every beat it touches (FOLLOWING THE DIRECTION).\nShe should be barefoot",
+    );
+  });
+
+  // D616 — the last thing the writer reads before the shots: after the voiceover, right above them.
+  it("sits directly above the shots, after the voiceover", () => {
+    expect(turn.indexOf("Every step counts.")).toBeLessThan(turn.indexOf("She should be barefoot"));
+    expect(turn.indexOf("She should be barefoot")).toBeLessThan(turn.indexOf("Shots (return exactly"));
   });
 
   it("labels a shot's own instruction as an order for that beat", () => {
@@ -240,13 +248,13 @@ describe("buildMultishotUserTurn, the operator's direction (D455)", () => {
   });
 });
 
-// D458 — a camera note in the production notes is for its own shot, not every beat.
-describe("buildMultishotUserTurn, the script's production notes (D458)", () => {
-  it("says the notes are the reel as a whole and a camera note in them is for its own shot", () => {
+// D458, D617 — a camera note or a setting in the production notes is for the shots it fits, not every beat.
+describe("buildMultishotUserTurn, the script's production notes (D458, D617)", () => {
+  it("says the notes are the reel as a whole, each note only for the shots it fits", () => {
     const turn = buildMultishotUserTurn({
       clientContext: "", upstream: [], cuts, instruction: "", cutInstructions: {},
       scriptNotes: "Handheld, top-down on the bowl. Natural light.",
     });
-    expect(turn).toContain("The script's production notes (the reel as a whole; a camera note in them is for the shot it describes):\nHandheld, top-down on the bowl.");
+    expect(turn).toContain("The script's production notes (the reel as a whole; a setting, look or camera note in them is only for the shots it fits):\nHandheld, top-down on the bowl.");
   });
 });
