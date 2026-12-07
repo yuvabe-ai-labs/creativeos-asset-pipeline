@@ -30,9 +30,10 @@ describe("jobFailedLine", () => {
   it("says a market job failed and that nothing else changed (D530)", () => {
     expect(jobFailedLine("market-fetch", {})).toBe("I could not finish bringing in their posts. Nothing else changed; ask me to try again.");
     expect(jobFailedLine("market-draft", {})).toBe("I could not finish drafting signals. Nothing else changed; ask me to try again.");
+    expect(jobFailedLine("market-brands", {})).toBe("I could not finish searching for brands. Nothing was changed; ask me to try again.");
   });
   it("the reconcile sweep covers the market jobs, so a dead run is said and settled", () => {
-    expect(RECONCILED_JOB_KINDS).toEqual(expect.arrayContaining(["market-fetch", "market-draft"]));
+    expect(RECONCILED_JOB_KINDS).toEqual(expect.arrayContaining(["market-brands", "market-fetch", "market-draft"]));
   });
   it("has nothing to say for a job the copilot does not speak about, or a collection with no source", () => {
     expect(jobFailedLine("editor-export", {})).toBeNull();

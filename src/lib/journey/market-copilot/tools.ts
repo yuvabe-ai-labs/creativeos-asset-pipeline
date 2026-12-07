@@ -5,7 +5,7 @@ import { normalizeHandle } from "./brands";
 import { MARKET_BRANDS_PER_GROUP } from "./constants";
 import { marketJobRunning, type MarketActions, type MarketContext } from "./context";
 
-// The market research tools of the onboarding copilot (D530). The rules live here, in code: the
+// The market research tools of the onboarding copilot (D530, D614). The rules live here, in code: the
 // prompt only asks. Nothing is fetched before a person confirms a list they have seen, and nothing
 // here approves market research.
 
@@ -15,7 +15,6 @@ const UNSEEN = "The person has not seen this list yet. Show it and wait for them
 const NONE_KEPT = "Every brand on the list is switched off. Keep at least one first.";
 const RUNNING = "Market research is already running. Wait for it to finish.";
 const NOTHING_TO_READ = "There are no references in Direct or Adjacent to read yet.";
-const NONE_FOUND = "I could not find brands with Instagram handles I could confirm. Ask the person which brands they watch.";
 const MOVED = "That list was confirmed or replaced a moment ago, so nothing was changed.";
 const ADDED_BY_YOU = "Added by you.";
 /** A card made this turn has no message yet; it is stored after the reply. */
@@ -51,20 +50,19 @@ export function marketTools(input: MarketToolsInput): Record<string, AgentTool> 
 
   return {
     find_brands: {
-      description: "Search the web for brands to watch on Instagram for this client's market research, and show them to the person as a list to review. Only when the person asks to research the market or names something to look into.",
+      description: "Start a web search for brands to watch on Instagram for this client's market research. It runs in the background; the list comes into this chat for the person to review when it is done. Only when the person asks to research the market or names something to look into.",
       schema: z.object({ focus: z.string().max(300).optional() }),
-      label: "Searching the web…",
-      // The list is the answer: the reply after it is worded here.
+      label: "Starting to search the web…",
+      // The reply after it is worded here.
       ends: true,
       run: async (args) => {
         const { m, actions } = open();
+        if (marketJobRunning(m)) throw new Error(refuse(RUNNING));
         const focus = (args as { focus?: string }).focus?.trim() || null;
-        const brands = await actions.findBrands(focus);
-        if (brands.length === 0) throw new Error(refuse(NONE_FOUND));
-        const card: BrandsCard = { kind: "brands", status: "pending", focus, brands, jobId: null };
-        input.emit(card);
-        input.setMarket({ ...m, pendingBrands: { messageId: UNSAVED, card } });
-        return tell("Here are brands to look at. Switch off any you don't want, or tell me who to add. Nothing is fetched until you confirm.");
+        // D614: the search takes minutes, past this turn's time limit, so it runs as a job.
+        await actions.startSearch(focus);
+        input.setMarket({ ...m, job: { kind: "market-brands", status: "queued", phaseMessage: null } });
+        return tell("Searching the web for brands to look at. The list will come here in a minute or two, and nothing is fetched until you confirm it.");
       },
     },
     update_brands: {

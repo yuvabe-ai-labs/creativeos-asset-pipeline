@@ -29,7 +29,9 @@ export const MARKET_ARCHIVE_WAIT_MS = 10 * 60_000;
  *  run died. Longer than either task may take (the draft's 30 minutes). */
 export const MARKET_STALE_AFTER_MS = 45 * 60_000;
 
-/** The two background jobs (Trigger.dev task ids and `background_jobs.kind`). */
+/** The three background jobs (Trigger.dev task ids and `background_jobs.kind`). The brand search
+ *  is one: a gpt-5 + web_search call runs 1–3 minutes, past the copilot turn route's limit. */
+export const MARKET_BRANDS_KIND = "market-brands" as const;
 export const MARKET_FETCH_KIND = "market-fetch" as const;
 export const MARKET_DRAFT_KIND = "market-draft" as const;
-export type MarketJobKind = typeof MARKET_FETCH_KIND | typeof MARKET_DRAFT_KIND;
+export type MarketJobKind = typeof MARKET_BRANDS_KIND | typeof MARKET_FETCH_KIND | typeof MARKET_DRAFT_KIND;

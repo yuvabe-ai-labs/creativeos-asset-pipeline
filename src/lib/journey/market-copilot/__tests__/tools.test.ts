@@ -38,7 +38,7 @@ const base: KbContext = {
   instagram: "acme", facebook: null, documentCount: 1, imageCount: 0, job: null, importing: [], studyingImages: false, importedBefore: [],
 };
 const marketActions = (over: Partial<MarketActions> = {}): MarketActions => ({
-  findBrands: vi.fn(async () => card.brands), updateBrands: vi.fn(async () => true),
+  startSearch: vi.fn(async () => {}), updateBrands: vi.fn(async () => true),
   startFetch: vi.fn(async () => {}), startDraft: vi.fn(async () => {}), ...over,
 });
 const kbActions = (m: MarketActions): KbActions => ({
@@ -52,24 +52,35 @@ describe("find_brands", () => {
     const a = marketActions();
     const { model, seen } = scripted([{ text: "", calls: [call("find_brands", {})] }, say("Not yet.")]);
     await run(market({ open: false }), a, model);
-    expect(a.findBrands).not.toHaveBeenCalled();
+    expect(a.startSearch).not.toHaveBeenCalled();
     expect(outputs(seen)[0]).toMatch(/brand KB/i);
   });
 
-  it("proposes brands on a new card, and the turn ends on code's words", async () => {
+  // D614: the search outlasts the turn's time limit, so it runs as a job and the list comes later.
+  it("starts the search in the background, and the turn ends on code's words with no card", async () => {
     const a = marketActions();
     const { model, seen } = scripted([{ text: "", calls: [call("find_brands", { focus: "monsoon hooks" })] }, say("never asked")]);
     const result = await run(market(), a, model);
     expect(seen).toHaveLength(1);
-    expect(a.findBrands).toHaveBeenCalledWith("monsoon hooks");
-    expect(result.card).toEqual({ ...card, focus: "monsoon hooks" });
-    expect(result.reply).toMatch(/Nothing is fetched until you confirm/);
+    expect(a.startSearch).toHaveBeenCalledWith("monsoon hooks");
+    expect(result.card).toBeNull();
+    expect(result.reply).toMatch(/Searching the web/);
+    expect(result.reply).toMatch(/nothing is fetched until you confirm/i);
   });
 
-  it("says so when the search found no brand it could confirm", async () => {
-    const a = marketActions({ findBrands: vi.fn(async () => []) });
-    const { model } = scripted([{ text: "", calls: [call("find_brands", {})] }, say("Tell me some.")]);
+  it("refuses while another market job is running, and starts nothing", async () => {
+    const a = marketActions();
+    const { model, seen } = scripted([{ text: "", calls: [call("find_brands", {})] }, say("Wait a moment.")]);
+    await run(market({ job: { kind: "market-fetch", status: "running", phaseMessage: null } }), a, model);
+    expect(a.startSearch).not.toHaveBeenCalled();
+    expect(outputs(seen)[0]).toMatch(/already running/i);
+  });
+
+  it("says what went wrong when the search could not start", async () => {
+    const a = marketActions({ startSearch: vi.fn(async () => { throw new Error("I could not start searching for brands. Ask me to try again."); }) });
+    const { model, seen } = scripted([{ text: "", calls: [call("find_brands", {})] }, say("Sorry, try again.")]);
     const result = await run(market(), a, model);
+    expect(outputs(seen)[0]).toMatch(/could not start searching/i);
     expect(result.card).toBeNull();
   });
 });

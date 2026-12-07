@@ -7,14 +7,17 @@ import { JobLockedError } from "@/lib/jobs/types";
 import type { BrandsCard, MarketBrand } from "@/lib/journey/thread/schema";
 import { MARKET_FETCH_KIND, type MarketJobKind } from "./constants";
 
-// Starting the market research agent's two background jobs (D530), the kb-propose pattern: a job
-// row, then the Trigger.dev task. One market job runs per client at a time (its lock key), so a
+// Starting the market research agent's three background jobs (D530, D614), the kb-propose pattern:
+// a job row, then the Trigger.dev task. One market job runs per client at a time (its lock key), so a
 // draft never reads a fetch half done and a double click never pays twice.
 
+/** `from`: asked in the onboarding chat, or handed over from a script (D532); only the words differ. */
+export type MarketBrandsInput = { focus: string | null; from: "chat" | "script" };
 export type MarketFetchInput = { messageId: string; brands: { handle: string; group: MarketBrand["group"] }[] };
 export type MarketDraftInput = { focus: string | null };
 
 const COULD_NOT_START: Record<MarketJobKind, string> = {
+  "market-brands": "I could not start searching for brands. Ask me to try again.",
   "market-fetch": "I could not start bringing in their posts. Nothing was fetched; ask me to try again.",
   "market-draft": "I could not start drafting signals. Ask me to try again.",
 };
@@ -26,7 +29,7 @@ export const fetchingLine = (brands: number) => `Bringing in posts from ${brands
  *  this client is live, and an Error with a sentence for the person when the task cannot start. */
 export async function startMarketJob(input: {
   client: { id: string; org_id: string }; userId: string | null;
-  kind: MarketJobKind; input: MarketFetchInput | MarketDraftInput; phase: string;
+  kind: MarketJobKind; input: MarketBrandsInput | MarketFetchInput | MarketDraftInput; phase: string;
 }): Promise<string> {
   const job = await insertJob({
     orgId: input.client.org_id, clientId: input.client.id, kind: input.kind, input: input.input,

@@ -442,7 +442,7 @@ describe("runKbTurn, reporting as it goes", () => {
       answer_field: "Saving your answer…", confirm_field: "Saving your answer…", start_build: "Starting the build…",
       propose_change: "Preparing the change…",
       // Market research (D530).
-      find_brands: "Searching the web…", update_brands: "Updating the list…",
+      find_brands: "Starting to search the web…", update_brands: "Updating the list…",
       fetch_posts: "Starting to bring in their posts…", draft_signals: "Starting to draft signals…",
     });
   });

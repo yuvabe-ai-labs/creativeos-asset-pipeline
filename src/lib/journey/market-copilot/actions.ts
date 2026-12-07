@@ -1,11 +1,9 @@
 import "server-only";
 import { claimCopilotCard } from "@/lib/db/copilot-messages";
 import { JobLockedError } from "@/lib/jobs/types";
-import type { ThreadMessage } from "@/lib/journey/thread/schema";
-import { findBrands } from "./brands";
-import { MARKET_DRAFT_KIND } from "./constants";
-import { knownHandles, type MarketActions } from "./context";
-import { confirmBrands, startMarketJob } from "./start";
+import { MARKET_BRANDS_KIND, MARKET_DRAFT_KIND, type MarketJobKind } from "./constants";
+import { SEARCHING_LINE, type MarketActions } from "./context";
+import { confirmBrands, startMarketJob, type MarketBrandsInput, type MarketDraftInput } from "./start";
 
 // The market tools' actions for one onboarding turn (D530): each is the same server function the
 // Market research panel's buttons reach. Each throws a sentence for the person when it cannot act,
@@ -17,20 +15,22 @@ const NONE_KEPT = "Every brand on the list is switched off. Keep at least one fi
 export const DRAFTING_LINE = "Reading the posts…";
 
 export function marketActions(input: {
-  client: { id: string; org_id: string; name: string };
+  client: { id: string; org_id: string };
   userId: string | null;
-  kbText: string;
-  ownHandle: string | null;
-  /** The thread before this turn: every brand already proposed is left out of a new search. */
-  history: ThreadMessage[];
 }): MarketActions {
   const { client, userId } = input;
+  /** Starts one market job; another live market job of this client is said as RUNNING. */
+  const start = async (kind: MarketJobKind, jobInput: MarketBrandsInput | MarketDraftInput, phase: string) => {
+    try {
+      await startMarketJob({ client, userId, kind, input: jobInput, phase });
+    } catch (e) {
+      if (e instanceof JobLockedError) throw new Error(RUNNING);
+      throw e;
+    }
+  };
   return {
-    findBrands: (focus) =>
-      findBrands(
-        { clientName: client.name, kbText: input.kbText, ownHandle: input.ownHandle, focus, known: knownHandles(input.history) },
-        { recordFor: { orgId: client.org_id, clientId: client.id, userId } },
-      ),
+    // D614: the search runs in the background; its list lands in the thread when it is done.
+    startSearch: (focus) => start(MARKET_BRANDS_KIND, { focus, from: "chat" }, SEARCHING_LINE),
     updateBrands: async (messageId, card) => (await claimCopilotCard(client.id, messageId, "brands", "pending", card)) !== null,
     startFetch: async (messageId, card) => {
       const result = await confirmBrands({ client, userId, messageId, card });
@@ -38,13 +38,6 @@ export function marketActions(input: {
       if (result.status === "running") throw new Error(RUNNING);
       if (result.status === "none") throw new Error(NONE_KEPT);
     },
-    startDraft: async (focus) => {
-      try {
-        await startMarketJob({ client, userId, kind: MARKET_DRAFT_KIND, input: { focus }, phase: DRAFTING_LINE });
-      } catch (e) {
-        if (e instanceof JobLockedError) throw new Error(RUNNING);
-        throw e;
-      }
-    },
+    startDraft: (focus) => start(MARKET_DRAFT_KIND, { focus }, DRAFTING_LINE),
   };
 }
