@@ -341,7 +341,8 @@ export function buildMultishotUserTurn(args: {
   const notes = (args.scriptNotes ?? "").trim();
   // D458 — a camera note in them ("handheld, top-down on the bowl") is for its own shot: on Reel 07
   // the writer opened every beat with it.
-  if (notes) blocks.push(`The script's production notes (the reel as a whole; a camera note in them is for the shot it describes):\n${notes}`);
+  // D617 — the same goes for a setting: "a dark tech studio" was written into every interior beat.
+  if (notes) blocks.push(`The script's production notes (the reel as a whole; a setting, look or camera note in them is only for the shots it fits):\n${notes}`);
 
   const rules = (args.rules ?? "").trim();
   if (rules) {
@@ -360,11 +361,6 @@ export function buildMultishotUserTurn(args: {
     blocks.push(`${u.label}:\n${u.text.trim()}`);
   }
 
-  // D455 — the video model never reads the direction, so it is framed as orders the beats carry.
-  if (args.instruction.trim()) {
-    blocks.push(`The operator's direction. These are orders: write each one into every beat it touches.\n${args.instruction.trim()}`);
-  }
-
   const shots = args.cuts
     .map((cut, i) => {
       const lines = [
@@ -381,13 +377,21 @@ export function buildMultishotUserTurn(args: {
     .join("\n\n");
 
   // D286 — WHAT is spoken across the whole clip, so the writer keeps faces silent for narration
-  // (VO_PERFORMANCE_RULES). Never an instruction to write the words — renderPlan puts them on the
+  // (MULTISHOT_VOICEOVER, multishot-prompt-generate.ts). Never an instruction to write the words — renderPlan puts them on the
   // wire once, above the ladder.
   const spanning = (args.sequenceVoiceover ?? []).filter((l) => l.text.trim());
   if (spanning.length > 0) {
     blocks.push(
       "Voiceover across the whole sequence — it plays over every shot below, not over any one of them. Do not write these words into any beat:\n" +
         spanning.map((l) => `  ${describeVoLineForWriter(l)}`).join("\n"),
+    );
+  }
+
+  // D455, D616 — the video model never reads the direction, so it is framed as orders the beats
+  // carry. Placed last before the shots, so it is the freshest thing the writer reads before writing.
+  if (args.instruction.trim()) {
+    blocks.push(
+      `The operator's direction. It outranks everything above and the shot text. These are orders: write each one into every beat it touches (FOLLOWING THE DIRECTION).\n${args.instruction.trim()}`,
     );
   }
 
