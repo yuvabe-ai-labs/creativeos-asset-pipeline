@@ -170,6 +170,8 @@ export async function POST(
         type: "prompt",
         model,
         attachmentCount: resolved.upstream.filter(isVisionAttachment).length,
+        // D618 — the writer's own model prices the recorded token cost (its catalog row, 0110/0111).
+        tokenPriceModelId: model,
         generationParamsSnapshot: {
           model: spec.model,
           promptId: spec.id,

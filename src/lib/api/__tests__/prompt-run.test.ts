@@ -158,6 +158,27 @@ describe("runPromptGeneration", () => {
       expect(done.providerBill).toEqual({ source: "request", meters: { request: 1, input_image: 1 } });
     });
 
+    // D618 — the multishot writer runs on its own model: credits stay flat, its rates price the cost.
+    it("prices the recorded cost at the writing model's rates, and charges the flat price", async () => {
+      ok();
+      const call = vi.fn().mockResolvedValue({ output: "x", usage });
+      await runPromptGeneration({ ...baseArgs(call), attachmentCount: 2, tokenPriceModelId: "openai:gpt-5" });
+      expect(priceForNewRun).toHaveBeenCalledWith("openai:gpt-5");
+      expect(settleGeneration).toHaveBeenCalledWith({ orgId: "org-1", generationId: "gen-p", actualAmount: 10 });
+      const done = succeedGeneration.mock.calls[0][0];
+      expect(done.costUsd).toBe(promptCharge(row, usage, 2, seededPrice("openai:gpt-5"))!.recordedUsd);
+      expect(done.costUsd).not.toBe(promptCharge(row, usage, 2)!.recordedUsd);
+    });
+
+    it("records no cost, and still runs, when the writing model has no price row", async () => {
+      ok();
+      const call = vi.fn().mockResolvedValue({ output: "x", usage });
+      await runPromptGeneration({ ...baseArgs(call), tokenPriceModelId: "openai:not-in-the-catalog" });
+      const done = succeedGeneration.mock.calls[0][0];
+      expect(done.creditsCharged).toBe(5);
+      expect(done.costUsd).toBeUndefined();
+    });
+
     it("refuses with NoPriceError before anything is recorded when the model has no price", async () => {
       vi.mocked(priceForNewRun).mockResolvedValueOnce(null);
       const call = vi.fn();

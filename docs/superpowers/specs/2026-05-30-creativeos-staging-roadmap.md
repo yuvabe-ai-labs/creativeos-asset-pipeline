@@ -10064,3 +10064,12 @@ In the user turn the direction moves to directly above the shots (after the voic
 **Rejected.** Dropping the on-screen framing rule altogether (a speaking face turned away or covered still reads badly).
 
 **Originated →** this entry.
+### D618 — A model a feature switches to is registered and priced in the same change *(recorded 2026-12-07; refines D537, D559, D615)*
+
+**Decision.** Moving any feature onto a model is a model integration, not a constant change: the model gets its `ai_models` row and its `ai_model_prices` row in the same change, by migration, generated from a builder and pinned by a drift test. For the multishot writer's move to `gpt-6-luna` (D615): migration 0110 adds `openai:gpt-6-luna` (text, live) and 0111 its published price ($0.10 / $0.01 cached / $0.50 per million tokens). `runPromptGeneration` takes an optional `tokenPriceModelId`: credits stay the flat prompt price of `PROMPT_MODEL_ID` (D559), and the named model's token rates price the recorded cost. The multishot route names its writer's model. A model with no row records no cost rather than another model's. A test fails when `MULTISHOT_AUTHORING_MODEL` names a model with no catalog row or price.
+
+**Why.** D615 changed the writer to `gpt-6-luna` in code only; on staging and development every multishot run would have recorded its token cost at `gpt-5.4-mini`'s rates (about six times too high), and the catalog would not list the model that ran. Admin can add a price to a model that exists, but adding a model from Admin is not built yet (model catalog spec, phase 1), so a migration is the only way in.
+
+**Rejected.** Adding Luna to the 0082/0083 builders (those migrations are applied; the drift test would rewrite them). Pricing multishot runs' credits from Luna's token rates (D559 keeps prompt credits flat). Adding 0111 to the shared test price list (it shifts the counts the 0078 seed's tests pin; the new tests read the builder instead).
+
+**Originated →** this entry.
