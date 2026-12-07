@@ -1,8 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { TEXT_MODEL_IDS, APIFY_MODEL_ID, textModelRows, TEXT_SEED_HEADER } from "../text-models";
-import { textPriceRows, TEXT_PRICE_HEADER } from "../seeds/text-price-rows";
+import { TEXT_MODEL_IDS, APIFY_MODEL_ID, textModelRows, TEXT_SEED_HEADER, LUNA_MODEL_ID, LUNA_SEED_HEADER, lunaModelRows } from "../text-models";
+import { textPriceRows, TEXT_PRICE_HEADER, lunaPriceRows, LUNA_PRICE_HEADER } from "../seeds/text-price-rows";
+import { MULTISHOT_AUTHORING_MODEL } from "@/prompts/video-prompt-shared";
 import { seedSql } from "../seed";
 import { priceSql } from "../price-sql";
 import { seededPrice } from "../test-prices";
@@ -45,5 +46,36 @@ describe("text and scrape models", () => {
   it("0082 and 0083 match the builders", () => {
     drift("0082_ai_text_models.sql", seedSql(textModelRows(), TEXT_SEED_HEADER));
     drift("0083_ai_text_prices.sql", priceSql(textPriceRows(), TEXT_PRICE_HEADER));
+  });
+});
+
+// D618 — a model added after the 0082/0083 seeds gets its own migrations.
+describe("GPT-6 Luna (D618)", () => {
+  it("is one live text row that passes the catalog's check", () => {
+    const rows = lunaModelRows();
+    expect(rows.map((r) => r.id)).toEqual([LUNA_MODEL_ID]);
+    expect(parseAiModelRow({ ...rows[0], description: null, provider_model_id: null, updated_at: "x" })).not.toBeNull();
+    expect(rows[0]).toMatchObject({ kind: "text", provider: "openai", status: "live", adapter_key: "text:openai" });
+  });
+
+  it("is priced at its published token rates", () => {
+    const [p] = lunaPriceRows();
+    expect(parseAiModelPriceRow({ id: "x", ...p })).not.toBeNull();
+    expect(p.lines.map((l) => [l.meter, l.unit_usd])).toEqual([["input_token", 1e-7], ["cached_input_token", 1e-8], ["text_output_token", 5e-7]]);
+  });
+
+  it("0110 and 0111 match the builders", () => {
+    drift("0110_ai_luna_model.sql", seedSql(lunaModelRows(), LUNA_SEED_HEADER));
+    drift("0111_ai_luna_price.sql", priceSql(lunaPriceRows(), LUNA_PRICE_HEADER));
+  });
+
+  // Switching a writer's model is a model integration: the model needs a catalog row and a price,
+  // in the same change. This fails the moment MULTISHOT_AUTHORING_MODEL names an unregistered model.
+  it("the multishot writer's model is registered and priced", () => {
+    const id = `openai:${MULTISHOT_AUTHORING_MODEL}`;
+    const registered = [...textModelRows(), ...lunaModelRows()].map((r) => r.id);
+    expect(registered, `${id} has no ai_models row: add one in a migration`).toContain(id);
+    const priced = [...textPriceRows(), ...lunaPriceRows()].map((p) => p.model_id);
+    expect(priced, `${id} has no price row: add one in a migration`).toContain(id);
   });
 });

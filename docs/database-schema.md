@@ -1,6 +1,6 @@
 # Database schema map
 
-Generated from migrations up to **0109** (`supabase/migrations/0001_init.sql` … `0109_canvas_copilot_cleared.sql`; the model catalog's 0076–0089 follow the copilot journey's 0067, billing's 0090–0100 follow the catalog, the admin agencies list's 0101 follows billing, and Admin's plans and payments reads 0102 follow it, then the plan price moves 0103, the price approvals 0104, the owner credit emails 0105, the owner's Usage page reads 0106 and the free-credits-ended email 0107). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied. 0063, 0064 and 0065 are pairs too: the permission work's `0063_close_views_and_count_resends`, `0064_lock_node_files_bucket`, `0065_client_scoped_reads`, and the copilot journey's `0063_client_market_status`, `0064_client_copilot_messages`, `0065_kb_review_writes` (then `0066_copilot_turn_traces`). A bare number below means the permission work's file; the copilot journey's are named in full.
+Generated from migrations up to **0111** (`supabase/migrations/0001_init.sql` … `0111_ai_luna_price.sql`; GPT-6 Luna's catalog and price rows 0110–0111 follow the canvas copilot's 0108–0109; the model catalog's 0076–0089 follow the copilot journey's 0067, billing's 0090–0100 follow the catalog, the admin agencies list's 0101 follows billing, and Admin's plans and payments reads 0102 follow it, then the plan price moves 0103, the price approvals 0104, the owner credit emails 0105, the owner's Usage page reads 0106 and the free-credits-ended email 0107). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied. 0063, 0064 and 0065 are pairs too: the permission work's `0063_close_views_and_count_resends`, `0064_lock_node_files_bucket`, `0065_client_scoped_reads`, and the copilot journey's `0063_client_market_status`, `0064_client_copilot_messages`, `0065_kb_review_writes` (then `0066_copilot_turn_traces`). A bare number below means the permission work's file; the copilot journey's are named in full.
 It shows the state after every migration has run: later `alter`/`drop`/`create or replace` are folded in.
 
 - **Access.** The code reads and writes through the service-role client (`createServerSupabase`, `src/lib/supabase/server.ts`), which bypasses RLS. The browser client is used only for Realtime on the tables marked *Realtime* below; their `org isolation` select policy is what lets it receive rows, and since 0065 it lets a person read only the rows of clients they may see (credit transactions: owners only).
@@ -260,14 +260,14 @@ Every Razorpay webhook, stored once by its event id. *0092*
 - RLS: service role only.
 
 ### ai_models
-Every AI model the app runs, one row per model: kind, label, status, its adapter and parameters. *0076* (seeded 0077, 0079, 0082; adapters 0084) · platform-wide
+Every AI model the app runs, one row per model: kind, label, status, its adapter and parameters. *0076* (seeded 0077, 0079, 0082, 0110; adapters 0084) · platform-wide
 - `id` text PK (`provider:model`) · `provider` · `kind` check image/video/edit/voice/dub/lipsync/transcribe/text/scrape · `label` · `picker_label` · `provider_label` · `description`
 - `status` check draft/live/hidden/retired · `replaced_by` → ai_models (not itself) · `sort_order` int · `adapter_key` · `provider_model_id` · `params`, `rules` jsonb arrays · `capabilities` jsonb object · `updated_by` → auth.users set null
 - Indexes: `replaced_by`
 - RLS: service role only.
 
 ### ai_model_prices
-A model's price, as dated rows that are never edited; a run uses the row with the latest `effective_from` at or before its start. *0076* (seeded 0078, 0080, 0083) · platform-wide
+A model's price, as dated rows that are never edited; a run uses the row with the latest `effective_from` at or before its start. *0076* (seeded 0078, 0080, 0083, 0111) · platform-wide
 - `id` uuid PK · `model_id` → ai_models · `effective_from` timestamptz · `lines` jsonb (non-empty array) · `estimate` jsonb object · `source_url` · `note` · `created_by` → auth.users set null
 - Unique `(model_id, effective_from)` (also serves lookups by model)
 - Trigger `ai_model_prices_guard`: no update; a row may be deleted only before it starts, and not in its last 2 minutes (0088).

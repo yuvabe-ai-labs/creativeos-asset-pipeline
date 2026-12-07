@@ -2432,3 +2432,21 @@ where table_schema = 'public' and table_name = 'client_copilot_messages' and col
 -- expect the index definition to end in: WHERE (is_opening AND (cleared_at IS NULL))
 select indexdef from pg_indexes where indexname = 'client_copilot_messages_opening_idx';
 ```
+
+## Migrations 0110–0111 — GPT-6 Luna in the model catalog (D618, 2026-12-07)
+
+`supabase/migrations/0110_ai_luna_model.sql`, then `supabase/migrations/0111_ai_luna_price.sql`. Paste each into the Supabase SQL editor → Run, after 0109. Both are generated from `src/lib/ai-models/text-models.ts` and `src/lib/ai-models/seeds/text-price-rows.ts`; a test fails if a file and its builder differ.
+- 0110 adds the `ai_models` row `openai:gpt-6-luna` (kind `text`, live), the model the multishot plan writer runs on since D615.
+- 0111 adds its price row: $0.10 input, $0.01 cached input, $0.50 output per million tokens, effective 2026-01-01.
+
+**Apply before the code deploys:** without them a multishot run still runs and is charged the flat prompt price, but records no token cost (the writer's model has no row).
+**Safe to re-run:** yes (`on conflict … do nothing`).
+**Ordering:** 0110 before 0111 (the price row references the model).
+**Rollback:** the price row cannot be deleted (its date has passed, and the 0088 guard refuses it), so retire the model instead: `update ai_models set status = 'retired' where id = 'openai:gpt-6-luna';`. Moving the writer off Luna is a code change (`MULTISHOT_AUTHORING_MODEL`).
+
+```sql
+-- expect 1 row: openai:gpt-6-luna, text, live
+select id, kind, status from ai_models where id = 'openai:gpt-6-luna';
+-- expect 1 row: lines input_token 1e-07, cached_input_token 1e-08, text_output_token 5e-07
+select effective_from, lines from ai_model_prices where model_id = 'openai:gpt-6-luna';
+```
