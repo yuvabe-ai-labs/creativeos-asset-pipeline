@@ -6,6 +6,8 @@ import { CARD_KINDS, type PictureCard } from "@/lib/db/media-cards";
 import { openAiCost, recordAfterResponse, type RecordFor } from "@/lib/generations/record-for";
 
 export const CARD_MODEL = "gpt-6-luna";
+/** A card call that takes longer is given up on: a missing card never holds a write for long. */
+const CARD_TIMEOUT_MS = 15000;
 export type CardContext = { filename?: string; prompt?: string };
 
 export const CARD_SYSTEM = `You label one picture for a video team that picks reference pictures.
@@ -45,7 +47,7 @@ export function parseCard(raw: unknown): PictureCard | null {
 /** One card call. Null on any failure: a missing card never fails the write that wanted it. */
 export async function writeCard(url: string, ctx: CardContext, recordFor?: RecordFor): Promise<PictureCard | null> {
   try {
-    const openai = createOpenAI();
+    const openai = createOpenAI({ maxRetries: 1 });
     const r = await openai.chat.completions.create({
       model: CARD_MODEL,
       response_format: { type: "json_schema", json_schema: { name: "picture_card", schema: CARD_SCHEMA as unknown as Record<string, unknown>, strict: true } },
@@ -53,7 +55,7 @@ export async function writeCard(url: string, ctx: CardContext, recordFor?: Recor
         { role: "system", content: CARD_SYSTEM },
         { role: "user", content: [{ type: "text", text: cardHint(ctx) }, { type: "image_url", image_url: { url, detail: "low" } }] },
       ],
-    });
+    }, { timeout: CARD_TIMEOUT_MS });
     recordAfterResponse(openAiCost(recordFor, "image_analysis", CARD_MODEL, r.usage, "chat"));
     return parseCard(JSON.parse(r.choices[0]?.message?.content ?? "null"));
   } catch (e) {

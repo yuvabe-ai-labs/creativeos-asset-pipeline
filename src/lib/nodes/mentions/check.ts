@@ -9,6 +9,7 @@ const PRONOUN = /^(she|he|her|him|his|hers|they|them|their|it|its|this|that|thes
 /** A phrase that is a personal name: capitalised words, not starting with an article or a possessive. */
 export const PERSONAL_NAME = /^(?!(the|a|an|her|his|their|our|this|that)\b)[A-Z][\p{L}'-]+( [A-Z0-9][\p{L}0-9'-]*)*$/u;
 const GUIDE = new Set(["storyboard", "sketch"]);
+const GUIDE_CARD_KINDS = new Set(["storyboard", "style", "logo"]);
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
@@ -36,7 +37,7 @@ export function checkMentions(beats: MentionBeat[], roster: RosterEntry[]): Ment
       if (findPhrase(b.text, phrase) < 0) { problem("phrase", `The phrase listed for \`${e.handle}\` is not in this beat's text; copy the beat's own words exactly.`); continue; }
       if (PRONOUN.test(phrase)) { problem("pronoun", `The phrase for \`${e.handle}\` is a pronoun; name it in the text and use that name.`); continue; }
       if (e.unnamedPerson && PERSONAL_NAME.test(phrase)) { problem("unnamed-person", `\`${e.handle}\` is a person with no known name; do not link it to a name.`); continue; }
-      if (GUIDE.has(e.source)) problem("guide", `\`${e.handle}\` is a storyboard or sketch; never list it.`);
+      if (GUIDE.has(e.source) || (e.cardKind && GUIDE_CARD_KINDS.has(e.cardKind))) problem("guide", `\`${e.handle}\` is a storyboard or sketch; never list it.`);
     }
   }
   return out;
@@ -44,14 +45,14 @@ export function checkMentions(beats: MentionBeat[], roster: RosterEntry[]): Ment
 
 const shotNo = (cutOrder: string[], cutId: string) => cutOrder.indexOf(cutId) + 1;
 
-export function retryFeedback(problems: MentionProblem[], cutOrder: string[]): string {
+export function retryFeedback(problems: MentionProblem[], cutOrder: string[], whole = true): string {
   const lines = cutOrder
     .map((id) => {
       const ps = problems.filter((p) => p.cutId === id);
       return ps.length ? `Shot ${shotNo(cutOrder, id)} (cutId ${id}):\n${ps.map((p) => `- ${p.detail}`).join("\n")}` : "";
     })
     .filter(Boolean);
-  return `Fix only these, keep everything else as it is, and return the whole plan again:\n${lines.join("\n")}`;
+  return `Fix only these, keep everything else as it is, and return ${whole ? "the whole plan" : "the beat"} again:\n${lines.join("\n")}`;
 }
 
 export function droppedNotes(problems: MentionProblem[], cutOrder: string[]): string[] {

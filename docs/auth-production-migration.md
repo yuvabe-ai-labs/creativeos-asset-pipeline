@@ -2455,6 +2455,8 @@ select effective_from, lines from ai_model_prices where model_id = 'openai:gpt-6
 
 `supabase/migrations/0112_media_cards.sql`. Paste into the Supabase SQL editor → Run, after 0111. Adds the `media_cards` cache table (one row per picture URL). Nothing reads it until the multishot writer change ships; an empty table is valid.
 
+**Apply before the code deploys:** without the table every multishot write pays a vision call for every uncached picture, every time. Reads and saves fail quietly, so nothing is ever cached.
+
 **Verify:** `select count(*) from media_cards;` returns 0 right after applying, and `select relrowsecurity from pg_class where relname = 'media_cards';` returns true.
 
 **Rollback:** `drop table if exists media_cards;` (the writer then writes a card for every picture again on first use).

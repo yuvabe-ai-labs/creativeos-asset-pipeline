@@ -17,7 +17,9 @@ export function placeMentions(beat: MentionBeat, roster: RosterEntry[], dropped:
     const phrase = m.phrase.trim();
     const at = findPhrase(beat.text, phrase);
     if (at < 0) continue;
-    const end = at + phrase.length;
+    // A chip never sits inside a possessive: it goes after the 's.
+    const bare = at + phrase.length;
+    const end = bare + (/^['’]s(?![\p{L}\p{N}])/u.test(beat.text.slice(bare)) ? 2 : 0);
     if (spots.some((s) => at < s.end && end > s.at)) continue; // overlapping phrases: keep the first
     spots.push({ e, at, end });
   }
@@ -29,7 +31,18 @@ export function placeMentions(beat: MentionBeat, roster: RosterEntry[], dropped:
   return text;
 }
 
-/** Stored chips removed, their phrase kept: what the writer is shown of an earlier plan. */
+const lastWord = (t: string) =>
+  (t.trim().split(/\s+/).pop() ?? "").toLowerCase().replace(/[^\p{L}\p{N}']+$/u, "").replace(/['’]s$/, "");
+
+/**
+ * Stored chips removed, for the writer to read. A chip that follows its own words goes (the words stay);
+ * one standing alone as the noun is written as its name, so the sentence keeps its noun.
+ */
 export function withoutChips(text: string): string {
-  return text.replace(/ ?@\[[^\]]+\]\([^)]+\)/g, "");
+  return text.replace(/( ?)@\[([^\]]+)\]\([^)]+\)/g, (_m, space: string, label: string, offset: number) => {
+    const name = label.includes(": ") ? label.slice(label.indexOf(": ") + 2) : label;
+    const before = text.slice(0, offset).trimEnd();
+    const named = before.toLowerCase().endsWith(name.toLowerCase()) || (before !== "" && lastWord(before) === lastWord(name));
+    return named ? "" : `${space}${name}`;
+  });
 }

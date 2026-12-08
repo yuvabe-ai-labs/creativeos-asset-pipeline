@@ -1,7 +1,7 @@
 // D619 — the attached pictures as the writer sees them: a handle each, and a label that is what the
 // canvas knows, else the picture's card (marked auto), else its file name or kind.
 import type { PictureSource } from "@/lib/nodes/resolve-inputs";
-import type { PictureCard } from "@/lib/db/media-cards";
+import type { PictureCard, CardKind } from "@/lib/db/media-cards";
 
 export type RosterEntry = {
   /** The upstream row id the stored chip points at (`@[Label](id)`). */
@@ -16,6 +16,8 @@ export type RosterEntry = {
   unnamedPerson: boolean;
   /** The chip's label name: the canvas name, else the card name, else the file name. */
   displayName: string;
+  /** The card's kind when the label came from a card, else null. */
+  cardKind: CardKind | null;
 };
 
 export const CANVAS_KNOWN: ReadonlySet<PictureSource> = new Set<PictureSource>([
@@ -71,6 +73,7 @@ export function buildRoster(
     let label: string;
     let handle: string;
     let displayName: string;
+    let cardKind: CardKind | null = null;
     if (!needsCard(p.source)) {
       const shown = name ?? FALLBACK[p.source];
       label = canvasLabel(p.source, shown);
@@ -78,6 +81,7 @@ export function buildRoster(
       handle = handleFor(shown, suffix);
       displayName = shown;
     } else if (card) {
+      cardKind = card.kind;
       label = unnamedPerson ? `person · unnamed (auto: ${card.about})` : `${card.kind} · ${card.name} (auto: ${card.about})`;
       handle = handleFor(unnamedPerson ? "unnamed person" : card.name);
       displayName = unnamedPerson ? (name ?? "unnamed person") : card.name;
@@ -91,7 +95,7 @@ export function buildRoster(
       displayName = name ?? FALLBACK[p.source];
     }
     return {
-      id: p.id, url: p.url, source: p.source, label, unnamedPerson, displayName,
+      id: p.id, url: p.url, source: p.source, label, unnamedPerson, displayName, cardKind,
       handle: unique(handle),
       group: p.id.split(":")[0],
     };

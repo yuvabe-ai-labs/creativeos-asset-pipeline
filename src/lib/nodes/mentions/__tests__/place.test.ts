@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { placeMentions, withoutChips } from "../place";
 import { buildRoster } from "../roster";
+import { renderRefs } from "@/lib/nodes/ref-binding";
+import { imageRefDialect, klingImageDialect, seedanceImageDialect } from "@/lib/nodes/prompt-token-dialect";
 
 const roster = buildRoster([
   { id: "a1", url: "u1", source: "avatar", name: "Ananya" },
@@ -47,5 +49,36 @@ describe("placeMentions word edges", () => {
 describe("withoutChips", () => {
   it("leaves the phrase and removes the chip, for the writer to read", () => {
     expect(withoutChips("Ananya @[Avatar: Ananya](a1) lifts the red sliders @[Product: Red sliders](p1).")).toBe("Ananya lifts the red sliders.");
+  });
+});
+
+describe("possessives", () => {
+  it("puts the chip after a possessive, never inside it", () => {
+    expect(placeMentions(beat("Ananya's hand waves.", [["ananya", "Ananya"]]), roster, new Set())).toBe("Ananya's @[Avatar: Ananya](a1) hand waves.");
+    expect(placeMentions(beat("Ananya’s hand waves.", [["ananya", "Ananya"]]), roster, new Set())).toBe("Ananya’s @[Avatar: Ananya](a1) hand waves.");
+    expect(placeMentions(beat("Ananya's", [["ananya", "Ananya"]]), roster, new Set())).toBe("Ananya's @[Avatar: Ananya](a1)");
+  });
+  it("leaves a phrase followed by 's' plus letters alone", () => {
+    expect(placeMentions(beat("Ananya'sx waves.", [["ananya", "Ananya"]]), roster, new Set())).toBe("Ananya @[Avatar: Ananya](a1)'sx waves.");
+  });
+});
+
+describe("withoutChips keeps a stand-alone noun", () => {
+  it("drops a chip that follows its own words", () => {
+    expect(withoutChips("Ananya @[Avatar: Ananya](a1) waves.")).toBe("Ananya waves.");
+    expect(withoutChips("the red sliders @[Product: Red sliders](p1) shine")).toBe("the red sliders shine");
+  });
+  it("writes a stand-alone chip as its name", () => {
+    expect(withoutChips("lifts @[Product: Chai pouch](p1) gently")).toBe("lifts Chai pouch gently");
+    expect(withoutChips("@[File: A.png](img-a) on the table")).toBe("A.png on the table");
+  });
+});
+
+describe("a placed chip renders in each model's token form", () => {
+  it("becomes the model's image token", () => {
+    const text = "Ananya @[Avatar: Ananya](a1) waves.";
+    expect(renderRefs(text, imageRefDialect(["a1"])).text).toBe("Ananya <IMAGE_REF_0> waves.");
+    expect(renderRefs(text, klingImageDialect(["a1"])).text).toContain("@image_1");
+    expect(renderRefs(text, seedanceImageDialect(["a1"])).text).toContain("@Image 1");
   });
 });

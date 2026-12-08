@@ -90,3 +90,12 @@ describe("buildRoster", () => {
     expect(r.some((e) => e.label.includes("·  "))).toBe(false);
   });
 });
+
+describe("cardKind", () => {
+  it("is the card's kind when the label came from a card, else null", () => {
+    const r = buildRoster([pic("a1", "avatar", "Nirmala"), pic("f1", "upload", "x.png", "u1"), pic("f2", "upload", "y.png", "u2")], new Map([
+      ["u1", { kind: "style" as const, name: "Warm light", about: "Golden hour colour" }],
+    ]));
+    expect(r.map((e) => e.cardKind)).toEqual([null, "style", null]);
+  });
+});

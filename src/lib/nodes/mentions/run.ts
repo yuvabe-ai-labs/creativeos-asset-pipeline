@@ -50,5 +50,13 @@ export function sumUsage(a: ModelUsage | null, b: ModelUsage | null): ModelUsage
     const x = (a as Record<string, unknown>)[k], y = (b as Record<string, unknown>)[k];
     if (typeof x === "number" || typeof y === "number") out[k] = (typeof x === "number" ? x : 0) + (typeof y === "number" ? y : 0);
   }
+  for (const [group, key] of [["prompt_tokens_details", "cached_tokens"], ["completion_tokens_details", "reasoning_tokens"]] as const) {
+    const ga = (a as Record<string, unknown>)[group] as Record<string, unknown> | undefined;
+    const gb = (b as Record<string, unknown>)[group] as Record<string, unknown> | undefined;
+    const x = ga?.[key], y = gb?.[key];
+    if (typeof x === "number" || typeof y === "number") {
+      out[group] = { ...(gb ?? {}), [key]: (typeof x === "number" ? x : 0) + (typeof y === "number" ? y : 0) };
+    }
+  }
   return out as ModelUsage;
 }

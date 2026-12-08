@@ -43,3 +43,12 @@ describe("sumUsage", () => {
     expect(sumUsage(null, { prompt_tokens: 1 } as any)).toEqual({ prompt_tokens: 1 });
   });
 });
+
+describe("sumUsage details", () => {
+  it("also adds cached and reasoning token details from either side", () => {
+    const a = { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15, prompt_tokens_details: { cached_tokens: 4 }, completion_tokens_details: { reasoning_tokens: 2 } } as any;
+    const b = { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15, prompt_tokens_details: { cached_tokens: 1 } } as any;
+    expect(sumUsage(a, b)).toMatchObject({ prompt_tokens: 20, prompt_tokens_details: { cached_tokens: 5 }, completion_tokens_details: { reasoning_tokens: 2 } });
+    expect(sumUsage(b, { prompt_tokens: 1 } as any)).toMatchObject({ prompt_tokens_details: { cached_tokens: 1 } });
+  });
+});

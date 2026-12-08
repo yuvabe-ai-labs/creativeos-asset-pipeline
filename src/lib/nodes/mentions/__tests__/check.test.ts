@@ -70,3 +70,23 @@ describe("retryFeedback and droppedNotes", () => {
     expect(droppedNotes(problems, ["c1"])).toEqual(["Shot 1: “She” could not be linked to a picture."]);
   });
 });
+
+describe("guide cards and retry wording", () => {
+  it("refuses an upload whose card kind is style, logo or storyboard", () => {
+    for (const kind of ["style", "logo", "storyboard"] as const) {
+      const r = buildRoster([{ id: "f9", url: "u9", source: "upload", name: "ref.png" }], new Map([["u9", { kind, name: "Mood board", about: "Colours only" }]]));
+      const ps = checkMentions([beat("The mood board glows.", [[r[0].handle, "The mood board"]])], r);
+      expect(ps.map((p) => p.kind)).toEqual(["guide"]);
+    }
+  });
+  it("does not refuse a product card", () => {
+    const r = buildRoster([{ id: "f9", url: "u9", source: "upload", name: "ref.png" }], new Map([["u9", { kind: "product" as const, name: "Chai pouch", about: "Red pouch" }]]));
+    expect(checkMentions([beat("The Chai pouch glows.", [[r[0].handle, "Chai pouch"]])], r)).toEqual([]);
+  });
+  it("asks for the whole plan or for the beat", () => {
+    const ps = checkMentions([beat("She waves.", [["ananya", "She"]])], roster);
+    expect(retryFeedback(ps, ["c1"])).toContain("return the whole plan again");
+    expect(retryFeedback(ps, ["c1"], false)).toContain("return the beat again");
+    expect(retryFeedback(ps, ["c1"], false)).not.toContain("whole plan");
+  });
+});
