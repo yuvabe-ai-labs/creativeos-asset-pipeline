@@ -164,3 +164,19 @@ export async function getVersionById(versionId: string): Promise<NodeVersionRow 
   if (error) throw error;
   return (data as NodeVersionRow | null) ?? null;
 }
+
+/** D619 — the prompt or instruction each version was generated from, for picture cards. One query. */
+export async function listGenerationPrompts(versionIds: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const ids = [...new Set(versionIds.filter(Boolean))];
+  if (ids.length === 0) return out;
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase.from("node_versions").select("id, params_used").in("id", ids);
+  if (error) throw error;
+  for (const row of (data ?? []) as Array<{ id: string; params_used: Record<string, unknown> | null }>) {
+    const p = row.params_used ?? {};
+    const text = [p.instruction, p.prompt].find((v) => typeof v === "string" && v.trim()) as string | undefined;
+    if (text) out.set(row.id, text.trim());
+  }
+  return out;
+}

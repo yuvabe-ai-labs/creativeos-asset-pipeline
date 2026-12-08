@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { MultishotPlan } from "@/lib/nodes/multishot-plan";
-import { MULTISHOT_BEAT_SCHEMA, planSchemaForCuts } from "@/prompts/multishot-prompt-generate";
+import { beatSchemaFor, planSchemaForCuts } from "@/prompts/multishot-prompt-generate";
 import { KLING_OMNI_MODEL_ID, GEMINI_OMNI_MODEL_ID, SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
 
 vi.mock("server-only", () => ({}));
@@ -54,6 +54,15 @@ vi.mock("@/lib/nodes/resolve-inputs", () => ({
 }));
 
 vi.mock("@/lib/db/versions", () => ({ insertVersion: vi.fn(async () => ({ id: "v1" })) }));
+
+vi.mock("@/lib/nodes/mentions/run", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/nodes/mentions/run")>("@/lib/nodes/mentions/run");
+  const { buildRoster } = await vi.importActual<typeof import("@/lib/nodes/mentions/roster")>("@/lib/nodes/mentions/roster");
+  return {
+    ...actual,
+    rosterFor: vi.fn(async () => buildRoster([{ id: "a1", url: "u1", source: "avatar", name: "Ananya" }], new Map())),
+  };
+});
 
 // runPromptGeneration owns reserve -> call -> settle -> version. The tests care about what the
 // route hands it, so it runs `call()` and reports back.
@@ -187,7 +196,7 @@ describe("POST multishot-prompt — refine scopes", () => {
     it("sends the beat schema for a cut refine", async () => {
       returns({ text: "Rewritten." });
       await post({ scope: "cut", cutId: "c1", plan: PLAN, note: "tighter" });
-      expect(create.mock.calls[0][0].response_format.json_schema.schema).toBe(MULTISHOT_BEAT_SCHEMA);
+      expect(create.mock.calls[0][0].response_format.json_schema.schema).toEqual(beatSchemaFor(["ananya"]));
     });
 
     // The plan schema, narrowed to THIS node's cut ids. The intermittent "The writer referenced a
@@ -199,7 +208,7 @@ describe("POST multishot-prompt — refine scopes", () => {
       returns(PLAN);
       await post({ scope: "all", note: "punchier" });
       const schema = create.mock.calls[0][0].response_format.json_schema.schema;
-      expect(schema).toEqual(planSchemaForCuts(CUTS.map((c) => c.id), []));
+      expect(schema).toEqual(planSchemaForCuts(CUTS.map((c) => c.id), ["ananya"]));
       expect(schema.properties.beats.items.properties.cutId.enum).toEqual(["c1", "c2"]);
     });
 
@@ -447,8 +456,9 @@ describe("POST multishot-prompt — reference binding", () => {
     const res = await post({ scope: "cut", cutId: "c2", plan: stored, note: "flatter" });
     expect(res.status).toBe(200);
     const sent = userText(create.mock.calls[0][0]);
-    expect(sent).toContain("<IMAGE_REF_0>");
+    // D619 — the writer reads the plan without chips and re-links what it names.
     expect(sent).not.toContain("@[File: A.png]");
+    expect(sent).toContain('"text": "the jar"');
     // …and the merged plan comes back stored by id again.
     const json = await res.json();
     expect(json.plan.beats[0].text).toBe("the jar @[File: A.png](img-a)");
@@ -570,7 +580,7 @@ describe("POST multishot-prompt — Direction references (D281)", () => {
     returns(PLAN);
     await post({ instruction: "" });
     const content = create.mock.calls[0][0].messages[1].content as Array<{ type: string; text?: string }>;
-    expect(content[1]).toEqual({ type: "text", text: "Reference image 1:" });
+    expect(content[1]).toEqual({ type: "text", text: "Reference image 1 · ref: ananya · person · Ananya (avatar)" });
     expect(content[2].type).toBe("image_url");
   });
 });
@@ -582,5 +592,46 @@ describe("POST multishot-prompt - no price row (D558)", () => {
     const res = await post({ scope: "all" });
     expect(res.status).toBe(409);
     expect((await res.json()).error).toBe(NO_PRICE_MESSAGE);
+  });
+});
+
+describe("D619 mentions", () => {
+  const reply = (beats: unknown) => ({ choices: [{ message: { content: JSON.stringify({ references: [], beats, notes: [] }) } }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } });
+
+  it("places a chip after a checked phrase and holds mentions to the attached handles", async () => {
+    create.mockResolvedValueOnce(reply([
+      { cutId: "c1", text: "Ananya lifts the keys.", mentions: [{ ref: "ananya", phrase: "Ananya" }] },
+      { cutId: "c2", text: "A cab door swings open.", mentions: [] },
+    ]));
+    const res = await post({ scope: "all" });
+    expect(res.status).toBe(200);
+    const sent = create.mock.calls.at(-1)![0];
+    expect(sent.response_format.json_schema.schema.properties.beats.items.properties.mentions.items.properties.ref.enum).toEqual(["ananya"]);
+    const output = (await runPromptGeneration.mock.results.at(-1)!.value).output;
+    expect(output.beats[0].text).toBe("Ananya @[Avatar: Ananya](a1) lifts the keys.");
+  });
+
+  it("retries once with the problems, then drops what still fails and notes it", async () => {
+    const bad = [
+      { cutId: "c1", text: "She lifts the keys.", mentions: [{ ref: "ananya", phrase: "She" }] },
+      { cutId: "c2", text: "A cab door swings open.", mentions: [] },
+    ];
+    create.mockResolvedValueOnce(reply(bad)).mockResolvedValueOnce(reply(bad));
+    await post({ scope: "all" });
+    const retry = create.mock.calls.at(-1)![0];
+    expect(retry.messages.at(-1).content).toContain("is a pronoun");
+    const output = (await runPromptGeneration.mock.results.at(-1)!.value).output;
+    expect(output.beats[0].text).toBe("She lifts the keys.");
+    expect(output.writerNotes).toContain("Shot 1: “She” could not be linked to a picture.");
+  });
+
+  it("makes no second call when every mention passes", async () => {
+    create.mockClear();
+    create.mockResolvedValueOnce(reply([
+      { cutId: "c1", text: "Ananya lifts the keys.", mentions: [{ ref: "ananya", phrase: "Ananya" }] },
+      { cutId: "c2", text: "A cab door swings open.", mentions: [] },
+    ]));
+    await post({ scope: "all" });
+    expect(create).toHaveBeenCalledTimes(1);
   });
 });

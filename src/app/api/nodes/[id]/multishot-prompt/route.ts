@@ -11,7 +11,7 @@ import {
 import { refEntriesOf, resolveRefMentions } from "@/lib/nodes/ref-binding";
 import { resolvePlanMentions } from "@/lib/nodes/plan-mentions";
 import {
-  MULTISHOT_BEAT_SCHEMA,
+  beatSchemaFor,
   planSchemaForCuts,
   refineInstruction,
 } from "@/prompts/multishot-prompt-generate";
@@ -19,7 +19,12 @@ import { refRolesFromReading } from "@/lib/nodes/ref-roles";
 import { multishotPromptFor } from "@/prompts/multishot-prompt-for";
 import { multishotCapabilityFor } from "@/lib/nodes/multishot-models";
 import { buildUserContent, isVisionAttachment } from "@/lib/nodes/compose-message";
+import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import { insertVersion } from "@/lib/db/versions";
+import { rosterFor, applyMentions, sumUsage } from "@/lib/nodes/mentions/run";
+import { checkMentions, retryFeedback, droppedNotes, dropKey, type MentionBeat } from "@/lib/nodes/mentions/check";
+import { rosterLine } from "@/lib/nodes/mentions/roster";
+import { withoutChips } from "@/lib/nodes/mentions/place";
 import { NO_PRICE_MESSAGE, NoPriceError } from "@/lib/ai-models/run-price";
 import { runPromptGeneration, CreditLimitError, type ModelUsage } from "@/lib/api/prompt-run";
 import { describeModelRequest } from "@/lib/nodes/model-request";
@@ -110,6 +115,15 @@ export async function POST(
     // narrow refine (D236). Stored plans hold image IDS; the writer only ever sees positions.
     const refs = refEntriesOf(resolved.upstream);
     const refIds = refs.map((r) => r.id);
+
+    // D619 — who each attached picture is, as the writer will be told. Cards for pictures the canvas
+    // does not know are read from the cache or written now, in parallel; a failed one falls back.
+    const roster = await rosterFor(resolved.upstream, {
+      orgId: effectiveOrgId, clientId, userId: caller.userId, userEmail: caller.email, nodeId,
+    });
+    const handles = roster.map((r) => r.handle);
+    const imageLabels = roster.map(rosterLine);
+    const cutOrder = resolved.cuts.map((c) => c.id);
     const planCap = multishotCapabilityFor(
       scope === "all" ? resolved.targetModel : previousPlan?.targetModel,
     );
@@ -147,7 +161,14 @@ export async function POST(
         // the same shot the turn's own shot list already names. Unresolved, it would reach the
         // writer as literal markup and be read as prose.
         note: resolvePlanMentions(note, resolved.cuts),
-        plan: previousPlan ? renderPlanRefs(previousPlan, planCap, refIds) : { beats: [] },
+        // D619 — the writer reads the plan without chips; it re-links what it names.
+        plan: previousPlan
+          ? renderPlanRefs(
+              { ...previousPlan, look: withoutChips(previousPlan.look), beats: previousPlan.beats.map((b) => ({ ...b, text: withoutChips(b.text) })) },
+              planCap,
+              refIds,
+            )
+          : { beats: [] },
       });
 
     const model = `openai:${spec.model}`;
@@ -195,6 +216,7 @@ export async function POST(
             effectiveInstruction: instruction,
             upstream: resolved.upstream,
           }),
+          imageLabels,
         },
         paramsUsed: {
           instruction,
@@ -242,28 +264,55 @@ export async function POST(
           // The one-shot refine schema needs no such treatment: it contains no `cutId` at all. A
           // "cut" refine names its shot in the INSTRUCTION and returns bare text, which is why that
           // path never produced this error in the first place.
-          const schema =
-            scope === "cut" ? MULTISHOT_BEAT_SCHEMA : planSchemaForCuts(resolved.cuts.map((c) => c.id), []);
-
-          const completion = await openai.chat.completions.create({
-            model: spec.model,
-            response_format: {
-              type: "json_schema",
-              json_schema: { name: "multishot_plan", schema, strict: true },
+          const schema = scope === "cut" ? beatSchemaFor(handles) : planSchemaForCuts(cutOrder, handles);
+          const messages: ChatCompletionMessageParam[] = [
+            { role: "system", content: spec.system },
+            {
+              role: "user",
+              content: buildUserContent(user, resolved.upstream.filter(isVisionAttachment), {
+                labelImages: true,
+                imageLabels,
+              }),
             },
-            messages: [
-              { role: "system", content: spec.system },
-              {
-                role: "user",
-                content: buildUserContent(user, resolved.upstream.filter(isVisionAttachment), {
-                  labelImages: true,
-                }),
+          ];
+          const ask = () =>
+            openai.chat.completions.create({
+              model: spec.model,
+              response_format: {
+                type: "json_schema",
+                json_schema: { name: "multishot_plan", schema, strict: true },
               },
-            ],
-          });
+              messages,
+            });
 
-          const raw = JSON.parse(completion.choices[0]?.message?.content ?? "null");
+          const completion = await ask();
+          let rawText = completion.choices[0]?.message?.content ?? "null";
           usage = (completion.usage ?? null) as ModelUsage | null;
+          let raw = JSON.parse(rawText);
+
+          // D619 — check every mention; one retry with the exact problems; what still fails is dropped
+          // and noted. A refine returns one beat: check it as the beat being refined.
+          const asBeats = (r: any): MentionBeat[] =>
+            scope === "cut"
+              ? [{ cutId: cutId!, text: String(r?.text ?? ""), mentions: Array.isArray(r?.mentions) ? r.mentions : [] }]
+              : (Array.isArray(r?.beats) ? r.beats : []).map((b: any) => ({
+                  cutId: String(b?.cutId ?? ""),
+                  text: String(b?.text ?? ""),
+                  mentions: Array.isArray(b?.mentions) ? b.mentions : [],
+                }));
+          let problems = checkMentions(asBeats(raw), roster);
+          if (problems.length > 0) {
+            messages.push({ role: "assistant", content: rawText }, { role: "user", content: retryFeedback(problems, cutOrder) });
+            const second = await ask();
+            rawText = second.choices[0]?.message?.content ?? "null";
+            usage = sumUsage(usage, (second.usage ?? null) as ModelUsage | null);
+            raw = JSON.parse(rawText);
+            problems = checkMentions(asBeats(raw), roster);
+          }
+          const dropped = new Set(problems.map((p) => dropKey(p.cutId, p.handle)));
+          const placed = applyMentions(asBeats(raw), roster, dropped);
+          raw = scope === "cut" ? { ...raw, text: placed[0]?.text ?? raw?.text } : { ...raw, beats: placed };
+          const dropNotes = droppedNotes(problems, cutOrder);
 
           // MERGED BEFORE VALIDATION, and validated WHOLE. The merge is what makes the version
           // row equal the plan the node ends up holding — the look re-run used to record a full
@@ -308,7 +357,7 @@ export async function POST(
           // D615 — a whole write carries only the notes the writer just returned (its reply has
           // `notes`, never `writerNotes`, so no older note survives); a one-shot refine keeps the
           // notes of the plan it merged into.
-          const writerNotes = scope === "all" ? asWriterNotes(raw?.notes) : [];
+          const writerNotes = [...(scope === "all" ? asWriterNotes(raw?.notes) : []), ...dropNotes].slice(0, 10);
           const stamped =
             scope === "all"
               ? {
@@ -318,7 +367,9 @@ export async function POST(
                   ...(writerNotes.length > 0 ? { writerNotes } : {}),
                   targetModel: multishotCapabilityFor(resolved.targetModel).id,
                 }
-              : parsed.plan;
+              : dropNotes.length > 0
+                ? { ...parsed.plan, writerNotes: [...(parsed.plan.writerNotes ?? []), ...dropNotes].slice(0, 10) }
+                : parsed.plan;
 
           // BUG-010 — stored by image id, so a later disconnect cannot re-point a citation.
           return { output: storePlanRefs(stamped, planCap, refs), usage };
