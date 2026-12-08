@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { cardDisplayName } from "@/lib/nodes/canvas-picture";
+import { useCanvasId } from "@/components/canvas/canvas-id-context";
+import { usePictureName } from "@/hooks/queries/picture-names";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { AlertTriangle, Loader2, Paperclip, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,6 +29,8 @@ export function FileNode({ id, data, selected }: NodeProps) {
   const focusedNodeId = useCanvasStore((s) => s.focusedNodeId);
   const setFocusedNodeId = useCanvasStore((s) => s.setFocusedNodeId);
   const d = data as FileNodeData;
+  // D620 — untitled, it is called by its picture's card name (read from the canvas's one load).
+  const cardOf = usePictureName(useCanvasId());
   const [focusOpen, setFocusOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const connState = useNodeConnectionState(id, "file");
@@ -86,7 +91,7 @@ export function FileNode({ id, data, selected }: NodeProps) {
         nodeId={id}
         nodeType="file"
         title={d.title ?? ""}
-        placeholder="Untitled file"
+        placeholder={cardDisplayName(cardOf(d.fileUrl)) ?? "Untitled file"}
         onCommitTitle={(t) => updateNodeData(id, { title: t })}
         status={
           <div className="flex items-center gap-1">

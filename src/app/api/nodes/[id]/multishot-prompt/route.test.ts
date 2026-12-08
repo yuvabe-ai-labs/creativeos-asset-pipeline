@@ -612,6 +612,21 @@ describe("D619 mentions", () => {
     expect(output.beats[0].text).toBe("Ananya @[Avatar: Ananya](a1) lifts the keys.");
   });
 
+  it("returns the card names it used, so the canvas can show them (D620)", async () => {
+    const { rosterFor } = await import("@/lib/nodes/mentions/run");
+    const { buildRoster } = await vi.importActual<typeof import("@/lib/nodes/mentions/roster")>("@/lib/nodes/mentions/roster");
+    vi.mocked(rosterFor).mockResolvedValueOnce(buildRoster([
+      { id: "a1", url: "u1", source: "avatar", name: "Ananya" },
+      { id: "c9", url: "u9", source: "generated", name: null },
+    ], new Map([["u9", { kind: "scene" as const, name: "Kitchen walk", about: "x" }]])));
+    create.mockResolvedValueOnce(reply([
+      { cutId: "c1", text: "Ananya lifts the keys.", mentions: [] },
+      { cutId: "c2", text: "A cab door swings open.", mentions: [] },
+    ]));
+    const res = await post({ scope: "all" });
+    expect((await res.json()).pictureNames).toEqual({ u9: { kind: "scene", name: "Kitchen walk" } });
+  });
+
   it("sums both replies' tokens and calls the writer exactly twice on a retry", async () => {
     const bad = [
       { cutId: "c1", text: "She lifts the keys.", mentions: [{ ref: "ananya", phrase: "She" }] },

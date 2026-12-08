@@ -403,6 +403,10 @@ export async function POST(
           resolved.sequenceVoiceover,
         ),
         versionId,
+        // D620 — the card names this write used, so the canvas shows them without a refetch.
+        pictureNames: Object.fromEntries(
+          roster.filter((e) => e.cardKind && e.cardName).map((e) => [e.url, { kind: e.cardKind, name: e.cardName }]),
+        ),
       });
     } catch (e) {
       if (e instanceof NoPriceError) return apiError(NO_PRICE_MESSAGE, 409);

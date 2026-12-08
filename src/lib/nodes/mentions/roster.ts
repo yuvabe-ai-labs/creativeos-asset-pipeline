@@ -19,6 +19,8 @@ export type RosterEntry = {
   displayName: string;
   /** The card's kind when the label came from a card, else null. */
   cardKind: CardKind | null;
+  /** D620 — the card's own name ("unnamed person" for a person), else null: what the canvas shows. */
+  cardName: string | null;
 };
 
 export const CANVAS_KNOWN: ReadonlySet<PictureSource> = new Set<PictureSource>([
@@ -107,7 +109,7 @@ export function buildRoster(
     }
     label += historyLabel(p.history);
     return {
-      id: p.id, url: p.url, source: p.source, label, unnamedPerson, displayName, cardKind,
+      id: p.id, url: p.url, source: p.source, label, unnamedPerson, displayName, cardKind, cardName: card?.name ?? null,
       handle: unique(handle),
       group: p.id.split(":")[0],
     };

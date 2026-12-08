@@ -37,6 +37,25 @@ export function canvasNodeName(data: Record<string, unknown>): string | undefine
   return name || undefined;
 }
 
+/** D620 — a picture's card name as shown: an unnamed person reads "Unnamed person". */
+export function cardDisplayName(card: { kind: string; name: string } | undefined): string | undefined {
+  if (!card?.name.trim()) return undefined;
+  return card.kind === "person" && card.name === "unnamed person" ? "Unnamed person" : card.name;
+}
+
+/**
+ * D620 — what an input row calls a canvas node: the name someone gave it, else its picture's card
+ * name, else its type. `cardOf` reads the canvas's picture names (usePictureName); it never fetches.
+ */
+export function inputRowLabel(
+  type: string | null | undefined,
+  data: Record<string, unknown>,
+  typeLabel: string,
+  cardOf?: (url: string | undefined) => { kind: string; name: string } | undefined,
+): string {
+  return canvasNodeName(data) || cardDisplayName(cardOf?.(canvasPicture(type, data).fileUrl)) || typeLabel;
+}
+
 type PreviewRow = { nodeId: string; label: string; type: string; text: string; fileUrl?: string; fileKind?: string; useLlm?: boolean };
 type RailRow = { id: string; label: string; type: string; fileUrl?: string; fileKind?: string };
 

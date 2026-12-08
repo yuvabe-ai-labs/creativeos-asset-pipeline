@@ -255,6 +255,18 @@ Reference image 2 · ref: kiran-picks-buta-pack · scene · Kiran Picks Buta Pac
 logo. `shot`: the picture is not a canvas storyboard panel or sketch, nor a style or logo card; a second
 `shot` in one beat is a problem. Problems go back in the one retry, then are dropped and noted.
 
+### What the operator sees
+
+A picture nobody named is called by its card's name everywhere the canvas names it: its chips, the `@`
+picker, the reference strip, the connected inputs and its own node's title placeholder. A typed title
+always wins. A card person reads "Unnamed person"; a person the operator's prompt named reads by that
+name. A picture with no card yet keeps its type name ("Composite") until its first prompt write.
+
+Requests: the canvas loads its names once (`GET /api/canvases/:cid/picture-names`: its picture nodes'
+URL fields, then their cards; two queries whatever the canvas size), cached with TanStack Query and
+read by every node from the cache. A multishot write returns the names it used (`pictureNames`) and
+they are merged into the cache; nothing is refetched or polled.
+
 ### A refine
 
 The previous plan is shown without chips; a beat's opening `Using @[…] as the exact visual reference: `

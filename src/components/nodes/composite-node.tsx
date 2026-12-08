@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { cardDisplayName } from "@/lib/nodes/canvas-picture";
+import { useCanvasId } from "@/components/canvas/canvas-id-context";
+import { usePictureName } from "@/hooks/queries/picture-names";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { Combine } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,6 +29,8 @@ import { NodeMedia } from "./node-media";
 export function CompositeNode({ id, data, selected, positionAbsoluteX, positionAbsoluteY }: NodeProps) {
   const d = data as CompositeNodeData;
   const imageUrl = typeof d.parsed === "string" ? d.parsed : null;
+  // D620 — untitled, it is called by its picture's card name (read from the canvas's one load).
+  const cardOf = usePictureName(useCanvasId());
   // D384 — the card takes the image's shape. Before the first load, the chosen aspect ratio.
   const media = useNodeMediaSize(id, { width: d.mediaWidth, height: d.mediaHeight }, parseAspectRatio((d.params as Record<string, unknown> | undefined)?.aspect_ratio));
   const updateNodeData = useCanvasStore((s) => s.updateNodeData);
@@ -73,7 +78,7 @@ export function CompositeNode({ id, data, selected, positionAbsoluteX, positionA
             nodeId={id}
             nodeType="composite"
             title={d.title ?? ""}
-            placeholder="Composite"
+            placeholder={cardDisplayName(cardOf(imageUrl ?? undefined)) ?? "Composite"}
             onCommitTitle={(t) => updateNodeData(id, { title: t })}
           />
           <div className="px-3 py-3">
