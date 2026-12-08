@@ -64,6 +64,7 @@ import { useCanvasApprovalSync } from "./use-canvas-approval-sync";
 import { useCanvasCostLiveUpdates } from "@/hooks/queries/canvas-cost";
 import { usePrefetchNodeVersions, useNodeVersionsLiveSync } from "@/hooks/queries/node-versions";
 import { usePrefetchNodeUpstream } from "@/hooks/queries/node-upstream";
+import { useLoadPictureNames, useNameUpload } from "@/hooks/queries/picture-names";
 import { CanvasEditableProvider } from "./canvas-editable-context";
 import { AutosaveFlushProvider } from "./autosave-flush-context";
 import { CanvasIdProvider } from "./canvas-id-context";
@@ -193,6 +194,9 @@ export function Canvas({
   // R8.3: keep every node's ApprovalBadge live while the canvas is open, so a reviewer's
   // decision made elsewhere lands here without a reload.
   useCanvasApprovalSync(canvasId);
+  // D620 — the card names of the canvas's unnamed pictures: one request for the whole canvas.
+  useLoadPictureNames(canvasId);
+  const nameUpload = useNameUpload(canvasId);
   // Every cost figure on the canvas reads one shared query; this is its one live refresh.
   useCanvasCostLiveUpdates(canvasId, (nodeId) =>
     storeApi.getState().nodes.some((n) => n.id === nodeId),
@@ -345,6 +349,7 @@ export function Canvas({
           imageWidth: result.imageWidth,
           imageHeight: result.imageHeight,
         });
+        nameUpload(newNodeId, { fileKind: result.fileKind, fileUrl: result.fileUrl, filename: result.filename });
         toast.success("Image pasted");
       } catch (e) {
         deleteNode(newNodeId);

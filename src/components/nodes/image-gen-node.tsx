@@ -1,6 +1,8 @@
 "use client";
 
-import { canvasNodeName, canvasPicture } from "@/lib/nodes/canvas-picture";
+import { canvasNodeName, canvasPicture, cardDisplayName } from "@/lib/nodes/canvas-picture";
+import { useCanvasId } from "@/components/canvas/canvas-id-context";
+import { usePictureName } from "@/hooks/queries/picture-names";
 import { useMemo, useState } from "react";
 import { useGenerationStatus } from "@/hooks/use-generation-status";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
@@ -88,6 +90,8 @@ export function ImageGenNode({ id, data, selected, positionAbsoluteX, positionAb
   const d = data as ImageGenNodeData;
   const title    = d.title ?? "";
   const imageUrl = (d.parsed ?? null) as string | null;
+  // D620 — untitled, it is called by its picture's card name (read from the canvas's one load).
+  const cardOf = usePictureName(useCanvasId());
   // D384 — the card takes the image's shape. Before the first load, the chosen aspect ratio.
   const media = useNodeMediaSize(id, { width: d.mediaWidth, height: d.mediaHeight }, parseAspectRatio((d.params as Record<string, unknown> | undefined)?.aspect_ratio));
   // D29: active version's approval status (present once a version exists).
@@ -140,7 +144,7 @@ export function ImageGenNode({ id, data, selected, positionAbsoluteX, positionAb
           nodeId={id}
           nodeType="image-gen"
           title={title}
-          placeholder="Image Gen"
+          placeholder={cardDisplayName(cardOf(imageUrl ?? undefined)) ?? "Image Gen"}
           onCommitTitle={(t) => updateNodeData(id, { title: t })}
           status={
             // While processing, the header carries no indicator — the Processing pill

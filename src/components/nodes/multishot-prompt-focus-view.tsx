@@ -78,6 +78,8 @@ import { storedRefDialect, missingRefsMessage } from "@/lib/nodes/ref-binding";
 import type { VoLine } from "@/lib/nodes/reel-script";
 import type { RefineScope } from "@/lib/nodes/refine-suggestions";
 import { useMentionUpstream } from "@/hooks/use-mention-upstream";
+import { useMergePictureNames } from "@/hooks/queries/picture-names";
+import { useCanvasId } from "@/components/canvas/canvas-id-context";
 
 type MultishotPromptFocusViewProps = {
   open: boolean;
@@ -125,6 +127,7 @@ export function MultishotPromptFocusView({
 }: MultishotPromptFocusViewProps) {
   // The @-mention list: the wired inputs plus the script's avatar while it is in this shot.
   const mentionUpstream = useMentionUpstream(nodeId, upstream);
+  const mergePictureNames = useMergePictureNames(useCanvasId());
   const params = useParams<{ id: string }>();
   const setFocusedNodeId = useCanvasStore((s) => s.setFocusedNodeId);
   // The model the upstream Multishot node is currently SET to — what the next Generate will use.
@@ -508,6 +511,7 @@ export function MultishotPromptFocusView({
     if (!res.ok) {
       throw new Error(res.status === 402 ? creditRefusalMessage(json.error) : json.error ?? "Generation failed");
     }
+    mergePictureNames(json.pictureNames);
     return json as { plan: MultishotPlan; versionId: string | null };
   }
 

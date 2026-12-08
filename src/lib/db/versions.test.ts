@@ -5,7 +5,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createServerSupabase: () => ({ from: mockFrom }),
 }));
 
-import { setActiveVersion } from "./versions";
+import { setActiveVersion, listPictureInstructions } from "./versions";
 
 type Write = { table: string; values: Record<string, unknown>; eqCol: string; eqVal: string };
 
@@ -69,5 +69,51 @@ describe("setActiveVersion", () => {
   it("does not throw when only the realtime bump fails", async () => {
     stubDb({ failOn: "node_versions" });
     await expect(setActiveVersion("node-1", "ver-2")).resolves.toBeUndefined();
+  });
+});
+
+describe("listPictureInstructions (D620)", () => {
+  const rows = [
+    { id: "v1", node_id: "c1", created_at: "2026-12-01", p_instruction: null, p_prompt: null, i_instruction: "@[Avatar: Kiran](a1) picks the pack" },
+    { id: "v2", node_id: "c1", created_at: "2026-12-02", p_instruction: null, p_prompt: null, i_instruction: "warmer light" },
+    { id: "v3", node_id: "c1", created_at: "2026-12-03", p_instruction: null, p_prompt: null, i_instruction: "wider frame" },
+    { id: "g1", node_id: "g", created_at: "2026-12-01", p_instruction: null, p_prompt: "a red pouch", i_instruction: null },
+  ];
+  function stub() {
+    const calls: Record<string, unknown[]> = {};
+    mockFrom.mockImplementation((table: string) => {
+      calls.table = [table];
+      const q = {
+        select: (cols: string) => { calls.select = [cols]; return q; },
+        in: (col: string, ids: string[]) => { calls.in = [col, ids]; return q; },
+        is: (col: string, v: unknown) => { calls.is = [col, v]; return q; },
+        order: async () => ({ data: rows, error: null }),
+      };
+      return q;
+    });
+    return calls;
+  }
+
+  it("reads a Composite's instructions from inputs_used, oldest first, in one query by node", async () => {
+    const calls = stub();
+    const out = await listPictureInstructions([{ nodeId: "c1", versionId: "v3" }, { nodeId: "g", versionId: "g1" }]);
+    expect(out.get("c1")).toEqual(["@[Avatar: Kiran](a1) picks the pack", "warmer light", "wider frame"]);
+    expect(out.get("g")).toEqual(["a red pouch"]);
+    expect(calls.in).toEqual(["node_id", ["c1", "g"]]);
+    expect(calls.is).toEqual(["error", null]);
+    // Only the instruction fields, never the composed prompt or the picture list.
+    expect(String(calls.select[0])).toContain("inputs_used->>instruction");
+    expect(String(calls.select[0])).not.toMatch(/inputs_used(,|\s|$)/);
+  });
+
+  it("stops at the version shown, so a restored version carries no later edit", async () => {
+    stub();
+    expect((await listPictureInstructions([{ nodeId: "c1", versionId: "v2" }])).get("c1")).toEqual(["@[Avatar: Kiran](a1) picks the pack", "warmer light"]);
+  });
+
+  it("asks nothing when there are no pictures", async () => {
+    stub();
+    expect((await listPictureInstructions([])).size).toBe(0);
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 });

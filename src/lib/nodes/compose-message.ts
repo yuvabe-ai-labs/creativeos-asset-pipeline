@@ -83,12 +83,14 @@ function toImagePart(u: UpstreamPreview, detail: ImagePart["image_url"]["detail"
 // Direction ("reference image 2 (kitchen.png)", via resolveRefMentions) points at a picture the
 // writer can actually tell apart. Off by default — every other caller's message is unchanged.
 //
+// D619 — `imageLabels[i]` replaces the plain label with the handle, role and name of picture i.
+//
 // D319 — labelled images are also sent at `detail: "high"`: the multishot writer now reads a
 // storyboard's panels and inventories a background's props, which "auto" can downsample past.
 export function buildUserContent(
   compiledText: string,
   upstream: UpstreamPreview[],
-  opts: { labelImages?: boolean } = {},
+  opts: { labelImages?: boolean; imageLabels?: string[] } = {},
 ): UserContent {
   const visionAttachments = upstream.filter(isVisionAttachment);
   if (visionAttachments.length === 0) return compiledText;
@@ -97,7 +99,7 @@ export function buildUserContent(
     { type: "text", text: compiledText },
     ...visionAttachments.flatMap((u, i): ContentPart[] =>
       opts.labelImages
-        ? [{ type: "text", text: `Reference image ${i + 1}:` }, toImagePart(u, "high")]
+        ? [{ type: "text", text: opts.imageLabels?.[i] ?? `Reference image ${i + 1}:` }, toImagePart(u, "high")]
         : [toImagePart(u)],
     ),
   ];
