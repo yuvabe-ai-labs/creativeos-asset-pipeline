@@ -1,4 +1,5 @@
 import { isGeneratedImageType } from "./image-node-types";
+import { normalizeTitle, titleFromFilename } from "./title";
 import type { LocationNodeData, ProductNodeData } from "@/lib/scripts/asset-nodes";
 
 /**
@@ -41,6 +42,23 @@ export function canvasNodeName(data: Record<string, unknown>): string | undefine
 export function cardDisplayName(card: { kind: string; name: string } | undefined): string | undefined {
   if (!card?.name.trim()) return undefined;
   return card.kind === "person" && card.name === "unnamed person" ? "Unnamed person" : card.name;
+}
+
+/**
+ * D620 — the title an uploaded picture takes from its card: only when its title is empty or still
+ * the one made from the file name, never over a typed one, and never "Unnamed person" (an unnamed
+ * person keeps an empty title, so the node invites a name). Null when the title stays.
+ */
+export function titleFromCard(
+  current: { title?: string; filename?: string },
+  card: { kind: string; name: string } | undefined,
+): string | null {
+  if (!card || (card.kind === "person" && card.name === "unnamed person")) return null;
+  const title = normalizeTitle(current.title ?? "");
+  const filename = current.filename ?? "";
+  const auto = !title || (!!filename && (title === titleFromFilename(filename) || title === normalizeTitle(filename)));
+  const name = cardDisplayName(card);
+  return auto && name && name !== title ? name : null;
 }
 
 /**

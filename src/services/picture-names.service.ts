@@ -15,3 +15,18 @@ class PictureNamesService {
 }
 
 export const pictureNamesService = new PictureNamesService();
+
+class PictureCardService {
+  /** POST /api/nodes/:id/picture-card — names a picture just uploaded to the node. */
+  async name(nodeId: string, url: string, filename?: string): Promise<PictureNames> {
+    const res = await fetch(`/api/nodes/${nodeId}/picture-card`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, filename }),
+    });
+    const json = await readJson<{ names?: PictureNames }>(res, "Could not name the picture.");
+    return json.names ?? {};
+  }
+}
+
+export const pictureCardService = new PictureCardService();

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { useNameUpload } from "@/hooks/queries/picture-names";
+import { useCanvasId } from "@/components/canvas/canvas-id-context";
 import { ArrowLeft, Eraser, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { SheetTitle } from "@/components/ui/sheet";
@@ -81,6 +83,8 @@ export function DrawFocusView({
     toBlob,
   } = useDrawingCanvas(canvasRef);
   const [saving, setSaving] = useState(false);
+  // D620 — a just-uploaded image gets its name and description at once.
+  const nameUpload = useNameUpload(useCanvasId());
   const [localInstr, setLocalInstr] = useState(instructions ?? "");
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
@@ -100,6 +104,7 @@ export function DrawFocusView({
         filename: result.filename,
         instructions: localInstr,
       });
+      nameUpload(nodeId, { fileKind: "image", fileUrl: result.fileUrl, filename: result.filename });
       toast.success("Sketch saved");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Save failed");

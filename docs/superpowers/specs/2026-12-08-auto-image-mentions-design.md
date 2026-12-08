@@ -262,6 +262,15 @@ picker, the reference strip, the connected inputs and its own node's title place
 always wins. A card person reads "Unnamed person"; a person the operator's prompt named reads by that
 name. A picture with no card yet keeps its type name ("Composite") until its first prompt write.
 
+An image upload (a file dropped on the canvas or attached in a File node, a saved sketch) is named at
+once: after the upload, the browser makes one request (`POST /api/nodes/:id/picture-card`) that
+writes the card (cost recorded, never charged) and answers with the name. Only the node's own upload
+can be named there (the URL must be under its upload folder, the check the upload's finalize makes).
+When the node's title is empty or still the one made from the file name, the card's name becomes its
+title; a typed title is never touched, and an unnamed person keeps an empty title. A failed call leaves
+the upload as it was. Composites and Image Gen outputs are still named at their first prompt write:
+an edit chain makes a new picture per edit, mostly drafts.
+
 Requests: the canvas loads its names once (`GET /api/canvases/:cid/picture-names`: its picture nodes'
 URL fields, then their cards; two queries whatever the canvas size), cached with TanStack Query and
 read by every node from the cache. A multishot write returns the names it used (`pictureNames`) and

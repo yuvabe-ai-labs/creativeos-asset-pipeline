@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cardDisplayName, inputRowLabel } from "./canvas-picture";
+import { cardDisplayName, inputRowLabel, titleFromCard } from "./canvas-picture";
 
 describe("D620 picture names on the canvas", () => {
   const cards: Record<string, { kind: string; name: string }> = {
@@ -21,5 +21,19 @@ describe("D620 picture names on the canvas", () => {
     expect(cardDisplayName({ kind: "person", name: "Sneha" })).toBe("Sneha");
     expect(cardDisplayName({ kind: "person", name: "unnamed person" })).toBe("Unnamed person");
     expect(cardDisplayName(undefined)).toBeUndefined();
+  });
+});
+
+describe("titleFromCard (D620)", () => {
+  const card = { kind: "product", name: "Chai pouch" };
+  it("fills an empty title or one made from the file name", () => {
+    expect(titleFromCard({ title: "", filename: "IMG_2041.png" }, card)).toBe("Chai pouch");
+    expect(titleFromCard({ title: "ChatGPT Image Nov 25", filename: "ChatGPT_Image_Nov-25.png" }, card)).toBe("Chai pouch");
+    expect(titleFromCard({ title: "download.png", filename: "download.png" }, card)).toBe("Chai pouch");
+  });
+  it("never replaces a typed title, and leaves an unnamed person untitled", () => {
+    expect(titleFromCard({ title: "Hero pouch", filename: "IMG_2041.png" }, card)).toBeNull();
+    expect(titleFromCard({ title: "", filename: "a.png" }, { kind: "person", name: "unnamed person" })).toBeNull();
+    expect(titleFromCard({ title: "", filename: "a.png" }, undefined)).toBeNull();
   });
 });
