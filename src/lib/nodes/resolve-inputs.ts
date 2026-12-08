@@ -10,6 +10,7 @@ import type { ReelScript, VoLine } from "@/lib/nodes/reel-script";
 import type { MultishotCut } from "@/lib/nodes/multishot-cuts";
 import { describeVoLineForWriter, multishotVoiceover } from "@/lib/nodes/voiceover";
 import { isGeneratedImageType } from "@/lib/nodes/image-node-types";
+import { scriptAssetTagOf } from "@/lib/scripts/asset-nodes";
 
 const TYPE_LABEL: Record<string, string> = {
   script: "Script",
@@ -47,6 +48,8 @@ export type UpstreamPreview = {
   useLlm?: boolean;
   /** BUG-010 — the image's own name (title or filename), used to label a stored citation. */
   name?: string;
+  /** D619 — what this picture is, for the multishot writer's labels. Set on picture rows only. */
+  picture?: { source: PictureSource; name: string | null };
 };
 
 export type ResolvedPromptInputs = {
@@ -135,6 +138,26 @@ export type RawUpstream = {
   activeOutput: unknown;
 };
 
+export type PictureSource =
+  | "avatar" | "avatar-sheet" | "product" | "product-angle" | "location"
+  | "storyboard" | "still" | "generated" | "sketch" | "upload";
+
+/** D619 — what the canvas knows about a picture row: its source, and its name when it has one. */
+export function pictureOf(u: RawUpstream): { source: PictureSource; name: string | null } {
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const title = text(u.data.title);
+  if (u.data.presenter === "sheet") return { source: "avatar-sheet", name: title };
+  if (u.data.presenter === true) return { source: "avatar", name: title };
+  const tag = scriptAssetTagOf(u.data);
+  if (tag?.kind === "product") return { source: tag.angle > 0 ? "product-angle" : "product", name: tag.name };
+  if (tag?.kind === "location") return { source: "location", name: tag.name };
+  if (tag?.kind === "storyboard") return { source: "storyboard", name: tag.name };
+  if (tag?.kind === "still") return { source: "still", name: tag.name };
+  if (isGeneratedImageType(u.type)) return { source: "generated", name: title };
+  if (u.type === "draw") return { source: "sketch", name: title };
+  return { source: "upload", name: title ?? text(u.data.filename) };
+}
+
 // Pure mapping of one upstream node into a video-prompt UpstreamPreview. Differs from the
 // image path in two ways: a Shot renders via renderShotForVideo (action/objective, not the
 // D23 image slice), and an Image Gen still travels as a VISION fileUrl with no text leak.
@@ -153,7 +176,10 @@ export function mapUpstreamForVideo(u: RawUpstream): UpstreamPreview {
   if (isGeneratedImageType(u.type)) {
     // The still's URL is the active output (a string). Feed it as vision, never as text.
     const url = typeof u.activeOutput === "string" ? u.activeOutput : undefined;
-    return { ...base, text: "", fileUrl: url, fileKind: "image", ...(name ? { name } : {}) };
+    return {
+      ...base, text: "", fileUrl: url, fileKind: "image", ...(name ? { name } : {}),
+      picture: pictureOf(u),
+    };
   }
   if (u.type === "shot") {
     // D229 — a Shot is always ONE continuous take now; there is no flag left to branch on. A
@@ -171,6 +197,7 @@ export function mapUpstreamForVideo(u: RawUpstream): UpstreamPreview {
       fileKind: u.data.fileKind as string | undefined,
       useLlm: u.type === "file" ? (u.data.useLlm as boolean | undefined) : undefined,
       ...(name ? { name } : {}),
+      picture: pictureOf(u),
     };
   }
   return { ...base, text: getNodeOutput({ type: u.type, data: u.data, activeOutput: u.activeOutput }) };
