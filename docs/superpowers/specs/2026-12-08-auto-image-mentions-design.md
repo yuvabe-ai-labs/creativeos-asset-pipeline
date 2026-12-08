@@ -1,6 +1,6 @@
 # The multishot writer links each attached picture it names — design
 
-**Date:** 2026-12-08 · **Decision:** D619 (refines D233, D232) · **Status:** approved direction, not built
+**Date:** 2026-12-08 · **Decision:** D619 (refines D233, D232), D620 (§10) · **Status:** built (PR #173)
 
 ## Goal
 
@@ -27,7 +27,7 @@ that is written once, when the picture is uploaded or generated.
 A card is `{ kind, name, about }`:
 
 - `kind`: person, product, place, storyboard, logo, style or scene.
-- `name`: 2 to 5 words. A person on a card is always "unnamed person".
+- `name`: 2 to 5 words. A person is "unnamed person" unless the operator's generation instruction names them (§10).
 - `about`: at most 15 words on what tells the picture apart (colour, model, outfit, framing, setting).
 
 ### Where a picture's label comes from, strongest first
@@ -196,6 +196,88 @@ so a version can say what the writer was told. `paramsUsed.promptId` records the
 retry, when one happens, is part of the same version and its token usage is added to the version's. A
 card call records its own cost.
 
+## 10. Composites: a shot's look and its moments (D620)
+
+A Composite is rarely one thing. In production, operators link it as the look of the whole shot, as one
+moment in the action, as a person or product as seen in that scene, now and then as a character with no
+avatar, and three times as a sheet of several frames. Each mention therefore says what it is.
+
+### Roles
+
+Each mention is `{ ref, role, phrase }`:
+
+| Role | What it is | `phrase` | Where the chip goes |
+|---|---|---|---|
+| `thing` | A person, product or place the beat names | The name or noun | After the phrase (§5) |
+| `moment` | A picture of one moment of this shot: its people, product and setting together | The beat's words for that moment, at most 12 | After the phrase |
+| `shot` | A picture of the whole shot, not tied to one moment | `""` | The beat opens with `Using @[…] as the exact visual reference: ` |
+
+A shot passing through several moment pictures lists each, in the order they happen; the order follows
+the words. A moment's words may contain a thing's name ("opens the GIVA Gift Box"): both chips stay, the
+thing's first. One chip per picture per beat; at most one `shot` per beat; things keep one chip per
+thing per beat.
+
+### What the writer is told about each Composite
+
+The label of a generated picture gains what code reads from the operator's own words, after the card:
+
+```
+Reference image 2 · ref: kiran-picks-buta-pack · scene · Kiran Picks Buta Pack (auto: man reaching for a pack on a wooden shelf) · made from: Kiran (avatar), Buta-8 pack (product), Clean kitchen counter (location) · asked for: "close up of kiran picks the buta 8 pack from the wooden colored shelf"
+```
+
+- **made from:** the chips in its instructions: a storyboard panel (`storyboard S3 · PAYOFF`), avatars,
+  products, locations, other pictures.
+- **asked for:** its first instruction that names a picture, then its last two edits ("Then edited:
+  recolor the background"). The latest instruction alone often says nothing about what the picture
+  shows. Read with one query for all the write's generated pictures.
+- A picture of one person made from exactly one avatar is that avatar's person (`person · Rina (made from
+  the avatar Rina)`). A card names a person only when the instruction names them; never from a face.
+- Card kinds: `person` is one person on their own or from several angles, with no action or setting
+  that matters; `scene` is people doing something somewhere.
+
+### Rules added to MENTIONS
+
+- What a picture was made from and asked for are the operator's words: facts.
+- A picture made from a shot's storyboard panel, or whose people, setting and action match a shot,
+  belongs to that shot, as `shot` or `moment`. Several beats may list one picture when they share the
+  place and look. A scene picture that fits no beat is left out and noted.
+- A styled product, or a person placed in a setting, is a picture of a shot: listed as `shot` or
+  `moment`, and the plain product or person picture is still listed as the `thing`.
+- "The reference", "the exact scene", "as in the reference" or "cut to the scene" in a shot's text,
+  with no picture named, means the attached scene picture that fits it.
+- A sheet of several frames is listed, as `shot`, only where the shot's text asks to follow a storyboard
+  or sequence. A storyboard sketch, a style picture and a brand mark are never listed.
+
+### Checks
+
+`thing` mentions keep §4's checks. `moment`: the phrase is in the beat, is not a pronoun and has at most
+14 words; the picture is not a canvas storyboard panel or sketch, nor a card of kind storyboard, style or
+logo. `shot`: the picture is not a canvas storyboard panel or sketch, nor a style or logo card; a second
+`shot` in one beat is a problem. Problems go back in the one retry, then are dropped and noted.
+
+### A refine
+
+The previous plan is shown without chips; a beat's opening `Using @[…] as the exact visual reference: `
+is removed with its chip.
+
+### Measured
+
+30 production multishot nodes, 11 brands, where operators had linked Composites by hand (57 links), sent
+exactly as the app sends them. The operators' chips are only in the beats they edited, never in the shot
+text.
+
+| Rules | Links found | Time |
+|---|---|---|
+| §1–§9 only | 22 of 57 | 19.9 s |
+| Roles | 37 of 57 | 22.2 s |
+| Roles, history, avatar names, styled shots, "the reference" (this section) | 44 of 57; 39 of 54 on a second run | 20.3 s |
+| The same, with a styled product carded as a scene | 40 of 57, twice | 21.0 s |
+
+No link named the wrong person or product. Links the operator did not make were sibling pictures of the
+same scene or product, or a replaced Composite at the same moment. Still missed: near-identical
+Composites (six styled shots of one jar), a scene reused for a close-up of one detail, a scene showing
+someone the shot does not have (left out, with a note).
+
 ## Testing
 
 - `handlesOf`: slugs, duplicates, sheet and angle suffixes, a name that slugs to nothing.
@@ -213,7 +295,11 @@ card call records its own cost.
 - The route: one retry on a failed check and none on a clean answer; the retry's usage recorded; a refine
   binds within its beat only.
 - Prompt tests: MENTIONS and SEVERAL PICTURES OF ONE THING replace the old block in all three writers;
-  the schema's `ref` enum equals the attached handles.
+  the schema's `ref` enum equals the attached handles and `role` is `thing`, `moment` or `shot`.
+- §10: a moment chip after its words; two moments in order; a moment containing a thing (both chips);
+  a shot opening the beat; a second shot refused; a sheet or style picture as a moment refused; a
+  label with made from and asked for; a person made from one avatar named as it; the history read
+  from `inputs_used` for a Composite; a refine removing the opening shot chip.
 
 ## Decided
 
