@@ -219,10 +219,13 @@ card call records its own cost.
 
 - No sure/unsure mark on a mention for now: every surviving mention is placed as a normal chip.
 - A card call is recorded as cost only; it is not charged in credits.
+- A picture with no card at write time gets a card from the card call, the same as any other card. The
+  writer's own reading of each picture (`references`, D319) is not saved as a card: it is written in
+  passing, during the plan, and every card should be made the same way.
 
-## Open questions
+## Later
 
-- A Multishot cut built from a script shot: does the cut keep the shot's `onScreen`, `products` and
-  `location`, so the writer can be told who and what is in each shot, and code can check it?
-- Should the multishot writer's own reading of each picture (`references`, D319) be saved as the card
-  for a picture that has none, in place of a separate first-use card call?
+- A Multishot cut built from a script shot could carry the shot's `onScreen`, `products` and `location`,
+  so the writer is told who and what is in each shot and code checks the links against it. Not part of
+  this change: whether cuts keep that list is not yet known, and the links held without it in every
+  test.
