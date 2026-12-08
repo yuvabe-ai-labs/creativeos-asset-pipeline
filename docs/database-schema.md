@@ -1,6 +1,6 @@
 # Database schema map
 
-Generated from migrations up to **0111** (`supabase/migrations/0001_init.sql` … `0111_ai_luna_price.sql`; GPT-6 Luna's catalog and price rows 0110–0111 follow the canvas copilot's 0108–0109; the model catalog's 0076–0089 follow the copilot journey's 0067, billing's 0090–0100 follow the catalog, the admin agencies list's 0101 follows billing, and Admin's plans and payments reads 0102 follow it, then the plan price moves 0103, the price approvals 0104, the owner credit emails 0105, the owner's Usage page reads 0106 and the free-credits-ended email 0107). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied. 0063, 0064 and 0065 are pairs too: the permission work's `0063_close_views_and_count_resends`, `0064_lock_node_files_bucket`, `0065_client_scoped_reads`, and the copilot journey's `0063_client_market_status`, `0064_client_copilot_messages`, `0065_kb_review_writes` (then `0066_copilot_turn_traces`). A bare number below means the permission work's file; the copilot journey's are named in full.
+Generated from migrations up to **0112** (`supabase/migrations/0001_init.sql` … `0112_media_cards.sql`; GPT-6 Luna's catalog and price rows 0110–0111 follow the canvas copilot's 0108–0109; the model catalog's 0076–0089 follow the copilot journey's 0067, billing's 0090–0100 follow the catalog, the admin agencies list's 0101 follows billing, and Admin's plans and payments reads 0102 follow it, then the plan price moves 0103, the price approvals 0104, the owner credit emails 0105, the owner's Usage page reads 0106 the free-credits-ended email 0107, and the multishot writer's picture cards 0112 (D619)). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied. 0063, 0064 and 0065 are pairs too: the permission work's `0063_close_views_and_count_resends`, `0064_lock_node_files_bucket`, `0065_client_scoped_reads`, and the copilot journey's `0063_client_market_status`, `0064_client_copilot_messages`, `0065_kb_review_writes` (then `0066_copilot_turn_traces`). A bare number below means the permission work's file; the copilot journey's are named in full.
 It shows the state after every migration has run: later `alter`/`drop`/`create or replace` are folded in.
 
 - **Access.** The code reads and writes through the service-role client (`createServerSupabase`, `src/lib/supabase/server.ts`), which bypasses RLS. The browser client is used only for Realtime on the tables marked *Realtime* below; their `org isolation` select policy is what lets it receive rows, and since 0065 it lets a person read only the rows of clients they may see (credit transactions: owners only).
@@ -416,6 +416,11 @@ Measured duration and stream facts of a media URL. *0059*
 ### media_transcripts
 Word-level transcript of a media URL (Auto captions). *0060*
 - `url` text PK · `language` · `words` jsonb · `engine` · `model` · `duration_seconds`
+- RLS: service role only.
+
+### media_cards
+A picture's kind, short name and one-line description, written once by a model looking at it, for the multishot writer's picture labels (D619). *0112*
+- `url` text PK · `kind` check person/product/place/storyboard/logo/style/scene · `name` · `about` · `model`
 - RLS: service role only.
 
 ---
