@@ -243,7 +243,7 @@ export async function POST(
           // "cut" refine names its shot in the INSTRUCTION and returns bare text, which is why that
           // path never produced this error in the first place.
           const schema =
-            scope === "cut" ? MULTISHOT_BEAT_SCHEMA : planSchemaForCuts(resolved.cuts.map((c) => c.id));
+            scope === "cut" ? MULTISHOT_BEAT_SCHEMA : planSchemaForCuts(resolved.cuts.map((c) => c.id), []);
 
           const completion = await openai.chat.completions.create({
             model: spec.model,

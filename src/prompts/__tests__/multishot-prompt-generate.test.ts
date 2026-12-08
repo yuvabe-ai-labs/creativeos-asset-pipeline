@@ -8,11 +8,13 @@ import {
   refineInstruction,
   MULTISHOT_PLAN_SCHEMA,
   planSchemaForCuts,
+  beatSchemaFor,
+  referenceIdentificationBlock,
 } from "../multishot-prompt-generate";
 import { multishotPromptFor } from "../multishot-prompt-for";
 import { multishotPromptKling, MULTISHOT_KLING_PROMPT_ID } from "../multishot-prompt-kling";
 import { MULTISHOT_MODELS } from "@/lib/nodes/multishot-models";
-import { SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
+import { KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID, GEMINI_OMNI_MODEL_ID } from "@/lib/ai-models/model-ids";
 import { REF_ROLES } from "@/lib/nodes/ref-roles";
 import { MULTISHOT_AUTHORING_MODEL, SUBJECT_SILENT_CAMERA } from "../video-prompt-generate";
 
@@ -51,7 +53,7 @@ describe("multishotPromptGenerate", () => {
     expect(props.notes.type).toBe("array");
 
     const beat = props.beats.items;
-    expect(Object.keys(beat.properties).sort()).toEqual(["cutId", "text"]);
+    expect(Object.keys(beat.properties).sort()).toEqual(["cutId", "text"]); // the canonical schema; mentions are added per request (planSchemaForCuts)
     // Durations are the operator's, taken from the cuts. Offering the writer a `seconds` field
     // would let it break the budget the whole design protects.
     expect(Object.keys(beat.properties)).not.toContain("seconds");
@@ -157,21 +159,22 @@ describe("refineInstruction", () => {
 // `enum`, strict structured outputs constrain decoding, so a foreign id is unrepresentable.
 describe("planSchemaForCuts", () => {
   const CUT_IDS = ["9f1c3a7e-2b44-4d51-8a0e-1c7d6f0b2e93", "0b8e5d21-7c3f-42aa-9de4-5f6a1b8c0d77"];
+  const HANDLES = ["maya", "red-sliders"];
   const cutIdSchema = (schema: Record<string, unknown>) =>
     (schema.properties as Record<string, { items: { properties: { cutId: Record<string, unknown> } } }>)
       .beats.items.properties.cutId;
 
   it("constrains cutId to exactly the ids it was given", () => {
-    expect(cutIdSchema(planSchemaForCuts(CUT_IDS)).enum).toEqual(CUT_IDS);
+    expect(cutIdSchema(planSchemaForCuts(CUT_IDS, HANDLES)).enum).toEqual(CUT_IDS);
   });
 
   it("does not admit an id the node does not have", () => {
-    const allowed = cutIdSchema(planSchemaForCuts(CUT_IDS)).enum as string[];
+    const allowed = cutIdSchema(planSchemaForCuts(CUT_IDS, HANDLES)).enum as string[];
     expect(allowed).not.toContain("9f1c3a7e-2b44-4d51-8a0e-1c7d6f0b2e83");
   });
 
   it("stays a valid strict-mode schema, with the reading first and the notes kept", () => {
-    const schema = planSchemaForCuts(CUT_IDS) as {
+    const schema = planSchemaForCuts(CUT_IDS, HANDLES) as {
       additionalProperties: boolean;
       required: string[];
       properties: Record<string, { items?: { additionalProperties: boolean; required: string[] } }>;
@@ -182,19 +185,19 @@ describe("planSchemaForCuts", () => {
 
     const beat = schema.properties.beats.items!;
     expect(beat.additionalProperties).toBe(false);
-    expect([...beat.required].sort()).toEqual(["cutId", "text"]);
+    expect([...beat.required].sort()).toEqual(["cutId", "mentions", "text"]);
   });
 
   // Built per request from a module-level constant: a mutating implementation would leak one node's
   // cut ids into the next request's schema.
   it("leaves the canonical schema untouched", () => {
-    planSchemaForCuts(CUT_IDS);
+    planSchemaForCuts(CUT_IDS, HANDLES);
     expect(MULTISHOT_PLAN_SCHEMA.properties.beats.items.properties.cutId).not.toHaveProperty("enum");
   });
 
   // `enum: []` is unsatisfiable and OpenAI rejects the request outright.
-  it("returns the unconstrained schema when there are no cuts", () => {
-    expect(planSchemaForCuts([])).toBe(MULTISHOT_PLAN_SCHEMA);
+  it("leaves cutId unconstrained when there are no cuts", () => {
+    expect(cutIdSchema(planSchemaForCuts([], HANDLES))).toBe(MULTISHOT_PLAN_SCHEMA.properties.beats.items.properties.cutId);
   });
 
   // Sound only while every writer answers against the one schema (D238).
@@ -413,11 +416,11 @@ describe("references (D281, D319, D441, D491, D615)", () => {
     expect(system).toMatch(/keep\s+the shot's own words \("the car"\) rather than guess, and say so in your notes/);
   });
 
-  // D233 — a token pointing at the wrong photograph fails silently.
-  it.each(writers)("%s: writes no reference tokens and keeps the operator's placeholders", (_, system) => {
-    expect(system).toMatch(/DO NOT WRITE REFERENCE TOKENS/);
-    expect(system).toMatch(/<IMAGE_REF_0>, "reference image 2"/);
-    expect(system).toMatch(/keep any\s+placeholder they left for it/);
+  // D233 refined by D619 — the writer still writes no token, but lists which words mean which picture.
+  it.each(writers)("%s: writes no reference tokens, lists mentions, keeps the operator's placeholders", (_, system) => {
+    expect(system).not.toMatch(/DO NOT WRITE REFERENCE TOKENS/);
+    expect(system).toMatch(/Never write a token or pointer into a beat's text: no <IMAGE_REF_0>, "reference image 2"/);
+    expect(system).toMatch(/a reference placeholder the operator left/);
   });
 });
 
@@ -459,8 +462,39 @@ describe("each model's own rules (D615)", () => {
   });
 
   it("bumps every prompt id", () => {
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@18");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@15");
-    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@14");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@19");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@16");
+    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@15");
+  });
+});
+
+describe("D619 mentions", () => {
+  it("replaces the no-tokens block with MENTIONS and the best-fit rule, in every writer", () => {
+    for (const m of [GEMINI_OMNI_MODEL_ID, KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID]) {
+      const s = multishotPromptFor(m).system;
+      expect(s).not.toContain("DO NOT WRITE REFERENCE TOKENS");
+      expect(s).toContain("MENTIONS");
+      expect(s).toContain("SEVERAL PICTURES OF ONE THING");
+      expect(s).toContain("never linked to the name of a person in the shot");
+    }
+    expect(referenceIdentificationBlock("timecode")).toContain("never a pronoun");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@19");
+  });
+
+  it("holds each mention to the attached handles, after the text", () => {
+    const s = planSchemaForCuts(["c1", "c2"], ["ananya", "red-sliders"]) as any;
+    const item = s.properties.beats.items;
+    expect(item.required).toEqual(["cutId", "text", "mentions"]);
+    expect(Object.keys(item.properties)).toEqual(["cutId", "text", "mentions"]);
+    expect(item.properties.mentions.items.properties.ref.enum).toEqual(["ananya", "red-sliders"]);
+    expect(item.properties.cutId.enum).toEqual(["c1", "c2"]);
+    const b = beatSchemaFor(["ananya"]) as any;
+    expect(b.required).toEqual(["references", "text", "mentions"]);
+    expect(b.properties.mentions.items.properties.ref.enum).toEqual(["ananya"]);
+  });
+
+  it("asks for no mentions when no picture is attached", () => {
+    const s = planSchemaForCuts(["c1"], []) as any;
+    expect(s.properties.beats.items.properties.mentions.maxItems).toBe(0);
   });
 });

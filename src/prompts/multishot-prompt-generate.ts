@@ -51,7 +51,8 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 //     D616 (same id, unshipped): the direction outranks the prompt's own rules too; a must-not
 //     order stays a sentence, "follow this reference" writes out what it shows, a style order
 //     becomes concrete camera and light choices.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@18";
+// @19 (D619): MENTIONS — the writer lists which words mean which picture; code places the chips. Best-fit rule for several pictures of one thing.
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@19";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -209,9 +210,9 @@ prompt after you write. Never write, quote or paraphrase them, and never describ
 With no voiceover, nobody speaks to camera unless the shot text says so.`;
 
 /**
- * How to READ the attached reference images and write each role. Per D233 the writer never assigns
- * reference tokens; the operator attaches pictures by hand, and since D615 the writer keeps the
- * placeholder the operator left for that. The storyboard is guidance for what a shot leaves open,
+ * How to READ the attached reference images and write each role. Per D233 the writer never writes a token;
+ * per D619 it lists which words mean which picture and code places the chip. Since D615 the writer keeps the
+ * placeholder the operator left. The storyboard is guidance for what a shot leaves open,
  * never a constraint over the shot text (D615, replacing D453's "the storyboard wins"). The worked
  * example differs per model only so a Kling prompt never shows Omni's timecode ladder.
  */
@@ -261,10 +262,28 @@ ties it to one picture, name that one. When several pictures could fit and nothi
 the shot's own words ("the car") rather than guess, and say so in your notes. Use only the references
 a shot calls for; a background or a character applies to every shot it plausibly belongs in.
 
-DO NOT WRITE REFERENCE TOKENS
-Never write <IMAGE_REF_0>, "reference image 2", @Image1 or any other pointer into the attachment
-list: a wrong one binds the wrong picture silently. The operator attaches pictures by hand; keep any
-placeholder they left for it.`;
+MENTIONS
+Never write a token or pointer into a beat's text: no <IMAGE_REF_0>, "reference image 2", @Image1,
+"the first image" or a handle. The text names things in plain words. Then, in that beat's
+\`mentions\`, list each reference that appears in the beat, so it can be attached to your words:
+- \`ref\`: the handle shown with that picture (\`ref: maya\`). The text next to each picture says
+  what is known about it. Text marked "auto" was written by a model looking at the picture: a good
+  hint, not a fact. An "unnamed" person has no known name: never linked to the name of a person in the shot unless something else ties that name to this picture.
+- \`phrase\`: the words in THIS beat's text that name it, copied character for character. Use a name
+  or a noun ("Maya", "the red sliders"), never a pronoun ("she", "it", "them"). For a place, use
+  the words naming the place itself ("the living room", "the wet street"), never an object in it.
+List a PRODUCT or CHARACTER reference in every beat it is in, and only there. A reference that is
+attached but not in this shot is not listed: a person who is not in the shot is never mentioned,
+even to say they are absent. List a BACKGROUND reference only when the beat names its place. Never
+list a STORYBOARD, STYLE or BRAND MARK reference. When you cannot tell which picture a shot means,
+list none for it and say so in your notes.
+
+SEVERAL PICTURES OF ONE THING
+When several attached pictures show the same product, person or place (its angles, a profile sheet,
+generated shots of it), list the ONE that best fits this beat: its angle, framing and setting (a
+top-down shot gets the overhead picture, a shot of the back label gets the back, a shot on a stone gets
+the picture on the stone). Different beats may list different pictures of the same thing. Never leave a
+beat without a mention only because there are several pictures of it.`;
 }
 
 /** Omni's copy. */
@@ -410,6 +429,26 @@ export const MULTISHOT_PLAN_SCHEMA = {
 } as const;
 const SCHEMA = MULTISHOT_PLAN_SCHEMA;
 
+/** D619 — one beat's mentions, held to the attached handles; none when nothing is attached. */
+function mentionsSchema(handles: string[]): Record<string, unknown> {
+  if (handles.length === 0) {
+    return { type: "array", maxItems: 0, description: "No pictures are attached: always empty.", items: { type: "object", additionalProperties: false, required: ["ref", "phrase"], properties: { ref: { type: "string" }, phrase: { type: "string" } } } };
+  }
+  return {
+    type: "array",
+    description: "Fill AFTER the text. One entry per reference that appears in this beat (see MENTIONS).",
+    items: {
+      type: "object",
+      additionalProperties: false,
+      required: ["ref", "phrase"],
+      properties: {
+        ref: { type: "string", enum: handles, description: "The handle shown with the picture." },
+        phrase: { type: "string", description: "The words in this beat's text naming it, copied exactly." },
+      },
+    },
+  };
+}
+
 /**
  * The plan schema for ONE request, with `cutId` constrained by `enum` to the node's actual cut ids.
  *
@@ -431,18 +470,17 @@ const SCHEMA = MULTISHOT_PLAN_SCHEMA;
  * a writer that ever forked its own schema fails there loudly instead of silently getting Omni's
  * shape with the enum bolted on.
  *
- * Returns the UNCONSTRAINED schema for an empty list: `enum: []` is not a satisfiable schema and
+ * Leaves `cutId` unconstrained for an empty list: `enum: []` is not a satisfiable schema and
  * OpenAI rejects the request outright. The route already 400s a node with no cuts long before here,
  * so this is a guard against a caller that doesn't, not a supported path.
  *
  * Cut counts are small (Kling caps at 6, Seedance's 30s ladder at ~30), comfortably inside strict
  * mode's enum limits.
  */
-export function planSchemaForCuts(cutIds: string[]): Record<string, unknown> {
-  if (cutIds.length === 0) return MULTISHOT_PLAN_SCHEMA as unknown as Record<string, unknown>;
-
+export function planSchemaForCuts(cutIds: string[], handles: string[]): Record<string, unknown> {
   const beats = MULTISHOT_PLAN_SCHEMA.properties.beats;
   const item = beats.items;
+  const cutId = cutIds.length === 0 ? item.properties.cutId : { ...item.properties.cutId, enum: cutIds };
   return {
     ...MULTISHOT_PLAN_SCHEMA,
     properties: {
@@ -451,13 +489,24 @@ export function planSchemaForCuts(cutIds: string[]): Record<string, unknown> {
         ...beats,
         items: {
           ...item,
+          required: ["cutId", "text", "mentions"],
           properties: {
-            ...item.properties,
-            cutId: { ...item.properties.cutId, enum: cutIds },
+            cutId,
+            text: item.properties.text,
+            mentions: mentionsSchema(handles),
           },
         },
       },
     },
+  };
+}
+
+/** D619 — the one-shot refine schema with this request's handles. */
+export function beatSchemaFor(handles: string[]): Record<string, unknown> {
+  return {
+    ...MULTISHOT_BEAT_SCHEMA,
+    required: ["references", "text", "mentions"],
+    properties: { ...MULTISHOT_BEAT_SCHEMA.properties, mentions: mentionsSchema(handles) },
   };
 }
 

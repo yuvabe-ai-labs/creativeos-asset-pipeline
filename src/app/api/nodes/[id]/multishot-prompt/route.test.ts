@@ -199,7 +199,7 @@ describe("POST multishot-prompt — refine scopes", () => {
       returns(PLAN);
       await post({ scope: "all", note: "punchier" });
       const schema = create.mock.calls[0][0].response_format.json_schema.schema;
-      expect(schema).toEqual(planSchemaForCuts(CUTS.map((c) => c.id)));
+      expect(schema).toEqual(planSchemaForCuts(CUTS.map((c) => c.id), []));
       expect(schema.properties.beats.items.properties.cutId.enum).toEqual(["c1", "c2"]);
     });
 

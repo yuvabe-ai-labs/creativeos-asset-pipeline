@@ -35,7 +35,8 @@ import { MULTISHOT_AUTHORING_MODEL } from "./video-prompt-generate";
 //     within a beat and sound, written only when the shot asks for it (it had been adding sound
 //     to shots that asked for none). The part order moves the shot's sentences whole, never
 //     splitting or repeating one (gpt-6-luna listed the subject up front and then wrote it again).
-export const MULTISHOT_SEEDANCE_PROMPT_ID = "multishot-prompt-seedance@14";
+// @15 (D619): MENTIONS and the best-fit rule via the shared core.
+export const MULTISHOT_SEEDANCE_PROMPT_ID = "multishot-prompt-seedance@15";
 
 /** Seedance's own rules: no per-beat limit, the order it reads a beat in, and its sound marks. */
 const SEEDANCE_RULES = `LENGTH
