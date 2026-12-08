@@ -244,6 +244,7 @@ export async function POST(
               cuts: resolved.cuts,
               scope,
               cutId,
+              imageLabels,
             },
             // Raw, un-narrowed (see prompt-run.ts's ModelUsage contract) — null only when the
             // call never returned a completion at all (e.g. a network failure before the
@@ -302,12 +303,20 @@ export async function POST(
                 }));
           let problems = checkMentions(asBeats(raw), roster);
           if (problems.length > 0) {
-            messages.push({ role: "assistant", content: rawText }, { role: "user", content: retryFeedback(problems, cutOrder) });
-            const second = await ask();
-            rawText = second.choices[0]?.message?.content ?? "null";
-            usage = sumUsage(usage, (second.usage ?? null) as ModelUsage | null);
-            raw = JSON.parse(rawText);
-            problems = checkMentions(asBeats(raw), roster);
+            // The retry is a bonus: if it fails, the first answer stands, its problems are dropped and
+            // noted, and the tokens already spent stay on the record.
+            try {
+              messages.push({ role: "assistant", content: rawText }, { role: "user", content: retryFeedback(problems, cutOrder, scope !== "cut") });
+              const second = await ask();
+              const secondText = second.choices[0]?.message?.content ?? "null";
+              usage = sumUsage(usage, (second.usage ?? null) as ModelUsage | null);
+              const secondRaw = JSON.parse(secondText);
+              rawText = secondText;
+              raw = secondRaw;
+              problems = checkMentions(asBeats(raw), roster);
+            } catch (e) {
+              console.error("[mentions]", "retry failed, keeping the first answer", e instanceof Error ? e.message : e);
+            }
           }
           const dropped = new Set(problems.map((p) => dropKey(p.cutId, p.handle)));
           const placed = applyMentions(asBeats(raw), roster, dropped);
@@ -357,7 +366,7 @@ export async function POST(
           // D615 — a whole write carries only the notes the writer just returned (its reply has
           // `notes`, never `writerNotes`, so no older note survives); a one-shot refine keeps the
           // notes of the plan it merged into.
-          const writerNotes = [...(scope === "all" ? asWriterNotes(raw?.notes) : []), ...dropNotes].slice(0, 10);
+          const writerNotes = [...dropNotes, ...(scope === "all" ? asWriterNotes(raw?.notes) : [])].slice(0, 10);
           const stamped =
             scope === "all"
               ? {
@@ -368,7 +377,7 @@ export async function POST(
                   targetModel: multishotCapabilityFor(resolved.targetModel).id,
                 }
               : dropNotes.length > 0
-                ? { ...parsed.plan, writerNotes: [...(parsed.plan.writerNotes ?? []), ...dropNotes].slice(0, 10) }
+                ? { ...parsed.plan, writerNotes: [...dropNotes, ...(parsed.plan.writerNotes ?? [])].slice(0, 10) }
                 : parsed.plan;
 
           // BUG-010 — stored by image id, so a later disconnect cannot re-point a citation.

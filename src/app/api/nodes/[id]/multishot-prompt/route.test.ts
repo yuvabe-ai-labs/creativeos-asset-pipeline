@@ -67,9 +67,9 @@ vi.mock("@/lib/nodes/mentions/run", async () => {
 // runPromptGeneration owns reserve -> call -> settle -> version. The tests care about what the
 // route hands it, so it runs `call()` and reports back.
 const runPromptGeneration = vi.fn(
-  async (args: { call: () => Promise<{ output: unknown }>; paramsUsed: Record<string, unknown> }) => {
-    const { output } = await args.call();
-    return { output, versionId: "v1" };
+  async (args: { call: () => Promise<{ output: unknown; usage?: unknown }>; paramsUsed: Record<string, unknown> }) => {
+    const { output, usage } = await args.call();
+    return { output, usage, versionId: "v1" };
   },
 );
 vi.mock("@/lib/api/prompt-run", () => ({
@@ -456,9 +456,10 @@ describe("POST multishot-prompt — reference binding", () => {
     const res = await post({ scope: "cut", cutId: "c2", plan: stored, note: "flatter" });
     expect(res.status).toBe(200);
     const sent = userText(create.mock.calls[0][0]);
-    // D619 — the writer reads the plan without chips and re-links what it names.
+    // D619 — the writer reads the plan without chips and re-links what it names. A chip that stands
+    // alone (not after its own words) is written as its name, so the sentence keeps its noun.
     expect(sent).not.toContain("@[File: A.png]");
-    expect(sent).toContain('"text": "the jar"');
+    expect(sent).toContain('"text": "the jar A.png"');
     // …and the merged plan comes back stored by id again.
     const json = await res.json();
     expect(json.plan.beats[0].text).toBe("the jar @[File: A.png](img-a)");
@@ -609,6 +610,62 @@ describe("D619 mentions", () => {
     expect(sent.response_format.json_schema.schema.properties.beats.items.properties.mentions.items.properties.ref.enum).toEqual(["ananya"]);
     const output = (await runPromptGeneration.mock.results.at(-1)!.value).output;
     expect(output.beats[0].text).toBe("Ananya @[Avatar: Ananya](a1) lifts the keys.");
+  });
+
+  it("sums both replies' tokens and calls the writer exactly twice on a retry", async () => {
+    const bad = [
+      { cutId: "c1", text: "She lifts the keys.", mentions: [{ ref: "ananya", phrase: "She" }] },
+      { cutId: "c2", text: "A cab door swings open.", mentions: [] },
+    ];
+    create.mockResolvedValueOnce(reply(bad)).mockResolvedValueOnce(reply(bad));
+    await post({ scope: "all" });
+    expect(create).toHaveBeenCalledTimes(2);
+    const { usage } = await runPromptGeneration.mock.results.at(-1)!.value as { usage: unknown };
+    expect(usage).toMatchObject({ prompt_tokens: 20, completion_tokens: 10, total_tokens: 30 });
+  });
+
+  it("keeps the first answer when the retry call fails", async () => {
+    const bad = [
+      { cutId: "c1", text: "She lifts the keys.", mentions: [{ ref: "ananya", phrase: "She" }] },
+      { cutId: "c2", text: "A cab door swings open.", mentions: [] },
+    ];
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    create.mockResolvedValueOnce(reply(bad)).mockRejectedValueOnce(new Error("boom"));
+    const res = await post({ scope: "all" });
+    expect(res.status).toBe(200);
+    expect(create).toHaveBeenCalledTimes(2);
+    const { output, usage } = await runPromptGeneration.mock.results.at(-1)!.value as { output: any; usage: unknown };
+    expect(output.beats[0].text).toBe("She lifts the keys.");
+    expect(output.writerNotes).toContain("Shot 1: “She” could not be linked to a picture.");
+    expect(usage).toMatchObject({ prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 });
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  it("keeps the first answer when the retry reply is not JSON", async () => {
+    const bad = [
+      { cutId: "c1", text: "She lifts the keys.", mentions: [{ ref: "ananya", phrase: "She" }] },
+      { cutId: "c2", text: "A cab door swings open.", mentions: [] },
+    ];
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    create.mockResolvedValueOnce(reply(bad)).mockResolvedValueOnce({ choices: [{ message: { content: "not json" } }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } });
+    const res = await post({ scope: "all" });
+    expect(res.status).toBe(200);
+    const { output, usage } = await runPromptGeneration.mock.results.at(-1)!.value as { output: any; usage: unknown };
+    expect(output.beats[0].text).toBe("She lifts the keys.");
+    expect(usage).toMatchObject({ prompt_tokens: 20, completion_tokens: 10, total_tokens: 30 });
+    err.mockRestore();
+  });
+
+  it("records the picture labels on a failed version", async () => {
+    const { insertVersion } = await import("@/lib/db/versions");
+    runPromptGeneration.mockImplementationOnce(async (args: any) => {
+      try { return await args.call(); } catch (e) { await args.onFailure(e); throw e; }
+    });
+    create.mockResolvedValueOnce({ choices: [{ message: { content: JSON.stringify({ references: [], beats: [], notes: [] }) } }], usage: null });
+    const res = await post({ scope: "all" });
+    expect(res.status).toBe(422);
+    expect(vi.mocked(insertVersion).mock.calls.at(-1)![0].inputsUsed).toMatchObject({ imageLabels: [expect.stringContaining("ref: ananya")] });
   });
 
   it("retries once with the problems, then drops what still fails and notes it", async () => {
