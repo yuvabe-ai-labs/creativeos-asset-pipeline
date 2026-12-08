@@ -23,8 +23,15 @@ export const CANVAS_KNOWN: ReadonlySet<PictureSource> = new Set<PictureSource>([
 ]);
 export const needsCard = (source: PictureSource) => !CANVAS_KNOWN.has(source);
 
-const slug = (s: string) =>
-  s.toLowerCase().replace(/\.(png|jpe?g|webp|gif)$/i, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 32);
+const HANDLE_MAX = 32;
+
+// The name part of a handle: cut to fit, then trimmed, so it never ends in a hyphen. A suffix
+// (`-sheet`, `-angle`) is added after the cut, so it always survives whole.
+const handleFor = (name: string, suffix = "") => {
+  const head = name.toLowerCase().replace(/\.(png|jpe?g|webp|gif)$/i, "").replace(/[^a-z0-9]+/g, "-")
+    .slice(0, HANDLE_MAX - suffix.length).replace(/^-+|-+$/g, "");
+  return `${head || "picture"}${suffix}`;
+};
 
 function canvasLabel(source: PictureSource, name: string): string {
   switch (source) {
@@ -48,37 +55,44 @@ export function buildRoster(
   pictures: Array<{ id: string; url: string; source: PictureSource; name: string | null }>,
   cards: Map<string, PictureCard>,
 ): RosterEntry[] {
-  const used = new Map<string, number>();
+  // Handles given out so far: a suffixed or repeated handle never lands on one already taken.
+  const taken = new Set<string>();
+  const unique = (base: string) => {
+    let handle = base;
+    for (let n = 2; taken.has(handle); n++) handle = `${base}-${n}`;
+    taken.add(handle);
+    return handle;
+  };
   return pictures.map((p) => {
+    // A blank or whitespace-only name is missing everywhere below.
+    const name = p.name?.trim() ? p.name : null;
     const card = needsCard(p.source) ? cards.get(p.url) : undefined;
     const unnamedPerson = card?.kind === "person";
     let label: string;
-    let handleBase: string;
+    let handle: string;
     let displayName: string;
     if (!needsCard(p.source)) {
-      const name = p.name ?? FALLBACK[p.source];
-      label = canvasLabel(p.source, name);
-      handleBase = p.source === "avatar-sheet" ? `${name} sheet` : p.source === "product-angle" ? `${name} angle` : name;
-      displayName = name;
+      const shown = name ?? FALLBACK[p.source];
+      label = canvasLabel(p.source, shown);
+      const suffix = p.source === "avatar-sheet" ? "-sheet" : p.source === "product-angle" ? "-angle" : "";
+      handle = handleFor(shown, suffix);
+      displayName = shown;
     } else if (card) {
       label = unnamedPerson ? `person · unnamed (auto: ${card.about})` : `${card.kind} · ${card.name} (auto: ${card.about})`;
-      handleBase = unnamedPerson ? "unnamed person" : card.name;
-      displayName = unnamedPerson ? (p.name ?? "unnamed person") : card.name;
-    } else if (p.source === "upload" && p.name) {
-      label = `upload · ${p.name} (nothing else is known about it)`;
-      handleBase = p.name;
-      displayName = p.name;
+      handle = handleFor(unnamedPerson ? "unnamed person" : card.name);
+      displayName = unnamedPerson ? (name ?? "unnamed person") : card.name;
+    } else if (p.source === "upload" && name) {
+      label = `upload · ${name} (nothing else is known about it)`;
+      handle = handleFor(name);
+      displayName = name;
     } else {
-      label = `${FALLBACK[p.source]} · ${p.name ?? "untitled"}`;
-      handleBase = p.name ?? FALLBACK[p.source];
-      displayName = p.name ?? FALLBACK[p.source];
+      label = `${FALLBACK[p.source]} · ${name ?? "untitled"}`;
+      handle = handleFor(name ?? FALLBACK[p.source]);
+      displayName = name ?? FALLBACK[p.source];
     }
-    const base = slug(handleBase) || "picture";
-    const n = (used.get(base) ?? 0) + 1;
-    used.set(base, n);
     return {
       id: p.id, url: p.url, source: p.source, label, unnamedPerson, displayName,
-      handle: n === 1 ? base : `${base}-${n}`,
+      handle: unique(handle),
       group: p.id.split(":")[0],
     };
   });

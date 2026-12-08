@@ -60,4 +60,33 @@ describe("buildRoster", () => {
     const [e] = buildRoster([pic("p1", "product", "Buta-8 bottle")], new Map());
     expect(rosterLine(e, 3)).toBe("Reference image 4 · ref: buta-8-bottle · product · Buta-8 bottle");
   });
+
+  it("never starts or ends a handle with a hyphen, even when the 32-character cut lands on one", () => {
+    const [e] = buildRoster([pic("p1", "product", "abcdefghijklmnopqrstuvwxyzabcde fgh")], new Map());
+    expect(e.handle).toBe("abcdefghijklmnopqrstuvwxyzabcde");
+  });
+
+  it("keeps the -sheet and -angle suffix whole, cutting the name to fit within 32 characters", () => {
+    const name = "a".repeat(40);
+    const [sheet, angle] = buildRoster([pic("a1:sheet", "avatar-sheet", name), pic("p1:1", "product-angle", name)], new Map());
+    expect(sheet.handle).toBe(`${"a".repeat(26)}-sheet`);
+    expect(angle.handle).toBe(`${"a".repeat(26)}-angle`);
+    expect(sheet.handle.length).toBeLessThanOrEqual(32);
+    expect(angle.handle.length).toBeLessThanOrEqual(32);
+  });
+
+  it("keeps handles unique when a suffixed handle collides with a real name", () => {
+    const r = buildRoster([pic("p1", "product", "a"), pic("p2", "product", "a"), pic("p3", "product", "a-2")], new Map());
+    expect(r.map((e) => e.handle)).toEqual(["a", "a-2", "a-2-2"]);
+  });
+
+  it("treats a blank or whitespace-only name as missing and uses the fallback", () => {
+    const r = buildRoster([pic("a1", "avatar", "   "), pic("a1:sheet", "avatar-sheet", ""), pic("f1", "upload", "  ")], new Map());
+    expect(r.map((e) => e.label)).toEqual([
+      "person · person (avatar)",
+      "person · person (avatar profile sheet: the same person as person)",
+      "upload · untitled",
+    ]);
+    expect(r.some((e) => e.label.includes("·  "))).toBe(false);
+  });
 });
