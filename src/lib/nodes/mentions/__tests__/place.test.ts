@@ -29,6 +29,21 @@ describe("placeMentions", () => {
   });
 });
 
+describe("placeMentions word edges", () => {
+  it("never places a chip inside a longer word", () => {
+    expect(placeMentions(beat("Ananya waves.", [["ananya", "Ana"]]), roster, new Set())).toBe("Ananya waves.");
+  });
+  it("matches a phrase in a different case and ends the chip at the right offset", () => {
+    expect(placeMentions(beat("The Red Sliders shine.", [["red-sliders", "the red sliders"]]), roster, new Set()))
+      .toBe("The Red Sliders @[Product: Red sliders](p1) shine.");
+  });
+  it("places a chip on a phrase at the very start and very end of the text", () => {
+    expect(placeMentions(beat("Ananya waves", [["ananya", "Ananya"]]), roster, new Set())).toBe("Ananya @[Avatar: Ananya](a1) waves");
+    expect(placeMentions(beat("She lifts the red sliders", [["red-sliders", "the red sliders"]]), roster, new Set()))
+      .toBe("She lifts the red sliders @[Product: Red sliders](p1)");
+  });
+});
+
 describe("withoutChips", () => {
   it("leaves the phrase and removes the chip, for the writer to read", () => {
     expect(withoutChips("Ananya @[Avatar: Ananya](a1) lifts the red sliders @[Product: Red sliders](p1).")).toBe("Ananya lifts the red sliders.");

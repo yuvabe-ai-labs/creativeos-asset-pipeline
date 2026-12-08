@@ -10,10 +10,19 @@ const PRONOUN = /^(she|he|her|him|his|hers|they|them|their|it|its|this|that|thes
 export const PERSONAL_NAME = /^(?!(the|a|an|her|his|their|our|this|that)\b)[A-Z][\p{L}'-]+( [A-Z0-9][\p{L}0-9'-]*)*$/u;
 const GUIDE = new Set(["storyboard", "sketch"]);
 
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+
+/** Index of the first occurrence of `phrase` whose edges are word boundaries (no letter or digit touching it). */
+function firstWholeWord(text: string, phrase: string, flags: string): number {
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(phrase)}(?![\\p{L}\\p{N}])`, `gu${flags}`);
+  return re.exec(text)?.index ?? -1;
+}
+
+/** Where a mention's words sit in the beat: exact case first, then any case; never inside a longer word. */
 export function findPhrase(text: string, phrase: string): number {
   if (!phrase.trim()) return -1;
-  const exact = text.indexOf(phrase);
-  return exact >= 0 ? exact : text.toLowerCase().indexOf(phrase.toLowerCase());
+  const exact = firstWholeWord(text, phrase, "");
+  return exact >= 0 ? exact : firstWholeWord(text, phrase, "i");
 }
 
 export function checkMentions(beats: MentionBeat[], roster: RosterEntry[]): MentionProblem[] {

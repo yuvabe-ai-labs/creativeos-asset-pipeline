@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { checkMentions, retryFeedback, droppedNotes, PERSONAL_NAME } from "../check";
+import { checkMentions, retryFeedback, droppedNotes, PERSONAL_NAME, findPhrase } from "../check";
 import { buildRoster } from "../roster";
 
 const roster = buildRoster([
@@ -18,6 +18,9 @@ describe("checkMentions", () => {
   it("refuses a phrase that is not in the beat", () => {
     expect(checkMentions([beat("Ananya waves.", [["red-sliders", "the crimson slides"]])], roster).map((p) => p.kind)).toEqual(["phrase"]);
   });
+  it("refuses a phrase that is only part of a longer word", () => {
+    expect(checkMentions([beat("Ananya waves.", [["ananya", "Ana"]])], roster).map((p) => p.kind)).toEqual(["phrase"]);
+  });
   it("refuses a pronoun", () => {
     expect(checkMentions([beat("She waves.", [["ananya", "She"]])], roster).map((p) => p.kind)).toEqual(["pronoun"]);
   });
@@ -28,6 +31,23 @@ describe("checkMentions", () => {
   it("refuses a storyboard", () => {
     expect(checkMentions([beat("Ananya on the sofa.", [["s1-storyboard", "the sofa"]])], roster).map((p) => p.kind)).toEqual(["guide"]);
     expect(checkMentions([beat("Ananya on the sofa.", [["s1-storyboard", "Ananya"]])], roster).map((p) => p.kind)).toEqual(["guide"]);
+  });
+});
+
+describe("findPhrase", () => {
+  it("skips a match inside a longer word", () => {
+    expect(findPhrase("tired red sliders", "red")).toBe(6);
+  });
+  it("returns -1 for a match only inside longer words, or an empty phrase", () => {
+    expect(findPhrase("Ananya waves.", "Ana")).toBe(-1);
+    expect(findPhrase("Ananya waves.", "  ")).toBe(-1);
+  });
+  it("matches at the very start and very end of the text", () => {
+    expect(findPhrase("Ananya waves", "Ananya")).toBe(0);
+    expect(findPhrase("She lifts Ananya", "Ananya")).toBe(10);
+  });
+  it("falls back to a case-insensitive match with clean edges", () => {
+    expect(findPhrase("The Red Sliders shine.", "the red sliders")).toBe(0);
   });
 });
 
