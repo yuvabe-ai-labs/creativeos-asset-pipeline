@@ -8,36 +8,77 @@ When the multishot writer writes a plan, every person, product and place a beat 
 the attached picture it means, in the stored `@[Label](id)` form an operator's own `@`-mention uses.
 Today (D233) the writer names things in prose and the operator attaches every chip by hand.
 
-The writer still never writes a token or a number into the text. It says which words mean which picture;
-code checks that, places the chip and numbers it for the video model when the request is sent.
+The writer never writes a token or a number into the text. It says which words mean which picture; code
+checks that, places the chip and numbers it for the video model when the request is sent.
+
+Nobody has to name a picture for this to work. Every picture carries a short card (kind, name, one line)
+that is written once, when the picture is uploaded or generated.
 
 ## Scope
 
-- In: the multishot writer for Gemini Omni, Kling 3.0 Omni and Seedance 2.5, on a whole-sequence write
-  and on a one-shot refine.
+- In: picture cards for uploads and generated pictures; the multishot writer for Gemini Omni, Kling 3.0
+  Omni and Seedance 2.5, on a whole-sequence write and on a one-shot refine.
 - Out: the single-take motion prompt (`video-prompt`), which still writes its own tokens for Omni and
-  Seedance. It moves to this mechanism in a later change.
+  Seedance. It moves to this mechanism in a later change, reading the same cards.
 - Out: which pictures are sent (`selectReferences`, D308). Unchanged.
-- Out: a stored description of each picture written at upload or generation time. Tested and rejected
-  (see D619).
 
-## How it works
+## 1. Picture cards
 
-### 1. Every picture arrives with a handle and what the canvas knows
+A card is `{ kind, name, about }`:
+
+- `kind`: person, product, place, storyboard, logo, style or scene.
+- `name`: 2 to 5 words. A person on a card is always "unnamed person".
+- `about`: at most 15 words on what tells the picture apart (colour, model, outfit, framing, setting).
+
+### Where a picture's label comes from, strongest first
+
+1. **A name the operator typed** on the node. Never required.
+2. **What the canvas knows:** an avatar's front or sheet, a script product or one of its angles, a script
+   location, a storyboard panel or still. These never get a card: an automatic description must not
+   override them (one called a person's profile sheet "a product").
+3. **The card,** for everything else: uploads, Composite and Image Gen outputs, Draw nodes.
+
+### When a card is written
+
+| Picture | When | From |
+|---|---|---|
+| Image Gen fed by a Prompt node | With the prompt | The prompt writer returns `name` and `about` in the same call |
+| Storyboard panel (script page) | With the panel prompt | The panel prompt writer returns them in the same call |
+| Composite, or Image Gen from an operator's own text | After generation, in the background | One card call with the picture, the generation instruction and the names of the pictures it was made from |
+| Upload | After the upload, in the background | One card call with the picture and its file name |
+| Any picture with no card when a prompt is written | At that write, in parallel, then saved | The same card call |
+
+The last row means older canvases fill in on first use; there is no backfill job.
+
+A card is tied to the picture's URL. When a node's picture changes (a new version of a Composite, a
+replaced upload), its card is written again. Where a card is stored (node data for uploads, the version
+for generated pictures) is decided with the `database-schema` skill before building.
+
+A card call is one vision call at low detail with structured output. Measured on real production
+pictures: 2.6 s median, 2.8 s average, 4.4 s at most. It is off the prompt's path except in the
+first-use row. Its model is registered and priced in the same change (D618) and its cost recorded.
+
+### On the node
+
+The node shows the card's name as its title, as inline-editable text. Editing it makes it the operator's
+name (row 1 above). An uploaded person's title reads "Unnamed person"; typing a name there is the only way
+an uploaded photo becomes a named person.
+
+## 2. What the writer is shown
 
 The roster is `refEntriesOf(resolved.upstream)`, in the order the pictures are attached, as today. The
 label in front of each picture changes from `Reference image N:` to:
 
 ```
 Reference image 4 · ref: buta-8-bottle · product · Buta-8 bottle
+Reference image 2 · ref: toyota-camry-sedan · product · Toyota Camry Sedan (auto: silver-grey sedan shown from four angles)
+Reference image 6 · ref: unnamed-person · person · unnamed (auto: close-up of cream applied to a cheek)
 ```
 
-- **Handle.** A slug of the picture's name: lower case, runs of other characters become `-`, the image
-  file extension dropped, at most 32 characters. A second picture with the same slug gets `-2`, `-3`. An
-  avatar's sheet is `<name>-sheet`; another angle of a product is `<name>-angle`. A picture with no name
-  falls back to its kind (`composite`, `composite-2`).
-- **Known label.** From the row the canvas already builds (`labelOf` in `resolve-inputs.ts`, the
-  `scriptAsset` tag, the `presenter` mark):
+- **Handle.** A slug of the picture's label name: lower case, runs of other characters become `-`, the
+  image file extension dropped, at most 32 characters. A second picture with the same slug gets `-2`,
+  `-3`. An avatar's sheet is `<name>-sheet`; a product's other angle is `<name>-angle`.
+- **Canvas labels:**
 
   | Row | Label |
   |---|---|
@@ -48,16 +89,17 @@ Reference image 4 · ref: buta-8-bottle · product · Buta-8 bottle
   | Script location | `location · <name>` |
   | Storyboard panel | `storyboard sketch · <panel>` |
   | Storyboard made real | `approved still of a shot · <panel>` |
-  | Composite or Image Gen | `generated picture · <node title>` |
-  | Draw | `sketch · <title>` |
-  | Upload | `upload · <filename> (nothing else is known about it)` |
+
+- **Card labels:** `<kind> · <name> (auto: <about>)`, and for a person `person · unnamed (auto: <about>)`.
+  "auto" tells the writer this is a hint written from the picture, not a fact.
 
 The handle-to-id map lives only in the route. Ids never reach the writer.
 
-### 2. The writer lists what each beat names
+## 3. What the writer returns
 
-`referenceIdentificationBlock`'s "DO NOT WRITE REFERENCE TOKENS" section is replaced by a MENTIONS
-section:
+`referenceIdentificationBlock`'s "DO NOT WRITE REFERENCE TOKENS" section is replaced by two sections.
+
+**MENTIONS**
 
 - The beat's text names things in plain words; it never holds a token, a handle or "reference image N".
 - Each beat returns `mentions: [{ ref, phrase }]`. `ref` is a handle; the schema makes it an `enum` of the
@@ -66,35 +108,47 @@ section:
 - The phrase is a name or a noun, never a pronoun. For a place, it names the place ("the living room"),
   never an object in it.
 - A product or person is listed in every beat it is in, and only there. A person who is not in the shot is
-  never mentioned. A place is listed only when the beat names it. A storyboard, a style picture, a logo,
-  and a full-scene composite when a separate picture of that person or product is attached, are never
-  listed.
-- When the writer cannot tell which picture a shot means, it lists none and says so in `notes`
-  (`MULTISHOT_NOTES`).
-- The text next to each picture is trusted over the writer's own reading of the picture.
+  never mentioned. A place is listed only when the beat names it. A storyboard, a style picture and a
+  logo are never listed.
+- An "unnamed" person has no known name: it is never linked to the name of a person in the shot unless
+  something else ties that name to it.
+- Text marked "auto" is a hint, not a fact; canvas labels are facts.
+- When the writer cannot tell which picture a shot means, it lists none and says so in `notes`.
+
+**SEVERAL PICTURES OF ONE THING**
+
+When several attached pictures show the same product, person or place (its angles, a profile sheet,
+generated shots of it), the beat lists the one that best fits it: its angle, framing and setting (a
+top-down shot gets the overhead picture, a shot of the back label gets the back). Different beats may
+list different pictures of the same thing. A beat is never left without a mention only because there are
+several pictures of it.
 
 `MULTISHOT_PLAN_SCHEMA` and `MULTISHOT_BEAT_SCHEMA` add `mentions` after `text` (strict output generates
 in schema order, so the phrase is copied from text already written). `planSchemaForCuts` adds the handle
 `enum` per request, next to the cutId `enum`. `MULTISHOT_PROMPT_ID` is bumped.
 
-### 3. Code checks every mention
+## 4. Code checks every mention
 
-For each mention, in this order:
+In this order:
 
 1. The phrase is found in the beat's text: exactly, then ignoring case.
 2. The phrase is not a pronoun (she, he, her, him, his, they, them, their, it, its, this, that, these,
    those).
-3. The picture is not a storyboard panel or a sketch.
+3. The picture is not an unnamed person linked to a personal name. A personal name is a phrase of
+   capitalised words that does not start with "the", "a", "an", "her", "his", "their", "our", "this" or
+   "that" ("Priya", "Alya 2"; not "the Skincare Model's hand").
+4. The picture is not a storyboard panel or a sketch.
 
 A failed check is a problem for that beat. Problems are sent back once, in one retry of the same
 conversation: "Fix only these, keep everything else as it is, and return the whole plan again", each
 problem naming the shot, the handle and what is wrong. A problem never names the picture by its label:
 the writer pasted a label into the text when it did.
 
-What still fails after the retry is dropped. It is never bound and never guessed. The beat keeps its
-prose.
+What still fails after the retry is dropped: never bound, never guessed. Code adds a line to the plan's
+writer notes for each one ("Shot 3: 'the tote' could not be linked to a picture"), so nothing disappears
+without the operator seeing it.
 
-### 4. Code places the chip
+## 5. Code places the chip
 
 For each surviving mention, `@[<Type>: <name>](<id>)` is inserted right after the phrase's first match
 in that beat, the same stored form an operator's `@`-mention produces. From there everything already
@@ -104,47 +158,69 @@ beat editor shows it as a chip, the roles line (D443) is unchanged.
 - One chip per thing per beat. An avatar's front and sheet are one thing (`avatarSheetId`); a product's
   angles are one thing (`scriptAssetRowId`). The first listed wins.
 - Two mentions whose phrases overlap: the second is dropped.
-- This replaces `storePlanRefs`'s conversion for the writer's beats. Positional tokens the writer
-  carries through a refine are still converted by `toStoredRefs`, as today.
+- This replaces `storePlanRefs`'s conversion for the writer's beats. Positional tokens the writer carries
+  through a refine are still converted by `toStoredRefs`, as today.
 
-### 5. A refine
+## 6. A refine
 
 A one-shot refine of a beat returns `{ references, text, mentions }`. Its chips are placed in that beat
 only; chips in every other beat are untouched. The beat being rewritten loses the chips it had, the way
 its text is replaced. The previous plan is shown to the writer with each chip written as its phrase
 alone, so the writer never sees or copies a token.
 
-### 6. What the operator sees
+## 7. What the operator sees
 
-No new screen. The beats arrive with chips, exactly as if the operator had placed them. They can remove
-or move any chip; a save keeps their edit. The reference strip's "Not cited" marker keeps its meaning:
-no beat cites this picture. A dropped mention and a "could not tell" both reach the operator through the
-writer's notes.
+The beats arrive with chips, exactly as if the operator had placed them. They can remove or move any
+chip; a save keeps their edit. The reference strip's "Not cited" marker keeps its meaning: no beat cites
+this picture. A dropped mention and a "could not tell" both reach the operator through the writer's
+notes.
 
-### 7. Traces and provenance
+## 8. Latency and cost
+
+Measured on 20 real production prompts, the writer call alone, each run back to back with the prompt as
+written now:
+
+| | Average | Median | Slowest 10% | Output tokens (avg) |
+|---|---|---|---|---|
+| No @mentions | 14.5 s | 15.4 s | 20.8 s | 1,960 |
+| With @mentions (canvas labels) | 16.3 s | 16.8 s | 26.0 s | 2,213 |
+
+About 2 s more per write, mostly the mention lists. A retry is a second full write (about 15 s); it ran
+in 1 of 86 real writes across all the tests. A picture with no card at write time adds one card call (about 3 s, in parallel)
+the first time.
+
+## 9. Traces and provenance
 
 `inputsUsed.request` records the labels as sent (the attachments list gains each picture's label line),
 so a version can say what the writer was told. `paramsUsed.promptId` records the new prompt id. The
-retry, when one happens, is part of the same version and its token usage is added to the version's.
+retry, when one happens, is part of the same version and its token usage is added to the version's. A
+card call records its own cost.
 
 ## Testing
 
 - `handlesOf`: slugs, duplicates, sheet and angle suffixes, a name that slugs to nothing.
-- `knownLabel`: one case per row type in the table above.
-- The checks: phrase exact, phrase in a different case, phrase missing, each pronoun, a storyboard
-  mention.
+- Labels: one case per canvas row; a card label; an unnamed person's label; the operator's name winning
+  over a card; a canvas label winning over a card.
+- Cards: a changed picture URL rewrites the card; a picture with no card gets one at write time and keeps
+  it.
+- The checks: phrase exact, phrase in a different case, phrase missing, each pronoun, an unnamed person
+  linked to a name (refused) and to "the woman in the green jacket" (kept), a storyboard mention.
 - Binding: chip after the phrase, two things in one beat, front and sheet in one beat (one chip),
-  overlapping phrases, a phrase that appears twice (first match), a mention dropped after the retry.
+  overlapping phrases, a phrase that appears twice (first match), a dropped mention noted in the writer
+  notes.
 - Rendering: a placed chip renders as `<IMAGE_REF_n>` (Omni, from 0), `@image_n` (Kling, from 1) and
   `@Image n` (Seedance, from 1), numbered over the pictures sent.
 - The route: one retry on a failed check and none on a clean answer; the retry's usage recorded; a refine
   binds within its beat only.
-- Prompt tests: the MENTIONS block replaces the old block in all three writers; the schema's `ref` enum
-  equals the attached handles.
+- Prompt tests: MENTIONS and SEVERAL PICTURES OF ONE THING replace the old block in all three writers;
+  the schema's `ref` enum equals the attached handles.
 
 ## Open questions
 
+- An unsure link: should the writer mark each mention as sure or not, with an unsure one shown as a
+  suggested chip that is not sent until the operator confirms it?
 - A Multishot cut built from a script shot: does the cut keep the shot's `onScreen`, `products` and
   `location`, so the writer can be told who and what is in each shot, and code can check it?
-- Should a beat the writer left without a chip for a named product or person be marked in the beat
-  editor, or is the strip's "Not cited" marker enough?
+- Should a card call be charged in credits, or only recorded as cost?
+- Should the multishot writer's own reading of each picture (`references`, D319) be saved as the card
+  for a picture that has none, in place of a separate first-use card call?
