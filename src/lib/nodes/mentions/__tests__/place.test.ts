@@ -88,3 +88,42 @@ describe("a placed chip renders in each model's token form", () => {
     expect(renderRefs(text, seedanceImageDialect(["a1"])).text).toContain("@Image 1");
   });
 });
+
+describe("moments and the shot's look (D620)", () => {
+  const r = buildRoster([
+    { id: "k1", url: "u1", source: "avatar", name: "Kiran" },
+    { id: "p1", url: "u2", source: "product", name: "Buta-8 pack" },
+    { id: "c1", url: "u3", source: "generated", name: null },
+    { id: "c2", url: "u4", source: "generated", name: null },
+  ], new Map([
+    ["u3", { kind: "scene" as const, name: "Kitchen walk", about: "x" }],
+    ["u4", { kind: "scene" as const, name: "Pantry pick", about: "x" }],
+  ]));
+  const b = (text: string, ms: Array<[string, "thing" | "moment" | "shot", string]>) => ({ cutId: "c1", text, mentions: ms.map(([ref, role, phrase]) => ({ ref, role, phrase })) });
+
+  it("puts each moment's chip after its words, in order", () => {
+    expect(placeMentions(b("Kiran walks into the kitchen, then opens the pantry.", [["kiran", "thing", "Kiran"], ["kitchen-walk", "moment", "walks into the kitchen"], ["pantry-pick", "moment", "opens the pantry"]]), r, new Set()))
+      .toBe("Kiran @[Avatar: Kiran](k1) walks into the kitchen @[Composite: Kitchen walk](c1), then opens the pantry @[Composite: Pantry pick](c2).");
+  });
+  it("keeps both chips when a moment's words hold a thing's name, the thing's first", () => {
+    expect(placeMentions(b("He picks the Buta-8 pack.", [["pantry-pick", "moment", "picks the Buta-8 pack"], ["buta-8-pack", "thing", "the Buta-8 pack"]]), r, new Set()))
+      .toBe("He picks the Buta-8 pack @[Product: Buta-8 pack](p1) @[Composite: Pantry pick](c2).");
+  });
+  it("opens the beat with the shot's look, once", () => {
+    expect(placeMentions(b("Kiran waves.", [["kitchen-walk", "shot", ""], ["pantry-pick", "shot", ""], ["kiran", "thing", "Kiran"]]), r, new Set()))
+      .toBe("Using @[Composite: Kitchen walk](c1) as the exact visual reference: Kiran @[Avatar: Kiran](k1) waves.");
+  });
+  it("places one picture once, and drops a dropped shot", () => {
+    expect(placeMentions(b("Kiran walks in.", [["kitchen-walk", "shot", ""], ["kitchen-walk", "moment", "walks in"]]), r, new Set()))
+      .toBe("Using @[Composite: Kitchen walk](c1) as the exact visual reference: Kiran walks in.");
+    expect(placeMentions(b("Kiran walks in.", [["kitchen-walk", "shot", ""]]), r, new Set(["c1|kitchen-walk"]))).toBe("Kiran walks in.");
+  });
+  it("keeps two moments whose words overlap apart: the first wins", () => {
+    expect(placeMentions(b("Kiran walks into the kitchen.", [["kitchen-walk", "moment", "walks into the kitchen"], ["pantry-pick", "moment", "the kitchen"]]), r, new Set()))
+      .toBe("Kiran walks into the kitchen @[Composite: Kitchen walk](c1).");
+  });
+  it("removes the opening look and every Composite chip for the writer to read", () => {
+    expect(withoutChips("Using @[Composite: Kitchen walk](c1) as the exact visual reference: Kiran @[Avatar: Kiran](k1) walks in @[Composite: Pantry pick](c2)."))
+      .toBe("Kiran walks in.");
+  });
+});

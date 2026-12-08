@@ -2,6 +2,7 @@
 // canvas knows, else the picture's card (marked auto), else its file name or kind.
 import type { PictureSource } from "@/lib/nodes/resolve-inputs";
 import type { PictureCard, CardKind } from "@/lib/db/media-cards";
+import { historyLabel, type PictureHistory } from "./history";
 
 export type RosterEntry = {
   /** The upstream row id the stored chip points at (`@[Label](id)`). */
@@ -54,7 +55,7 @@ const FALLBACK: Record<PictureSource, string> = {
 };
 
 export function buildRoster(
-  pictures: Array<{ id: string; url: string; source: PictureSource; name: string | null }>,
+  pictures: Array<{ id: string; url: string; source: PictureSource; name: string | null; history?: PictureHistory | null }>,
   cards: Map<string, PictureCard>,
 ): RosterEntry[] {
   // Handles given out so far: a suffixed or repeated handle never lands on one already taken.
@@ -69,7 +70,13 @@ export function buildRoster(
     // A blank or whitespace-only name is missing everywhere below.
     const name = p.name?.trim() ? p.name : null;
     const card = needsCard(p.source) ? cards.get(p.url) : undefined;
-    const unnamedPerson = card?.kind === "person";
+    // D620 — a person is named by the operator's words: the card's name (kept only when the
+    // generation prompt carries it), else the one avatar the picture was made from.
+    const avatar = p.history?.avatars.length === 1 ? p.history.avatars[0] : null;
+    const personName = card?.kind === "person"
+      ? (card.name !== "unnamed person" ? card.name : avatar)
+      : null;
+    const unnamedPerson = card?.kind === "person" && !personName;
     let label: string;
     let handle: string;
     let displayName: string;
@@ -82,9 +89,13 @@ export function buildRoster(
       displayName = shown;
     } else if (card) {
       cardKind = card.kind;
-      label = unnamedPerson ? `person · unnamed (auto: ${card.about})` : `${card.kind} · ${card.name} (auto: ${card.about})`;
-      handle = handleFor(unnamedPerson ? "unnamed person" : card.name);
-      displayName = unnamedPerson ? (name ?? "unnamed person") : card.name;
+      label = unnamedPerson
+        ? `person · unnamed (auto: ${card.about})`
+        : personName
+          ? `person · ${personName}${personName === avatar && card.name === "unnamed person" ? ` (made from the avatar ${personName})` : ""} (auto: ${card.about})`
+          : `${card.kind} · ${card.name} (auto: ${card.about})`;
+      handle = handleFor(unnamedPerson ? "unnamed person" : personName ?? card.name);
+      displayName = unnamedPerson ? (name ?? "unnamed person") : personName ?? card.name;
     } else if (p.source === "upload" && name) {
       label = `upload · ${name} (nothing else is known about it)`;
       handle = handleFor(name);
@@ -94,6 +105,7 @@ export function buildRoster(
       handle = handleFor(name ?? FALLBACK[p.source]);
       displayName = name ?? FALLBACK[p.source];
     }
+    label += historyLabel(p.history);
     return {
       id: p.id, url: p.url, source: p.source, label, unnamedPerson, displayName, cardKind,
       handle: unique(handle),

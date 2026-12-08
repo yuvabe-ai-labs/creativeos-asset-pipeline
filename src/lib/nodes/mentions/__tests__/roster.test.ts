@@ -99,3 +99,28 @@ describe("cardKind", () => {
     expect(r.map((e) => e.cardKind)).toEqual([null, "style", null]);
   });
 });
+
+describe("buildRoster with a picture's history (D620)", () => {
+  const hist = (avatars: string[], madeFrom: string[] = [], asked = "x") => ({ avatars, madeFrom, asked });
+  it("adds what a generated picture was made from and asked for", () => {
+    const [e] = buildRoster([{ ...pic("c1", "generated", null, "u1"), history: hist(["Kiran"], ["Kiran (avatar)", "Buta-8 pack (product)"], "kiran picks the pack") }],
+      new Map([["u1", { kind: "scene", name: "Kiran picks pack", about: "Man at a shelf" }]]));
+    expect(e.label).toBe('scene · Kiran picks pack (auto: Man at a shelf) · made from: Kiran (avatar), Buta-8 pack (product) · asked for: "kiran picks the pack"');
+  });
+  it("names a person picture made from exactly one avatar as that avatar", () => {
+    const [e] = buildRoster([{ ...pic("c1", "generated", null, "u1"), history: hist(["Rina"], ["Rina (avatar)"]) }],
+      new Map([["u1", { kind: "person", name: "unnamed person", about: "Woman backstage" }]]));
+    expect(e.label.startsWith("person · Rina (made from the avatar Rina) (auto: Woman backstage)")).toBe(true);
+    expect([e.unnamedPerson, e.displayName, e.handle]).toEqual([false, "Rina", "rina"]);
+  });
+  it("keeps a person unnamed when two avatars made it, or none", () => {
+    for (const avatars of [["Ajai", "Swetha"], []]) {
+      const [e] = buildRoster([{ ...pic("c1", "generated", null, "u1"), history: hist(avatars) }], new Map([["u1", { kind: "person", name: "unnamed person", about: "x" }]]));
+      expect(e.unnamedPerson).toBe(true);
+    }
+  });
+  it("uses a person's name a card kept from the operator's prompt", () => {
+    const [e] = buildRoster([pic("c1", "generated", null, "u1")], new Map([["u1", { kind: "person", name: "Sneha", about: "Woman outside a pub" }]]));
+    expect([e.label, e.unnamedPerson, e.displayName]).toEqual(["person · Sneha (auto: Woman outside a pub)", false, "Sneha"]);
+  });
+});

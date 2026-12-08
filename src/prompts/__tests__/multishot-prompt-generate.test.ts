@@ -462,9 +462,9 @@ describe("each model's own rules (D615)", () => {
   });
 
   it("bumps every prompt id", () => {
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@19");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@16");
-    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@15");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@20");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@17");
+    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@16");
   });
 });
 
@@ -478,7 +478,7 @@ describe("D619 mentions", () => {
       expect(s).toContain("never linked to the name of a person in the shot");
     }
     expect(referenceIdentificationBlock("timecode")).toContain("never a pronoun");
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@19");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@20");
   });
 
   it("holds each mention to the attached handles, after the text", () => {
@@ -496,5 +496,28 @@ describe("D619 mentions", () => {
   it("asks for no mentions when no picture is attached", () => {
     const s = planSchemaForCuts(["c1"], []) as any;
     expect(s.properties.beats.items.properties.mentions.maxItems).toBe(0);
+  });
+});
+
+describe("D620 mention roles", () => {
+  it("tells every writer about things, moments and the whole shot, and the Composite rules", () => {
+    for (const m of [GEMINI_OMNI_MODEL_ID, KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID]) {
+      const s = multishotPromptFor(m).system;
+      expect(s).toContain('- "moment": a picture that shows one moment of this shot');
+      expect(s).toContain('- "shot": a picture that shows this whole shot');
+      expect(s).toContain('What a picture was "made from" and what it was "asked for" are the operator\'s own words: facts.');
+      expect(s).toContain("still list the plain product or person picture as the \"thing\"");
+      expect(s).toContain('"the reference", "the exact scene"');
+      expect(s).toContain("when a scene picture\n  fits no beat, leave it out and say so in your notes");
+    }
+  });
+
+  it("asks each mention for its role, between the handle and the words", () => {
+    const item = (planSchemaForCuts(["c1"], ["ananya"]) as any).properties.beats.items.properties.mentions.items;
+    expect(item.required).toEqual(["ref", "role", "phrase"]);
+    expect(Object.keys(item.properties)).toEqual(["ref", "role", "phrase"]);
+    expect(item.properties.role.enum).toEqual(["thing", "moment", "shot"]);
+    expect((beatSchemaFor(["ananya"]) as any).properties.mentions.items.properties.role.enum).toEqual(["thing", "moment", "shot"]);
+    expect((planSchemaForCuts(["c1"], []) as any).properties.beats.items.properties.mentions.items.required).toEqual(["ref", "role", "phrase"]);
   });
 });

@@ -11,8 +11,8 @@ const CARD_TIMEOUT_MS = 15000;
 export type CardContext = { filename?: string; prompt?: string };
 
 export const CARD_SYSTEM = `You label one picture for a video team that picks reference pictures.
-kind: person (one person or the same person from several angles), product (an object or packshot, or one product from several angles), place (a location with no main subject), storyboard (sketch panels), logo (a brand mark), style (kept for colour or light only), scene (a full scene with people and things in it).
-name: 2 to 5 words. Use a brand or model name only when it is readable in the picture or given in the context. Never give a person a personal name, even if the context has one: write "unnamed person".
+kind: person (one person on their own, or the same person from several angles, with no action or setting that matters), product (an object or packshot, or one product from several angles), place (a location with no main subject), storyboard (sketch panels), logo (a brand mark), style (kept for colour or light only), scene (a full scene: people doing something somewhere, or with things around them).
+name: 2 to 5 words. Use a brand or model name only when it is readable in the picture or given in the context. A person gets a personal name only when the generation prompt in the context names that person in so many words; otherwise write "unnamed person". Never guess a name from a face.
 about: at most 15 words on what tells it apart (colour, model, outfit, material, framing, setting).`;
 
 export const CARD_SCHEMA = {
@@ -21,7 +21,7 @@ export const CARD_SCHEMA = {
   required: ["kind", "name", "about"],
   properties: {
     kind: { type: "string", enum: [...CARD_KINDS] },
-    name: { type: "string", description: "2 to 5 words. A person is always \"unnamed person\"." },
+    name: { type: "string", description: "2 to 5 words. A person is \"unnamed person\" unless the generation prompt names them." },
     about: { type: "string", description: "At most 15 words: what tells it apart." },
   },
 } as const;
@@ -34,13 +34,19 @@ export function cardHint(ctx: CardContext): string {
   return lines.join("\n") || "No other context.";
 }
 
-export function parseCard(raw: unknown): PictureCard | null {
+/** A whole-word, any-case match of `name` in `text`. */
+const namedIn = (text: string, name: string) =>
+  new RegExp(`(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "iu").test(text);
+
+export function parseCard(raw: unknown, ctx: CardContext = {}): PictureCard | null {
   if (!raw || typeof raw !== "object") return null;
   const { kind, name, about } = raw as Record<string, unknown>;
   if (typeof kind !== "string" || !(CARD_KINDS as readonly string[]).includes(kind)) return null;
   if (typeof name !== "string" || !name.trim() || typeof about !== "string" || !about.trim()) return null;
-  // The prompt says it; code makes sure of it. A name on a person is how a wrong face gets linked.
-  const cleanName = kind === "person" ? "unnamed person" : name.trim().slice(0, 60);
+  // The prompt says it; code makes sure of it. A person keeps a name only when the operator's own
+  // generation prompt carries it: a name read off a face is how a wrong face gets linked (D619, D620).
+  const named = kind === "person" && !/unnamed/i.test(name) && !!ctx.prompt && namedIn(ctx.prompt, name.trim());
+  const cleanName = kind === "person" && !named ? "unnamed person" : name.trim().slice(0, 60);
   return { kind: kind as PictureCard["kind"], name: cleanName, about: about.trim().slice(0, 160) };
 }
 
@@ -57,7 +63,7 @@ export async function writeCard(url: string, ctx: CardContext, recordFor?: Recor
       ],
     }, { timeout: CARD_TIMEOUT_MS });
     recordAfterResponse(openAiCost(recordFor, "image_analysis", CARD_MODEL, r.usage, "chat"));
-    return parseCard(JSON.parse(r.choices[0]?.message?.content ?? "null"));
+    return parseCard(JSON.parse(r.choices[0]?.message?.content ?? "null"), ctx);
   } catch (e) {
     console.error("[picture-card]", url.slice(-60), e instanceof Error ? e.message : e);
     return null;

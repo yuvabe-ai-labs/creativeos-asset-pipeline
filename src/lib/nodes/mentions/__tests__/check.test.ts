@@ -90,3 +90,44 @@ describe("guide cards and retry wording", () => {
     expect(retryFeedback(ps, ["c1"], false)).not.toContain("whole plan");
   });
 });
+
+describe("moment and shot mentions (D620)", () => {
+  const scene = buildRoster([
+    { id: "c1", url: "u1", source: "generated", name: null },
+    { id: "c2", url: "u2", source: "generated", name: null },
+    { id: "s1", url: "u3", source: "storyboard", name: "S1 storyboard" },
+    { id: "f1", url: "u4", source: "upload", name: "sheet.png" },
+    { id: "f2", url: "u5", source: "upload", name: "mood.png" },
+  ], new Map([
+    ["u1", { kind: "scene" as const, name: "Kitchen walk", about: "x" }],
+    ["u2", { kind: "scene" as const, name: "Pantry pick", about: "x" }],
+    ["u4", { kind: "storyboard" as const, name: "Six frames", about: "x" }],
+    ["u5", { kind: "style" as const, name: "Warm light", about: "x" }],
+  ]));
+  const b = (text: string, ms: Array<[string, "thing" | "moment" | "shot", string]>) => ({ cutId: "c1", text, mentions: ms.map(([ref, role, phrase]) => ({ ref, role, phrase })) });
+  const kinds = (text: string, ms: Array<[string, "thing" | "moment" | "shot", string]>) => checkMentions([b(text, ms)], scene).map((p) => p.kind);
+
+  it("accepts moments by their words and one shot with no words", () => {
+    expect(kinds("Kiran walks into the kitchen and opens the pantry cabinet.", [["kitchen-walk", "moment", "walks into the kitchen"], ["pantry-pick", "moment", "opens the pantry cabinet"]])).toEqual([]);
+    expect(kinds("Kiran walks in.", [["kitchen-walk", "shot", ""]])).toEqual([]);
+  });
+  it("refuses a moment whose words are missing, a pronoun or too long", () => {
+    expect(kinds("Kiran walks in.", [["kitchen-walk", "moment", "runs out"]])).toEqual(["phrase"]);
+    expect(kinds("She walks in.", [["kitchen-walk", "moment", "She"]])).toEqual(["pronoun"]);
+    const long = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen";
+    expect(kinds(`Kiran ${long}.`, [["kitchen-walk", "moment", long]])).toEqual(["long"]);
+  });
+  it("refuses a second shot in one beat", () => {
+    expect(kinds("Kiran walks in.", [["kitchen-walk", "shot", ""], ["pantry-pick", "shot", ""]])).toEqual(["shot"]);
+  });
+  it("lets a frame sheet be a shot but never a moment; never a storyboard sketch or a style picture", () => {
+    expect(kinds("Follow the storyboard.", [["six-frames", "shot", ""]])).toEqual([]);
+    expect(kinds("Follow the storyboard.", [["six-frames", "moment", "Follow the storyboard"]])).toEqual(["guide"]);
+    expect(kinds("Kiran walks in.", [["s1-storyboard", "shot", ""]])).toEqual(["guide"]);
+    expect(kinds("Kiran walks in.", [["warm-light", "shot", ""]])).toEqual(["guide"]);
+  });
+  it("writes a note for a dropped whole-shot picture", () => {
+    const ps = checkMentions([b("Kiran walks in.", [["kitchen-walk", "shot", ""], ["pantry-pick", "shot", ""]])], scene);
+    expect(droppedNotes(ps, ["c1"])).toEqual(["Shot 1: the picture for the whole shot could not be linked."]);
+  });
+});
