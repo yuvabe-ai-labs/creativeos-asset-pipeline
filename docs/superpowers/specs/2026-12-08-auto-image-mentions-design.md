@@ -56,7 +56,7 @@ for generated pictures) is decided with the `database-schema` skill before build
 
 A card call is one vision call at low detail with structured output. Measured on real production
 pictures: 2.6 s median, 2.8 s average, 4.4 s at most. It is off the prompt's path except in the
-first-use row. Its model is registered and priced in the same change (D618) and its cost recorded.
+first-use row. Its model is registered and priced in the same change (D618); its cost is recorded, never charged in credits.
 
 ### On the node
 
@@ -215,12 +215,14 @@ card call records its own cost.
 - Prompt tests: MENTIONS and SEVERAL PICTURES OF ONE THING replace the old block in all three writers;
   the schema's `ref` enum equals the attached handles.
 
+## Decided
+
+- No sure/unsure mark on a mention for now: every surviving mention is placed as a normal chip.
+- A card call is recorded as cost only; it is not charged in credits.
+
 ## Open questions
 
-- An unsure link: should the writer mark each mention as sure or not, with an unsure one shown as a
-  suggested chip that is not sent until the operator confirms it?
 - A Multishot cut built from a script shot: does the cut keep the shot's `onScreen`, `products` and
   `location`, so the writer can be told who and what is in each shot, and code can check it?
-- Should a card call be charged in credits, or only recorded as cost?
 - Should the multishot writer's own reading of each picture (`references`, D319) be saved as the card
   for a picture that has none, in place of a separate first-use card call?
