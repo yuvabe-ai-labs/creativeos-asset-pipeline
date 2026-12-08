@@ -657,6 +657,27 @@ describe("D619 mentions", () => {
     err.mockRestore();
   });
 
+  it.each(["{}", "[]", "null"])("keeps the first answer when the retry reply parses but is not usable (%s)", async (unusable) => {
+    const bad = [
+      { cutId: "c1", text: "She lifts the keys.", mentions: [{ ref: "ananya", phrase: "She" }] },
+      { cutId: "c2", text: "A cab door swings open.", mentions: [] },
+    ];
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    create
+      .mockResolvedValueOnce(reply(bad))
+      .mockResolvedValueOnce({ choices: [{ message: { content: unusable } }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } });
+    const res = await post({ scope: "all" });
+    expect(res.status).toBe(200);
+    const { output, usage } = await runPromptGeneration.mock.results.at(-1)!.value as { output: any; usage: unknown };
+    expect(output.beats).toHaveLength(2);
+    expect(output.beats[0].text).toBe("She lifts the keys.");
+    expect(output.beats[0].text).not.toContain("@[");
+    expect(output.writerNotes).toContain("Shot 1: “She” could not be linked to a picture.");
+    expect(usage).toMatchObject({ prompt_tokens: 20, completion_tokens: 10, total_tokens: 30 });
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+
   it("records the picture labels on a failed version", async () => {
     const { insertVersion } = await import("@/lib/db/versions");
     runPromptGeneration.mockImplementationOnce(async (args: any) => {

@@ -63,6 +63,12 @@ describe("possessives", () => {
   });
 });
 
+describe("withoutChips matches whole words only", () => {
+  it("does not treat a name inside a longer word as the chip's own words", () => {
+    expect(withoutChips("a Banana @[Avatar: Ana](a1) waves")).toBe("a Banana Ana waves");
+  });
+});
+
 describe("withoutChips keeps a stand-alone noun", () => {
   it("drops a chip that follows its own words", () => {
     expect(withoutChips("Ananya @[Avatar: Ananya](a1) waves.")).toBe("Ananya waves.");

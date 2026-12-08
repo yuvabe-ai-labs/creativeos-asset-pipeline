@@ -311,6 +311,10 @@ export async function POST(
               const secondText = second.choices[0]?.message?.content ?? "null";
               usage = sumUsage(usage, (second.usage ?? null) as ModelUsage | null);
               const secondRaw = JSON.parse(secondText);
+              // A reply that parses but holds no answer (`{}`, `[]`, `null`) is a failed retry too.
+              const usable = secondRaw !== null && typeof secondRaw === "object" && !Array.isArray(secondRaw)
+                && (scope === "cut" ? typeof secondRaw.text === "string" : Array.isArray(secondRaw.beats));
+              if (!usable) throw new Error("the retry reply is not a usable answer");
               rawText = secondText;
               raw = secondRaw;
               problems = checkMentions(asBeats(raw), roster);

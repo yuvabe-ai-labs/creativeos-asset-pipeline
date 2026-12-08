@@ -42,7 +42,11 @@ export function withoutChips(text: string): string {
   return text.replace(/( ?)@\[([^\]]+)\]\([^)]+\)/g, (_m, space: string, label: string, offset: number) => {
     const name = label.includes(": ") ? label.slice(label.indexOf(": ") + 2) : label;
     const before = text.slice(0, offset).trimEnd();
-    const named = before.toLowerCase().endsWith(name.toLowerCase()) || (before !== "" && lastWord(before) === lastWord(name));
+    // The words before the chip must end with its name as whole words: "Ana" is not the end of "banana".
+    const endsWithName = name !== "" && before.slice(-name.length).toLowerCase() === name.toLowerCase();
+    const charBefore = before.slice(0, before.length - name.length).slice(-1);
+    const wholeWord = endsWithName && !/[\p{L}\p{N}]/u.test(charBefore);
+    const named = wholeWord || (before !== "" && lastWord(before) === lastWord(name));
     return named ? "" : `${space}${name}`;
   });
 }
