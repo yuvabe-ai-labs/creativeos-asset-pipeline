@@ -1,0 +1,52 @@
+import { describe, it, expect } from "vitest";
+import { checkMentions, retryFeedback, droppedNotes, PERSONAL_NAME } from "../check";
+import { buildRoster } from "../roster";
+
+const roster = buildRoster([
+  { id: "a1", url: "u-a1", source: "avatar", name: "Ananya" },
+  { id: "f1", url: "u-f1", source: "upload", name: "photo_1.jpg" },
+  { id: "s1", url: "u-s1", source: "storyboard", name: "S1 storyboard" },
+  { id: "p1", url: "u-p1", source: "product", name: "Red sliders" },
+], new Map([["u-f1", { kind: "person" as const, name: "unnamed person", about: "Woman in a mustard kurta" }]]));
+
+const beat = (text: string, mentions: Array<[string, string]>) => ({ cutId: "c1", text, mentions: mentions.map(([ref, phrase]) => ({ ref, phrase })) });
+
+describe("checkMentions", () => {
+  it("accepts a phrase in the beat, in any case", () => {
+    expect(checkMentions([beat("Ananya lifts the Red Sliders.", [["ananya", "Ananya"], ["red-sliders", "the red sliders"]])], roster)).toEqual([]);
+  });
+  it("refuses a phrase that is not in the beat", () => {
+    expect(checkMentions([beat("Ananya waves.", [["red-sliders", "the crimson slides"]])], roster).map((p) => p.kind)).toEqual(["phrase"]);
+  });
+  it("refuses a pronoun", () => {
+    expect(checkMentions([beat("She waves.", [["ananya", "She"]])], roster).map((p) => p.kind)).toEqual(["pronoun"]);
+  });
+  it("refuses an unnamed person linked to a personal name, and keeps a description", () => {
+    expect(checkMentions([beat("Priya waves.", [["unnamed-person", "Priya"]])], roster).map((p) => p.kind)).toEqual(["unnamed-person"]);
+    expect(checkMentions([beat("The woman in the kurta waves.", [["unnamed-person", "The woman in the kurta"]])], roster)).toEqual([]);
+  });
+  it("refuses a storyboard", () => {
+    expect(checkMentions([beat("Ananya on the sofa.", [["s1-storyboard", "the sofa"]])], roster).map((p) => p.kind)).toEqual(["guide"]);
+    expect(checkMentions([beat("Ananya on the sofa.", [["s1-storyboard", "Ananya"]])], roster).map((p) => p.kind)).toEqual(["guide"]);
+  });
+});
+
+describe("PERSONAL_NAME", () => {
+  it("matches names, not descriptions", () => {
+    expect(["Priya", "Alya 2", "Mary Joseph"].every((s) => PERSONAL_NAME.test(s))).toBe(true);
+    expect(["the Skincare Model's hand", "her friend", "a young woman", "The woman in the kurta"].some((s) => PERSONAL_NAME.test(s))).toBe(false);
+  });
+});
+
+describe("retryFeedback and droppedNotes", () => {
+  const problems = checkMentions([beat("She waves.", [["ananya", "She"]])], roster);
+  it("names the shot and the handle, never the picture's label", () => {
+    const f = retryFeedback(problems, ["c1"]);
+    expect(f).toContain("Shot 1 (cutId c1):");
+    expect(f).toContain("`ananya`");
+    expect(f).not.toContain("avatar");
+  });
+  it("writes one plain note per dropped mention", () => {
+    expect(droppedNotes(problems, ["c1"])).toEqual(["Shot 1: “She” could not be linked to a picture."]);
+  });
+});
