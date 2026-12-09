@@ -10118,13 +10118,13 @@ In the user turn the direction moves to directly above the shots (after the voic
 
 **Originated →** [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §11.
 
-### D622 — Every picture connected to a multishot node is used where it fits, and one left out is named *(recorded 2026-12-10; refines D620, D621)*
+### D622 — Every picture connected to a multishot node is used where it fits *(recorded 2026-12-10; refines D620, D621)*
 
-**Decision.** The writer treats every connected picture as connected on purpose: it lists each in every beat it fits and leaves one out only when it fits no beat. Only a storyboard sketch, a style picture and a brand mark are never listed. A generated picture of several frames is labelled "frame sheet" (not "storyboard") and is the look (`shot`) of the beat whose shot it was made for, matched by its "made from: storyboard S2" against the shot's new `Script shot: S2` line, or of a beat whose text asks to follow it. After a whole write, code adds a note for every connected picture no beat uses, one per thing. Prompts: generate @22, kling @19, seedance @18. Spec: [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §12.
+**Decision.** The writer treats every connected picture as connected on purpose: it lists each in every beat it fits. Only a storyboard sketch, a style picture and a brand mark are never listed. A generated picture of several frames is labelled "frame sheet" (not "storyboard") and is the look (`shot`) of the beat whose shot it was made for, matched by its "made from: storyboard S2" against the shot's new `Script shot: S2` line, or of a beat whose text asks to follow it. Prompts: generate @22, kling @19, seedance @18. Spec: [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §12.
 
-**Why.** D620 kept frame sheets out unless a shot asked to follow one, a rule set from production where operators linked a sheet 3 times in 268 chips. On an ICICI reel on staging it dropped a realistic four-panel Composite made from that very shot's storyboard with both its people, silently: the card called it "storyboard", the writer was never told the shot was S2, and no note said it was left out. The D620 test scored only the links operators had made, so a connected picture that fits but was left out was never counted.
+**Why.** D620 kept frame sheets out unless a shot asked to follow one, a rule set from production where operators linked a sheet 3 times in 268 chips. On an ICICI reel on staging it dropped a realistic four-panel Composite made from that very shot's storyboard with both its people: the card called it "storyboard", the writer was never told the shot was S2. The D620 test scored only the links operators had made, so a connected picture that fits but was left out was never counted.
 
-**Rejected.** Keeping exclusion by kind (it decides before asking whether the picture fits). Linking every connected picture in every beat (a person not in a shot must stay out, D619).
+**Rejected.** Keeping exclusion by kind (it decides before asking whether the picture fits). Linking every connected picture in every beat (a person not in a shot must stay out, D619). A note naming each connected picture left unused (kept simple: not needed).
 
 **Refines D620** (frame sheets) **and D621** (the script label rides with the story).
 

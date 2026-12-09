@@ -337,19 +337,15 @@ full comparison was stopped to save cost.
 §10 left a picture of several frames out unless the shot's text asked to follow a storyboard. On the
 ICICI reel that dropped a realistic four-panel Composite made from S2's own storyboard with Papa and
 the Vendor: its card said "storyboard", and the writer was never told the shot was S2, so the "made
-from: storyboard S2" fact could not be matched. Nothing said it had been left out.
+from: storyboard S2" fact could not be matched.
 
 - **Default.** Every picture connected to the node was connected on purpose: the writer lists each in
-  every beat it fits, and leaves one out only when it fits no beat, naming it in its notes. Only a
-  storyboard sketch, a style picture and a brand mark are never listed.
+  every beat it fits. Only a storyboard sketch, a style picture and a brand mark are never listed.
 - **Frame sheets.** A generated picture whose card says "storyboard" is labelled `frame sheet`, never
   `storyboard`, and is listed as the `shot` of the beat whose shot it was made for (its "made from:
   storyboard S2" against the shot's `Script shot: S2`), or whose text asks to follow it. A moment is
   still never a frame sheet.
 - **Script label.** A shot from a script carries `Script shot: S2` under its text.
-- **Never silent.** After a whole write, code names every connected picture no beat uses, one note per
-  thing ("“Papa Vendor Storyboard” is connected but not used in any shot."). Sketches, style pictures
-  and brand marks are not reported.
 
 ## Testing
 

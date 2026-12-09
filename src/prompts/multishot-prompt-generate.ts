@@ -292,15 +292,13 @@ mention has a \`role\`:
 \`ref\` is the handle shown with that picture (\`ref: maya\`). \`phrase\` (when there is one) is copied from
 THIS beat's text, character for character.
 Which picture belongs to which shot:
-- Every picture here was connected on purpose: list each one in every beat it fits. Leave one out only
-  when it fits no beat, and then name it in your notes.
+- Every picture here was connected on purpose: list each one in every beat it fits.
 - What a picture was "made from" and what it was "asked for" are the operator's own words: facts. Text
   marked "auto" was written by a model looking at the picture: a good hint, not a fact.
 - A picture made from the storyboard panel of a shot (made from: storyboard S2 …, for the shot marked
   "Script shot: S2"), or one whose people, setting and action match a shot, belongs to that shot: a
   "shot" when it shows the whole shot or several frames of it, a "moment" when it shows one moment. Several beats may list the same picture when
-  they happen in the same place with the same look. Only list it where it fits; when a scene picture
-  fits no beat, leave it out and say so in your notes.
+  they happen in the same place with the same look. Only list it where it fits.
 - A generated picture that shows a product or a person placed in a setting (a styled product shot,
   a person doing something somewhere) is a picture of a shot, not of the thing alone: list it as "shot"
   or "moment" where it fits, and still list the plain product or person picture as the "thing".

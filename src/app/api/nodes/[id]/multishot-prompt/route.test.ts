@@ -178,8 +178,6 @@ describe("POST multishot-prompt — refine scopes", () => {
   });
 
   it("defaults to a full generate when no scope is given", async () => {
-    // No picture attached: nothing can go unused (D622).
-    vi.mocked((await import("@/lib/nodes/mentions/run")).rosterFor).mockResolvedValueOnce([]);
     returns({ references: [], beats: PLAN.beats });
     const res = await post({ instruction: "punchy" });
     expect(res.status).toBe(200);
@@ -526,8 +524,6 @@ describe("POST multishot-prompt — reference binding", () => {
 
   // D615 — what the writer could not decide reaches the operator with the plan.
   it("stores the writer's notes from a whole write", async () => {
-    // No picture attached: nothing can go unused (D622).
-    vi.mocked((await import("@/lib/nodes/mentions/run")).rosterFor).mockResolvedValueOnce([]);
     returns({ references: [], beats: PLAN.beats, notes: [" Shot 2 could be either car. ", ""] });
     const res = await post({});
     expect(res.status).toBe(200);
@@ -535,16 +531,7 @@ describe("POST multishot-prompt — reference binding", () => {
     expect(json.plan.writerNotes).toEqual(["Shot 2 could be either car."]);
   });
 
-  // D622 — a connected picture no beat uses is named in the notes, never dropped silently.
-  it("names a connected picture that no beat uses", async () => {
-    returns({ references: [], beats: PLAN.beats, notes: [] });
-    const json = (await (await post({})).json()) as { plan: MultishotPlan };
-    expect(json.plan.writerNotes).toEqual(["“Ananya” is connected but not used in any shot."]);
-  });
-
   it("stores no notes when the writer returns none", async () => {
-    // No picture attached: nothing can go unused (D622).
-    vi.mocked((await import("@/lib/nodes/mentions/run")).rosterFor).mockResolvedValueOnce([]);
     returns({ references: [], beats: PLAN.beats, notes: [] });
     const res = await post({});
     const json = (await res.json()) as { plan: MultishotPlan };

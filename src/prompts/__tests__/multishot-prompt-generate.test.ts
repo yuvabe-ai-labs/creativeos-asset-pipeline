@@ -508,7 +508,6 @@ describe("D620 mention roles", () => {
       expect(s).toContain('What a picture was "made from" and what it was "asked for" are the operator\'s own words: facts.');
       expect(s).toContain("still list the plain product or person picture as the \"thing\"");
       expect(s).toContain('"the reference", "the exact scene"');
-      expect(s).toContain("when a scene picture\n  fits no beat, leave it out and say so in your notes");
     }
   });
 
