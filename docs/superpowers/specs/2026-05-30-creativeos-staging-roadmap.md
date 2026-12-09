@@ -10138,7 +10138,7 @@ In the user turn the direction moves to directly above the shots (after the voic
 
 ### D624 — A template reel's assets are made before its board: one avatar, one location in two angles, the product; saved first, then upload or generate *(recorded 2026-12-09)*
 
-**Decision.** Per idea: an avatar (also for hands-only concepts, for the hands), one location as two angles, and the card's product pictures (plus the brand logo for lockups). For avatar and location: a saved one of the brand, upload, or generate; anything new is saved to the brand. The person checks them before the board is drawn.
+**Decision.** Per idea: an avatar (also for hands-only concepts, for the hands), one location as two angles, and the card's product pictures (plus the brand logo for lockups). For avatar and location: a saved one of the brand, upload, or generate; anything new is saved to the brand. The person checks them before the board is drawn. Changing one opens the script page's picture picker (D446) with a third tab, **Generate**: a prompt filled from the idea and the brand KB, a row of reference pictures (from Saved or uploaded), the cost, then the asset saved to the brand.
 
 **Why.** A reel happens in one place and the camera moves; every panel built from the same three pieces keeps faces and rooms consistent (the Toyota canvas fed 27 nodes from three copies of one sheet). Saving to the brand builds the client kit as people work.
 

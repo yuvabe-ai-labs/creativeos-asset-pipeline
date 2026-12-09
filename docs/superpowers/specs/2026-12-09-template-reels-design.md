@@ -163,8 +163,25 @@ the brand, so the next reel offers it. The person checks the assets before the b
 a wrong face or room would repeat in every panel, and swapping one picture is cheaper than
 redrawing a board.
 
+**How the person changes one.** Each asset shows what is picked (the avatar outlined; the
+location's two angles) with a **Change** button. Change opens the same picture picker the script
+page already uses for product and location pictures (D446), with a third tab added, so every asset
+is picked the same way everywhere:
+- **Saved** — an in-app browser of this brand's saved avatars or locations: search, thumbnails,
+  how often each was used; pick one.
+- **Upload** — a drop zone that also opens the computer's file browser. A real person's photo needs
+  their consent, as in the Avatar Studio; a location asks for two pictures of the same place.
+- **Generate** — a prompt box already filled in from the idea and the brand KB ("a mid-range hotel
+  room at night, warm lamp light…"), editable, with a **reference row**: pictures to follow (a look,
+  a real place, a mood) added from Saved or by upload. It shows the cost before it runs, makes the
+  asset (two angles for a location) and saves it to the brand.
+
 The avatar is made the way the app makes avatars today (the Studio's own sequence, as Visualise
 does). Product pictures are never generated.
+
+Mockups: the Design canvas https://claude.ai/artifact/65cg8RQ1NgTFUCjgmgQ2dM, row "Alternate flow:
+script from a template" (Template 0–4, 3b and Admin), including a user flow and a step table for the
+developer.
 
 ## 7. Step 4 — the rough board
 
