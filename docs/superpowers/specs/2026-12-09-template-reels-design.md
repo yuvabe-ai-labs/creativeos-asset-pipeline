@@ -38,12 +38,14 @@ It is a guided sequence, not a conversation: no chat copilot.
 1  Product      upload the product's pictures (or pick a product already saved)
                 → the app works out the category and fills the product card; you check it
 2  Concept      concepts for this product, shown as example clips; pick one
-3  Assets       avatar · location (two angles) · product, each saved / upload / generate
-                → you check them
-4  Rough board  a quick storyboard drawn from those assets, shot text and voiceover under
-                each panel; edit, redraw, or go back and pick another concept
-5  Make it      the script is approved automatically and lands on the client's canvas;
-                every panel's composite starts generating on its own
+   Ideas        idea lines made by moving the card's variables within that concept;
+                tick up to 3
+3  Assets       per idea: avatar · location (two angles) · product, each
+                saved / upload / generate → you check them
+4  Rough boards one quick storyboard per idea, shot text and voiceover under each panel;
+                edit, redraw, drop an idea, or go back for other ideas
+5  Make it      per board: the script is approved automatically and lands on the client's
+                canvas; every panel's composite starts generating on its own
 ```
 
 After step 5 nothing is new: it is an ordinary approved script on an ordinary canvas.
@@ -62,6 +64,13 @@ brand's website it works out the category (Skin › Night cream) and fills every
 category's scaffold it can. Each field shows where its answer came from (picture, website, brand
 KB), like the brand KB review.
 
+**Fixed fields and variables.** Each scaffold field is either **fixed** — a fact that is the same
+in every reel of this product (what it is, key ingredient, can't claim, where to buy) — or a
+**variable**, which holds a short list of values, each of which would make a different reel (several
+concerns it answers, several moments of use, several things to show, several kinds of person). The
+app fills variables with every value it can support from the sources; the person adds and removes
+values. Variables are where ideas come from (§5).
+
 **The person checks it.** They confirm or edit each answer and type in what wasn't found. Nothing
 asks them questions. A card is confirmed once, saved to the brand, and reused by every later reel
 of that product. Editing it later changes future reels, not ones already written.
@@ -70,22 +79,23 @@ If the category can't be worked out, or it is one with no scaffold yet, the pers
 product's category isn't supported yet (and which ones are).
 
 **The Skin scaffold (draft — the platform team owns it, §9).**
-- What it is — one line ("2% kojic acid night cream")
-- Product type — night cream, serum, sunscreen, face wash, moisturiser, face mask…
-- Concern — pigmentation, acne, dryness, dullness, ageing, sun protection…
-- Skin type — oily, dry, combination, sensitive, all
-- Key ingredient(s) — kojic acid, niacinamide, vitamin C, hyaluronic acid, retinol, SPF…
-- Moment of use — when and where it's used ("last step before bed, at the bathroom mirror")
-- Routine step — morning / night, and where in the routine ("after serum")
-- Visible on camera — what a 2–3 s shot can show ("rich texture, blends in without grease")
-- Who it's for — only if narrower than the brand's audience
-- Can't claim — words and claims to avoid for this product ("removes" spots)
-- Where to buy — the shop named in the outro
+- What it is *(fixed)* — one line ("2% kojic acid night cream")
+- Product type *(fixed)* — night cream, serum, sunscreen, face wash, moisturiser, face mask…
+- Key ingredient(s) *(fixed)* — kojic acid, niacinamide, vitamin C, hyaluronic acid, retinol, SPF…
+- Routine step *(fixed)* — morning / night, and where in the routine ("after serum")
+- Can't claim *(fixed)* — words and claims to avoid for this product ("removes" spots)
+- Where to buy *(fixed)* — the shop named in the outro
+- Concern *(variable)* — pigmentation · dullness · uneven tone
+- Skin type *(variable)* — oily · combination
+- Moment of use *(variable)* — before bed at the mirror · after a late shift · travel night
+- Visible on camera *(variable)* — rich texture · blends non-greasy · morning glow
+- Who *(variable)* — college student · working woman · new mum (within the brand's audience)
 
-Moment of use and visible on camera are what produce ideas; the rest keeps them on-brand and safe.
+Moment of use, visible on camera and who are what make ideas differ; the fixed fields keep every
+idea true, on-brand and safe.
 The brand KB still supplies the audience, voice and look; the card never repeats them.
 
-## 5. Step 2 — concepts as clips
+## 5. Step 2 — concepts as clips, then ideas
 
 Each category offers a set of **concepts**. A concept is a one-line idea with an example clip
 that shows it, plus what the app needs to write it: the beats, the kinds of shot, and whether it
@@ -105,10 +115,33 @@ concepts, not sunscreen-on-the-beach ones). Each concept says which product type
 
 All are 20–25 s, about 5–8 shots, one location.
 
+**Ideas: the concept, with the variables moved.** Once a concept is picked, the app makes about
+five **idea lines**, each one combination of the card's variable values within that concept:
+
+```
+Concept: Night routine
+  ☐ After a late shift, one step and done — non-greasy, straight to bed
+  ☐ Hostel-room routine: dark spots, small budget, rich texture
+  ☐ Travel night: the one jar in the pouch
+  ☐ New mum, two minutes at the mirror, wakes to a morning glow
+```
+
+- Combinations multiply fast (3 × 3 × 3 × 3 = 81 for one concept), so the app shows only a few,
+  chosen to differ from each other as much as possible.
+- A combination that doesn't make sense for the product (a night cream in a breakfast scene) is
+  dropped, not shown.
+- Every idea line is built only from card values, so nothing in it is invented about the product.
+- The person can ask for more ideas, and ticks **up to 3**. Each ticked idea becomes its own reel.
+
+An idea's values carry forward: its moment of use suggests the location, its "who" suggests the
+avatar, its concern and what's visible shape the script.
+
 ## 6. Step 3 — the assets
 
-Once a concept is picked, the app sets up the reel's three assets before drawing anything, so
-every panel is built from the same pieces:
+For each ticked idea, the app sets up the reel's three assets before drawing anything, so every
+panel is built from the same pieces. The idea's values decide what is suggested first (a "travel
+night" idea suggests a hotel room; a "new mum" idea suggests that kind of avatar). Ideas that share
+an avatar or a location share the same one.
 
 - **Avatar** — for every concept with a person on screen. Hands-only concepts pick one too, used
   for the hands only, so skin tone and look hold from panel to panel. Product-only concepts skip it.
@@ -127,11 +160,13 @@ does). Product pictures are never generated.
 
 ## 7. Step 4 — the rough board
 
-The app writes the script in one go from the scaffold, the product card, the concept and the
-assets — 20–25 s, the concept's beats, the brand's voice and can't-claim rules — and draws a
-quick storyboard from it with the three assets as references. Each panel shows its shot text and
-voiceover underneath, editable. The person can redraw a panel, edit its text, or go back to step 2
-and pick another concept, losing little.
+For each ticked idea, the app writes the script in one go from the product card, the concept,
+the idea's values and the assets — 20–25 s, the concept's beats, the brand's voice and can't-claim rules — and draws a
+quick storyboard from it with the three assets as references. Up to three boards are drawn side by
+side, each its own script. Each panel shows its shot text and
+voiceover underneath, editable. The person can redraw a panel, edit its text, drop an idea, or
+go back to step 2 for other ideas or another concept, losing little. Each board has its own Make
+it, so one can go ahead while another is still being worked on.
 
 The rough board is cheap and fast; full quality comes only after approval.
 
@@ -168,8 +203,8 @@ does: when the cap is reached, nothing new starts and what is running finishes.
 A new section in `/admin`, next to Models and Plans, for super admins only. Minimal:
 
 - **Categories** — the list (Skin first). Open one to edit it.
-- **A category's scaffold** — its fields, each with a name and a one-line hint for the app on
-  what to look for. Add, edit, reorder, remove a field. Which product types the category covers.
+- **A category's scaffold** — its fields, each with a name, a one-line hint for the app on what
+  to look for, and whether it is **fixed** or a **variable**. Add, edit, reorder, remove a field. Which product types the category covers.
 - **A category's concepts** — each with a name, its one-line idea, its example clip (upload or
   replace), the product types it suits, whether it has a person on screen, and its beats with the
   kind of shot for each.
@@ -192,7 +227,6 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
 
 **Non-goals (this version)**
 - Services, B2B, and categories other than Skin (the admin makes adding them a setup task).
-- Several reels from one run. More reels means running the flow again.
 - Previews of concepts with the client's own product.
 - Generating the final video clips. The flow ends with composites generating on the canvas.
 - Replacing New script or the script copilot. Both stay as they are.
@@ -229,12 +263,15 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
 - Before the board: avatar and one location in two angles. Saved first, then upload or generate.
 - Approval lands the script on the canvas — fully automatic — and every composite starts generating.
 - Scaffolds and concepts are edited in a minimal admin view.
+- Scaffold fields are fixed or variable; ideas are made by moving the variables within a concept.
+- Several at a time: the person ticks up to 3 ideas, and each becomes its own board and reel.
 - No client approval for template reels: Make it on the rough board approves the script
   automatically, recorded as the team member's approval from a template.
 
 **My calls (correct any)**
-- One concept makes one reel per run.
 - The template way in waits for market research approval, like New script.
+- About 5 idea lines are shown per concept, chosen to differ most; nonsense combinations are dropped;
+  the limit of 3 at a time.
 - Hands-only concepts pick an avatar for the hands; product-only concepts skip it.
 - Composites start on their own only for template reels; ordinary scripts are unchanged (D454).
 - Approve shows the cost of the composites before it spends.
@@ -250,5 +287,5 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
 **Suggested build order (slices, each useful alone)**
 1. The Templates admin with Skin seeded.
 2. The product card: upload, category, the Skin scaffold, check and save.
-3. The guided flow: concept clips → assets → rough board.
+3. The guided flow: concept clips → ideas → assets → rough boards.
 4. Make it: automatic approval, automatic canvas hand-off, and composites that start on their own.
