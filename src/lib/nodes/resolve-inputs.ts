@@ -1,7 +1,7 @@
 import "server-only";
 import { getNodeActiveKB, getNodeData, getScriptNodeShots, getUpstreamOutputs } from "@/lib/db/nodes";
 import { getScriptPeople } from "@/lib/db/scripts";
-import { EMPTY_STORY, onScreenLine, storyBlock, storyForCuts, type MultishotStory } from "@/lib/nodes/multishot-story";
+import { EMPTY_STORY, onScreenLine, scriptShotLine, storyBlock, storyForCuts, type MultishotStory } from "@/lib/nodes/multishot-story";
 import { getImageGenUpstream, getPromptUpstream } from "@/lib/avatars/presenter-server";
 import { buildParseContext, normalizeSlices, type KBSliceKey } from "@/lib/kb/parse-context";
 import { getNodeOutput, renderShotForImage } from "@/lib/nodes/node-output";
@@ -427,6 +427,8 @@ export function buildMultishotUserTurn(args: {
         `Shot ${i + 1} — cutId: ${cut.id} — ${cut.seconds}s`,
         `  Shot text: ${cut.text.trim() || "(none — write it from the sequence context)"}`,
       ];
+      const scriptShot = args.story ? scriptShotLine(args.story, cut.id) : "";
+      if (scriptShot) lines.push(scriptShot);
       const onScreen = args.story ? onScreenLine(args.story, cut.id) : "";
       if (onScreen) lines.push(onScreen);
       const steer = (args.cutInstructions[cut.id] ?? "").trim();

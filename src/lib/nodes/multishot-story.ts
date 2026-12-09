@@ -15,6 +15,9 @@ export type MultishotStory = {
   before: Array<{ label: string; text: string }>;
   /** Who is on screen in each cut, by cut id, as the script says: names, the lead marked. */
   onScreen: Record<string, string[]>;
+  /** D622 — the script shot each cut came from ("S2"), by cut id, so a picture made from that
+   *  shot's storyboard panel can be matched to it. */
+  labels?: Record<string, string>;
 };
 
 export const EMPTY_STORY: MultishotStory = { purpose: "", before: [], onScreen: {} };
@@ -33,6 +36,13 @@ export function storyForCuts(args: {
   const first = valid.length ? Math.min(...valid) : -1;
   const before = first > 0 ? args.scriptShots.slice(Math.max(0, first - SHOTS_BEFORE), first) : [];
 
+  const labels: Record<string, string> = {};
+  args.cutIds.forEach((cutId, k) => {
+    const index = args.shotIndexes[k];
+    const shot = Number.isInteger(index) ? args.scriptShots[index] : undefined;
+    if (shot) labels[cutId] = shot.label;
+  });
+
   const onScreen: Record<string, string[]> = {};
   if (args.people && args.people.cast.length > 0) {
     const castById = new Map(args.people.cast.map((c) => [c.id, c]));
@@ -50,7 +60,7 @@ export function storyForCuts(args: {
       });
     });
   }
-  return { purpose: args.purpose.trim(), before, onScreen };
+  return { purpose: args.purpose.trim(), before, onScreen, labels };
 }
 
 /** The user-turn block that tells the writer whose story this is. Empty when there is nothing to say. */
@@ -60,6 +70,12 @@ export function storyBlock(story: MultishotStory): string {
     story.before.length ? `The script shots just before these:\n${story.before.map((s) => `${s.label}: ${s.text.trim()}`).join("\n")}` : "",
   ].filter(Boolean);
   return lines.length ? `Story context (to read, never to write; it says who the shots follow):\n${lines.join("\n")}` : "";
+}
+
+/** D622 — the line naming the script shot a cut came from, or "" when it did not come from one. */
+export function scriptShotLine(story: MultishotStory, cutId: string): string {
+  const label = story.labels?.[cutId];
+  return label ? `  Script shot: ${label}` : "";
 }
 
 /** The line under a shot naming who is on screen in it, or "" when the script does not say. */

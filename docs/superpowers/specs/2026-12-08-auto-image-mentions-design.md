@@ -1,6 +1,6 @@
 # The multishot writer links each attached picture it names — design
 
-**Date:** 2026-12-08 · **Decision:** D619 (refines D233, D232), D620 (§10), D621 (§11) · **Status:** built (PR #173)
+**Date:** 2026-12-08 · **Decision:** D619 (refines D233, D232), D620 (§10), D621 (§11), D622 (§12) · **Status:** built (PR #173)
 
 ## Goal
 
@@ -331,6 +331,21 @@ people attached: the writer linked the right person in 8 of 11 staging shots whe
 whole script could tell who was meant, and 5 of 15 staging shots linked someone not in the shot. On the
 ICICI shot, the story context and rule alone linked Papa as the payer and the vendor as the vendor. The
 full comparison was stopped to save cost.
+
+## 12. Every connected picture is used where it fits (D622)
+
+§10 left a picture of several frames out unless the shot's text asked to follow a storyboard. On the
+ICICI reel that dropped a realistic four-panel Composite made from S2's own storyboard with Papa and
+the Vendor: its card said "storyboard", and the writer was never told the shot was S2, so the "made
+from: storyboard S2" fact could not be matched.
+
+- **Default.** Every picture connected to the node was connected on purpose: the writer lists each in
+  every beat it fits. Only a storyboard sketch, a style picture and a brand mark are never listed.
+- **Frame sheets.** A generated picture whose card says "storyboard" is labelled `frame sheet`, never
+  `storyboard`, and is listed as the `shot` of the beat whose shot it was made for (its "made from:
+  storyboard S2" against the shot's `Script shot: S2`), or whose text asks to follow it. A moment is
+  still never a frame sheet.
+- **Script label.** A shot from a script carries `Script shot: S2` under its text.
 
 ## Testing
 

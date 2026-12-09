@@ -91,11 +91,13 @@ export function buildRoster(
       displayName = shown;
     } else if (card) {
       cardKind = card.kind;
+      // D622 — a generated picture of several frames is a render made for a shot, not a sketch: it
+      // reads "frame sheet", so the writer never takes it for a storyboard sketch it must not list.
       label = unnamedPerson
         ? `person · unnamed (auto: ${card.about})`
         : personName
           ? `person · ${personName}${personName === avatar && card.name === "unnamed person" ? ` (made from the avatar ${personName})` : ""} (auto: ${card.about})`
-          : `${card.kind} · ${card.name} (auto: ${card.about})`;
+          : `${p.source === "generated" && card.kind === "storyboard" ? "frame sheet" : card.kind} · ${card.name} (auto: ${card.about})`;
       handle = handleFor(unnamedPerson ? "unnamed person" : personName ?? card.name);
       displayName = unnamedPerson ? (name ?? "unnamed person") : personName ?? card.name;
     } else if (p.source === "upload" && name) {

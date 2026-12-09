@@ -124,3 +124,14 @@ describe("buildRoster with a picture's history (D620)", () => {
     expect([e.label, e.unnamedPerson, e.displayName]).toEqual(["person · Sneha (auto: Woman outside a pub)", false, "Sneha"]);
   });
 });
+
+describe("frame sheets (D622)", () => {
+  it("calls a generated picture of several frames a frame sheet, never a storyboard", () => {
+    const [g, u] = buildRoster([pic("c1", "generated", null, "u1"), pic("f1", "upload", "board.png", "u2")], new Map([
+      ["u1", { kind: "storyboard", name: "Papa Vendor Storyboard", about: "Four market panels" }],
+      ["u2", { kind: "storyboard", name: "Pencil board", about: "Sketch panels" }],
+    ]));
+    expect(g.label).toBe("frame sheet · Papa Vendor Storyboard (auto: Four market panels)");
+    expect(u.label).toBe("storyboard · Pencil board (auto: Sketch panels)");
+  });
+});
