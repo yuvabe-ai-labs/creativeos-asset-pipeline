@@ -1,6 +1,6 @@
 # Script from a template — design
 
-*2026-12-09 · status: draft for review · ADRs to be recorded on approval (next free: D621)*
+*2026-12-09 · status: approved · approved 2026-12-09 · ADRs D621–D626*
 
 ## 1. Why
 

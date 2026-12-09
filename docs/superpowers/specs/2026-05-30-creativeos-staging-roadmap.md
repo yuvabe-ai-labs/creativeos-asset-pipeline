@@ -10105,3 +10105,63 @@ In the user turn the direction moves to directly above the shots (after the voic
 **Refines D619,** whose checks, retry, drop notes and one chip per thing per beat stand for things.
 
 **Originated →** [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §10; test page `CreativeOS/RefMentions/dist/composite-mentions.html`.
+
+### D621 — A script can start from a template: a guided sequence, no conversation; physical products, Skin first *(recorded 2026-12-09)*
+
+**Decision.** The Scripts page gets a second way in next to New script: **From a template**. It is a guided sequence (product → concept and ideas → assets → rough boards → Make it), not a chat; the script is written in one go from what the sequence collects, and the result is an ordinary script. It covers physical products, one category at a time, Skin first; services and B2B are out. It waits for market research approval like New script. Spec: [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md).
+
+**Why.** Reels should go from a product to composites in one sitting, many times over, keeping the script and board that set the product apart from one-pass generators. Production (2026-12-09): ~12 of 49 scripts already target ≤25 s; a script has ~1 product, ~1 location; 2 of 683 pictures are reused across canvases; storyboard → composites is done by hand.
+
+**Rejected.** Template mode inside the script copilot (a chat where a form is faster). Template straight to the canvas (drops the script and board, the product's edge). Services and B2B in V1 (no product to hold, no product pictures).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §11.
+
+### D622 — A product has a card: its category's scaffold of fixed fields and variables, filled by the app, checked by a person, saved to the brand *(recorded 2026-12-09)*
+
+**Decision.** The person uploads the product's real pictures (or picks a saved product). The app works out the category and fills the category's scaffold from the pictures, the brand KB and the website, each answer showing its source; it never asks questions. The person confirms, edits and types what was not found. Each field is **fixed** (true in every reel: what it is, ingredient, can't claim, where to buy) or a **variable** holding several values (concern, skin type, moment of use, visible on camera, who). The card is saved to the brand and reused; editing it changes only later reels. Products are never generated.
+
+**Why.** Products today are a name and a picture, and every script rewrites the description. A fixed scaffold per category gives consistent, relevant ideas (the team's craft in the questions); variables are what make ideas differ.
+
+**Rejected.** The copilot working out per product which questions to ask (inconsistent between products). A conversation to fill the card (the person checks a filled card faster).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §4.
+
+### D623 — Concepts are curated example clips; ideas are a concept with the card's variables moved, up to 3 at a time *(recorded 2026-12-09)*
+
+**Decision.** Each category offers concepts: a one-line idea, an example clip (made with any product, curated by the platform team; not a preview), its length, beats, kinds of shot, and who is on screen (person, hands only, nobody). Only concepts that suit the product type are shown. After a concept is picked the app shows about five idea lines, each one combination of the card's variable values, chosen to differ most; nonsense combinations are dropped and every line uses only card values. The person ticks up to 3; each becomes its own reel. An idea's values suggest its avatar and location.
+
+**Why.** "Many ideas that produce quick content" without inventing facts. Checked against DermDoc's two approved scripts: both come out as Night routine and Product hero.
+
+**Rejected.** Previews made with the client's product (a paid video per concept before any choice; video is 85% of spend). One reel per run (too slow for volume). Ideas across every concept at once (the clip library stops being the way in).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5.
+
+### D624 — A template reel's assets are made before its board: one avatar, one location in two angles, the product; saved first, then upload or generate *(recorded 2026-12-09)*
+
+**Decision.** Per idea: an avatar (also for hands-only concepts, for the hands), one location as two angles, and the card's product pictures (plus the brand logo for lockups). For avatar and location: a saved one of the brand, upload, or generate; anything new is saved to the brand. The person checks them before the board is drawn.
+
+**Why.** A reel happens in one place and the camera moves; every panel built from the same three pieces keeps faces and rooms consistent (the Toyota canvas fed 27 nodes from three copies of one sheet). Saving to the brand builds the client kit as people work.
+
+**Rejected.** Always fresh assets (pays again, nothing accumulates). Product-only for hands concepts (skin tone drifts between panels).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §6.
+
+### D625 — Make it on a rough sketch board approves the script automatically, lands it on the canvas and starts its composites *(recorded 2026-12-09; refines D454, D372, D373, D385, D346)*
+
+**Decision.** Each idea gets a rough board in the house sketch style with shot text and voiceover under each panel. **Make it** shows the composites' count and total cost, then marks the script approved, recorded as the team member's approval from a template; there is no client approval for a template reel. The hand-off is fully automatic: canvas created, script and storyboard laid out, each panel a Composite with the sketch as v1, and each Composite starts its full-quality next version with the reel's product, avatar and location attached, within the credit cap. Only template reels do this; ordinary scripts keep D454 (the operator wires references).
+
+**Why.** One sitting from product to composites. Marking the script approved keeps every later step that expects an approved script working unchanged. A template reel has exactly one person, product and place, so wiring is unambiguous.
+
+**Rejected.** Client approval on the share link (days later, and the hand-off would have to run with no browser). A full-quality storyboard before composites (an extra approval, each panel paid twice). Photo-like rough boards (judged as final). Auto-starting composites for every approved script (ordinary scripts have several people and places).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §7, §8.
+
+### D626 — Categories, scaffolds and concepts are edited in a minimal Templates admin *(recorded 2026-12-09)*
+
+**Decision.** A Templates section in `/admin`, super admins only: categories (each can be off while set up), each category's scaffold fields (name, hint, fixed or variable, order) and product types, and its concepts (idea, clip upload, product types, who is on screen, length, beats with shot kinds). A concept can be on before its clip exists and shows its one-line idea instead. Changes affect only what is made after them. Skin's scaffold and six concepts are seeded.
+
+**Why.** The scaffolds and concepts are the team's craft and will be tuned often; editing them should not need a deploy.
+
+**Rejected.** Scaffolds and concepts in a code file (each change needs a developer; clips need storage anyway).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §9.
