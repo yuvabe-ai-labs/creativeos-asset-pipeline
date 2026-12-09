@@ -56,7 +56,9 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 //     or its whole look; labels carry what a picture was made from and asked for.
 // @21 (D621): who a shot follows: the story context and on-screen people it is given, and an unnamed
 //     he/she read as the person the story follows, never a person named only by a role.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@21";
+// @22 (D622): every connected picture is used where it fits; a frame sheet made for a shot is that
+//     shot's look; shots carry their script label.
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@22";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -290,10 +292,13 @@ mention has a \`role\`:
 \`ref\` is the handle shown with that picture (\`ref: maya\`). \`phrase\` (when there is one) is copied from
 THIS beat's text, character for character.
 Which picture belongs to which shot:
+- Every picture here was connected on purpose: list each one in every beat it fits. Leave one out only
+  when it fits no beat, and then name it in your notes.
 - What a picture was "made from" and what it was "asked for" are the operator's own words: facts. Text
   marked "auto" was written by a model looking at the picture: a good hint, not a fact.
-- A picture made from the storyboard panel of a shot, or one whose people, setting and action match a
-  shot, belongs to that shot, as a "shot" or a "moment". Several beats may list the same picture when
+- A picture made from the storyboard panel of a shot (made from: storyboard S2 …, for the shot marked
+  "Script shot: S2"), or one whose people, setting and action match a shot, belongs to that shot: a
+  "shot" when it shows the whole shot or several frames of it, a "moment" when it shows one moment. Several beats may list the same picture when
   they happen in the same place with the same look. Only list it where it fits; when a scene picture
   fits no beat, leave it out and say so in your notes.
 - A generated picture that shows a product or a person placed in a setting (a styled product shot,
@@ -301,9 +306,9 @@ Which picture belongs to which shot:
   or "moment" where it fits, and still list the plain product or person picture as the "thing".
 - When a shot's text speaks of "the reference", "the exact scene", "as in the reference" or "cut to the
   scene" without naming a picture, it means the attached scene picture that fits this shot: list it.
-- A picture of several frames (a storyboard or sequence sheet) is listed, as "shot", only in a beat
-  whose text asks to follow a storyboard or sequence. A storyboard sketch, a STYLE picture and a
-  BRAND MARK are never listed.
+- A frame sheet (a generated picture of several frames) is listed as "shot" in the beat whose shot it
+  was made for, or whose text asks to follow it. Only a storyboard sketch, a STYLE picture and a BRAND
+  MARK are never listed.
 - List a PRODUCT or CHARACTER in every beat it is in, and only there. A person who is not in the shot
   is never mentioned, even to say they are absent. List a BACKGROUND only when the beat names its place.
 - An "unnamed" person has no known name: never linked to the name of a person in the shot unless

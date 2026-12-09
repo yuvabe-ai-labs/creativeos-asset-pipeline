@@ -462,9 +462,9 @@ describe("each model's own rules (D615)", () => {
   });
 
   it("bumps every prompt id", () => {
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@21");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@18");
-    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@17");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@22");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@19");
+    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@18");
   });
 });
 
@@ -478,7 +478,7 @@ describe("D619 mentions", () => {
       expect(s).toContain("never linked to the name of a person in the shot");
     }
     expect(referenceIdentificationBlock("timecode")).toContain("never a pronoun");
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@21");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@22");
   });
 
   it("holds each mention to the attached handles, after the text", () => {
@@ -529,6 +529,18 @@ describe("D621 who a shot follows", () => {
       expect(s).toContain("When a shot says who is on screen, those are the people in it");
       expect(s).toMatch(/It never\s+means a person this shot names only by a role \("one vendor", "the waiter"\)/);
       expect(s).toMatch(/link no one for it, and say so in your notes/);
+    }
+  });
+});
+
+describe("D622 connected pictures", () => {
+  it("tells every writer to use each connected picture where it fits, a frame sheet as its shot's look", () => {
+    for (const m of [GEMINI_OMNI_MODEL_ID, KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID]) {
+      const s = multishotPromptFor(m).system;
+      expect(s).toContain("Every picture here was connected on purpose: list each one in every beat it fits.");
+      expect(s).toContain('"Script shot: S2"');
+      expect(s).toMatch(/A frame sheet \(a generated picture of several frames\) is listed as "shot" in the beat whose shot it\s+was made for/);
+      expect(s).not.toContain("only in a beat\n  whose text asks to follow a storyboard or sequence");
     }
   });
 });

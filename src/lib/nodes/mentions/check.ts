@@ -84,3 +84,27 @@ export function droppedNotes(problems: MentionProblem[], cutOrder: string[]): st
 
 /** The key a dropped mention is remembered by: its beat and its picture. */
 export const dropKey = (cutId: string, handle: string) => `${cutId}|${handle}`;
+
+const CHIP_ID = /@\[[^\]]*\]\(([^)]+)\)/g;
+
+/**
+ * D622 — a connected picture no beat uses is never dropped silently: one note per thing (an avatar's
+ * front and sheet, a product's angles, are one). Sketches, style pictures and brand marks are never
+ * linked, so they are not reported.
+ */
+export function unusedNotes(roster: RosterEntry[], beatTexts: string[]): string[] {
+  const used = new Set<string>();
+  for (const t of beatTexts) for (const m of t.matchAll(CHIP_ID)) {
+    const e = roster.find((r) => r.id === m[1]);
+    if (e) used.add(e.group);
+  }
+  const seen = new Set<string>();
+  const notes: string[] = [];
+  for (const e of roster) {
+    if (GUIDE.has(e.source) || e.cardKind === "style" || e.cardKind === "logo") continue;
+    if (used.has(e.group) || seen.has(e.group)) continue;
+    seen.add(e.group);
+    notes.push(`“${e.displayName}” is connected but not used in any shot.`);
+  }
+  return notes;
+}

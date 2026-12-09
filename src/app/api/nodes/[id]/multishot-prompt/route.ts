@@ -22,7 +22,7 @@ import { buildUserContent, isVisionAttachment } from "@/lib/nodes/compose-messag
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import { insertVersion } from "@/lib/db/versions";
 import { rosterFor, applyMentions, sumUsage } from "@/lib/nodes/mentions/run";
-import { checkMentions, retryFeedback, droppedNotes, dropKey, type MentionBeat } from "@/lib/nodes/mentions/check";
+import { checkMentions, retryFeedback, droppedNotes, dropKey, unusedNotes, type MentionBeat } from "@/lib/nodes/mentions/check";
 import { rosterLine } from "@/lib/nodes/mentions/roster";
 import { withoutChips } from "@/lib/nodes/mentions/place";
 import { NO_PRICE_MESSAGE, NoPriceError } from "@/lib/ai-models/run-price";
@@ -372,7 +372,10 @@ export async function POST(
           // D615 — a whole write carries only the notes the writer just returned (its reply has
           // `notes`, never `writerNotes`, so no older note survives); a one-shot refine keeps the
           // notes of the plan it merged into.
-          const writerNotes = [...dropNotes, ...(scope === "all" ? asWriterNotes(raw?.notes) : [])].slice(0, 10);
+          // D622 — a connected picture no beat uses is named, never dropped silently (whole writes only:
+          // a one-shot refine sees one beat).
+          const unused = scope === "all" ? unusedNotes(roster, placed.map((b) => b.text)) : [];
+          const writerNotes = [...dropNotes, ...unused, ...(scope === "all" ? asWriterNotes(raw?.notes) : [])].slice(0, 10);
           const stamped =
             scope === "all"
               ? {

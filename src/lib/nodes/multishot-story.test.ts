@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { storyForCuts, storyBlock, onScreenLine } from "./multishot-story";
+import { storyForCuts, storyBlock, onScreenLine, scriptShotLine } from "./multishot-story";
 
 // The ICICI reel on staging: every shot calls Papa "he"; S2 names only "one vendor".
 const scriptShots = [
@@ -44,5 +44,14 @@ describe("storyBlock and onScreenLine (D621)", () => {
     expect(onScreenLine(s, "c2")).toBe("  On screen (from the script): Papa (the lead), Vendor");
     expect(onScreenLine({ ...s, onScreen: { c2: [] } }, "c2")).toBe("  On screen (from the script): no one (no person in this shot)");
     expect(onScreenLine(s, "other")).toBe("");
+  });
+});
+
+describe("script shot labels (D622)", () => {
+  it("marks each cut with the script shot it came from", () => {
+    const s = storyForCuts({ cutIds: ["c2", "extra"], shotIndexes: [1], scriptShots, purpose: "", people: null });
+    expect(s.labels).toEqual({ c2: "S2" });
+    expect(scriptShotLine(s, "c2")).toBe("  Script shot: S2");
+    expect(scriptShotLine(s, "extra")).toBe("");
   });
 });

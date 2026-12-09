@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { checkMentions, retryFeedback, droppedNotes, PERSONAL_NAME, findPhrase } from "../check";
+import { checkMentions, retryFeedback, droppedNotes, PERSONAL_NAME, findPhrase, unusedNotes } from "../check";
 import { buildRoster } from "../roster";
 
 const roster = buildRoster([
@@ -129,5 +129,28 @@ describe("moment and shot mentions (D620)", () => {
   it("writes a note for a dropped whole-shot picture", () => {
     const ps = checkMentions([b("Kiran walks in.", [["kitchen-walk", "shot", ""], ["pantry-pick", "shot", ""]])], scene);
     expect(droppedNotes(ps, ["c1"])).toEqual(["Shot 1: the picture for the whole shot could not be linked."]);
+  });
+});
+
+describe("unusedNotes (D622)", () => {
+  const r = buildRoster([
+    { id: "a1", url: "u1", source: "avatar", name: "Papa" },
+    { id: "a1:sheet", url: "u2", source: "avatar-sheet", name: "Papa" },
+    { id: "c1", url: "u3", source: "generated", name: null },
+    { id: "s1", url: "u4", source: "storyboard", name: "S2 storyboard" },
+    { id: "f1", url: "u5", source: "upload", name: "mood.png" },
+  ], new Map([
+    ["u3", { kind: "storyboard" as const, name: "Papa Vendor Storyboard", about: "Four panels" }],
+    ["u5", { kind: "style" as const, name: "Warm light", about: "x" }],
+  ]));
+  it("names a connected picture no beat uses, once per thing", () => {
+    expect(unusedNotes(r, ["Papa @[Avatar sheet: Papa](a1:sheet) pays."])).toEqual(["“Papa Vendor Storyboard” is connected but not used in any shot."]);
+    expect(unusedNotes(r, ["Nobody linked."])).toEqual([
+      "“Papa” is connected but not used in any shot.",
+      "“Papa Vendor Storyboard” is connected but not used in any shot.",
+    ]);
+  });
+  it("never reports a storyboard sketch or a style picture, and nothing when all are used", () => {
+    expect(unusedNotes(r, ["Using @[Composite: Papa Vendor Storyboard](c1) as the exact visual reference: Papa @[Avatar: Papa](a1) pays."])).toEqual([]);
   });
 });
