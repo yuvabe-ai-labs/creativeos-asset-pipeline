@@ -17,9 +17,20 @@ function cell(text: string): string {
 
 const bold = (text: string) => (text.trim() ? `**${cell(text)}**` : "");
 
+// D621 — a description that names neither the person nor their role ("A retired man has always
+// paid in cash.") is printed after the name, so the canvas parse still knows who it is.
+const mentions = (text: string, word: string) =>
+  !!word && new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "iu").test(text);
+
 function character(doc: ScriptDoc): string {
   return doc.cast
-    .map((c) => (c.description.trim() ? c.description.trim() : `${c.name}.`))
+    .map((c) => {
+      const description = c.description.trim();
+      if (!description) return `${c.name}.`;
+      const name = c.name.trim();
+      const role = name.split(/\s+/).pop() ?? "";
+      return mentions(description, name) || mentions(description, role) ? description : `${name}: ${description}`;
+    })
     .join(" ");
 }
 

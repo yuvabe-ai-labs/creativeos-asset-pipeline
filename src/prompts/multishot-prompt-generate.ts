@@ -54,7 +54,9 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 // @19 (D619): MENTIONS — the writer lists which words mean which picture; code places the chips. Best-fit rule for several pictures of one thing.
 // @20 (D620): each mention has a role (thing, moment, shot): a Composite can be a moment of the shot
 //     or its whole look; labels carry what a picture was made from and asked for.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@20";
+// @21 (D621): who a shot follows: the story context and on-screen people it is given, and an unnamed
+//     he/she read as the person the story follows, never a person named only by a role.
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@21";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -263,6 +265,13 @@ Use the name the shot text or the direction gives. When the shot says only "the 
 ties it to one picture, name that one. When several pictures could fit and nothing decides it, keep
 the shot's own words ("the car") rather than guess, and say so in your notes. Use only the references
 a shot calls for; a background or a character applies to every shot it plausibly belongs in.
+When a shot says who is on screen, those are the people in it: name each of them in the beat and
+link them, and no one else. A shot that says he, she, his, her or they without naming who means the
+person the story is following there: one of the people on screen when the shot lists them (the lead
+unless its text says otherwise), else the one the story context or the shots before name. It never
+means a person this shot names only by a role ("one vendor", "the waiter"), and never someone who is
+not in the shot. Write that person's name in the beat. When the story does not tell who it is, keep
+the shot's own words, link no one for it, and say so in your notes.
 
 MENTIONS
 Never write a token or pointer into a beat's text: no <IMAGE_REF_0>, "reference image 2", @Image1,

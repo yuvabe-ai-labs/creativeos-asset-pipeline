@@ -79,3 +79,17 @@ describe("shotLabel", () => {
     expect(shotLabel(13)).toBe("S14");
   });
 });
+
+// D621 — a cast description that names neither the person nor their role keeps the name, so the
+// canvas parse still knows who "he" is.
+describe("printScript Character names (D621)", () => {
+  const cast = [
+    { id: "papa", name: "Papa", isLead: true, avatarId: null, description: "A retired man has always paid in cash." },
+    { id: "daughter", name: "Daughter", isLead: false, avatarId: null, description: "His daughter" },
+    { id: "vendor", name: "Vendor", isLead: false, avatarId: null, description: "vegetable stall vendor" },
+  ];
+  it("puts the name before a description that does not say who it is", () => {
+    const text = printScript({ ...doc, cast } as ScriptDoc);
+    expect(text).toContain("**Character.**  Papa: A retired man has always paid in cash. His daughter vegetable stall vendor");
+  });
+});

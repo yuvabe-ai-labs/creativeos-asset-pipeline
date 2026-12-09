@@ -1,6 +1,6 @@
 # The multishot writer links each attached picture it names — design
 
-**Date:** 2026-12-08 · **Decision:** D619 (refines D233, D232), D620 (§10) · **Status:** built (PR #173)
+**Date:** 2026-12-08 · **Decision:** D619 (refines D233, D232), D620 (§10), D621 (§11) · **Status:** built (PR #173)
 
 ## Goal
 
@@ -298,6 +298,39 @@ No link named the wrong person or product. Links the operator did not make were 
 same scene or product, or a replaced Composite at the same moment. Still missed: near-identical
 Composites (six styled shots of one jar), a scene reused for a close-up of one detail, a scene showing
 someone the shot does not have (left out, with a note).
+
+## 11. Who a shot follows (D621)
+
+A shot lifted out of a script often names its person only in an earlier shot: on an ICICI reel, S2
+reads "one vegetable stall, one vendor. He holds the phone…", with Papa named in S1 and S3. Given S2
+alone, the writer took "he" for the vendor and linked the vendor as the one paying.
+
+The saved script already knows: its cast marks the lead, and each shot lists who is on screen (S2:
+Papa, Vendor). That was lost on the way to the canvas, which prints the script and parses it again.
+
+- **What the writer is told.** When a Multishot node came from a script (`seededFrom`), its user turn
+  gains, right before the shots, the reel's purpose and the two script shots before its first one, as
+  context to read, never to write. Under each shot whose saved script lists its people: `On screen
+  (from the script): Papa (the lead), Vendor`.
+- **Where it comes from.** Two reads per write: the canvas Script node's parsed shots and its
+  `assets.scriptId` (the node must belong to the asking node's client: the id comes from node data
+  the browser writes), then the saved script's cast and on-screen lists only. A canvas script pasted
+  straight onto the canvas has no saved script: it gets the purpose and the shots before, not the
+  on-screen list. A failed read leaves the writer without the story; the write goes on.
+- **The rule.** When a shot says who is on screen, those are the people in it: named and linked, no
+  one else. An unnamed he, she or they is the person the story follows there: one of the people on
+  screen (the lead unless the text says otherwise), else the one the context names; never a person the
+  shot names only by a role, never someone not in the shot. When the story does not tell, the writer
+  links no one and says so in its notes.
+- **The printed script.** The canvas copy's Character line printed each description alone, so "A
+  retired man has always paid in cash." lost "Papa". A description that names neither the person nor
+  their role now follows the name ("Papa: A retired man…").
+
+Measured before building, on staging and production shots with an unnamed he/she and two or more
+people attached: the writer linked the right person in 8 of 11 staging shots where a judge reading the
+whole script could tell who was meant, and 5 of 15 staging shots linked someone not in the shot. On the
+ICICI shot, the story context and rule alone linked Papa as the payer and the vendor as the vendor. The
+full comparison was stopped to save cost.
 
 ## Testing
 

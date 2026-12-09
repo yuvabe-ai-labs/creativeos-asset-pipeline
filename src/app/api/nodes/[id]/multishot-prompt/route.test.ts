@@ -49,6 +49,7 @@ vi.mock("@/lib/nodes/resolve-inputs", () => ({
     cuts: CUTS,
     targetModel: undefined,
     scriptNotes: "",
+    story: { purpose: "", before: [], onScreen: {} },
   })),
   buildMultishotUserTurn: vi.fn(() => "USER TURN"),
 }));
@@ -243,6 +244,7 @@ describe("POST multishot-prompt — per-model writer routing", () => {
       upstream: [],
       cuts: CUTS,
       scriptNotes: "",
+      story: { purpose: "", before: [], onScreen: {} },
       targetModel: KLING_OMNI_MODEL_ID,
     });
     returns(PLAN);
@@ -262,6 +264,7 @@ describe("POST multishot-prompt — per-model writer routing", () => {
       upstream: [],
       cuts: CUTS,
       scriptNotes: "",
+      story: { purpose: "", before: [], onScreen: {} },
       targetModel: SEEDANCE_MODEL_ID,
     });
     returns(PLAN);
@@ -288,6 +291,7 @@ describe("POST multishot-prompt — per-model writer routing", () => {
       upstream: [],
       cuts: CUTS,
       scriptNotes: "",
+      story: { purpose: "", before: [], onScreen: {} },
       targetModel: KLING_OMNI_MODEL_ID,
     });
     returns(PLAN);
@@ -309,6 +313,7 @@ describe("POST multishot-prompt — per-model writer routing", () => {
       upstream: [],
       cuts: CUTS,
       scriptNotes: "",
+      story: { purpose: "", before: [], onScreen: {} },
       targetModel: KLING_OMNI_MODEL_ID,
     });
     returns(PLAN);
@@ -331,6 +336,7 @@ describe("POST multishot-prompt — per-model writer routing", () => {
       upstream: [],
       cuts: CUTS,
       scriptNotes: "",
+      story: { purpose: "", before: [], onScreen: {} },
       // The node has since been switched to Kling…
       targetModel: KLING_OMNI_MODEL_ID,
     });
@@ -358,6 +364,7 @@ describe("POST multishot-prompt — script production notes", () => {
       upstream: [],
       cuts: CUTS,
       scriptNotes: "Golden hour. Desaturated grade.",
+      story: { purpose: "", before: [], onScreen: {} },
       targetModel: undefined,
     });
     returns(PLAN);
@@ -381,6 +388,7 @@ describe("POST multishot-prompt — voiceover character budget", () => {
       upstream: [],
       cuts: CUTS,
       scriptNotes: "",
+      story: { purpose: "", before: [], onScreen: {} },
       targetModel: KLING_OMNI_MODEL_ID,
     });
     returns(PLAN);
@@ -424,6 +432,7 @@ describe("POST multishot-prompt — reference binding", () => {
       cuts: CUTS,
       targetModel: undefined,
       scriptNotes: "",
+      story: { purpose: "", before: [], onScreen: {} },
     });
     returns({
       ...PLAN,
@@ -446,6 +455,7 @@ describe("POST multishot-prompt — reference binding", () => {
       cuts: CUTS,
       targetModel: undefined,
       scriptNotes: "",
+      story: { purpose: "", before: [], onScreen: {} },
     });
     returns({ text: "Rewritten." });
     const stored: MultishotPlan = {
@@ -475,6 +485,7 @@ describe("POST multishot-prompt — reference binding", () => {
       cuts: CUTS,
       targetModel: undefined,
       scriptNotes: "",
+      story: { purpose: "", before: [], onScreen: {} },
     });
     returns({
       references: [
@@ -498,6 +509,7 @@ describe("POST multishot-prompt — reference binding", () => {
       cuts: CUTS,
       targetModel: undefined,
       scriptNotes: "",
+      story: { purpose: "", before: [], onScreen: {} },
     });
     returns({ references: [], text: "Rewritten." });
     const withRoles: MultishotPlan = {
@@ -556,6 +568,7 @@ describe("POST multishot-prompt — Direction references (D281)", () => {
       cuts: CUTS,
       targetModel: undefined,
       scriptNotes: "",
+      story: { purpose: "", before: [], onScreen: {} },
     } as never);
   }
 

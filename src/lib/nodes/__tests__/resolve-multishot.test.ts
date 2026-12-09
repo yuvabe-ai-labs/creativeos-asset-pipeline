@@ -258,3 +258,27 @@ describe("buildMultishotUserTurn, the script's production notes (D458, D617)", (
     expect(turn).toContain("The script's production notes (the reel as a whole; a setting, look or camera note in them is only for the shots it fits):\nHandheld, top-down on the bowl.");
   });
 });
+
+// D621 — whose story it is: the context sits right before the shots, and each shot says who is on
+// screen when the script does.
+describe("buildMultishotUserTurn story", () => {
+  const base = { clientContext: "", upstream: [], cuts, instruction: "", cutInstructions: {} };
+  const story = { purpose: "A retired man learns to pay by phone.", before: [{ label: "S1", text: "His daughter shows him a phone." }], onScreen: { c1: ["Papa (the lead)", "Vendor"] } };
+
+  it("puts the story context right before the shots, and who is on screen under the shot", () => {
+    const turn = buildMultishotUserTurn({ ...base, story });
+    const at = turn.indexOf("Story context (to read, never to write");
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(turn.indexOf("Shots (return exactly"));
+    expect(turn).toContain("Shot text: close on keys\n  On screen (from the script): Papa (the lead), Vendor");
+    expect(turn).toContain("Shot text: cab door");
+    expect(turn).not.toContain("cab door\n  On screen");
+  });
+
+  it("adds nothing when there is no story", () => {
+    const turn = buildMultishotUserTurn({ ...base, story: { purpose: "", before: [], onScreen: {} } });
+    expect(turn).not.toContain("Story context");
+    expect(turn).not.toContain("On screen (from the script)");
+    expect(buildMultishotUserTurn(base)).not.toContain("Story context");
+  });
+});

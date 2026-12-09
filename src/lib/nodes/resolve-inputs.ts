@@ -1,5 +1,7 @@
 import "server-only";
-import { getNodeActiveKB, getNodeData, getUpstreamOutputs } from "@/lib/db/nodes";
+import { getNodeActiveKB, getNodeData, getScriptNodeShots, getUpstreamOutputs } from "@/lib/db/nodes";
+import { getScriptPeople } from "@/lib/db/scripts";
+import { EMPTY_STORY, onScreenLine, storyBlock, storyForCuts, type MultishotStory } from "@/lib/nodes/multishot-story";
 import { getImageGenUpstream, getPromptUpstream } from "@/lib/avatars/presenter-server";
 import { buildParseContext, normalizeSlices, type KBSliceKey } from "@/lib/kb/parse-context";
 import { getNodeOutput, renderShotForImage } from "@/lib/nodes/node-output";
@@ -285,6 +287,8 @@ export type ResolvedMultishotInputs = {
    * written from stated direction, so this has to reach the writer. Empty when the script has none.
    */
   scriptNotes: string;
+  /** D621 — the story around these shots: the reel's purpose, the script shots before, who is on screen. */
+  story: MultishotStory;
   /** D286 — the upstream Multishot node's lines spanning every shot. */
   sequenceVoiceover?: VoLine[];
 };
@@ -320,6 +324,7 @@ export async function resolveMultishotPromptInputs(
   const script = source?.data.script as ReelScript | undefined;
   const notes = script?.visual_script?.execution_refinement;
   const scriptNotes = typeof notes === "string" ? notes : "";
+  const story = await loadMultishotStory(source?.data, cuts.map((c) => c.id), script, kbCtx.clientId);
 
   return {
     clientContext,
@@ -329,9 +334,35 @@ export async function resolveMultishotPromptInputs(
     cuts,
     targetModel,
     scriptNotes,
+    story,
     // D307 — the Multishot's one voiceover list, with any lines an older node left on its cuts.
     sequenceVoiceover: source ? multishotVoiceover(source.data) : undefined,
   };
+}
+
+/**
+ * D621 — who the shots follow: the script around them. Two reads, only when the Multishot node came
+ * from a script; a failed read leaves the writer without it, never fails the write.
+ */
+async function loadMultishotStory(
+  data: Record<string, unknown> | undefined,
+  cutIds: string[],
+  script: ReelScript | undefined,
+  clientId: string,
+): Promise<MultishotStory> {
+  const purpose = typeof script?.strategic_objective === "string" ? script.strategic_objective : "";
+  const seeded = data?.seededFrom as { scriptNodeId?: unknown; shotIndexes?: unknown } | undefined;
+  if (typeof seeded?.scriptNodeId !== "string") return { ...EMPTY_STORY, purpose: purpose.trim() };
+  try {
+    const node = await getScriptNodeShots(seeded.scriptNodeId, clientId);
+    if (!node) return { ...EMPTY_STORY, purpose: purpose.trim() };
+    const people = node.scriptId ? await getScriptPeople(clientId, node.scriptId) : null;
+    const shotIndexes = Array.isArray(seeded.shotIndexes) ? seeded.shotIndexes.filter((i): i is number => typeof i === "number") : [];
+    return storyForCuts({ cutIds, shotIndexes, scriptShots: node.shots, purpose, people });
+  } catch (e) {
+    console.error("[multishot-story]", e instanceof Error ? e.message : e);
+    return { ...EMPTY_STORY, purpose: purpose.trim() };
+  }
 }
 
 /**
@@ -358,6 +389,8 @@ export function buildMultishotUserTurn(args: {
   sequenceVoiceover?: VoLine[];
   /** D442 — the operator's "Rules for every shot" (the plan's `look`). The writer obeys them. */
   rules?: string;
+  /** D621 — who the shots follow. Optional so a caller with none need not pass it. */
+  story?: MultishotStory;
 }): string {
   const blocks: string[] = [];
 
@@ -394,6 +427,8 @@ export function buildMultishotUserTurn(args: {
         `Shot ${i + 1} — cutId: ${cut.id} — ${cut.seconds}s`,
         `  Shot text: ${cut.text.trim() || "(none — write it from the sequence context)"}`,
       ];
+      const onScreen = args.story ? onScreenLine(args.story, cut.id) : "";
+      if (onScreen) lines.push(onScreen);
       const steer = (args.cutInstructions[cut.id] ?? "").trim();
       if (steer) lines.push(`  Operator's order for THIS shot (write it into this beat): ${steer}`);
 
@@ -421,6 +456,10 @@ export function buildMultishotUserTurn(args: {
       `The operator's direction. It outranks everything above and the shot text. These are orders: write each one into every beat it touches (FOLLOWING THE DIRECTION).\n${args.instruction.trim()}`,
     );
   }
+
+  // D621 — right before the shots, so the writer reads whose story it is as it reaches them.
+  const story = args.story ? storyBlock(args.story) : "";
+  if (story) blocks.push(story);
 
   blocks.push(`Shots (return exactly one beat per shot, echoing each cutId):\n${shots}`);
 

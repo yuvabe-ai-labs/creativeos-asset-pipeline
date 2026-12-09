@@ -10105,3 +10105,15 @@ In the user turn the direction moves to directly above the shots (after the voic
 **Refines D619,** whose checks, retry, drop notes and one chip per thing per beat stand for things.
 
 **Originated →** [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §10; test page `CreativeOS/RefMentions/dist/composite-mentions.html`.
+
+### D621 — The multishot writer is told who a shot follows: the story around it and who is on screen *(recorded 2026-12-09; refines D619, D620)*
+
+**Decision.** When a Multishot node came from a script, the writer's user turn gains the reel's purpose and the two script shots before its first one (context to read, never to write), and under each shot whose saved script lists its people, "On screen (from the script): Papa (the lead), Vendor". They are read at write time from the canvas Script node (its parsed shots and `assets.scriptId`, checked to belong to the asking node's client) and the saved script (cast and on-screen lists only), so canvases already made from a saved script get them too. The writer's rule: the people on screen are the people in the shot, named and linked, no one else; an unnamed he/she/they is the person the story follows (on screen, the lead unless the text says otherwise, else the one the context names), never a person the shot names only by a role and never someone not in it; when the story does not tell, link no one and say so. The printed canvas script's Character line keeps the name before a description that names neither the person nor their role. Prompts: generate @21, kling @18, seedance @17. Spec: [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §11.
+
+**Why.** A shot is lifted out of a script on its own into multishot nodes, storyboard panels and prompts, and scripts name their person in one shot and say "he" in the next. On an ICICI reel on staging, S2 ("one vegetable stall, one vendor. He holds the phone…") went to the writer alone and the vendor was linked as the payer. The saved script had the answer (cast with Papa as lead; S2 on screen: Papa, Vendor) but the canvas copy is printed and parsed again, which drops it, and the printed Character line had lost the names. Measured on shots with an unnamed he/she and two or more people attached, the writer before this change linked the right person in 8 of 11 staging shots a judge could resolve, and 5 of 15 linked someone not in the shot; on the ICICI shot the story context and rule linked Papa and the vendor correctly.
+
+**Rejected.** Only telling the script writer to name the person in every shot (scripts already made, and pasted scripts, keep their "he"). Freezing the cast onto the canvas Script node when a script is added (would leave every canvas already made without it; reading the saved script by id covers both). Guessing the lead from the order pictures are attached (nothing ties it to the story).
+
+**Refines D619, D620,** whose mention roles, checks and labels stand.
+
+**Originated →** [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §11.
