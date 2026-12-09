@@ -180,3 +180,31 @@ export async function getUpstreamOutputs(nodeId: string): Promise<UpstreamOutput
     };
   });
 }
+
+/**
+ * D621 — what a canvas Script node holds for the shots fanned out of it: the script it came from
+ * (when it was added from the Scripts page) and its parsed shots' labels and text. One query.
+ */
+export async function getScriptNodeShots(
+  nodeId: string,
+  /** The asking node's client: the id comes from node data the browser writes, so it is checked. */
+  clientId: string,
+): Promise<{ scriptId: string | null; shots: Array<{ label: string; text: string }> } | null> {
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase
+    .from("nodes")
+    .select("script_id:data->assets->>scriptId, active:node_versions!nodes_active_version_fk(shots:output->visual_script->shots), canvases!inner(client_id)")
+    .eq("id", nodeId)
+    .eq("type", "script")
+    .eq("canvases.client_id", clientId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const row = data as unknown as { script_id: string | null; active: { shots: unknown } | { shots: unknown }[] | null };
+  const active = Array.isArray(row.active) ? row.active[0] : row.active;
+  const shots = (Array.isArray(active?.shots) ? active!.shots as unknown[] : []).map((s: any, i) => ({
+    label: typeof s?.label === "string" && s.label.trim() ? s.label.trim() : `S${i + 1}`,
+    text: typeof s?.description === "string" ? s.description : "",
+  }));
+  return { scriptId: typeof row.script_id === "string" ? row.script_id : null, shots };
+}

@@ -1,0 +1,70 @@
+// D621 — the story around a Multishot node's shots, so the writer knows who a shot follows. A shot
+// lifted out of a script often says "He holds the phone" with the name two shots back: alone, the
+// writer took "he" for the vendor the shot names. It gets the reel's purpose, the script shots just
+// before, and, when the script says it, who is on screen in each shot and who the lead is.
+import { shotLabel } from "@/lib/scripts/storyboard";
+import type { ScriptPeople } from "@/lib/db/scripts";
+
+/** How many script shots before this sequence are shown for context. */
+const SHOTS_BEFORE = 2;
+
+export type MultishotStory = {
+  /** The reel's purpose, from the script. Empty when it has none. */
+  purpose: string;
+  /** The script shots just before this sequence's first one, oldest first. */
+  before: Array<{ label: string; text: string }>;
+  /** Who is on screen in each cut, by cut id, as the script says: names, the lead marked. */
+  onScreen: Record<string, string[]>;
+};
+
+export const EMPTY_STORY: MultishotStory = { purpose: "", before: [], onScreen: {} };
+
+export function storyForCuts(args: {
+  cutIds: string[];
+  /** The script shot each cut came from, by position (the Multishot node's `seededFrom.shotIndexes`). */
+  shotIndexes: number[];
+  /** The canvas Script node's parsed shots, in order. */
+  scriptShots: Array<{ label: string; text: string }>;
+  purpose: string;
+  /** The script's cast and on-screen lists, when the canvas Script node came from a saved script. */
+  people: ScriptPeople | null;
+}): MultishotStory {
+  const valid = args.shotIndexes.filter((i) => Number.isInteger(i) && i >= 0 && i < args.scriptShots.length);
+  const first = valid.length ? Math.min(...valid) : -1;
+  const before = first > 0 ? args.scriptShots.slice(Math.max(0, first - SHOTS_BEFORE), first) : [];
+
+  const onScreen: Record<string, string[]> = {};
+  if (args.people && args.people.cast.length > 0) {
+    const castById = new Map(args.people.cast.map((c) => [c.id, c]));
+    args.cutIds.forEach((cutId, k) => {
+      const index = args.shotIndexes[k];
+      const shot = Number.isInteger(index) ? args.scriptShots[index] : undefined;
+      if (!shot) return;
+      // The saved script's shots are S1, S2… in order; the canvas shot keeps its label.
+      const docIndex = args.people!.onScreen.findIndex((_, i) => shotLabel(i) === shot.label);
+      const ids = docIndex >= 0 ? args.people!.onScreen[docIndex] : undefined;
+      if (!ids) return;
+      onScreen[cutId] = ids.flatMap((id) => {
+        const c = castById.get(id);
+        return c ? [c.isLead ? `${c.name} (the lead)` : c.name] : [];
+      });
+    });
+  }
+  return { purpose: args.purpose.trim(), before, onScreen };
+}
+
+/** The user-turn block that tells the writer whose story this is. Empty when there is nothing to say. */
+export function storyBlock(story: MultishotStory): string {
+  const lines = [
+    story.purpose ? `The reel: ${story.purpose}` : "",
+    story.before.length ? `The script shots just before these:\n${story.before.map((s) => `${s.label}: ${s.text.trim()}`).join("\n")}` : "",
+  ].filter(Boolean);
+  return lines.length ? `Story context (to read, never to write; it says who the shots follow):\n${lines.join("\n")}` : "";
+}
+
+/** The line under a shot naming who is on screen in it, or "" when the script does not say. */
+export function onScreenLine(story: MultishotStory, cutId: string): string {
+  const people = story.onScreen[cutId];
+  if (!people) return "";
+  return `  On screen (from the script): ${people.length ? people.join(", ") : "no one (no person in this shot)"}`;
+}

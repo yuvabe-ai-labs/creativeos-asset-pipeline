@@ -33,7 +33,8 @@ import { MULTISHOT_AUTHORING_MODEL } from "./video-prompt-generate";
 //     limit (the shot's own words cut last, and a cut reported in the notes) and telling things apart.
 // @16 (D619): MENTIONS and the best-fit rule via the shared core.
 // @17 (D620): mention roles (thing, moment, shot) via the shared core.
-export const MULTISHOT_KLING_PROMPT_ID = "multishot-prompt-kling@17";
+// @18 (D621): who a shot follows, via the shared core.
+export const MULTISHOT_KLING_PROMPT_ID = "multishot-prompt-kling@18";
 
 /** Kling's own rules: its hard per-shot limit, and the merging it does with look-alike subjects. */
 const KLING_RULES = `LENGTH

@@ -462,9 +462,9 @@ describe("each model's own rules (D615)", () => {
   });
 
   it("bumps every prompt id", () => {
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@20");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@17");
-    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@16");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@21");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@18");
+    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@17");
   });
 });
 
@@ -478,7 +478,7 @@ describe("D619 mentions", () => {
       expect(s).toContain("never linked to the name of a person in the shot");
     }
     expect(referenceIdentificationBlock("timecode")).toContain("never a pronoun");
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@20");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@21");
   });
 
   it("holds each mention to the attached handles, after the text", () => {
@@ -519,5 +519,16 @@ describe("D620 mention roles", () => {
     expect(item.properties.role.enum).toEqual(["thing", "moment", "shot"]);
     expect((beatSchemaFor(["ananya"]) as any).properties.mentions.items.properties.role.enum).toEqual(["thing", "moment", "shot"]);
     expect((planSchemaForCuts(["c1"], []) as any).properties.beats.items.properties.mentions.items.required).toEqual(["ref", "role", "phrase"]);
+  });
+});
+
+describe("D621 who a shot follows", () => {
+  it("tells every writer to use the on-screen people and to read an unnamed he/she as the person the story follows", () => {
+    for (const m of [GEMINI_OMNI_MODEL_ID, KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID]) {
+      const s = multishotPromptFor(m).system;
+      expect(s).toContain("When a shot says who is on screen, those are the people in it");
+      expect(s).toMatch(/It never\s+means a person this shot names only by a role \("one vendor", "the waiter"\)/);
+      expect(s).toMatch(/link no one for it, and say so in your notes/);
+    }
   });
 });
