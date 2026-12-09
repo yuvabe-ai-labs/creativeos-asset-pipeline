@@ -98,8 +98,8 @@ The brand KB still supplies the audience, voice and look; the card never repeats
 ## 5. Step 2 — concepts as clips, then ideas
 
 Each category offers a set of **concepts**. A concept is a one-line idea with an example clip
-that shows it, plus what the app needs to write it: the beats, the kinds of shot, and whether it
-has a person on screen. Clips are examples, not previews: one clip per concept, made with any
+that shows it, plus what the app needs to write it: its length, the beats, the kinds of shot, and who is
+on screen (a person, hands only, or nobody). Clips are examples, not previews: one clip per concept, made with any
 product, from a library the platform team curates. They cost nothing per client and load at once.
 
 The person sees only the concepts that suit this product (a night cream sees routine and texture
@@ -111,9 +111,16 @@ concepts, not sunscreen-on-the-beach ones). Each concept says which product type
 - Mirror talk — avatar to camera: the concern, the product, how it feels. Person.
 - Ingredient spotlight — the key ingredient named and shown; product-hero shots. Product only or hands.
 - Morning routine — for day products (sunscreen, moisturiser): getting ready, the step, out the door. Person.
-- Product hero, no voice — clean macro shots and a final lockup, music only (DermDoc's 15 s Product Video). Product only.
+- Product hero, no voice — clean macro shots, the texture, a hand blending it, and a final logo
+  lockup; music only, 15 s (DermDoc's Product Video). Hands only.
 
-All are 20–25 s, about 5–8 shots, one location.
+Each concept carries its own length: Product hero is 15 s, the others 20–25 s. All have about
+5–8 shots and one location.
+
+Checked against DermDoc's two approved scripts: the 20 s UGC reel is Night routine with concern
+"dark spots", moment "last step before bed", visible "rich, non-greasy texture", who "woman 18–30";
+the 15 s Product Video is Product hero. Both come out of this flow as made, and moving the variables
+gives their siblings.
 
 **Ideas: the concept, with the variables moved.** Once a concept is picked, the app makes about
 five **idea lines**, each one combination of the card's variable values within that concept:
@@ -147,7 +154,8 @@ an avatar or a location share the same one.
   for the hands only, so skin tone and look hold from panel to panel. Product-only concepts skip it.
 - **Location** — one place, as **two angles** (a wide and a second view), so the board can cut
   between camera angles without the room changing.
-- **Product** — the card's real pictures.
+- **Product** — the card's real pictures. Panels that end on a lockup also take the brand kit's
+  logo.
 
 For the avatar and the location the person chooses, in this order: **a saved one** of this brand,
 **upload** one, or **generate** one. Saved comes first; anything uploaded or generated is saved to
