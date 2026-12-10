@@ -10175,6 +10175,12 @@ The sheet clause now says a montage gives each frame one of its pictures, and a 
 
 The sheet test counted only a named person or a pronoun doing something, so steps with no doer never qualified. A clip made from one still cannot tell a sequence.
 
+**Hands.** The redrawn S6 sheet told its steps in order, but drew one hand per task:
+- a third hand stirring while two kneaded;
+- a spoon hand and a pack hand reaching in from opposite sides.
+
+With nobody on screen, hands are now one unseen person's two hands, coming in from the near side, never a third (`PANEL_NOBODY_CLAUSE`).
+
 **Rejected.**
 - Asking a model to judge every shot (a call per panel, against performance rule 1).
 - Any comma list (a plain list of things on a counter is one frame).
