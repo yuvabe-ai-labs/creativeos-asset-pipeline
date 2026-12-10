@@ -22,7 +22,7 @@ const fields = (o: Partial<ShotFields> = {}): ShotFields => ({
 const draft = (over: Partial<DraftOutput> = {}): DraftOutput => ({
   header: { title: "T", format: "UGC", region: "South", postDate: "", theme: "", aspect: "9:16", targetLength: "", production: "" },
   context: { purpose: "", settingAndCamera: "", disclaimers: "None apply.", watchOuts: ["w"] },
-  cast: [{ key: "james", name: "James", description: "", avatarId: null, isLead: true }],
+  cast: [{ key: "james", name: "James", description: "", manner: "", avatarId: null, isLead: true }],
   shots: [
     fields({ onScreen: ["james"], products: ["pouch"], location: "studio" }),
     fields({ beat: "OUTRO", products: ["pouch", "Jar", "nothing-like-this"], location: "Podcast Set" }),

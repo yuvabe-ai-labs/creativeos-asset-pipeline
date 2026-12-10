@@ -1,6 +1,7 @@
 import type { Script, ScriptDoc } from "../schema";
 import { formatSeconds, totalSeconds } from "../timeline";
 import { reelLabel, shotSummary } from "../utils";
+import { SCRIPT_TYPE_LABEL } from "../script-types";
 import { openItemsLine } from "./brief";
 import { IMPORT_REPLY_PREFIX, MAX_MESSAGE_CHARS, NARRATOR } from "./constants";
 import { toScriptDoc } from "./draft";
@@ -130,7 +131,7 @@ export function buildImport(
     // No avatar ids are passed: an import never links an avatar (§4.3, §6).
     doc = toScriptDoc(
       { header: out.header, context: out.context, cast, shots, products: out.products, locations: out.locations, summary: out.summary },
-      { reelNumber: opts.reelNumber, avatarIds: new Set() },
+      { reelNumber: opts.reelNumber, avatarIds: new Set(), scriptType: out.scriptType === "none" ? null : out.scriptType },
     );
   } catch (e) {
     return { error: e instanceof Error ? e.message : "The script didn't hold together." };
@@ -155,6 +156,12 @@ export function buildImport(
     const beats = [...new Set(doc.shots.map((s) => s.beat).filter(Boolean))];
     guesses.push({ text: "The beat labels were added by the copilot.", paths: doc.shots.map((s) => `shots.${s.id}.beat`) });
     questions.push(`Are the beat labels right? The paste had none, so I labelled the shots ${listOf(beats)}.`);
+  }
+  // D623 — a type read from how the reel is made, not named by the paste, is used and asked about.
+  if (doc.scriptType && out.guessed.scriptType) {
+    const label = SCRIPT_TYPE_LABEL[doc.scriptType];
+    guesses.push({ text: `This reads as a ${label.toLowerCase()} reel, so its shots will be written that way. Is that right?`, paths: ["scriptType"] });
+    questions.push(`Is this a ${label.toLowerCase()} reel? It reads like one, so I've set it as ${label}. If it isn't, say so and I'll clear it.`);
   }
   const lead = doc.cast.find((c) => c.isLead)!;
   if (leadGuessed) {

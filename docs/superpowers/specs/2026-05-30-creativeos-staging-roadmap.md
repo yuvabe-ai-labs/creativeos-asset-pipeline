@@ -10129,3 +10129,28 @@ In the user turn the direction moves to directly above the shots (after the voic
 **Refines D620** (frame sheets) **and D621** (the script label rides with the story).
 
 **Originated →** [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §12.
+
+### D623 — A script has a type; Founder-led scripts and their shots are written the way operators fixed them by hand *(recorded 2026-12-10)*
+
+**Decision.** `ScriptDoc.scriptType` (`"founder-led"` or null; defaulted, no migration) and `CastMember.manner` (how a person comes across on camera, never their looks).
+- The Founder-led format sets the type. A pasted script's type is read by the import, and asked about as an item to confirm when the paste does not name it.
+- The copilot writes Founder-led scripts with:
+  - one location for the lead's speaking shots;
+  - speaker-only speaking shots, each holding its own words;
+  - about 0.45 s a word, at most 10 s, with a long line split and never cut;
+  - the lead showing what a line names;
+  - plain cuts;
+  - the lead's manner.
+- A Multishot node from a typed script gets the type's layer (`reel-type-layers.ts`) and the manners of its people, ranked with the production notes.
+- Prompts: script-copilot v15, generate @23, kling @20, seedance @19.
+- Spec: [2026-12-10-founder-led-script-type-design.md](2026-12-10-founder-led-script-type-design.md).
+
+**Why.** In the five Jackfruit365 founder reels made in production, operators edited 52% of the shot prompts. They kept adding the same things: one set, the speaker alone in speaking clips, the speaker's manner, props that act out the line, longer clips instead of cut words, and continuation instead of transitions. The reel that changed set between speaking clips needed the most retakes (17 on one clip).
+
+**Rejected.**
+- Detecting the type at generation time from the shot text (too late: the script's shots are already written).
+- A system-prompt block per type (the layer rides in the user turn, so the system text stays one per model).
+- The manner on the avatar (it needs a migration; the copilot copies it from the avatar's story for now).
+- A new length estimator for pasted scripts (0.4 s a word is close enough).
+
+**Originated →** [2026-12-10-founder-led-script-type-design.md](2026-12-10-founder-led-script-type-design.md).

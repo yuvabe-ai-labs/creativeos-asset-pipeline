@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { storyForCuts, storyBlock, onScreenLine, scriptShotLine } from "./multishot-story";
+import type { ScriptPeople } from "@/lib/db/scripts";
+import { storyForCuts, storyBlock, onScreenLine, scriptShotLine, reelTypeBlock } from "./multishot-story";
 
 // The ICICI reel on staging: every shot calls Papa "he"; S2 names only "one vendor".
 const scriptShots = [
@@ -7,9 +8,10 @@ const scriptShots = [
   { label: "S2", text: "one vegetable stall, one vendor. He holds the phone in both hands, scans the stall's QR board." },
   { label: "S3", text: "Close-up on Papa's phone screen." },
 ];
-const people = {
-  cast: [{ id: "papa", name: "Papa", isLead: true }, { id: "daughter", name: "Daughter", isLead: false }, { id: "vendor", name: "Vendor", isLead: false }],
+const people: ScriptPeople = {
+  cast: [{ id: "papa", name: "Papa", isLead: true, manner: "" }, { id: "daughter", name: "Daughter", isLead: false, manner: "" }, { id: "vendor", name: "Vendor", isLead: false, manner: "" }],
   onScreen: [["papa", "daughter"], ["papa", "vendor"], ["papa"]],
+  scriptType: null,
 };
 
 describe("storyForCuts (D621)", () => {
@@ -53,5 +55,29 @@ describe("script shot labels (D622)", () => {
     expect(s.labels).toEqual({ c2: "S2" });
     expect(scriptShotLine(s, "c2")).toBe("  Script shot: S2");
     expect(scriptShotLine(s, "extra")).toBe("");
+  });
+});
+
+describe("reelTypeBlock (D623)", () => {
+  const typed: ScriptPeople = {
+    ...people,
+    cast: people.cast.map((c) => (c.id === "papa" ? { ...c, manner: "Seated, calm, small hand gestures." } : c.id === "vendor" ? { ...c, manner: "Busy, quick." } : c)),
+    scriptType: "founder-led",
+  };
+  it("gives the type's rules and the manners of the people on screen in these shots", () => {
+    const s = storyForCuts({ cutIds: ["c3"], shotIndexes: [2], scriptShots, purpose: "", people: typed });
+    const block = reelTypeBlock(s);
+    expect(block).toContain("This reel is Founder-led.");
+    expect(block).toContain("shows the lead speaking and nothing else");
+    expect(block).toContain("- Papa: Seated, calm, small hand gestures.");
+    expect(block).not.toContain("Vendor");
+  });
+  it("falls back to the lead's manner when the script does not say who is on screen", () => {
+    const s = storyForCuts({ cutIds: ["c9"], shotIndexes: [9], scriptShots, purpose: "", people: typed });
+    expect(s.manners).toEqual([{ name: "Papa", manner: "Seated, calm, small hand gestures." }]);
+  });
+  it("is empty for a script with no type and no manners", () => {
+    expect(reelTypeBlock(storyForCuts({ cutIds: ["c2"], shotIndexes: [1], scriptShots, purpose: "", people }))).toBe("");
+    expect(reelTypeBlock(storyForCuts({ cutIds: ["c2"], shotIndexes: [1], scriptShots, purpose: "", people: null }))).toBe("");
   });
 });

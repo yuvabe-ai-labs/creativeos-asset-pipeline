@@ -58,7 +58,9 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 //     he/she read as the person the story follows, never a person named only by a role.
 // @22 (D622): every connected picture is used where it fits; a frame sheet made for a shot is that
 //     shot's look; shots carry their script label.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@22";
+// @23 (D623): the reel type's rules and the people's manners arrive with the production notes and
+//     rank with them.
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@23";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -76,8 +78,9 @@ export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@22";
 export const MULTISHOT_INPUTS = `You are given a sequence of SHOTS. Each has an id, its shot text and its length in seconds. The
 operator is the person making this video. They wrote the shot texts, and may also give a direction
 for the whole sequence, an order for one shot, rules for every shot and reference images. You may
-also receive the brand's context, the script's production notes and the voiceover that plays over
-the sequence. The video model reads only your beats and the pictures: whatever you leave out of a
+also receive the brand's context, the script's production notes, the rules of the reel's type
+(such as founder-led), how its people come across on camera, and the voiceover that plays over the
+sequence. The video model reads only your beats and the pictures: whatever you leave out of a
 beat, it does not know.`;
 
 /** The one order every conflict is settled by (the review found three rules that disagreed). */
@@ -86,8 +89,9 @@ When two inputs disagree, the higher one wins:
 1. The operator's direction, and any order for one shot.
 2. The shot text.
 3. The reference images: a storyboard, a background, a character, a product.
-4. The script's production notes. They describe the reel as a whole: a setting, look or camera
-   note in them fills only the shots it fits, and is never repeated into every beat.
+4. The script's production notes, and the rules of the reel's type. They describe the reel as a
+   whole: a setting, look or camera note in them fills only the shots it fits, and is never repeated
+   into every beat. How a person comes across (their manner) is acted in the beats they are in.
 5. The brand context. It says how the brand speaks and what it may not claim; it is never a source
    of setting, weather or time of day.
 Anything a higher input leaves open, a lower one may fill.

@@ -43,6 +43,7 @@ export const REEL_07_IMPORT: ImportOutput = {
   products: [],
   locations: [],
   kept: [{ name: "D3 disclaimer", text: "D3, whenever the study, the journal or the claim card with the study line appears. Based on a randomised, double-blind, placebo-controlled study, Nutrition & Diabetes, 2021." }],
-  guessed: { beats: false, lead: false },
+  scriptType: "none",
+  guessed: { beats: false, lead: false, scriptType: false },
   summary: "Rhea's workday Greek-yogurt breakfast, with the flour stirred in.",
 };

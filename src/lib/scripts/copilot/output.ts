@@ -37,6 +37,8 @@ export const draftOutputSchema = z.object({
   }),
   cast: z.array(z.object({
     key: z.string(), name: z.string(), description: z.string(),
+    /** D623 — how they come across on camera; "" when the format asks for none. */
+    manner: z.string(),
     avatarId: z.string().nullable(), isLead: z.boolean(),
   })),
   shots: z.array(shotFieldsSchema),
@@ -63,7 +65,10 @@ export const importOutputSchema = z.object({
   products: z.array(productOutputSchema),
   locations: z.array(locationOutputSchema),
   kept: z.array(z.object({ name: z.string(), text: z.string() })),
-  guessed: z.object({ beats: z.boolean(), lead: z.boolean() }),
+  /** D623 — the kind of reel the paste is; "none" when it is no type the app knows. */
+  scriptType: z.enum(["founder-led", "none"]),
+  /** `scriptType`: true when the paste does not name the type itself, so the person is asked. */
+  guessed: z.object({ beats: z.boolean(), lead: z.boolean(), scriptType: z.boolean() }),
   summary: z.string(),
 });
 export type ImportOutput = z.infer<typeof importOutputSchema>;

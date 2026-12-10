@@ -1,7 +1,7 @@
 import "server-only";
 import { getNodeActiveKB, getNodeData, getScriptNodeShots, getUpstreamOutputs } from "@/lib/db/nodes";
 import { getScriptPeople } from "@/lib/db/scripts";
-import { EMPTY_STORY, onScreenLine, scriptShotLine, storyBlock, storyForCuts, type MultishotStory } from "@/lib/nodes/multishot-story";
+import { EMPTY_STORY, onScreenLine, reelTypeBlock, scriptShotLine, storyBlock, storyForCuts, type MultishotStory } from "@/lib/nodes/multishot-story";
 import { getImageGenUpstream, getPromptUpstream } from "@/lib/avatars/presenter-server";
 import { buildParseContext, normalizeSlices, type KBSliceKey } from "@/lib/kb/parse-context";
 import { getNodeOutput, renderShotForImage } from "@/lib/nodes/node-output";
@@ -450,6 +450,11 @@ export function buildMultishotUserTurn(args: {
         spanning.map((l) => `  ${describeVoLineForWriter(l)}`).join("\n"),
     );
   }
+
+  // D623 — the reel type's rules and the people's manners rank with the production notes, so they
+  // come before the direction that outranks them.
+  const reelType = args.story ? reelTypeBlock(args.story) : "";
+  if (reelType) blocks.push(reelType);
 
   // D455, D616 — the video model never reads the direction, so it is framed as orders the beats
   // carry. Placed last before the shots, so it is the freshest thing the writer reads before writing.

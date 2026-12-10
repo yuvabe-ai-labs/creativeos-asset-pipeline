@@ -3,6 +3,8 @@
 // writer took "he" for the vendor the shot names. It gets the reel's purpose, the script shots just
 // before, and, when the script says it, who is on screen in each shot and who the lead is.
 import { shotLabel } from "@/lib/scripts/storyboard";
+import { SCRIPT_TYPE_LABEL, type ScriptType } from "@/lib/scripts/script-types";
+import { REEL_TYPE_LAYERS } from "@/prompts/reel-type-layers";
 import type { ScriptPeople } from "@/lib/db/scripts";
 
 /** How many script shots before this sequence are shown for context. */
@@ -18,6 +20,10 @@ export type MultishotStory = {
   /** D622 — the script shot each cut came from ("S2"), by cut id, so a picture made from that
    *  shot's storyboard panel can be matched to it. */
   labels?: Record<string, string>;
+  /** D623 — the script's type, when it has one: the writer gets that type's rules. */
+  scriptType?: ScriptType | null;
+  /** D623 — how the people in these shots come across, as the script says ("" manners left out). */
+  manners?: Array<{ name: string; manner: string }>;
 };
 
 export const EMPTY_STORY: MultishotStory = { purpose: "", before: [], onScreen: {} };
@@ -44,6 +50,7 @@ export function storyForCuts(args: {
   });
 
   const onScreen: Record<string, string[]> = {};
+  const shownIds = new Set<string>();
   if (args.people && args.people.cast.length > 0) {
     const castById = new Map(args.people.cast.map((c) => [c.id, c]));
     args.cutIds.forEach((cutId, k) => {
@@ -54,13 +61,39 @@ export function storyForCuts(args: {
       const docIndex = args.people!.onScreen.findIndex((_, i) => shotLabel(i) === shot.label);
       const ids = docIndex >= 0 ? args.people!.onScreen[docIndex] : undefined;
       if (!ids) return;
+      ids.forEach((id) => shownIds.add(id));
       onScreen[cutId] = ids.flatMap((id) => {
         const c = castById.get(id);
         return c ? [c.isLead ? `${c.name} (the lead)` : c.name] : [];
       });
     });
   }
-  return { purpose: args.purpose.trim(), before, onScreen, labels };
+  return {
+    purpose: args.purpose.trim(), before, onScreen, labels,
+    scriptType: args.people?.scriptType ?? null,
+    manners: mannersFor(args.people, shownIds),
+  };
+}
+
+/** D623 — the manners of the people on screen in these shots; the lead's when the script does not
+ *  say who is on screen. Only people whose manner the script gives. */
+function mannersFor(people: ScriptPeople | null, shownIds: Set<string>): Array<{ name: string; manner: string }> {
+  if (!people) return [];
+  const who = shownIds.size > 0 ? people.cast.filter((c) => shownIds.has(c.id)) : people.cast.filter((c) => c.isLead);
+  return who.filter((c) => c.manner.trim()).map((c) => ({ name: c.name, manner: c.manner.trim() }));
+}
+
+/** D623 — the reel type's rules and the people's manners, for the user turn. Empty for a script with
+ *  no type and no manners. */
+export function reelTypeBlock(story: MultishotStory): string {
+  const parts: string[] = [];
+  if (story.scriptType) {
+    parts.push(`This reel is ${SCRIPT_TYPE_LABEL[story.scriptType]}. Its rules, for every shot they fit (below the direction and the shot text):\n${REEL_TYPE_LAYERS[story.scriptType]}`);
+  }
+  if (story.manners?.length) {
+    parts.push(`How they come across on camera (act it in the beats they are in; never describe their looks):\n${story.manners.map((m) => `- ${m.name}: ${m.manner}`).join("\n")}`);
+  }
+  return parts.join("\n\n");
 }
 
 /** The user-turn block that tells the writer whose story this is. Empty when there is nothing to say. */

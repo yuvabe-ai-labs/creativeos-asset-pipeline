@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ScriptStage } from "./constants";
+import { SCRIPT_TYPES } from "./script-types";
 
 // Spec 1 §2 — a script is a header, a context card, a cast and an ordered list of shots.
 // Stored whole as one JSON document (client_scripts.doc) and validated here on every read.
@@ -31,6 +32,9 @@ export const castMemberSchema = z.object({
   name: z.string().trim().min(1).max(80),
   /** The person in words: age, place, clothing, identity markers, voice. */
   description: z.string().trim().max(2000),
+  /** D623 — how they come across on camera: how they sit or stand, gesture, look and speak. Never
+   *  their looks (a picture carries those). Optional: absent on every doc stored before it. */
+  manner: z.string().trim().max(500).optional(),
   /** The client Avatar this person is, once one exists (spec 3 makes or picks it). */
   avatarId: z.uuid().nullable(),
   isLead: z.boolean(),
@@ -108,6 +112,8 @@ export const scriptDocSchema = z
     // so every script stored before these existed must still read as "none yet".
     products: z.array(productSchema).max(MAX_PRODUCTS).default([]),
     locations: z.array(locationSchema).max(MAX_LOCATIONS).default([]),
+    /** D623 — the kind of reel, when it changes how shots are written and made; null when none. */
+    scriptType: z.enum(SCRIPT_TYPES).nullable().default(null),
   })
   .superRefine((doc, ctx) => {
     const leads = doc.cast.filter((c) => c.isLead).length;

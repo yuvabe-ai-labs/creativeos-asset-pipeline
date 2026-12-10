@@ -2,6 +2,7 @@ import {
   scriptDocSchema, MAX_LOCATIONS, MAX_PRODUCTS,
   type CastMember, type Product, type ScriptDoc, type ScriptLocation, type Shot,
 } from "../schema";
+import type { ScriptType } from "../script-types";
 import type { DraftOutput, ShotFields } from "./output";
 
 // Spec 2 §7 — the model's first draft becomes a valid spec 1 script. The model never writes ids
@@ -80,8 +81,15 @@ export function toShot(id: string, f: ShotFields, resolve: (ref: string) => stri
   };
 }
 
-/** `leadAvatarId`, when the person picked the lead's avatar, is linked on the lead (D362). */
-export function toScriptDoc(draft: Omit<DraftOutput, "suggestions" | "answers">, opts: { reelNumber: number | null; avatarIds: ReadonlySet<string>; leadAvatarId?: string | null }): ScriptDoc {
+/** A draft's cast; `manner` is absent from a pasted script's reading, which never writes one. */
+type DraftCast = Omit<DraftOutput["cast"][number], "manner"> & { manner?: string };
+
+/** `leadAvatarId`, when the person picked the lead's avatar, is linked on the lead (D362).
+ *  `scriptType` (D623): the format's type for a written draft, the paste's for an import. */
+export function toScriptDoc(
+  draft: Omit<DraftOutput, "suggestions" | "answers" | "cast"> & { cast: DraftCast[] },
+  opts: { reelNumber: number | null; avatarIds: ReadonlySet<string>; leadAvatarId?: string | null; scriptType?: ScriptType | null },
+): ScriptDoc {
   if (draft.cast.length === 0) throw new Error("The draft came back with no cast.");
   if (draft.shots.length === 0) throw new Error("The draft came back with no shots.");
 
@@ -94,10 +102,12 @@ export function toScriptDoc(draft: Omit<DraftOutput, "suggestions" | "answers">,
     const id = castIdFor(name, taken);
     byRef.set(c.key.trim().toLowerCase(), id);
     byRef.set(name.toLowerCase(), id);
+    const manner = cut(c.manner ?? "", 500);
     return {
       id,
       name,
       description: cut(c.description, 2000),
+      ...(manner ? { manner } : {}),
       avatarId: i === leadIndex && opts.leadAvatarId ? opts.leadAvatarId : c.avatarId && opts.avatarIds.has(c.avatarId) ? c.avatarId : null,
       isLead: i === leadIndex,
     };
@@ -152,5 +162,6 @@ export function toScriptDoc(draft: Omit<DraftOutput, "suggestions" | "answers">,
     shots: raw.map((_, i) => carryShot(raw, i)),
     products,
     locations,
+    scriptType: opts.scriptType ?? null,
   });
 }

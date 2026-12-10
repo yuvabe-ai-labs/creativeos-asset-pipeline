@@ -22,7 +22,7 @@ const SCENES: ImportOutput = {
   ...REEL_07_IMPORT,
   reelNumber: null,
   shots: REEL_07_IMPORT.shots.slice(0, 3).map((s) => ({ ...s, lengthSeconds: 0 })),
-  guessed: { beats: true, lead: false },
+  guessed: { beats: true, lead: false, scriptType: false },
 };
 
 describe("buildImport — Reel 07 (success 1–4)", () => {
