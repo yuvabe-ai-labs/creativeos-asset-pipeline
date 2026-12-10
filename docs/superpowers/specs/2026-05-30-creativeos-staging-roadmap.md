@@ -10153,4 +10153,9 @@ In the user turn the direction moves to directly above the shots (after the voic
 - The manner on the avatar (it needs a migration; the copilot copies it from the avatar's story for now).
 - A separate pace for pasted scripts (they already estimate at 0.4 s a word). A first pace of 0.45 s a word split lines that production had kept whole in one 10-second clip.
 
+**Testing on dev (spec §5).**
+- An edit's adds are applied before its shots, so a shot keeps a location added in the same reply.
+- One open item per shot names every placeholder in it.
+- Code raises a Founder-led speaking shot to fit its words (0.4 s a word, at most 10 s; never lowered; pasted timings kept).
+
 **Originated →** [2026-12-10-founder-led-script-type-design.md](2026-12-10-founder-led-script-type-design.md).

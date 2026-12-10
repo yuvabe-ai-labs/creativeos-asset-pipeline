@@ -74,8 +74,10 @@ const founderLed = `A Founder-led reel (a real person from the brand speaks to c
 - One set for the lead's speaking shots: every shot where the lead speaks uses the same location. Product shots and b-roll may happen elsewhere.
 - A shot where the lead speaks shows the lead speaking and nothing else. A product close-up, a cutaway or b-roll is a shot of its own, before or after it.
 - In a speaking shot, the words the lead says in that shot are its vo, so each speaking shot holds its own words (this replaces the rule that a beat's later shots leave the VO empty).
-- A speaking shot's length fits its words: about 0.4 seconds a word (10 words is 4 seconds, 25 words fill 10 seconds), never more than 10 seconds. Only a line that needs longer is split over two speaking shots, at the end of a sentence where it can be; a line is never shortened.
-- When a line names a thing, a number or a screen, the shot's visual has the lead show it: holds the product to camera, counts on their fingers, holds up the phone.
+- A speaking shot's length fits its words: about 0.4 seconds a word (10 words is 4 seconds, 25 words fill 10 seconds), never more than 10 seconds. Only a line that needs longer is split over two speaking shots, and only at the end of a sentence; a line is never shortened.
+- When a speaking shot also asked for b-roll, a graphic or a screen, that becomes its own shot right after the sentence it belongs to ends, never in the middle of one. It has no words of its own; the lead's line carries on over it only when the line goes on.
+- A shot split off or added keeps the beat label of the shot it came from; the beats keep their order.
+- When a line names a thing, a number or a screen, the shot's visual has the lead show it: holds the product to camera, shows the count on their fingers, holds up the phone. A line that names none of these gets no gesture or prop for it.
 - Speaking shots follow each other with plain cuts: no transitions between them, and no cut or transition written into a visual.
 - The lead's manner: one line on how they come across on camera, such as how they sit or stand, move their hands, look and speak (for example "seated, legs crossed, calm and instructional, small hand gestures that follow the line"). Take it from their avatar's story when it says; never their looks.`;
 
@@ -139,7 +141,7 @@ Operations (fields an operation does not use are null):
 - confirm_item: itemId, when the person confirms one of the items to confirm.
 - add_product: product.name. update_product: product.productId and product.name. remove_product: product.productId.
 - add_location: location.name and location.description. update_location: location.locationId, location.name and location.description. remove_location: location.locationId.
-In a shot, onScreen lists cast ids, products lists product ids, and location is a location id or "" for none. Give every shot you write its products and location, unchanged unless the change is about them.
+In a shot, onScreen lists cast ids, products lists product ids, and location is a location id or "" for none. A shot may name a location or product you add in this same reply by its exact name. Give every shot you write its products and location, unchanged unless the change is about them.
 Never set or describe pictures: the person adds every product's and location's images.
 ${assetNaming}
 When the script type is founder-led, every shot you write or change follows these, and a person who asks for the lead's manner gets it with set_field cast.<id>.manner:

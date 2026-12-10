@@ -213,7 +213,7 @@ async function prepareBrief(input: TurnInput, deps: TurnDeps, base: CopilotBase)
       const out = await streamDraftCall(deps, draftArgs);
       // D623 — the format the person chose decides the type; the draft's own format word is the fallback.
       const scriptType = (formatFor(brief.format.value) ?? formatFor(out.header.format))?.scriptType ?? null;
-      doc = toScriptDoc(out, { reelNumber: card.reelNumber, avatarIds, leadAvatarId: lead?.avatarId ?? null, scriptType });
+      doc = toScriptDoc(out, { reelNumber: card.reelNumber, avatarIds, leadAvatarId: lead?.avatarId ?? null, scriptType, fitLengths: true });
       notes = cardToNotes(card);
       brief = { ...brief, phase: "written" };
       const open = fillToFinal(doc, notes);

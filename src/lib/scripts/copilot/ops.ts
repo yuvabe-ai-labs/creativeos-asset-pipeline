@@ -1,4 +1,5 @@
 import { scriptDocSchema, type ScriptDoc, type Shot } from "../schema";
+import { fitSpeakingLengths } from "./speaking-length";
 import type { EditOp } from "./output";
 import type { ScriptNotes } from "./schema";
 import { parseFieldPath, writeField } from "./fields";
@@ -184,9 +185,14 @@ function asset(w: Work, op: AssetOp): void {
   for (const id of r.touchedShotIds) w.touched.add(id);
 }
 
+/** D623 — products and locations an edit adds are made first, so its shots can name them: a shot
+ *  written before the location it names was added lost the location without a word. */
+const ADDS_FIRST = new Set<EditOp["op"]>(["add_product", "add_location"]);
+
 export function applyOps(doc: ScriptDoc, notes: ScriptNotes, ops: EditOp[], gen: OpsGen): OpsResult {
   const w: Work = { doc, notes, taken: new Set(doc.shots.map((s) => s.id)), touched: new Set(), gen };
-  for (const [i, op] of ops.entries()) {
+  const ordered = [...ops.entries()].sort(([, a], [, b]) => Number(ADDS_FIRST.has(b.op)) - Number(ADDS_FIRST.has(a.op)));
+  for (const [i, op] of ordered) {
     try {
       applyOne(w, op);
     } catch (e) {
@@ -196,7 +202,8 @@ export function applyOps(doc: ScriptDoc, notes: ScriptNotes, ops: EditOp[], gen:
   }
   // The carry rule, on the shots this edit touched only: an untouched shot stays exactly as it was.
   const shots = w.doc.shots.map((s, i) => (w.touched.has(s.id) ? carryShot(w.doc.shots, i) : s));
-  const parsed = scriptDocSchema.safeParse({ ...w.doc, shots });
+  // D623 — a touched Founder-led speaking shot is long enough for its words.
+  const parsed = scriptDocSchema.safeParse(fitSpeakingLengths({ ...w.doc, shots }, w.touched));
   if (!parsed.success) return { ok: false, error: `The change would break the script: ${parsed.error.issues[0]?.message ?? "invalid"}.` };
   return { ok: true, doc: parsed.data, notes: w.notes, touchedShotIds: [...w.touched] };
 }

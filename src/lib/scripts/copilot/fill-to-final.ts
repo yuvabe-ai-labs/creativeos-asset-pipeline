@@ -14,6 +14,14 @@ export function findPlaceholder(text: string): string | null {
   return text.match(PLACEHOLDER_RE)?.[0] ?? null;
 }
 
+/** Every distinct placeholder in the texts, in reading order. */
+export function findPlaceholders(...texts: string[]): string[] {
+  const all = texts.flatMap((t) => t.match(new RegExp(PLACEHOLDER_RE.source, "g")) ?? []);
+  return [...new Set(all)];
+}
+
+const listOf = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+
 /** The header line every outline has. Theme is left out on purpose: the outlines' header line has
  *  no theme slot, and seeded Reel 06 has none. */
 const HEADER_FIELDS = ["title", "format", "region", "postDate", "aspect", "targetLength", "production"] as const;
@@ -62,13 +70,16 @@ export function fillToFinal(doc: ScriptDoc | null, notes: ScriptNotes): OpenItem
     if (!s.beat.trim()) add(`shots.${s.id}.beat`, `S${i + 1}: beat`, `Which beat is S${i + 1}?`);
     else placeholder(`shots.${s.id}.beat`, `S${i + 1}: beat`, s.beat);
     if (!s.visual.trim()) add(`shots.${s.id}.visual`, `S${i + 1}: visual`, `What do we see in S${i + 1}?`);
-    else placeholder(`shots.${s.id}.visual`, where, s.visual);
     if (firstOfBeat.has(s.id)) {
       if (!s.vo.trim()) add(`shots.${s.id}.vo`, `${where}: VO line`, `What's the VO line for ${where}?`);
       if (!s.onScreenText.trim()) add(`shots.${s.id}.onScreenText`, `${where}: on-screen text`, `What's the on-screen card for ${where}?`);
     }
-    placeholder(`shots.${s.id}.vo`, where, s.vo);
-    placeholder(`shots.${s.id}.onScreenText`, where, s.onScreenText);
+    // One item per shot naming every placeholder in it: a card that repeats the VO line listed the
+    // same one twice, and only the first of several in a line was named (D623 test, Reel 41).
+    const fields = [["visual", s.visual], ["vo", s.vo], ["onScreenText", s.onScreenText]] as const;
+    const found = findPlaceholders(...fields.map(([, t]) => t));
+    const first = fields.find(([, t]) => findPlaceholder(t));
+    if (first && found.length) add(`placeholder.shots.${s.id}.${first[0]}`, `${where}: placeholder`, `Replace ${listOf(found)} in ${where}.`, `shots.${s.id}.${first[0]}`);
   });
 
   for (const c of notes.confirmations) {

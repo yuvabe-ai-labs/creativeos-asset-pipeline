@@ -78,3 +78,18 @@ The type and the manners come in the read that already loads the script's people
   - the prompt's rules.
 - `src/lib/nodes/multishot-story.test.ts` covers the writer block: the layer, manners for the people on screen, the lead as fallback, and nothing at all for a script with no type.
 - The recorded edit prompt fixture is regenerated, and the writer version tests are bumped.
+
+## 5. Found when testing on dev (Reel 41)
+
+The real "For many Indian families" script was pasted into the copilot and reworked. The rework did what operators had done by hand, and these gaps were fixed:
+
+- **Shots lost the locations the edit added.** A shot can name only a location that exists, and the shots came before the `add_location` in the same reply, so the reference was dropped without a word. Now:
+  - an edit's adds are applied first;
+  - a shot may name a location by the id its name makes ("Bright studio" is `bright-studio`);
+  - the edit prompt says a shot may name one added in the same reply.
+- **One placeholder was listed twice, and others not at all.** The on-screen text repeated the VO, and only the first bracket in a field was named. Now each shot has one open item, naming every placeholder in it, and keeping the old id.
+- **An outro of 15 words got 5 seconds.** The model counts badly, so code now raises a Founder-led speaking shot to fit its words (0.4 s a word, at most 10 s) after a written draft and on every shot an edit touches. It never lowers one. A pasted script keeps its own timings.
+- **A sentence was split at a comma** to fit a study graphic, **the beat labels were renamed and reordered**, and **a counting gesture was added to a line with no number**. The rules now say:
+  - b-roll asked for in a speaking shot goes after the sentence ends;
+  - a split-off shot keeps its beat label;
+  - a line that names nothing gets no gesture.

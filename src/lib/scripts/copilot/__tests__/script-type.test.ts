@@ -10,7 +10,10 @@ import { fieldLabel, parseFieldPath, readField, writeField } from "../fields";
 import { formatFor, SCRIPT_FORMATS } from "../formats";
 import { settleGuesses } from "../guesses";
 import { buildImport } from "../import";
-import type { DraftOutput, ImportOutput } from "../output";
+import type { DraftOutput, EditOp, ImportOutput } from "../output";
+import { applyOps } from "../ops";
+import { fillToFinal } from "../fill-to-final";
+import { fitSpeakingLengths, speakingSeconds } from "../speaking-length";
 
 // D623 — a script's type (Founder-led first) and its lead's manner.
 
@@ -122,5 +125,60 @@ describe("the copilot's prompt (D623)", () => {
     expect(edit).toContain("cast.<id>.<name|description|manner>, scriptType");
     expect(imp).toContain("guessed.scriptType is true");
     expect(scriptCopilotPrompt.version).toBe(15);
+  });
+});
+
+// Found on Reel 41 (dev): the rework's shots lost the locations it added, one placeholder was listed
+// twice and others not at all, and an outro of 15 words got 5 s.
+
+const op = (o: Partial<EditOp> & Pick<EditOp, "op">): EditOp => ({
+  path: null, value: null, shotId: null, afterShotId: null, shot: null, second: null, list: null,
+  cast: null, itemId: null, product: null, location: null, ...o,
+});
+const fields = (location: string, vo = "Hi.") => ({ beat: "HOOK", lengthSeconds: 3, visual: "v", vo, onScreenText: "", onScreen: [lead.id], products: [], location });
+
+describe("an edit's shots and the locations it adds (D623)", () => {
+  it("keeps a location a shot names before the operation that adds it, by name or by the id its name makes", () => {
+    const s1 = doc.shots[0].id;
+    const s2 = doc.shots[1].id;
+    const r = applyOps(doc, notes, [
+      op({ op: "update_shot", shotId: s1, shot: fields("Bright studio") }),
+      op({ op: "update_shot", shotId: s2, shot: fields("bright_studio") }),
+      op({ op: "add_location", location: { locationId: null, name: "Bright studio", description: "A studio." } }),
+    ], { newShotId: () => "sx", avatarIds: new Set() });
+    if (!r.ok) throw new Error(r.error);
+    const id = r.doc.locations.find((l) => l.name === "Bright studio")!.id;
+    expect(r.doc.shots[0].location).toBe(id);
+    expect(r.doc.shots[1].location).toBe(id);
+  });
+});
+
+describe("placeholders (D623)", () => {
+  it("lists every placeholder in a shot once, in one item", () => {
+    const line = "Customers like [Name 1], [Name 2] and [Name 3] said so.";
+    const d = { ...doc, shots: doc.shots.map((s, i) => (i === 0 ? { ...s, vo: line, onScreenText: line } : s)) };
+    const items = fillToFinal(d, notes).filter((o) => o.id.startsWith(`placeholder.shots.${d.shots[0].id}`));
+    expect(items).toHaveLength(1);
+    expect(items[0].question).toContain("[Name 1], [Name 2] and [Name 3]");
+    expect(items[0].id).toBe(`placeholder.shots.${d.shots[0].id}.vo`);
+  });
+});
+
+describe("speaking lengths (D623)", () => {
+  const founder = { ...doc, scriptType: "founder-led" as const };
+  const words = (n: number) => Array.from({ length: n }, () => "word").join(" ");
+  it("raises a Founder-led speaking shot to fit its words, up to 10 s, and never lowers one", () => {
+    expect(speakingSeconds(words(15))).toBe(6);
+    expect(speakingSeconds(words(40))).toBe(10);
+    const d = { ...founder, shots: founder.shots.map((s, i) => (i === 0 ? { ...s, onScreen: [lead.id], vo: words(15), lengthSeconds: 5 } : i === 1 ? { ...s, onScreen: [lead.id], vo: words(5), lengthSeconds: 8 } : s)) };
+    const out = fitSpeakingLengths(d);
+    expect(out.shots[0].lengthSeconds).toBe(6);
+    expect(out.shots[1].lengthSeconds).toBe(8);
+  });
+  it("leaves b-roll, shots outside `only`, and any other script as they are", () => {
+    const d = { ...founder, shots: founder.shots.map((s, i) => (i === 0 ? { ...s, onScreen: [], vo: words(15), lengthSeconds: 2 } : i === 1 ? { ...s, onScreen: [lead.id], vo: words(15), lengthSeconds: 2 } : s)) };
+    expect(fitSpeakingLengths(d).shots[0].lengthSeconds).toBe(2);
+    expect(fitSpeakingLengths(d, new Set(["other"])).shots[1].lengthSeconds).toBe(2);
+    expect(fitSpeakingLengths({ ...d, scriptType: null }).shots[1].lengthSeconds).toBe(2);
   });
 });

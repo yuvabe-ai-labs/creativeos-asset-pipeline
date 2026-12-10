@@ -4,6 +4,7 @@ import {
 } from "../schema";
 import type { ScriptType } from "../script-types";
 import type { DraftOutput, ShotFields } from "./output";
+import { fitSpeakingLengths } from "./speaking-length";
 
 // Spec 2 §7 — the model's first draft becomes a valid spec 1 script. The model never writes ids
 // (D331); a slightly-off draft is repaired here rather than rejected (Review Focus 3).
@@ -56,9 +57,12 @@ const NO_ASSETS: AssetResolver = { product: () => null, location: () => null };
 
 /** Keys and names of the doc's own products and locations, for edits that name them. */
 export function assetResolverFor(doc: Pick<ScriptDoc, "products" | "locations">): AssetResolver {
+  // By id or name; or by the id a name makes ("Bright studio" is bright-studio), which is how an
+  // edit names a location it adds in the same reply (D623).
+  const slug = (s: string) => castIdFor(s, new Set());
   const find = (list: Array<{ id: string; name: string }>) => (ref: string) => {
     const r = ref.trim().toLowerCase();
-    return list.find((x) => x.id === r || x.name.toLowerCase() === r)?.id ?? null;
+    return list.find((x) => x.id === r || x.name.toLowerCase() === r)?.id ?? list.find((x) => x.id === slug(r))?.id ?? null;
   };
   return { product: find(doc.products), location: find(doc.locations) };
 }
@@ -88,7 +92,7 @@ type DraftCast = Omit<DraftOutput["cast"][number], "manner"> & { manner?: string
  *  `scriptType` (D623): the format's type for a written draft, the paste's for an import. */
 export function toScriptDoc(
   draft: Omit<DraftOutput, "suggestions" | "answers" | "cast"> & { cast: DraftCast[] },
-  opts: { reelNumber: number | null; avatarIds: ReadonlySet<string>; leadAvatarId?: string | null; scriptType?: ScriptType | null },
+  opts: { reelNumber: number | null; avatarIds: ReadonlySet<string>; leadAvatarId?: string | null; scriptType?: ScriptType | null; fitLengths?: boolean },
 ): ScriptDoc {
   if (draft.cast.length === 0) throw new Error("The draft came back with no cast.");
   if (draft.shots.length === 0) throw new Error("The draft came back with no shots.");
@@ -140,7 +144,7 @@ export function toScriptDoc(
   const raw = draft.shots.map((s, i) => toShot(`s${String(i + 1).padStart(2, "0")}`, s, resolve, assets));
 
   const h = draft.header;
-  return scriptDocSchema.parse({
+  const doc = scriptDocSchema.parse({
     header: {
       reelNumber: opts.reelNumber,
       title: cut(h.title, 120) || "Untitled reel",
@@ -164,4 +168,6 @@ export function toScriptDoc(
     locations,
     scriptType: opts.scriptType ?? null,
   });
+  // D623 — a written draft's speaking shots fit their words. A pasted script keeps its own timings.
+  return opts.fitLengths ? fitSpeakingLengths(doc) : doc;
 }
