@@ -75,7 +75,8 @@ const CLAUSE: Record<LabelRole, (name: string) => string> = {
   // people and objects must not compete with the real references.
   storyboard: (n) =>
     `is a rough storyboard sketch${named(n)}: follow only its composition, staging and camera framing, with its ` +
-    "people and objects as placeholders for the other references, and never show the drawing, its lines or colours",
+    "people and objects as placeholders for the other references, and never show the drawing, its lines or colours: " +
+    "the footage is photoreal live action, never drawn, sketched or animated",
   // D454 — the shot's storyboard Composite once the operator has made it real: a picture to match.
   still: (n) => `is the approved still of this shot${named(n)}: match its moment, people, products, place and framing`,
   style: (n) => `is a style reference${named(n)}: light and colour only`,
@@ -105,4 +106,21 @@ export function referenceRolesLine(
     if (token && clause) parts.push(`${token} ${clause}`);
   }
   return parts.length > 0 ? `Reference roles: ${parts.join(". ")}.` : "";
+}
+
+/** D625 — what a sent storyboard sketch must not bring with it. */
+export const SKETCH_NEGATIVE = "cartoon, illustration, drawing, sketch, line art, marker strokes, animation, anime, painted look, 3D render";
+
+/** The negative prompt with SKETCH_NEGATIVE added when a storyboard sketch is among the sent
+ *  references (Reel 42 S3 came back cartoonish), and as it was otherwise. Words it has already are
+ *  not added twice. */
+export function withSketchNegative(
+  negative: string,
+  sentIds: string[],
+  labels: ReadonlyMap<string, { role: LabelRole; name: string }>,
+): string {
+  if (!sentIds.some((id) => labels.get(id)?.role === "storyboard")) return negative;
+  const have = new Set(negative.split(",").map((w) => w.trim().toLowerCase()).filter(Boolean));
+  const add = SKETCH_NEGATIVE.split(", ").filter((w) => !have.has(w));
+  return [negative.trim(), add.join(", ")].filter(Boolean).join(", ");
 }

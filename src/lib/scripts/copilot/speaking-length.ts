@@ -6,14 +6,17 @@ import type { ScriptDoc } from "../schema";
 
 /** Seconds a spoken word takes, from the founder reels made in production. */
 export const SECONDS_PER_WORD = 0.4;
-/** D625 — the start and end of a line: a 4 s clip for 8 words (3.2 s of speech) cut James off. */
-export const LINE_LEAD_SECONDS = 1;
+/** D625 — the start and end of a line: 4 s clips for lines of 6, 8 and 9 words (2.4–3.6 s of
+ *  speech) all cut James off on Omni, which starts speaking late and needs room to finish. */
+export const LINE_LEAD_SECONDS = 1.5;
+/** D625 — no speaking shot is shorter than this. */
+export const MIN_SPEAKING_SECONDS = 5;
 /** The longest a speaking shot is made: the video model's own limit. */
 export const MAX_SPEAKING_SECONDS = 10;
 
 export function speakingSeconds(vo: string): number {
   const words = vo.trim().split(/\s+/).filter(Boolean).length;
-  return Math.min(MAX_SPEAKING_SECONDS, Math.ceil(words * SECONDS_PER_WORD + LINE_LEAD_SECONDS));
+  return Math.min(MAX_SPEAKING_SECONDS, Math.max(MIN_SPEAKING_SECONDS, Math.ceil(words * SECONDS_PER_WORD + LINE_LEAD_SECONDS)));
 }
 
 /** For a Founder-led script: each shot where the lead is on screen and speaks, among `only` when

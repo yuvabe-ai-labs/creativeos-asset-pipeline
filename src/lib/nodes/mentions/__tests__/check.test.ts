@@ -140,3 +140,14 @@ describe("a shot's own storyboard panel (D625)", () => {
     expect(checkMentions([beat2("thing", "the sofa")], roster).map((p) => p.kind)).toEqual(["guide"]);
   });
 });
+
+describe("a storyboard panel opens its beat as a layout, not the look (D625)", () => {
+  it("is placed as framing only, and read back without its chip", async () => {
+    const { placeMentions, withoutChips, SKETCH_LEAD } = await import("../place");
+    const text = placeMentions({ cutId: "c1", text: "Ananya on the sofa.", mentions: [{ ref: "s1-storyboard", phrase: "", role: "shot" }] }, roster, new Set());
+    expect(text.startsWith(SKETCH_LEAD)).toBe(true);
+    expect(text).toContain("the footage is photoreal live action");
+    expect(text).not.toContain("exact visual reference");
+    expect(withoutChips(text)).toBe("Ananya on the sofa.");
+  });
+});

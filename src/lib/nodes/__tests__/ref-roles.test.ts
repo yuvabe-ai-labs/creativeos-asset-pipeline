@@ -118,7 +118,8 @@ describe("referenceRolesLine", () => {
       ),
     ).toBe(
       "Reference roles: <IMAGE_REF_0> is a rough storyboard sketch (panel 2): follow only its composition, staging and camera framing, with its " +
-        "people and objects as placeholders for the other references, and never show the drawing, its lines or colours. " +
+        "people and objects as placeholders for the other references, and never show the drawing, its lines or colours: " +
+        "the footage is photoreal live action, never drawn, sketched or animated. " +
         "<IMAGE_REF_1> is a style reference (warm grade): light and colour only. " +
         "<IMAGE_REF_2> is a brand mark (logo): a logo graphic, not an object.",
     );

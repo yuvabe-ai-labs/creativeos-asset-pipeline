@@ -10198,6 +10198,14 @@ With nobody on screen, hands are now one unseen person's two hands, coming in fr
 - On the Reel 42 canvas, the S1–S3 storyboard panels were attached to their multishot prompts but never cited, because a rule (D620) and the mention check kept every storyboard sketch out. The S2 sheet's order reached the beat text only because the writer happened to read it.
 - S1 got 4 s for an 8-word line (3.2 s of speech at the pace alone), and James was cut off before the end.
 
+**After the first videos (Reel 42, same day).**
+- **Cut off:** lines of 6, 8 and 9 words were all cut off in 4 s clips on Omni, which starts speaking late and needs room to finish. A speaking shot is now at least 5 s, and 0.4 s a word plus 1.5 s. The spoken-line timing says "starting at once" instead of "starting in the first second".
+- **Cartoonish:** S3 came back cartoonish because a cited storyboard opened its beat with "Using … as the exact visual reference". Now:
+  - a storyboard or sketch opens it with "Framed and staged as in … (its layout only; the footage is photoreal live action)";
+  - the sketch's role line says the footage is photoreal;
+  - a sent sketch adds the drawn-look words to the negative prompt (`withSketchNegative`);
+  - the founder-led layer says every shot is photoreal live action of a real person.
+
 **Rejected.**
 - Citing every storyboard sketch in every beat (a panel belongs to its own shot).
 - A slower pace instead of the lead time (it would over-lengthen long lines, which have a start and an end too).

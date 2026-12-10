@@ -168,12 +168,12 @@ describe("speaking lengths (D623)", () => {
   const founder = { ...doc, scriptType: "founder-led" as const };
   const words = (n: number) => Array.from({ length: n }, () => "word").join(" ");
   it("raises a Founder-led speaking shot to fit its words, up to 10 s, and never lowers one", () => {
-    expect(speakingSeconds(words(8))).toBe(5); // D625: 3.2 s of speech plus a second to start and finish
-    expect(speakingSeconds(words(15))).toBe(7);
+    expect(speakingSeconds(words(6))).toBe(5); // D625: a 6-word line was cut off in 4 s
+    expect(speakingSeconds(words(15))).toBe(8);
     expect(speakingSeconds(words(40))).toBe(10);
     const d = { ...founder, shots: founder.shots.map((s, i) => (i === 0 ? { ...s, onScreen: [lead.id], vo: words(15), lengthSeconds: 5 } : i === 1 ? { ...s, onScreen: [lead.id], vo: words(5), lengthSeconds: 8 } : s)) };
     const out = fitSpeakingLengths(d);
-    expect(out.shots[0].lengthSeconds).toBe(7);
+    expect(out.shots[0].lengthSeconds).toBe(8);
     expect(out.shots[1].lengthSeconds).toBe(8);
   });
   it("leaves b-roll, shots outside `only`, and any other script as they are", () => {
@@ -208,5 +208,16 @@ describe("the gaps left after Reel 41 (D623)", () => {
   it("says why a paste that names another format was set as Founder-led", () => {
     const r = imported({ ...REEL_07_IMPORT, header: { ...REEL_07_IMPORT.header, format: "UGC Reel" }, scriptType: "founder-led", guessed: { ...REEL_07_IMPORT.guessed, scriptType: true } });
     expect(r.reply).toContain('The paste calls it "UGC Reel", but');
+  });
+});
+
+describe("sketches stay a layout guide (D625)", () => {
+  it("adds the drawn-look words to the negative prompt only when a storyboard sketch is sent", async () => {
+    const { withSketchNegative } = await import("@/lib/nodes/ref-roles");
+    const labels = new Map([["sb", { role: "storyboard" as const, name: "S3 storyboard" }], ["p", { role: "person" as const, name: "James" }]]);
+    expect(withSketchNegative("blurry", ["p"], labels)).toBe("blurry");
+    const out = withSketchNegative("blurry, cartoon", ["p", "sb"], labels);
+    expect(out.startsWith("blurry, cartoon, illustration")).toBe(true);
+    expect(out.match(/cartoon/g)).toHaveLength(1);
   });
 });

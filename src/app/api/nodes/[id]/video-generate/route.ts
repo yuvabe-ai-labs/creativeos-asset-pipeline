@@ -27,7 +27,7 @@ import {
   resolveVideoGenPrompt,
   roleDialectOfResolved,
 } from "@/lib/video-gen/resolve-prompt";
-import { referenceRolesLine } from "@/lib/nodes/ref-roles";
+import { referenceRolesLine, withSketchNegative } from "@/lib/nodes/ref-roles";
 import { withRequestLines } from "@/lib/video-gen/request-prompt";
 import { NO_ON_SCREEN_TEXT_LINE, soundDesignClause } from "@/lib/video-gen/compose-omni-prompt";
 import { multishotCapabilityFor, multishotModelsSharingPlan, checkLadder } from "@/lib/nodes/multishot-models";
@@ -300,9 +300,14 @@ export async function POST(
     if (selection.leftOut.length > 0) prompt = renderResolvedPrompt(resolved, selection.sent, singleTake);
     // D443 — say what each sent image is (product, location, person…), numbered over exactly what
     // is sent so it agrees with the prompt's own tokens; D445 — and no on-screen text on every model.
+    const roleLabels = refRoleLabels(resolved, allUpstream);
+    // D625 — a sent storyboard sketch is a layout guide; its drawn look must not come through.
+    if ("negative_prompt" in resolvedParams) {
+      resolvedParams.negative_prompt = withSketchNegative(String(resolvedParams.negative_prompt ?? ""), selection.sent, roleLabels);
+    }
     const rolesLine = referenceRolesLine(
       selection.sent,
-      refRoleLabels(resolved, allUpstream),
+      roleLabels,
       roleDialectOfResolved(resolved, selection.sent, singleTake),
     );
     // The plan was measured against the model's whole-prompt ceiling (Kling: 3072) BEFORE these
