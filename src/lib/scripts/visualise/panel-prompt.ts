@@ -44,7 +44,13 @@ export function styleReferenceClause(styleRefNumber: number): string {
   return `Reference image ${styleRefNumber} shows the drawing style only: match its line, washes, palette and ` +
     "full-bleed framing; never copy its room, furniture, objects or layout.";
 }
-export const PANEL_NOBODY_CLAUSE = "Nobody is on screen: draw no people. Hands may appear only if the action needs them.";
+// D624 — hands with no owner drew one hand per task (Reel 42 S6: a third hand stirring while two
+// kneaded, a spoon hand and a pack hand from opposite sides), so they belong to one unseen person.
+export const PANEL_NOBODY_CLAUSE =
+  "Nobody is on screen: draw no people. Hands may appear only if the action needs them, and then they are one " +
+  "person's two hands, just out of frame: at most two hands, both coming in from the bottom of the frame on the " +
+  "near side, with the same sleeves and skin wherever they appear. Never a third hand, and never a hand reaching in " +
+  "from the top or another side. When the action needs more hands than two, show one step of it at a time.";
 export const PANEL_REFERENCE_CLAUSE =
   "The people's reference images show their identity only: never copy their plain grey background, lighting or layout.";
 /** D449 — Redraw's "Change this picture": the picked take is reference image 1 and only the note

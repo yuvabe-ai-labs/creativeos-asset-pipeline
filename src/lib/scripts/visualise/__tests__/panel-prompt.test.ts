@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { drawsAsGrid, mentionsGraphic, mentionsScreen, panelGridClause, sequenceSteps, shotMoments } from "../panel-prompt";
+import { drawsAsGrid, mentionsGraphic, mentionsScreen, PANEL_NOBODY_CLAUSE, panelGridClause, sequenceSteps, shotMoments } from "../panel-prompt";
 
 // D463 — Reel 32 (staging): a shot whose action has several moments is drawn as a 2 by 2 sheet.
 // D470 — checked against every brand's scripts on staging, not one reel's: the shots below are theirs.
@@ -88,5 +88,12 @@ describe("montages and steps in order are drawn as a sheet (D624)", () => {
   });
   it("tells the sheet to show the montage's pictures or the next step in each frame", () => {
     expect(panelGridClause("9:16")).toContain("A montage gives each frame one of its pictures");
+  });
+});
+
+describe("hands with nobody on screen (D624)", () => {
+  it("makes them one unseen person's two hands, from the near side", () => {
+    expect(PANEL_NOBODY_CLAUSE).toContain("at most two hands");
+    expect(PANEL_NOBODY_CLAUSE).toContain("Never a third hand");
   });
 });
