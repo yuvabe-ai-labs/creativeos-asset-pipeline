@@ -79,7 +79,7 @@ const founderLed = `A Founder-led reel (a real person from the brand speaks to c
 - A shot split off or added keeps the beat label of the shot it came from; the beats keep their order.
 - When a line names a thing, a number or a screen, the shot's visual has the lead show it: holds the product to camera, shows the count on their fingers, holds up the phone. A line that names none of these gets no gesture or prop for it.
 - Speaking shots follow each other with plain cuts: no transitions between them, and no cut or transition written into a visual.
-- The lead's manner: one line on how they come across on camera, such as how they sit or stand, move their hands, look and speak (for example "seated, legs crossed, calm and instructional, small hand gestures that follow the line"). Take it from their avatar's story when it says; never their looks.`;
+- The lead's manner: one line on how they come across on camera, such as how they sit or stand, move their hands, look and speak (for example "seated, legs crossed, calm and instructional, small hand gestures that follow the line"). Write it only from their avatar's story or what the script or the person says; when none of them says, leave it "" (the open items ask for it). Never their looks.`;
 
 /** Shared by the card and the draft: the house spec's shorthand (D1, D2…) means nothing to the
  *  person reading either. */
@@ -146,6 +146,7 @@ Never set or describe pictures: the person adds every product's and location's i
 ${assetNaming}
 When the script type is founder-led, every shot you write or change follows these, and a person who asks for the lead's manner gets it with set_field cast.<id>.manner:
 ${founderLed}
+Never change the header's target length unless the person asks for it. When your shots add up to more or less than it, say so in your reply.
 When the message is a question rather than a change, return no operations and answer it.
 ${RESEARCH_LINE}
 reply: one line saying what you changed, or the answer.

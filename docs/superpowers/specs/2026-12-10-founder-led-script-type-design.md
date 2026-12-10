@@ -93,3 +93,6 @@ The real "For many Indian families" script was pasted into the copilot and rewor
   - b-roll asked for in a speaking shot goes after the sentence ends;
   - a split-off shot keeps its beat label;
   - a line that names nothing gets no gesture.
+- **The copilot changed the target length on its own** (35 s to 50 s) to fit its longer rework. The edit is now told never to change the target unless asked. An open item names shots that run more than 10% past or short of the target ("The shots add up to 50 s; the target is 35 seconds").
+- **A manner was guessed** ("standing confidently") when nothing said how James comes across. The copilot now writes one only from the avatar's story, the script or the person, and otherwise leaves it empty. For a Founder-led lead, an empty manner is an open item that asks for it.
+- **"Format: UGC Reel" sat next to Founder-led.** The paste's own word is kept, but when it names another format the import's question explains why the type was still set: "The paste calls it "UGC Reel", but James speaks to camera for the brand in most shots."

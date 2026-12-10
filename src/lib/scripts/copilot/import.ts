@@ -5,6 +5,7 @@ import { SCRIPT_TYPE_LABEL } from "../script-types";
 import { openItemsLine } from "./brief";
 import { IMPORT_REPLY_PREFIX, MAX_MESSAGE_CHARS, NARRATOR } from "./constants";
 import { toScriptDoc } from "./draft";
+import { formatFor } from "./formats";
 import { fillToFinal } from "./fill-to-final";
 import { stripFormatting, unmatchedShots } from "./import-check";
 import type { ImportOutput } from "./output";
@@ -161,7 +162,13 @@ export function buildImport(
   if (doc.scriptType && out.guessed.scriptType) {
     const label = SCRIPT_TYPE_LABEL[doc.scriptType];
     guesses.push({ text: `This reads as a ${label.toLowerCase()} reel, so its shots will be written that way. Is that right?`, paths: ["scriptType"] });
-    questions.push(`Is this a ${label.toLowerCase()} reel? It reads like one, so I've set it as ${label}. If it isn't, say so and I'll clear it.`);
+    // The paste's own format word is kept as written; when it names another format, say why it was set anyway.
+    const named = formatFor(doc.header.format);
+    const lead = doc.cast.find((c) => c.isLead)?.name ?? "one person";
+    const why = named && named.scriptType !== doc.scriptType
+      ? `The paste calls it "${doc.header.format}", but ${lead} speaks to camera for the brand in most shots, so I've set it as ${label}.`
+      : `It reads like one, so I've set it as ${label}.`;
+    questions.push(`Is this a ${label.toLowerCase()} reel? ${why} If it isn't, say so and I'll clear it.`);
   }
   const lead = doc.cast.find((c) => c.isLead)!;
   if (leadGuessed) {

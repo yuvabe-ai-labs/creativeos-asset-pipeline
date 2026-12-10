@@ -1,4 +1,5 @@
 import type { ScriptDoc } from "../schema";
+import { totalSeconds } from "../timeline";
 import { groupByBeat, timeShots } from "../timeline";
 import { HEADER_LABEL } from "./fields";
 import type { OpenItem, ScriptNotes } from "./schema";
@@ -25,6 +26,15 @@ const listOf = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, 
 /** The header line every outline has. Theme is left out on purpose: the outlines' header line has
  *  no theme slot, and seeded Reel 06 has none. */
 const HEADER_FIELDS = ["title", "format", "region", "postDate", "aspect", "targetLength", "production"] as const;
+
+/** The seconds a target length names ("35 seconds", "45 to 55 sec", "0:30"); null when it names none. */
+export function targetRange(text: string): { min: number; max: number } | null {
+  const clock = text.match(/(\d+):(\d{2})/);
+  if (clock) { const s = Number(clock[1]) * 60 + Number(clock[2]); return { min: s, max: s }; }
+  const nums = (text.match(/\d+(?:\.\d+)?/g) ?? []).map(Number).filter((n) => n > 0);
+  if (nums.length === 0) return null;
+  return { min: Math.min(...nums), max: Math.max(...nums) };
+}
 
 /** The open item for an empty post date: the one question whose answers offer dates (answer-groups.ts, D612, D613). */
 export const POST_DATE_ITEM_ID = "header.postDate";
@@ -58,6 +68,13 @@ export function fillToFinal(doc: ScriptDoc | null, notes: ScriptNotes): OpenItem
   if (doc.context.watchOuts.length === 0) add("context.watchOuts", "Watch-outs", "What should the team watch out for on this reel?", null);
   doc.context.watchOuts.forEach((w, i) => placeholder(`context.watchOuts.${i}`, `Watch-out ${i + 1}`, w));
 
+  // D623 — a Founder-led lead's manner is what the writer acts in every speaking shot; the copilot
+  // writes it only from a source, so an empty one is asked for rather than guessed.
+  const founderLead = doc.scriptType === "founder-led" ? doc.cast.find((c) => c.isLead) : undefined;
+  if (founderLead && !founderLead.manner?.trim()) {
+    add(`cast.${founderLead.id}.manner`, `Character: ${founderLead.name}`, `How does ${founderLead.name} come across on camera: sitting or standing, their gestures, how they speak?`);
+  }
+
   for (const c of doc.cast) {
     placeholder(`cast.${c.id}.name`, `Character: ${c.name}`, c.name);
     if (!c.description.trim()) add(`cast.${c.id}.description`, `Character: ${c.name}`, `Describe ${c.name}: age, place, clothing, voice.`);
@@ -81,6 +98,14 @@ export function fillToFinal(doc: ScriptDoc | null, notes: ScriptNotes): OpenItem
     const first = fields.find(([, t]) => findPlaceholder(t));
     if (first && found.length) add(`placeholder.shots.${s.id}.${first[0]}`, `${where}: placeholder`, `Replace ${listOf(found)} in ${where}.`, `shots.${s.id}.${first[0]}`);
   });
+
+  // D623 — shots that run well past or short of the target are named, so the target is never
+  // quietly changed to fit them.
+  const range = targetRange(doc.header.targetLength);
+  const total = Math.round(totalSeconds(doc.shots));
+  if (range && (total > range.max * 1.1 || total < range.min * 0.9)) {
+    add("length", "Length", `The shots add up to ${total} s; the target is ${doc.header.targetLength.trim()}. Trim or add shots, or change the target.`, "header.targetLength");
+  }
 
   for (const c of notes.confirmations) {
     if (!c.confirmed) add(`confirm.${c.id}`, "To confirm", `Confirm: ${c.text}`, `notes.confirm.${c.id}`);

@@ -12,7 +12,7 @@ import { settleGuesses } from "../guesses";
 import { buildImport } from "../import";
 import type { DraftOutput, EditOp, ImportOutput } from "../output";
 import { applyOps } from "../ops";
-import { fillToFinal } from "../fill-to-final";
+import { fillToFinal, targetRange } from "../fill-to-final";
 import { fitSpeakingLengths, speakingSeconds } from "../speaking-length";
 
 // D623 — a script's type (Founder-led first) and its lead's manner.
@@ -180,5 +180,32 @@ describe("speaking lengths (D623)", () => {
     expect(fitSpeakingLengths(d).shots[0].lengthSeconds).toBe(2);
     expect(fitSpeakingLengths(d, new Set(["other"])).shots[1].lengthSeconds).toBe(2);
     expect(fitSpeakingLengths({ ...d, scriptType: null }).shots[1].lengthSeconds).toBe(2);
+  });
+});
+
+describe("the gaps left after Reel 41 (D623)", () => {
+  it("asks for a Founder-led lead's manner instead of guessing it, and stops asking once it is written", () => {
+    const founder = { ...doc, scriptType: "founder-led" as const };
+    expect(fillToFinal(founder, notes).some((o) => o.id === `cast.${lead.id}.manner`)).toBe(true);
+    expect(fillToFinal(doc, notes).some((o) => o.id === `cast.${lead.id}.manner`)).toBe(false);
+    const written = { ...founder, cast: founder.cast.map((c) => (c.isLead ? { ...c, manner: "Seated, calm." } : c)) };
+    expect(fillToFinal(written, notes).some((o) => o.id === `cast.${lead.id}.manner`)).toBe(false);
+  });
+
+  it("names shots that run well off the target, so the target is not changed to fit them", () => {
+    expect(targetRange("35 seconds")).toEqual({ min: 35, max: 35 });
+    expect(targetRange("45 to 55 sec")).toEqual({ min: 45, max: 55 });
+    expect(targetRange("0:30")).toEqual({ min: 30, max: 30 });
+    expect(targetRange("short")).toBeNull();
+    const total = Math.round(doc.shots.reduce((n, s) => n + s.lengthSeconds, 0));
+    const at = (target: string) => fillToFinal({ ...doc, header: { ...doc.header, targetLength: target } }, notes).find((o) => o.id === "length");
+    expect(at(`${total} seconds`)).toBeUndefined();
+    expect(at(`${Math.round(total / 2)} seconds`)?.question).toContain(`The shots add up to ${total} s`);
+    expect(scriptCopilotPrompt.tasks.edit).toContain("Never change the header's target length unless the person asks");
+  });
+
+  it("says why a paste that names another format was set as Founder-led", () => {
+    const r = imported({ ...REEL_07_IMPORT, header: { ...REEL_07_IMPORT.header, format: "UGC Reel" }, scriptType: "founder-led", guessed: { ...REEL_07_IMPORT.guessed, scriptType: true } });
+    expect(r.reply).toContain('The paste calls it "UGC Reel", but');
   });
 });

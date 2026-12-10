@@ -146,7 +146,7 @@ describe("before the draft", () => {
     expect(out.patch?.notes?.confirmations).toEqual([{ id: "c1", text: "Sun 1 Nov is Kerala Piravi", confirmed: false }]);
     expect(out.patch?.brief?.phase).toBe("written");
     expect(out.result[0].content).toMatch(/^The first draft is in: 2 shots · 13s\./);
-    expect(out.result[0].content).toMatch(/2 things to settle before it's final\. First: Replace \[real review, verbatim\] in REVIEW \(S2\)\./);
+    expect(out.result[0].content).toMatch(/3 things to settle before it's final\. First: Replace \[real review, verbatim\] in REVIEW \(S2\)\./);
   });
 
   it("streams the draft: reports each new shot as it arrives, then saves the whole draft", async () => {
