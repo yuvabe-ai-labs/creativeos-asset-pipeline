@@ -10137,7 +10137,7 @@ In the user turn the direction moves to directly above the shots (after the voic
 - The copilot writes Founder-led scripts with:
   - one location for the lead's speaking shots;
   - speaker-only speaking shots, each holding its own words;
-  - about 0.45 s a word, at most 10 s, with a long line split and never cut;
+  - about 0.4 s a word, at most 10 s, with only a longer line split (at a sentence end) and never cut;
   - the lead showing what a line names;
   - plain cuts;
   - the lead's manner.
@@ -10151,6 +10151,6 @@ In the user turn the direction moves to directly above the shots (after the voic
 - Detecting the type at generation time from the shot text (too late: the script's shots are already written).
 - A system-prompt block per type (the layer rides in the user turn, so the system text stays one per model).
 - The manner on the avatar (it needs a migration; the copilot copies it from the avatar's story for now).
-- A new length estimator for pasted scripts (0.4 s a word is close enough).
+- A separate pace for pasted scripts (they already estimate at 0.4 s a word). A first pace of 0.45 s a word split lines that production had kept whole in one 10-second clip.
 
 **Originated →** [2026-12-10-founder-led-script-type-design.md](2026-12-10-founder-led-script-type-design.md).

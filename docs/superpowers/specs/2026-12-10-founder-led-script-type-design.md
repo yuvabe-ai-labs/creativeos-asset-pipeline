@@ -40,12 +40,12 @@ The draft and the edits follow these rules (`script-copilot.ts`, version 15):
 - One location for every shot where the lead speaks. Product shots and b-roll may happen elsewhere.
 - A speaking shot shows the lead speaking and nothing else. A close-up, cutaway or b-roll is its own shot.
 - Each speaking shot holds the words said in it. This replaces the rule that later shots in a beat leave the VO empty.
-- A speaking shot's length is about 0.45 seconds a spoken word, at most 10 seconds. A longer line is split over two speaking shots, never shortened.
+- A speaking shot's length is about 0.4 seconds a spoken word (25 words fill 10 seconds, as the longest final clips did), at most 10 seconds. Only a longer line is split over two speaking shots, at a sentence end where it can be, and never shortened.
 - When a line names a thing, a number or a screen, the lead shows it.
-- Plain cuts between speaking shots.
+- Plain cuts between speaking shots, never written into a visual.
 - The lead's manner, in one line.
 
-Pasted scripts already estimate missing lengths at 0.4 seconds a word. That is close enough, so it is unchanged.
+Pasted scripts already estimate missing lengths at the same 0.4 seconds a word.
 
 ### 2.4 What the multishot writer is told
 

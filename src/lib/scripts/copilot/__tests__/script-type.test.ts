@@ -115,7 +115,7 @@ describe("the copilot's prompt (D623)", () => {
     const { draft: d, edit, import: imp } = scriptCopilotPrompt.tasks;
     for (const task of [d, edit]) {
       expect(task).toContain("One set for the lead's speaking shots");
-      expect(task).toContain("about 0.45 seconds a word");
+      expect(task).toContain("about 0.4 seconds a word");
       expect(task).toContain("plain cuts");
     }
     expect(d).toContain("manner: for the lead of a Founder-led reel");

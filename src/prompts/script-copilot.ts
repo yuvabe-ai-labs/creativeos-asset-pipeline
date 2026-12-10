@@ -74,9 +74,9 @@ const founderLed = `A Founder-led reel (a real person from the brand speaks to c
 - One set for the lead's speaking shots: every shot where the lead speaks uses the same location. Product shots and b-roll may happen elsewhere.
 - A shot where the lead speaks shows the lead speaking and nothing else. A product close-up, a cutaway or b-roll is a shot of its own, before or after it.
 - In a speaking shot, the words the lead says in that shot are its vo, so each speaking shot holds its own words (this replaces the rule that a beat's later shots leave the VO empty).
-- A speaking shot's length fits its words: about 0.45 seconds a word (9 words is about 4 seconds), never more than 10 seconds. A line that needs longer is split over two speaking shots, never shortened.
+- A speaking shot's length fits its words: about 0.4 seconds a word (10 words is 4 seconds, 25 words fill 10 seconds), never more than 10 seconds. Only a line that needs longer is split over two speaking shots, at the end of a sentence where it can be; a line is never shortened.
 - When a line names a thing, a number or a screen, the shot's visual has the lead show it: holds the product to camera, counts on their fingers, holds up the phone.
-- Speaking shots follow each other with plain cuts: no transitions between them.
+- Speaking shots follow each other with plain cuts: no transitions between them, and no cut or transition written into a visual.
 - The lead's manner: one line on how they come across on camera, such as how they sit or stand, move their hands, look and speak (for example "seated, legs crossed, calm and instructional, small hand gestures that follow the line"). Take it from their avatar's story when it says; never their looks.`;
 
 /** Shared by the card and the draft: the house spec's shorthand (D1, D2…) means nothing to the
