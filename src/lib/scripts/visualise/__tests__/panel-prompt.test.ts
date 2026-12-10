@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { drawsAsGrid, mentionsGraphic, mentionsScreen, panelGridClause, shotMoments } from "../panel-prompt";
+import { drawsAsGrid, mentionsGraphic, mentionsScreen, panelGridClause, sequenceSteps, shotMoments } from "../panel-prompt";
 
 // D463 — Reel 32 (staging): a shot whose action has several moments is drawn as a 2 by 2 sheet.
 // D470 — checked against every brand's scripts on staging, not one reel's: the shots below are theirs.
@@ -69,5 +69,24 @@ describe("a screen in the shot (D470)", () => {
     expect(mentionsScreen({ visual: "A gift box on a bed, a phone beside it showing the website." })).toBe(true);
     expect(mentionsScreen({ visual: "LEAD is back on screen, checking off items on her fingers." })).toBe(false);
     expect(mentionsScreen({ visual: "Aarti hands a mug off-screen to a family member." })).toBe(false);
+  });
+});
+
+// D624 — Reel 42 (dev): a montage and a list of steps with no person doing them were drawn as one still.
+describe("montages and steps in order are drawn as a sheet (D624)", () => {
+  it("draws a montage, arrowed steps and a list closed by then as a sheet", () => {
+    expect(drawsAsGrid({ visual: "Quick montage of roti, dosa and an everyday Indian meal." }, ["James"])).toBe(true);
+    expect(drawsAsGrid({ visual: "One tablespoon added to atta and batter, mixing, then roti and dosa cooking." }, ["James"])).toBe(true);
+    expect(drawsAsGrid({ visual: "James on camera → quick clinical-study visual → 90-day graphic." }, ["James"])).toBe(true);
+    expect(sequenceSteps({ visual: "One tablespoon added to atta and batter, mixing, then roti and dosa cooking." })).toBe(3);
+    expect(sequenceSteps({ visual: "A → B" })).toBe(2);
+  });
+  it("keeps a plain list, a single action and a short then as one frame", () => {
+    expect(drawsAsGrid({ visual: "Pack, jackfruit and a spoon on the counter." })).toBe(false);
+    expect(drawsAsGrid({ visual: "James speaks to camera, holding the pack." }, ["James"])).toBe(false);
+    expect(sequenceSteps({ visual: "She smiles, then waves." })).toBe(0);
+  });
+  it("tells the sheet to show the montage's pictures or the next step in each frame", () => {
+    expect(panelGridClause("9:16")).toContain("A montage gives each frame one of its pictures");
   });
 });

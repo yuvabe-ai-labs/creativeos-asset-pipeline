@@ -10159,3 +10159,23 @@ In the user turn the direction moves to directly above the shots (after the voic
 - Code raises a Founder-led speaking shot to fit its words (0.4 s a word, at most 10 s; never lowered; pasted timings kept).
 
 **Originated →** [2026-12-10-founder-led-script-type-design.md](2026-12-10-founder-led-script-type-design.md).
+
+### D624 — A storyboard panel for a montage or a list of steps is a sheet of frames *(recorded 2026-12-10; refines D463, D470)*
+
+**Decision.** A shot is drawn as the 2 by 2 storyboard sheet when any of these holds:
+- its action passes between people, or runs three or more moments (D463, D470, unchanged);
+- it names a montage ("montage", "quick cuts", "intercut", "series of shots", "sequence of");
+- it lists its steps in order, with arrows ("A → B") or as a list closed by "then" with three or more parts.
+
+The sheet clause now says a montage gives each frame one of its pictures, and a list of steps gives each frame the next step. Code: `sequenceSteps`, `drawsAsGrid` in `src/lib/scripts/visualise/panel-prompt.ts`.
+
+**Why.** On Reel 42 (dev), the founder-led rework separated b-roll into its own shots, and the shots with the most action were drawn as single stills:
+- S2, "Quick montage of roti, dosa and an everyday Indian meal", crammed every dish into one frame.
+- S6, "One tablespoon added to atta and batter, mixing, then roti and dosa cooking", showed every step at once.
+
+The sheet test counted only a named person or a pronoun doing something, so steps with no doer never qualified. A clip made from one still cannot tell a sequence.
+
+**Rejected.**
+- Asking a model to judge every shot (a call per panel, against performance rule 1).
+- Any comma list (a plain list of things on a counter is one frame).
+- A "then" with two parts ("smiles, then waves" stays one person's action, D470).

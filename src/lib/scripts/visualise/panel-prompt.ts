@@ -186,10 +186,30 @@ export function shotMoments(shot: Pick<Shot, "visual">, cast: readonly string[] 
   return shotActions(shot.visual, cast).moments;
 }
 
-/** A sheet when the action passes between two people, or runs three or more steps. */
+// D624 — a shot that names a montage, or lists its steps in order (arrows, or a list closed by
+// "then"), runs through several pictures even with no person doing them. Drawn as one frame, Reel 42
+// S2 ("Quick montage of roti, dosa and an everyday Indian meal") put every dish in one still, and S6
+// ("One tablespoon added to atta and batter, mixing, then roti and dosa cooking") every step at once.
+const MONTAGE = /\b(?:montage|quick cuts?|intercut|series of (?:shots|cuts|close-?ups|frames)|sequence of)\b/i;
+const ARROW = /\s*(?:→|->|=>|⟶)\s*/;
+const STEP_BREAK = /,\s*(?:and\s+)?(?:then\s+)?|\s+then\s+/i;
+
+/** How many steps a shot lists in order: its arrow-joined parts, or its parts when a "then" closes a
+ *  list; 0 when it lists none. */
+export function sequenceSteps(shot: Pick<Shot, "visual">): number {
+  const text = shot.visual.trim();
+  const arrowed = text.split(ARROW).filter((p) => p.trim());
+  if (arrowed.length >= 2) return arrowed.length;
+  if (!/\bthen\b/i.test(text)) return 0;
+  const parts = text.split(STEP_BREAK).filter((p) => p.trim());
+  return parts.length >= 3 ? parts.length : 0;
+}
+
+/** A sheet when the action passes between two people, runs three or more steps, is a montage, or
+ *  lists its steps in order (D624). */
 export function drawsAsGrid(shot: Pick<Shot, "visual">, cast: readonly string[] = []): boolean {
   const { moments, doers } = shotActions(shot.visual, cast);
-  return moments >= 3 || (doers >= 2 && moments >= 2);
+  return moments >= 3 || (doers >= 2 && moments >= 2) || MONTAGE.test(shot.visual) || sequenceSteps(shot) >= 2;
 }
 
 export function panelGridClause(aspect: string): string {
@@ -197,7 +217,8 @@ export function panelGridClause(aspect: string): string {
     "right, top to bottom, showing its moments in order, the first frame its start and the last its end. Each frame " +
     `is ${aspect}, full bleed inside its cell, with a thin white gutter between frames and no other border. The same ` +
     "people, clothes, products, place and light in all four frames; only the action and, where it helps, the framing " +
-    "change. No numbers, arrows or notes.";
+    "change. A montage gives each frame one of its pictures, and a list of steps gives each frame the next step, so " +
+    "the four frames tell the shot from start to end. No numbers, arrows or notes.";
 }
 
 /** The script's aspect when the model accepts it; otherwise 9:16, the reels' own. */
