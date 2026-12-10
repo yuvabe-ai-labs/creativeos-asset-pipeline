@@ -1,0 +1,52 @@
+# Backs up the production database every two days. The Supabase free plan keeps no backups we
+# can download, so this dumps roles, schema and data (the split Supabase restores from) and
+# keeps them as a workflow artifact for 30 days.
+#
+# Needs the repo secret PROD_DB_URL: the production project's Session pooler connection string
+# (Dashboard > Connect > Session pooler, port 5432). The direct connection is IPv6-only on the
+# free plan and GitHub runners have no IPv6.
+#
+# Restore into an empty project, in order: psql -f roles.sql, schema.sql, then data.sql.
+# Files in Supabase Storage are not included.
+name: Backup production database
+
+on:
+  schedule:
+    - cron: "0 20 */2 * *" # every second day, 20:00 UTC (01:30 IST)
+  workflow_dispatch:
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Dump roles, schema and data
+        env:
+          DB_URL: ${{ secrets.PROD_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DB_URL" ]; then echo "PROD_DB_URL secret is not set"; exit 1; fi
+          mkdir backup
+          supabase db dump --db-url "$DB_URL" -f backup/roles.sql --role-only
+          supabase db dump --db-url "$DB_URL" -f backup/schema.sql
+          supabase db dump --db-url "$DB_URL" -f backup/data.sql --use-copy --data-only
+          tar czf "prod-db-$(date -u +%Y-%m-%d).tar.gz" backup
+          ls -lh prod-db-*.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prod-db-${{ github.run_id }}
+          path: prod-db-*.tar.gz
+          retention-days: 30
+          if-no-files-found: error
