@@ -120,34 +120,14 @@ describe("moment and shot mentions (D620)", () => {
   it("refuses a second shot in one beat", () => {
     expect(kinds("Kiran walks in.", [["kitchen-walk", "shot", ""], ["pantry-pick", "shot", ""]])).toEqual(["shot"]);
   });
-  it("lets a frame sheet or a storyboard panel be a shot but never a moment; never a style picture", () => {
+  it("lets a frame sheet be a shot but never a moment; never a storyboard sketch or a style picture", () => {
     expect(kinds("Follow the storyboard.", [["six-frames", "shot", ""]])).toEqual([]);
     expect(kinds("Follow the storyboard.", [["six-frames", "moment", "Follow the storyboard"]])).toEqual(["guide"]);
-    expect(kinds("Kiran walks in.", [["s1-storyboard", "shot", ""]])).toEqual([]); // D625: a shot's own storyboard panel is its look
+    expect(kinds("Kiran walks in.", [["s1-storyboard", "shot", ""]])).toEqual(["guide"]); // D625: followed in words, never sent
     expect(kinds("Kiran walks in.", [["warm-light", "shot", ""]])).toEqual(["guide"]);
   });
   it("writes a note for a dropped whole-shot picture", () => {
     const ps = checkMentions([b("Kiran walks in.", [["kitchen-walk", "shot", ""], ["pantry-pick", "shot", ""]])], scene);
     expect(droppedNotes(ps, ["c1"])).toEqual(["Shot 1: the picture for the whole shot could not be linked."]);
-  });
-});
-
-describe("a shot's own storyboard panel (D625)", () => {
-  it("may be the beat's shot picture, but never a thing or a moment", () => {
-    const beat2 = (role: "shot" | "moment" | "thing", phrase: string) => ({ cutId: "c1", text: "Ananya on the sofa.", mentions: [{ ref: "s1-storyboard", phrase, role }] });
-    expect(checkMentions([beat2("shot", "")], roster)).toEqual([]);
-    expect(checkMentions([beat2("moment", "Ananya on the sofa")], roster).map((p) => p.kind)).toEqual(["guide"]);
-    expect(checkMentions([beat2("thing", "the sofa")], roster).map((p) => p.kind)).toEqual(["guide"]);
-  });
-});
-
-describe("a storyboard panel opens its beat as a layout, not the look (D625)", () => {
-  it("is placed as framing only, and read back without its chip", async () => {
-    const { placeMentions, withoutChips, SKETCH_LEAD } = await import("../place");
-    const text = placeMentions({ cutId: "c1", text: "Ananya on the sofa.", mentions: [{ ref: "s1-storyboard", phrase: "", role: "shot" }] }, roster, new Set());
-    expect(text.startsWith(SKETCH_LEAD)).toBe(true);
-    expect(text).toContain("the footage is photoreal live action");
-    expect(text).not.toContain("exact visual reference");
-    expect(withoutChips(text)).toBe("Ananya on the sofa.");
   });
 });

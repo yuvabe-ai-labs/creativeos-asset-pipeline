@@ -168,7 +168,7 @@ import { readVoiceMeta } from "@/lib/voice-change/meta";
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 import type { ImageRole } from "@/lib/video-gen/assign-image-roles";
-import { referenceCapFor, selectReferences, sheetsUnusable } from "@/lib/video-gen/select-references";
+import { referenceCapFor, selectReferences, unusableReferences } from "@/lib/video-gen/select-references";
 
 type ImageInputs = {
   startFrame: boolean;
@@ -1400,9 +1400,7 @@ export function VideoGenFocusView({
     assetAngleIds: new Set(promptNode?.assetAngleIds ?? []),
     storyboardIds: new Set(promptNode?.storyboardIds ?? []),
     framesExcludeReferences: areFramesAndRefsExclusive(currentModel?.rules),
-    unusable: currentModel?.provider === "seedance"
-      ? sheetsUnusable(upstreamImages.map((img) => img.id), "Seedance can't use the profile sheet")
-      : undefined,
+    unusable: unusableReferences(upstreamImages.map((img) => img.id), { provider: currentModel?.provider, storyboardIds: new Set(promptNode?.storyboardIds ?? []) }),
   });
   const leftOutReason = new Map(referenceSelection.leftOut.map((l) => [l.id, l.reason]));
   // The roles as the request will use them: stored frames, plus "reference" on what is sent.

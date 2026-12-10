@@ -10206,6 +10206,13 @@ With nobody on screen, hands are now one unseen person's two hands, coming in fr
   - a sent sketch adds the drawn-look words to the negative prompt (`withSketchNegative`);
   - the founder-led layer says every shot is photoreal live action of a real person.
 
+**Superseded the same day (second S3 run, 5 s, every change above in the request).**
+- **Still drawn:** the clip came back drawn again, and the first run had been drawn before the sketch was ever cited. Sending a sketch to the video model is what turns the clip into a drawing; no wording or negative prompt stopped it. So a script's storyboard sketch is **never sent** to the video model:
+  - `unusableReferences`, one rule for the route and the focus view, shows the reason;
+  - the writer reads the sketch and **follows it in words** (its framing and staging, and a sheet's frames in order), never listing it;
+  - the citation, the layout-only opening and the sketch negative prompt above are withdrawn.
+- **Still cut off:** "Jackfruit365" was counted as one word but is said as four. A run of digits now counts a word per digit, up to four (`spokenWords`); that line now gets 7 s.
+
 **Rejected.**
 - Citing every storyboard sketch in every beat (a panel belongs to its own shot).
 - A slower pace instead of the lead time (it would over-lengthen long lines, which have a start and an end too).

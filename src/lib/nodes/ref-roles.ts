@@ -108,19 +108,3 @@ export function referenceRolesLine(
   return parts.length > 0 ? `Reference roles: ${parts.join(". ")}.` : "";
 }
 
-/** D625 — what a sent storyboard sketch must not bring with it. */
-export const SKETCH_NEGATIVE = "cartoon, illustration, drawing, sketch, line art, marker strokes, animation, anime, painted look, 3D render";
-
-/** The negative prompt with SKETCH_NEGATIVE added when a storyboard sketch is among the sent
- *  references (Reel 42 S3 came back cartoonish), and as it was otherwise. Words it has already are
- *  not added twice. */
-export function withSketchNegative(
-  negative: string,
-  sentIds: string[],
-  labels: ReadonlyMap<string, { role: LabelRole; name: string }>,
-): string {
-  if (!sentIds.some((id) => labels.get(id)?.role === "storyboard")) return negative;
-  const have = new Set(negative.split(",").map((w) => w.trim().toLowerCase()).filter(Boolean));
-  const add = SKETCH_NEGATIVE.split(", ").filter((w) => !have.has(w));
-  return [negative.trim(), add.join(", ")].filter(Boolean).join(", ");
-}

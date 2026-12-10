@@ -12,11 +12,7 @@ const TYPE: Record<PictureSource, string> = {
 /** How a beat opens when one picture is its whole shot's look: `${SHOT_LEAD}@[…](id)${SHOT_TAIL}`. */
 export const SHOT_LEAD = "Using ";
 export const SHOT_TAIL = " as the exact visual reference: ";
-/** D625 — a storyboard sketch lends only its layout: "the exact visual reference" made Omni copy
- *  the marker drawing (Reel 42 S3 came back cartoonish). */
-export const SKETCH_LEAD = "Framed and staged as in ";
-export const SKETCH_TAIL = " (its layout only; the footage is photoreal live action): ";
-const isSketch = (e: RosterEntry) => e.source === "storyboard" || e.source === "sketch";
+
 
 const chipOf = (e: RosterEntry) => `@[${`${TYPE[e.source]}: ${e.displayName}`.replace(/[\]\n]/g, " ")}](${e.id})`;
 
@@ -50,17 +46,13 @@ export function placeMentions(beat: MentionBeat, roster: RosterEntry[], dropped:
   for (const s of [...spots].sort((a, z) => z.end - a.end || Number(z.moment) - Number(a.moment))) {
     text = `${text.slice(0, s.end)} ${chipOf(s.e)}${text.slice(s.end)}`;
   }
-  if (!shot) return text;
-  return isSketch(shot) ? `${SKETCH_LEAD}${chipOf(shot)}${SKETCH_TAIL}${text}` : `${SHOT_LEAD}${chipOf(shot)}${SHOT_TAIL}${text}`;
+  return shot ? `${SHOT_LEAD}${chipOf(shot)}${SHOT_TAIL}${text}` : text;
 }
 
 const lastWord = (t: string) =>
   (t.trim().split(/\s+/).pop() ?? "").toLowerCase().replace(/[^\p{L}\p{N}']+$/u, "").replace(/['’]s$/, "");
 
-const escapeLead = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const LEADING_SHOT = new RegExp(
-  `^(?:${escapeLead(SHOT_LEAD)}@\\[[^\\]]+\\]\\([^)]+\\)${escapeLead(SHOT_TAIL)}|${escapeLead(SKETCH_LEAD)}@\\[[^\\]]+\\]\\([^)]+\\)${escapeLead(SKETCH_TAIL)})`,
-);
+const LEADING_SHOT = new RegExp(`^${SHOT_LEAD}@\\[[^\\]]+\\]\\([^)]+\\)${SHOT_TAIL}`);
 
 /**
  * Stored chips removed, for the writer to read. A beat's opening shot chip goes with its words. A chip

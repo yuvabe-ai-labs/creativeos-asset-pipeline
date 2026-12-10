@@ -14,8 +14,19 @@ export const MIN_SPEAKING_SECONDS = 5;
 /** The longest a speaking shot is made: the video model's own limit. */
 export const MAX_SPEAKING_SECONDS = 10;
 
+/** D625 — the words a line takes to say. A number is said a word a digit or so ("Jackfruit365" is
+ *  "jackfruit three sixty-five", four words), so each run of digits counts one word per digit, up
+ *  to four. Counting it as one word cut James off before "Green Jackfruit Flour". */
+export function spokenWords(vo: string): number {
+  return vo.trim().split(/\s+/).filter(Boolean).reduce((n, token) => {
+    const digits = (token.match(/\d+/g) ?? []).reduce((d, run) => d + Math.min(4, run.length), 0);
+    const letters = /\p{L}/u.test(token.replace(/\d+/g, "")) ? 1 : 0;
+    return n + Math.max(1, letters + digits);
+  }, 0);
+}
+
 export function speakingSeconds(vo: string): number {
-  const words = vo.trim().split(/\s+/).filter(Boolean).length;
+  const words = spokenWords(vo);
   return Math.min(MAX_SPEAKING_SECONDS, Math.max(MIN_SPEAKING_SECONDS, Math.ceil(words * SECONDS_PER_WORD + LINE_LEAD_SECONDS)));
 }
 

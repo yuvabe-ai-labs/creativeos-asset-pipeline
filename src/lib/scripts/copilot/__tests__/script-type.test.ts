@@ -211,13 +211,22 @@ describe("the gaps left after Reel 41 (D623)", () => {
   });
 });
 
-describe("sketches stay a layout guide (D625)", () => {
-  it("adds the drawn-look words to the negative prompt only when a storyboard sketch is sent", async () => {
-    const { withSketchNegative } = await import("@/lib/nodes/ref-roles");
-    const labels = new Map([["sb", { role: "storyboard" as const, name: "S3 storyboard" }], ["p", { role: "person" as const, name: "James" }]]);
-    expect(withSketchNegative("blurry", ["p"], labels)).toBe("blurry");
-    const out = withSketchNegative("blurry, cartoon", ["p", "sb"], labels);
-    expect(out.startsWith("blurry, cartoon, illustration")).toBe(true);
-    expect(out.match(/cartoon/g)).toHaveLength(1);
+describe("sketches are never sent to the video model (D625)", () => {
+  it("marks a script's storyboard sketches as not sent on every model, with the reason, and Seedance's sheets too", async () => {
+    const { unusableReferences, SKETCH_NOT_SENT } = await import("@/lib/video-gen/select-references");
+    const ids = ["sb", "james", "james:sheet"];
+    expect(unusableReferences(ids, { provider: "gemini", storyboardIds: new Set(["sb"]) })).toEqual(new Map([["sb", SKETCH_NOT_SENT]]));
+    expect([...(unusableReferences(ids, { provider: "seedance", storyboardIds: new Set(["sb"]) }) ?? new Map()).keys()].sort()).toEqual(["james:sheet", "sb"]);
+    expect(unusableReferences(ids, { provider: "gemini", storyboardIds: new Set() })).toBeUndefined();
+  });
+});
+
+describe("spoken words (D625)", () => {
+  it("counts the digits of a number as the words it is said in", async () => {
+    const { spokenWords } = await import("../speaking-length");
+    expect(spokenWords("That’s exactly why I created Jackfruit365 Green Jackfruit Flour.")).toBe(12);
+    expect(spokenWords("over 90 days")).toBe(4);
+    expect(spokenWords("100% green jackfruit")).toBe(5);
+    expect(speakingSeconds("That’s exactly why I created Jackfruit365 Green Jackfruit Flour.")).toBe(7);
   });
 });
