@@ -168,11 +168,12 @@ describe("speaking lengths (D623)", () => {
   const founder = { ...doc, scriptType: "founder-led" as const };
   const words = (n: number) => Array.from({ length: n }, () => "word").join(" ");
   it("raises a Founder-led speaking shot to fit its words, up to 10 s, and never lowers one", () => {
-    expect(speakingSeconds(words(15))).toBe(6);
+    expect(speakingSeconds(words(8))).toBe(5); // D625: 3.2 s of speech plus a second to start and finish
+    expect(speakingSeconds(words(15))).toBe(7);
     expect(speakingSeconds(words(40))).toBe(10);
     const d = { ...founder, shots: founder.shots.map((s, i) => (i === 0 ? { ...s, onScreen: [lead.id], vo: words(15), lengthSeconds: 5 } : i === 1 ? { ...s, onScreen: [lead.id], vo: words(5), lengthSeconds: 8 } : s)) };
     const out = fitSpeakingLengths(d);
-    expect(out.shots[0].lengthSeconds).toBe(6);
+    expect(out.shots[0].lengthSeconds).toBe(7);
     expect(out.shots[1].lengthSeconds).toBe(8);
   });
   it("leaves b-roll, shots outside `only`, and any other script as they are", () => {

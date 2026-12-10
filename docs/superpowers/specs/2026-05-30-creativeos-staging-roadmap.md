@@ -10185,3 +10185,19 @@ With nobody on screen, hands are now one unseen person's two hands, coming in fr
 - Asking a model to judge every shot (a call per panel, against performance rule 1).
 - Any comma list (a plain list of things on a counter is one frame).
 - A "then" with two parts ("smiles, then waves" stays one person's action, D470).
+
+### D625 — A shot's own storyboard panel is cited in its beat; a speaking shot has time to start and finish its line *(recorded 2026-12-11; refines D620, D622, D623)*
+
+**Decision.**
+- A storyboard sketch drawn for a shot ("S2 storyboard" for the shot marked "Script shot: S2") is listed as that beat's `shot` picture. The beat follows it wherever the shot text leaves room: its framing and staging, and for a sheet, each frame in order as the shot's steps.
+- It is still never a `thing` or a `moment`. A loose sketch, a style picture and a brand mark are still never listed. `check.ts` allows a storyboard panel as `shot` only.
+- Prompts: generate @24, kling @21, seedance @20.
+- A Founder-led speaking shot is now 0.4 s a word **plus 1 s** to start and finish, at most 10 s (`speaking-length.ts`, the copilot's rule).
+
+**Why.**
+- On the Reel 42 canvas, the S1–S3 storyboard panels were attached to their multishot prompts but never cited, because a rule (D620) and the mention check kept every storyboard sketch out. The S2 sheet's order reached the beat text only because the writer happened to read it.
+- S1 got 4 s for an 8-word line (3.2 s of speech at the pace alone), and James was cut off before the end.
+
+**Rejected.**
+- Citing every storyboard sketch in every beat (a panel belongs to its own shot).
+- A slower pace instead of the lead time (it would over-lengthen long lines, which have a start and an end too).

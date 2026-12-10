@@ -74,7 +74,7 @@ const founderLed = `A Founder-led reel (a real person from the brand speaks to c
 - One set for the lead's speaking shots: every shot where the lead speaks uses the same location. Product shots and b-roll may happen elsewhere.
 - A shot where the lead speaks shows the lead speaking and nothing else. A product close-up, a cutaway or b-roll is a shot of its own, before or after it.
 - In a speaking shot, the words the lead says in that shot are its vo, so each speaking shot holds its own words (this replaces the rule that a beat's later shots leave the VO empty).
-- A speaking shot's length fits its words: about 0.4 seconds a word (10 words is 4 seconds, 25 words fill 10 seconds), never more than 10 seconds. Only a line that needs longer is split over two speaking shots, and only at the end of a sentence; a line is never shortened.
+- A speaking shot's length fits its words: about 0.4 seconds a word plus a second to start and finish (8 words is 5 seconds, 22 words fill 10 seconds), never more than 10 seconds. Only a line that needs longer is split over two speaking shots, and only at the end of a sentence; a line is never shortened.
 - When a speaking shot also asked for b-roll, a graphic or a screen, that becomes its own shot right after the sentence it belongs to ends, never in the middle of one. It has no words of its own; the lead's line carries on over it only when the line goes on.
 - A shot split off or added keeps the beat label of the shot it came from; the beats keep their order.
 - When a line names a thing, a number or a screen, the shot's visual has the lead show it: holds the product to camera, shows the count on their fingers, holds up the phone. A line that names none of these gets no gesture or prop for it.

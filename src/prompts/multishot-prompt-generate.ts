@@ -60,7 +60,9 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 //     shot's look; shots carry their script label.
 // @23 (D623): the reel type's rules and the people's manners arrive with the production notes and
 //     rank with them.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@23";
+// @24 (D625): a storyboard sketch drawn for a shot is that shot's "shot" picture, and a sheet's frames
+//     are followed in order.
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@24";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -309,8 +311,11 @@ Which picture belongs to which shot:
 - When a shot's text speaks of "the reference", "the exact scene", "as in the reference" or "cut to the
   scene" without naming a picture, it means the attached scene picture that fits this shot: list it.
 - A frame sheet (a generated picture of several frames) is listed as "shot" in the beat whose shot it
-  was made for, or whose text asks to follow it. Only a storyboard sketch, a STYLE picture and a BRAND
-  MARK are never listed.
+  was made for, or whose text asks to follow it.
+- A storyboard sketch drawn for a shot (named for it: "S2 storyboard" for the shot marked "Script shot:
+  S2") is listed as "shot" in that shot's beat, and the beat follows it wherever the shot text leaves
+  room: its framing and staging, and for a sheet of several frames, each frame in order as the shot's
+  steps. Any other sketch, a STYLE picture and a BRAND MARK are never listed.
 - List a PRODUCT or CHARACTER in every beat it is in, and only there. A person who is not in the shot
   is never mentioned, even to say they are absent. List a BACKGROUND only when the beat names its place.
 - An "unnamed" person has no known name: never linked to the name of a person in the shot unless

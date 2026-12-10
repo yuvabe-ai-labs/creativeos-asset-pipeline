@@ -17,6 +17,9 @@ const GUIDE = new Set(["storyboard", "sketch"]);
 const GUIDE_CARD_KINDS = new Set(["storyboard", "style", "logo"]);
 /** A sheet of several frames may be a shot's look (when the shot asks to follow it); a style or logo never. */
 const NEVER_A_SHOT_KINDS = new Set(["style", "logo"]);
+/** D625 — a storyboard panel drawn for a shot is that shot's look: it may be its "shot" picture, never a
+ *  thing or a moment. A loose sketch still never is. */
+const NEVER_A_SHOT_SOURCES = new Set(["sketch"]);
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
@@ -44,7 +47,7 @@ export function checkMentions(beats: MentionBeat[], roster: RosterEntry[]): Ment
       const phrase = m.phrase.trim();
       const canvasGuide = GUIDE.has(e.source);
       if (m.role === "shot") {
-        if (canvasGuide || (e.cardKind && NEVER_A_SHOT_KINDS.has(e.cardKind))) { problem("guide", `\`${e.handle}\` is a storyboard sketch, a style picture or a brand mark; never list it.`); continue; }
+        if (NEVER_A_SHOT_SOURCES.has(e.source) || (e.cardKind && NEVER_A_SHOT_KINDS.has(e.cardKind))) { problem("guide", `\`${e.handle}\` is a sketch, a style picture or a brand mark; never list it.`); continue; }
         if (++shots > 1) problem("shot", `Only one "shot" picture per beat; keep the one that fits best and list \`${e.handle}\` as a "moment" or not at all.`);
         continue;
       }

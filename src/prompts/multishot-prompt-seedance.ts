@@ -40,7 +40,8 @@ import { MULTISHOT_AUTHORING_MODEL } from "./video-prompt-generate";
 // @17 (D621): who a shot follows, via the shared core.
 // @18 (D622): connected pictures used where they fit, via the shared core.
 // @19 (D623): reel type rules and manners, via the shared core.
-export const MULTISHOT_SEEDANCE_PROMPT_ID = "multishot-prompt-seedance@19";
+// @20 (D625): a shot's own storyboard sketch is its "shot" picture, via the shared core.
+export const MULTISHOT_SEEDANCE_PROMPT_ID = "multishot-prompt-seedance@20";
 
 /** Seedance's own rules: no per-beat limit, the order it reads a beat in, and its sound marks. */
 const SEEDANCE_RULES = `LENGTH
