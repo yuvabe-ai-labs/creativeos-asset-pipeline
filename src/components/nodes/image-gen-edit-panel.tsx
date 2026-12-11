@@ -100,7 +100,7 @@ export function ImageGenEditPanel({
         onChange={onInstructionChange}
         placeholder="remove the cup… · replace the bottle with the product reference… · add the product…"
         upstream={upstream}
-        className="nodrag h-24"
+        className="nodrag h-24 flex-none"
       />
       {referenceWarning && (
         <div className="flex items-start gap-1.5 text-[0.7rem] text-amber-700 dark:text-amber-300">

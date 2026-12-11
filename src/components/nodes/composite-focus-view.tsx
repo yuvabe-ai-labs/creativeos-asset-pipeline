@@ -51,7 +51,6 @@ import { useCanvasStore } from "@/components/canvas/canvas-store-provider";
 import { useClientId } from "@/components/canvas/client-id-context";
 import { useAvatars } from "@/hooks/queries/avatars";
 import { drawnFromItems, drawnFromUrls, stillTitle } from "@/lib/scripts/make-real";
-import { MakeRealNotice } from "./make-real-notice";
 
 type Props = {
   open: boolean;
@@ -228,17 +227,6 @@ export function CompositeFocusView({ open, onOpenChange, nodeId, title, imageUrl
                     />
                   ) : (
                   <div className="flex flex-col gap-2">
-                    {showingSketch && drawnFrom.length > 0 && canEditPicture && editable && !generating && (
-                      <MakeRealNotice
-                        panel={storyboardPanel ?? ""}
-                        names={drawnFrom.map((d) => d.label)}
-                        onMakeReal={() => {
-                          setEditMode(true);
-                          setSelected("compose");
-                          edit.pickChip("real", "");
-                        }}
-                      />
-                    )}
                     <FieldLabel icon={Type} label="Instruction" />
                     <MentionInstructionEditor
                       value={draft}
@@ -248,7 +236,7 @@ export function CompositeFocusView({ open, onOpenChange, nodeId, title, imageUrl
                       mentionables={compositeMentionables(mentionUpstream, upstream)}
                       disabled={!editable || generating}
                       // Fixed height: a storyboard's long instruction scrolls inside, not the page.
-                      className="h-40"
+                      className="h-40 flex-none"
                     />
                     <p className="text-[0.65rem] text-muted-foreground">Type @ to use a connected input. Nothing has to be connected — a background can be words alone.</p>
                     {storyboardPanel && (

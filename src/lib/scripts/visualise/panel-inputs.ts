@@ -25,12 +25,14 @@ export function panelReferenceCap(images: ImageModels, modelId: string = PANEL_M
 }
 
 /** Cut at the model's cap, in priority order: every person's Front, then (D449) the shot's location
- *  plate and each product's main picture, then the people's other views, then product angles. If
- *  there is not room for everything, a face, the place and the product are what is kept (spec §13
- *  risk 4). */
+ *  plate and each product's main picture, then (D627) each person's character sheet (or, without
+ *  one, their other views), then product angles. If there is not room for everything, a face, the
+ *  place and the product are what is kept (spec §13 risk 4). */
 export function selectPanelReferences(people: PanelPerson[], cap: number, assets: PanelAssets = NO_PANEL_ASSETS): PanelReference[] {
-  const refs = (p: PanelPerson, front: boolean): PanelReference[] =>
-    p.views.filter((v) => (v.view === "front") === front).map((v) => ({ url: v.url, castId: p.castId, view: v.view }));
+  const refs = (p: PanelPerson, front: boolean): PanelReference[] => {
+    if (!front && p.sheetUrl) return [{ url: p.sheetUrl, castId: p.castId, view: "sheet" }];
+    return p.views.filter((v) => (v.view === "front") === front).map((v) => ({ url: v.url, castId: p.castId, view: v.view }));
+  };
   const plate: PanelReference[] = assets.location?.image
     ? [{ url: assets.location.image.url, asset: "location", assetId: assets.location.id }]
     : [];
@@ -86,7 +88,9 @@ export function panelInputs(input: {
     const views = castReadyForPanels(avatar)
       ? AVATAR_VIEWS.map((view) => ({ view, url: avatar.sheetViews![view]!.url }))
       : [];
-    return { castId: m.id, name: m.name, description: m.description, views };
+    // D627 — the character sheet goes with the front face, while it matches the views.
+    const sheetUrl = castReadyForPanels(avatar) && avatar.sheet && !avatar.sheetStale ? avatar.sheet.url : null;
+    return { castId: m.id, name: m.name, description: m.description, views, sheetUrl };
   });
   const faces: PanelFaces = {};
   for (const m of members) {

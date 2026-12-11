@@ -14,12 +14,15 @@ export type PanelPerson = {
   description: string;
   /** The four views, or none while the person's avatar is not ready. */
   views: { view: AvatarViewId; url: string }[];
+  /** D627 — the avatar's character sheet (its four views in one picture), sent with the front.
+   *  Null when it has none or it is out of date; the separate views are sent instead. */
+  sheetUrl?: string | null;
 };
 /** A person's view, or (D449) the shot's location plate or one of its products' pictures, or (D469)
  *  the panel a Redraw changes. */
 export type PanelReference =
   | { url: string; panel: true }
-  | { url: string; castId: string; view: AvatarViewId }
+  | { url: string; castId: string; view: AvatarViewId | "sheet" }
   | { url: string; asset: "location"; assetId: string }
   | { url: string; asset: "product"; assetId: string; angle: number };
 
@@ -237,7 +240,9 @@ const sentence = (s: string) => s.trim().replace(/\.?\s*$/, ".");
 
 function referenceNumbers(references: PanelReference[], castId: string): string {
   return references
-    .map((r, i) => ("castId" in r && r.castId === castId ? `${i + 1} (${AVATAR_VIEW_LABELS[r.view].toLowerCase()})` : null))
+    .map((r, i) => ("castId" in r && r.castId === castId
+      ? `${i + 1} (${r.view === "sheet" ? "character sheet" : AVATAR_VIEW_LABELS[r.view].toLowerCase()})`
+      : null))
     .filter(Boolean)
     .join(", ");
 }

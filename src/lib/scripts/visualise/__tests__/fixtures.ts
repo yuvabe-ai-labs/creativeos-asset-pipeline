@@ -30,7 +30,8 @@ export function makeScript(doc: ScriptDoc = linkedDoc(), stage: Script["stage"] 
 /** A saved avatar with a current four-view sheet; `prefix` makes its image urls its own. */
 export function readyAvatar(id: string, prefix: string, over: Partial<Avatar> = {}): Avatar {
   return makeAvatar({
-    id, name: prefix, status: "ready", sheetViews: makeViews(prefix),
+    // No composed sheet by default: these fixtures test the four-view path; D627's tests add one.
+    id, name: prefix, status: "ready", sheetViews: makeViews(prefix), sheet: null,
     front: { ...makeAvatar().front!, url: `https://storage.googleapis.com/b/${prefix}-portrait.png` },
     ...over,
   });

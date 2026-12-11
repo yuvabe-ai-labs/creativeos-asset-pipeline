@@ -10221,12 +10221,12 @@ With nobody on screen, hands are now one unseen person's two hands, coming in fr
 
 **Decision.** On a storyboard Composite whose active picture is still its sketch:
 - **The pictures it was drawn from are already associated.** They are read back from the sketch's first version (`inputs_used.referenceImageUrls`, without the house style). They are listed under **Drawn from** in the focus view's rail, named from the client's avatars and the canvas's Product and Location nodes. Nothing is wired by hand, and no edge is added.
-- **Make real is an Edit chip.** It is offered first, before Remove, Replace, Add and Modify, only on a sketch. A notice above the Instruction ("This is the S3 storyboard sketch… Make it real") opens Edit on it.
+- **Make real is an Edit chip.** It is offered first, before Remove, Replace, Add and Modify, only on a sketch. It is reached through Edit only; a notice above the Instruction was tried and removed in review.
 - **Its pictures appear under References only while Make real is picked**, ticked, the way wired pictures appear for the other edits; any can be unticked.
 - **The edit template.** The sketch is image 1, used only for its framing, angle, poses, staging and moment. The drawn-from pictures follow, with the person and product rules, and the result must be photoreal, never a drawing.
 - **The server checks the pictures.** It reads the drawn-from pictures itself and sends only those the sketch recorded, whatever the request names (`keptDrawnFrom`).
 - **After the run.** Edit closes as soon as the run starts. The result is the next version, and the sketch stays in History. The title turns from "— storyboard" to "— still" once a Make real picture is the active version, so a run that fails renames nothing.
-- **Fixed-height instructions.** The Instruction and the Edit instruction have a fixed height and scroll inside, so a storyboard's long instruction no longer stretches the page.
+- **Fixed-height instructions.** The Instruction and the Edit instruction have a fixed height and scroll inside, so a storyboard's long instruction no longer stretches the page. The editor fills its column (`flex-1`), so the height only holds with `flex-none`.
 
 Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`), the composite-generate edit branch, `make-real-notice.tsx`, the rail's Drawn from group.
 
@@ -10239,3 +10239,20 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 - Wiring the drawn-from nodes into every panel at Fan out (three edges on each of a reel's panels, and no help for canvases already fanned out).
 - Wiring them when Make real is pressed (the server reads edges as saved, so a click could race the autosave).
 - A separate approve step (History already keeps the sketch, and it is one more click per shot).
+
+### D627 — A storyboard panel sends a person's character sheet with their front face *(recorded 2026-12-11; refines D341, D342)*
+
+**Decision.**
+- **New panels:** a person on screen is sent as their front face and their character sheet (the four views in one picture), in that order, ranked after the place and the product (`selectPanelReferences`).
+- **Fallback:** when the sheet is missing or out of date (`sheetStale`), the four separate views are sent as before.
+- **The prompt** names it: "Reference images 1 (front), 3 (character sheet) show this person."
+- **Old panels:** already-drawn panels and their Composites are unchanged.
+- **Make real:** it reads the sheet as one of the person's pictures, so it sends the sheet too.
+
+**Why.**
+- The operator asked for the sheet to travel with the face, as it does for video.
+- Two pictures per person instead of four leave more of the model's reference slots for the place and the product.
+
+**Rejected.**
+- Sending the sheet as well as the four views (six pictures, the same likeness twice).
+- Redrawing existing panels.

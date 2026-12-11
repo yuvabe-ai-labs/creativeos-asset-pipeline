@@ -272,3 +272,29 @@ describe("panels with the script's products and locations", () => {
     expect(new Set([before, key(a), key(b), key(c)]).size).toBe(4);
   });
 });
+
+// D627 — a person's character sheet goes with their front face; the separate views only without one.
+describe("the character sheet with the front (D627)", () => {
+  const sheet = (prefix: string) => ({ ...makeAvatar().front!, url: `https://storage.googleapis.com/b/${prefix}-sheet.png` });
+  const withSheets = avatarMap(
+    readyAvatar(MEENAKSHI_AVATAR, "meenakshi", { sheet: sheet("meenakshi") }),
+    readyAvatar(HUSBAND_AVATAR, "husband", { sheet: sheet("husband") }),
+  );
+  it("sends each person's front, then their sheet, and names the sheet in the prompt", () => {
+    const s06 = inputs("s06", panelReferenceCap(images), withSheets);
+    expect(s06.references.map((r) => r.url)).toEqual([
+      "https://storage.googleapis.com/b/meenakshi-front.png",
+      "https://storage.googleapis.com/b/husband-front.png",
+      "https://storage.googleapis.com/b/meenakshi-sheet.png",
+      "https://storage.googleapis.com/b/husband-sheet.png",
+    ]);
+    expect(s06.prompt).toContain("Reference images 1 (front), 3 (character sheet) show this person.");
+  });
+  it("falls back to the separate views when the sheet is out of date", () => {
+    const stale = avatarMap(
+      readyAvatar(MEENAKSHI_AVATAR, "meenakshi", { sheet: sheet("meenakshi"), sheetStale: true }),
+      readyAvatar(HUSBAND_AVATAR, "husband"),
+    );
+    expect(inputs("s06", panelReferenceCap(images), stale).references.some((r) => r.url.endsWith("meenakshi-sheet.png"))).toBe(false);
+  });
+});
