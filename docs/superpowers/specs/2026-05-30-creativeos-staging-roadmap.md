@@ -10304,3 +10304,16 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 - A setting per panel: the board would mix styles and the client would review a storyboard drawn two ways.
 - Keeping the choice in the browser only: a teammate or a reload would draw in the other style.
 - Changing the credit estimate for the one image a real panel does not send: the estimate stays slightly high, never low.
+
+### D631 — Nano Banana 3 is the default for storyboard panels, location plates and Composites *(recorded 2026-12-11; refines D424, D312, D628)*
+
+**Decision.**
+- `PANEL_MODEL_ID` is `gemini:gemini-nano-banana-3`: storyboard panels and the location plates drawn for them.
+- `COMPOSITE_DEFAULT_MODEL_ID` is `gemini:gemini-nano-banana-3`. Seedream stays on offer, with its hint, for a composite that goes into Seedance.
+- Advanced still changes the model for both.
+
+**Why.** The operator's call after trying it (D628 left the defaults for a separate decision).
+
+**Rejected.** Keeping Seedream as the composite default for Seedance: a composite now goes to Seedance only when the operator picks Seedream for it.
+
+**Needs.** Migrations 0113 and 0114 applied in each environment before this ships; without the row a Composite that sends no model is refused.

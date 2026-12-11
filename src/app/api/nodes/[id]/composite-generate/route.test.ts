@@ -146,9 +146,9 @@ describe("POST composite-generate (D312)", () => {
     expect(sent().modelId).toBe("gemini:gemini-3-pro-image");
   });
 
-  it("defaults to Seedream when the request names no model", async () => {
+  it("defaults to Nano Banana 3 when the request names no model (D631)", async () => {
     await post({ instruction: "x" });
-    expect(sent().modelId).toBe(SEEDANCE_FACE_MODEL_ID);
+    expect(sent().modelId).toBe("gemini:gemini-nano-banana-3");
   });
 
   it("allows any model when no avatar is wired", async () => {

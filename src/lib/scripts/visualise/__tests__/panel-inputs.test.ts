@@ -17,6 +17,8 @@ import {
 } from "./fixtures";
 
 const S = seededSettingsRow();
+// The estimate's working, on a model with a seeded price (the panel default's is not in the frozen seeds).
+const PRICED = "gemini:gemini-nano-banana-2.1";
 
 const images = imageModelsFrom(seededModelCatalog());
 const KITS = parseRegionalKits(
@@ -96,7 +98,7 @@ describe("panelInputs on Reel 01 (D342)", () => {
   });
 
   it("prices the house style image in, so the cost shown is what is reserved", () => {
-    expect(estimatePanelCredits(images, seededPrice(PANEL_MODEL_ID), 8, "9:16", S)).toBe(estimateAvatarImageCredits(images, seededPrice(PANEL_MODEL_ID), { modelId: PANEL_MODEL_ID, aspect: "9:16", referenceCount: 9 }, S));
+    expect(estimatePanelCredits(images, seededPrice(PRICED), 8, "9:16", S, PRICED)).toBe(estimateAvatarImageCredits(images, seededPrice(PRICED), { modelId: PRICED, aspect: "9:16", referenceCount: 9 }, S));
   });
 
   it("draws the setting, the kit, the sketch style, and never any text or brand", () => {
@@ -168,8 +170,8 @@ describe("panelInputs on Reel 01 (D342)", () => {
     expect(panelAspect({ ...doc, header: { ...doc.header, aspect: "16:9" } })).toBe("16:9");
   });
 
-  it("prices a panel like any Nano Banana 2 image, by its reference count", () => {
-    expect(estimatePanelCredits(images, seededPrice(PANEL_MODEL_ID), 8, "9:16", S)).toBeGreaterThan(0);
+  it("prices a panel like any image of its model, by its reference count", () => {
+    expect(estimatePanelCredits(images, seededPrice(PRICED), 8, "9:16", S, PRICED)).toBeGreaterThan(0);
   });
 
   it("is null before a price is known", () => {
@@ -177,9 +179,9 @@ describe("panelInputs on Reel 01 (D342)", () => {
   });
 });
 
-describe("the panel model (D424: Nano Banana 2.1 by default, changeable under Advanced)", () => {
-  it("draws with Nano Banana 2.1 unless another is chosen, from OpenAI or Gemini only", () => {
-    expect(PANEL_MODEL_ID).toBe("gemini:gemini-nano-banana-2.1");
+describe("the panel model (D424, D631: Nano Banana 3 by default, changeable under Advanced)", () => {
+  it("draws with Nano Banana 3 unless another is chosen, from OpenAI or Gemini only", () => {
+    expect(PANEL_MODEL_ID).toBe("gemini:gemini-nano-banana-3");
     expect(panelModelIds(images)).toContain(PANEL_MODEL_ID);
     expect(panelModelIds(images)).toContain("openai:gpt-image-2");
     expect(panelModelIds(images).some((id) => id.startsWith("seedream:"))).toBe(false);
