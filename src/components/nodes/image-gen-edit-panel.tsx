@@ -27,6 +27,9 @@ const CHIPS: Array<{ intent: EditIntent; label: string; starter: string }> = [
   },
 ];
 
+/** A chip shown before the usual ones, only where its host offers it (D626: Make real). */
+export type EditLeadChip = { intent: EditIntent; label: string; starter: string };
+
 export type ImageGenEditPanelProps = {
   intent: EditIntent;
   instruction: string;
@@ -46,6 +49,8 @@ export type ImageGenEditPanelProps = {
   /** D312 — false when the host renders the action itself (the Composite keeps its one button
    *  where Generate sits). Image Gen leaves it on. */
   showAction?: boolean;
+  /** D626 — chips before the usual ones (the Composite's Make real on a storyboard sketch). */
+  leadChips?: EditLeadChip[];
 };
 
 export function ImageGenEditPanel({
@@ -65,6 +70,7 @@ export function ImageGenEditPanel({
   estimatedCredits,
   estimating,
   showAction = true,
+  leadChips = [],
 }: ImageGenEditPanelProps) {
   return (
     <div className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-card">
@@ -74,7 +80,7 @@ export function ImageGenEditPanel({
       </div>
       {/* Quick-action chips — dashed-border primary chips (AGENTS.md) */}
       <div className="flex flex-wrap gap-1.5">
-        {CHIPS.map((c) => (
+        {[...leadChips, ...CHIPS].map((c) => (
           <Button
             key={c.intent}
             type="button"
@@ -94,7 +100,7 @@ export function ImageGenEditPanel({
         onChange={onInstructionChange}
         placeholder="remove the cup… · replace the bottle with the product reference… · add the product…"
         upstream={upstream}
-        className="nodrag min-h-16"
+        className="nodrag h-24"
       />
       {referenceWarning && (
         <div className="flex items-start gap-1.5 text-[0.7rem] text-amber-700 dark:text-amber-300">

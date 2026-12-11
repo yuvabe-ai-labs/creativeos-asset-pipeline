@@ -10216,3 +10216,26 @@ With nobody on screen, hands are now one unseen person's two hands, coming in fr
 **Rejected.**
 - Citing every storyboard sketch in every beat (a panel belongs to its own shot).
 - A slower pace instead of the lead time (it would over-lengthen long lines, which have a start and an end too).
+
+### D626 — Make real: a storyboard sketch becomes a real picture from inside the Composite's Edit *(recorded 2026-12-11; refines D312, D454, D625)*
+
+**Decision.** On a storyboard Composite whose active picture is still its sketch:
+- **The pictures it was drawn from are already associated.** They are read back from the sketch's first version (`inputs_used.referenceImageUrls`, without the house style). They are listed under **Drawn from** in the focus view's rail, named from the client's avatars and the canvas's Product and Location nodes. Nothing is wired by hand, and no edge is added.
+- **Make real is an Edit chip.** It is offered first, before Remove, Replace, Add and Modify, only on a sketch. A notice above the Instruction ("This is the S3 storyboard sketch… Make it real") opens Edit on it.
+- **Its pictures appear under References only while Make real is picked**, ticked, the way wired pictures appear for the other edits; any can be unticked.
+- **The edit template.** The sketch is image 1, used only for its framing, angle, poses, staging and moment. The drawn-from pictures follow, with the person and product rules, and the result must be photoreal, never a drawing.
+- **The server checks the pictures.** It reads the drawn-from pictures itself and sends only those the sketch recorded, whatever the request names (`keptDrawnFrom`).
+- **After the run.** Edit closes as soon as the run starts. The result is the next version, and the sketch stays in History. The title turns from "— storyboard" to "— still" once a Make real picture is the active version, so a run that fails renames nothing.
+- **Fixed-height instructions.** The Instruction and the Edit instruction have a fixed height and scroll inside, so a storyboard's long instruction no longer stretches the page.
+
+Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`), the composite-generate edit branch, `make-real-notice.tsx`, the rail's Drawn from group.
+
+**Why.**
+- The Reel 42 sketches turned clips into drawings once they were sent to the video model (D625), so a shot needs a real still to match.
+- Making one used to mean wiring an avatar and a product into the Composite by hand and rewriting its instruction.
+- The operator chose this flow from six prototyped directions (option 4, inside Edit). In review they removed the green result box, Try again, the image labels and hold-to-compare.
+
+**Rejected.**
+- Wiring the drawn-from nodes into every panel at Fan out (three edges on each of a reel's panels, and no help for canvases already fanned out).
+- Wiring them when Make real is pressed (the server reads edges as saved, so a click could race the autosave).
+- A separate approve step (History already keeps the sketch, and it is one more click per shot).
