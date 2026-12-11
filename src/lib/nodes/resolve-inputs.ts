@@ -1,7 +1,7 @@
 import "server-only";
 import { getNodeActiveKB, getNodeData, getScriptNodeShots, getUpstreamOutputs } from "@/lib/db/nodes";
 import { getScriptPeople } from "@/lib/db/scripts";
-import { EMPTY_STORY, onScreenLine, reelTypeBlock, scriptShotLine, storyBlock, storyForCuts, type MultishotStory } from "@/lib/nodes/multishot-story";
+import { EMPTY_STORY, onScreenLine, placeSequenceVoiceover, reelTypeBlock, scriptShotLine, storyBlock, storyForCuts, type MultishotStory } from "@/lib/nodes/multishot-story";
 import { getImageGenUpstream, getPromptUpstream } from "@/lib/avatars/presenter-server";
 import { buildParseContext, normalizeSlices, type KBSliceKey } from "@/lib/kb/parse-context";
 import { getNodeOutput, renderShotForImage } from "@/lib/nodes/node-output";
@@ -336,7 +336,8 @@ export async function resolveMultishotPromptInputs(
     scriptNotes,
     story,
     // D307 — the Multishot's one voiceover list, with any lines an older node left on its cuts.
-    sequenceVoiceover: source ? multishotVoiceover(source.data) : undefined,
+    // D629 — a speaker the script keeps out of every shot is told to the writer as off-screen.
+    sequenceVoiceover: source ? placeSequenceVoiceover(multishotVoiceover(source.data), story, cuts.map((c) => c.id)) : undefined,
   };
 }
 
@@ -344,7 +345,7 @@ export async function resolveMultishotPromptInputs(
  * D621 — who the shots follow: the script around them. Two reads, only when the Multishot node came
  * from a script; a failed read leaves the writer without it, never fails the write.
  */
-async function loadMultishotStory(
+export async function loadMultishotStory(
   data: Record<string, unknown> | undefined,
   cutIds: string[],
   script: ReelScript | undefined,

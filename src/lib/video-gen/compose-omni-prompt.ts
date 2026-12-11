@@ -23,7 +23,8 @@ export const NO_MUSIC = "No background music.";
 
 // How renderVoiceover (src/lib/nodes/voiceover.ts) writes a line, in its current shape and the
 // one before D472, so a prompt edited by hand or written before still reads right.
-const NARRATOR_LINE = /\bVoiceover(?:, off-screen)?(?: \([^)]*\))?(?: in [^:"“]+)?: ["“]/;
+// D629 — "<name>'s voice, off-screen" is a voiceover too: a named speaker kept out of every shot.
+const NARRATOR_LINE = /(?:\bVoiceover|'s voice)(?:, off-screen)?(?: \([^)]*\))?(?: in [^:"“]+)?: ["“]/;
 const ON_CAMERA_LINE = /\bsays(?: on camera)?(?: \([^)]*\))?(?: in [^:"“]+)?: ["“]/;
 
 /**

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { voiceoverMappingIssue, renderVoiceover, joinVoLines, multishotVoiceover, foldMultishotVoiceover, secondsToSay } from "../voiceover";
+import { voiceoverMappingIssue, renderVoiceover, joinVoLines, multishotVoiceover, foldMultishotVoiceover, secondsToSay, describeVoLineForWriter } from "../voiceover";
+import { soundDesignClause } from "@/lib/video-gen/compose-omni-prompt";
 import type { ReelScript } from "../reel-script";
 
 const script = (voiceover: string, lines: string[][] | null): ReelScript => ({
@@ -311,5 +312,20 @@ describe("secondsToSay", () => {
   it("is zero with no words", () => {
     expect(secondsToSay(undefined)).toBe(0);
     expect(secondsToSay([{ text: "  ", speaker: "narrator" }])).toBe(0);
+  });
+});
+
+describe("off-screen named speaker (D629)", () => {
+  const line = { text: "It isn't easy.", speaker: "James", offScreen: true as const };
+  it("renders the line as their voice, off-screen", () => {
+    expect(renderVoiceover([line])).toBe(`James's voice, off-screen: "It isn't easy."`);
+  });
+  it("tells the writer they are heard, never shown", () => {
+    expect(describeVoLineForWriter(line)).toBe(`James (off-screen, a voice over these shots; never show them): "It isn't easy."`);
+  });
+  it("gets the voiceover sound rule, so nobody on screen speaks", () => {
+    const clause = soundDesignClause(`Spoken over the whole sequence: ${renderVoiceover([line])}`);
+    expect(clause).toContain("Nobody on screen speaks");
+    expect(clause).not.toContain("on camera");
   });
 });

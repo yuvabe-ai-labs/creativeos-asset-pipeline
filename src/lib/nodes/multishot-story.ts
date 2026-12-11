@@ -6,6 +6,7 @@ import { shotLabel } from "@/lib/scripts/storyboard";
 import { SCRIPT_TYPE_LABEL, type ScriptType } from "@/lib/scripts/script-types";
 import { REEL_TYPE_LAYERS } from "@/prompts/reel-type-layers";
 import type { ScriptPeople } from "@/lib/db/scripts";
+import type { VoLine } from "./reel-script";
 
 /** How many script shots before this sequence are shown for context. */
 const SHOTS_BEFORE = 2;
@@ -24,6 +25,8 @@ export type MultishotStory = {
   scriptType?: ScriptType | null;
   /** D623 — how the people in these shots come across, as the script says ("" manners left out). */
   manners?: Array<{ name: string; manner: string }>;
+  /** D629 — the script's cast names, so a line's speaker can be told apart from someone unnamed. */
+  castNames?: string[];
 };
 
 export const EMPTY_STORY: MultishotStory = { purpose: "", before: [], onScreen: {} };
@@ -72,6 +75,7 @@ export function storyForCuts(args: {
     purpose: args.purpose.trim(), before, onScreen, labels,
     scriptType: args.people?.scriptType ?? null,
     manners: mannersFor(args.people, shownIds),
+    castNames: args.people?.cast.map((c) => c.name) ?? [],
   };
 }
 
@@ -116,4 +120,39 @@ export function onScreenLine(story: MultishotStory, cutId: string): string {
   const people = story.onScreen[cutId];
   if (!people) return "";
   return `  On screen (from the script): ${people.length ? people.join(", ") : "no one (no person in this shot)"}`;
+}
+
+const LEAD_MARK = / \(the lead\)$/;
+
+/** Whether two names are the same person: equal, or one is the other's first name ("James" and
+ *  "James Joseph"), ignoring case. */
+function samePerson(a: string, b: string): boolean {
+  const x = a.trim().toLowerCase();
+  const y = b.trim().toLowerCase();
+  return x === y || x.startsWith(`${y} `) || y.startsWith(`${x} `);
+}
+
+/**
+ * D629 — the sequence's lines, each named speaker marked off-screen when the script puts them in
+ * none of these shots. Said "on camera" over a montage with nobody in it, the video model drew the
+ * speaker in (Reel 42 S2). Only when the script says who is on screen in every shot; a speaker the
+ * script's cast does not name is left as it is, since they may be someone it calls otherwise.
+ */
+export function placeSequenceVoiceover(
+  lines: VoLine[] | undefined,
+  story: MultishotStory,
+  cutIds: string[],
+): VoLine[] | undefined {
+  if (!lines?.length || cutIds.length === 0) return lines;
+  const lists = cutIds.map((id) => story.onScreen[id]);
+  if (lists.some((l) => l === undefined)) return lines;
+  const shown = lists.flat().map((n) => n.replace(LEAD_MARK, ""));
+  const cast = story.castNames ?? [];
+  return lines.map((l) => {
+    const speaker = l.speaker?.trim();
+    if (!speaker || speaker === "narrator") return l;
+    if (shown.some((n) => samePerson(n, speaker))) return l;
+    if (shown.length > 0 && !cast.some((n) => samePerson(n, speaker))) return l;
+    return { ...l, offScreen: true };
+  });
 }

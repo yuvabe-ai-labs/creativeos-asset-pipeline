@@ -265,7 +265,10 @@ export function renderVoiceover(lines: VoLine[] | undefined): string {
       const delivery = l.delivery?.trim();
       const language = l.language?.trim();
       // D472 — where the voice comes from is said on every line, so the model never has to guess.
-      const who = !speaker || speaker === "narrator" ? "Voiceover, off-screen" : `${speaker} says on camera`;
+      // D629 — a named speaker the script keeps out of every shot is heard, not seen.
+      const who = !speaker || speaker === "narrator"
+        ? "Voiceover, off-screen"
+        : l.offScreen ? `${speaker}'s voice, off-screen` : `${speaker} says on camera`;
       const deliveryPart = delivery ? ` (${delivery})` : "";
       const languagePart = language && language.toLowerCase() !== "english" ? ` in ${language}` : "";
       return `${who}${deliveryPart}${languagePart}: "${l.text}"`;
@@ -305,7 +308,8 @@ export function describeVoLineForWriter(line: VoLine): string {
   const delivery = line.delivery?.trim();
   const onScreen = isOnScreenLine(line);
   const who = onScreen ? speaker : "narrator";
-  const where = onScreen ? "on-screen" : "off-screen";
+  // D629 — a named speaker who is in none of these shots is heard over them, never shown.
+  const where = onScreen && !line.offScreen ? "on-screen" : onScreen ? "off-screen, a voice over these shots; never show them" : "off-screen";
   const deliveryPart = delivery ? `, ${delivery}` : "";
   return `${who} (${where}${deliveryPart}): "${line.text}"`;
 }

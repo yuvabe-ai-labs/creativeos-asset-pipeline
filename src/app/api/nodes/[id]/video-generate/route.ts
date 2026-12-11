@@ -106,6 +106,7 @@ export async function POST(
       upstream,
       getPromptUpstream,
       singleTakeTargetForProvider(config.provider),
+      clientId,
     );
     if (!resolved.ok) return apiError(resolved.reason, 400);
     // BUG-010 — a citation whose image is gone would ship as plain text where a token belongs.

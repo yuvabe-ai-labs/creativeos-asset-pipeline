@@ -10256,3 +10256,22 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 **Rejected.**
 - Sending the sheet as well as the four views (six pictures, the same likeness twice).
 - Redrawing existing panels.
+
+### D629 — A named speaker the script keeps out of every shot is heard, not seen *(recorded 2026-12-11; refines D267, D472)*
+
+**Decision.**
+- **When the request is built,** each named speaker in a Multishot's lines is checked against who the script puts on screen in its shots (`placeSequenceVoiceover`). A speaker who is in none of them is marked off-screen. Nothing is stored.
+- **The line** then goes as `James's voice, off-screen: "…"` instead of `James says on camera: "…"`, and the sound rule becomes the voiceover one: "Nobody on screen speaks or moves their lips as if talking."
+- **The writer** is told the same: `James (off-screen, a voice over these shots; never show them)`.
+- **Where:** the video request, the writer's input and the focus view's preview of what will be sent all place the lines the same way.
+- **Only when the script says** who is on screen in every shot of the sequence. If someone else is on screen, a speaker the script's cast does not name is left as it is. Names match in full or by first name ("James" and "James Joseph").
+
+**Why.**
+- Reel 42 S2 is a no-person montage of roti and dosa with James's line over it.
+- The request said "James Joseph says on camera" and "each said on camera by the person named".
+- So the video model kept putting a person in, whatever the beat said.
+- The writer was told "On screen: no one" and "James (on-screen)" at once.
+
+**Rejected.**
+- Storing an off-screen flag on the lines when the canvas is made: canvases that exist already would keep the bug.
+- Judging it from whether the person's picture is wired to the video node: a missing wire is not a decision that they are off screen.

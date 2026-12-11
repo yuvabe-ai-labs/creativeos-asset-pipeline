@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { ScriptPeople } from "@/lib/db/scripts";
-import { storyForCuts, storyBlock, onScreenLine, scriptShotLine, reelTypeBlock } from "./multishot-story";
+import { storyForCuts, storyBlock, onScreenLine, scriptShotLine, reelTypeBlock, placeSequenceVoiceover } from "./multishot-story";
 
 // The ICICI reel on staging: every shot calls Papa "he"; S2 names only "one vendor".
 const scriptShots = [
@@ -79,5 +79,28 @@ describe("reelTypeBlock (D623)", () => {
   it("is empty for a script with no type and no manners", () => {
     expect(reelTypeBlock(storyForCuts({ cutIds: ["c2"], shotIndexes: [1], scriptShots, purpose: "", people }))).toBe("");
     expect(reelTypeBlock(storyForCuts({ cutIds: ["c2"], shotIndexes: [1], scriptShots, purpose: "", people: null }))).toBe("");
+  });
+});
+
+describe("placeSequenceVoiceover (D629)", () => {
+  const line = (speaker: string) => ({ text: "Changing what we eat is hard.", speaker });
+  const story = (onScreen: Record<string, string[]>, castNames = ["James", "Asha"]) => ({ purpose: "", before: [], onScreen, castNames });
+
+  it("marks a named speaker off-screen when nobody is on screen in any shot", () => {
+    expect(placeSequenceVoiceover([line("James Joseph")], story({ c1: [], c2: [] }), ["c1", "c2"])).toEqual([{ ...line("James Joseph"), offScreen: true }]);
+  });
+  it("marks a cast member off-screen when only others are on screen", () => {
+    expect(placeSequenceVoiceover([line("James")], story({ c1: ["Asha (the lead)"] }), ["c1"])?.[0].offScreen).toBe(true);
+  });
+  it("keeps a speaker who is on screen in some shot, by full or first name", () => {
+    expect(placeSequenceVoiceover([line("James Joseph")], story({ c1: [], c2: ["James (the lead)"] }), ["c1", "c2"])?.[0].offScreen).toBeUndefined();
+  });
+  it("keeps the lines as they are when the script does not say who is on screen in every shot", () => {
+    const lines = [line("James")];
+    expect(placeSequenceVoiceover(lines, story({ c1: [] }), ["c1", "c2"])).toBe(lines);
+  });
+  it("keeps a speaker the cast does not name when someone is on screen, and the narrator", () => {
+    const out = placeSequenceVoiceover([line("The founder"), line("narrator")], story({ c1: ["Asha"] }), ["c1"]);
+    expect(out?.map((l) => l.offScreen)).toEqual([undefined, undefined]);
   });
 });
