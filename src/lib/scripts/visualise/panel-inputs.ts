@@ -68,6 +68,9 @@ export type PanelInputs = {
   waitingFor: string[];
   faces: PanelFaces;
   shotKey: string;
+  /** D630 — the shot's key in the other storyboard style, so a take drawn in it reads as a style
+   *  change rather than a shot change. */
+  otherStyleKey: string;
 };
 
 export function panelInputs(input: {
@@ -107,6 +110,7 @@ export function panelInputs(input: {
     waitingFor: members.filter((m) => !castReadyForPanels(avatarOf(m))).map((m) => m.name),
     faces,
     shotKey: shotKey(doc, shot),
+    otherStyleKey: shotKey({ ...doc, storyboardStyle: doc.storyboardStyle === "real" ? "sketch" : "real" }, shot),
     prompt: buildPanelPrompt({ doc, shot, kit, people, references, assets }),
   };
 }

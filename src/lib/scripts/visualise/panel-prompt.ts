@@ -1,6 +1,6 @@
 import { AVATAR_VIEW_LABELS } from "@/lib/avatars/constants";
 import type { AvatarViewId } from "@/lib/avatars/schema";
-import type { Product, ScriptDoc, ScriptLocation, Shot } from "@/lib/scripts/schema";
+import type { Product, ScriptDoc, ScriptLocation, Shot, StoryboardStyle } from "@/lib/scripts/schema";
 import { PANEL_ASPECTS, PANEL_DEFAULT_ASPECT } from "./constants";
 import type { RegionalKit } from "./kits";
 
@@ -42,6 +42,36 @@ export const PANEL_STYLE_BLOCK = [
   "- Framing: full bleed. The drawing fills the whole frame edge to edge. No drawn border, frame line, margin, paper edge, tape or vignette.",
 ].join("\n");
 
+/** D630 — the real style: the same block first in every panel, a frame from the finished film. No
+ *  style image goes with it; the people, place and products come from their own references. */
+export const PANEL_REAL_STYLE_BLOCK = [
+  "STYLE (the same in every panel; it never varies):",
+  "- A still frame from the finished film: a real photograph of real people in a real place, as shot on set with a cinema camera.",
+  "- Light: natural and true to the place, such as daylight from a window indoors; soft, believable shadows.",
+  "- Look: true-to-life colour and skin, real materials and textures, sharp focus on the subject, natural depth of field.",
+  "- Never a drawing, sketch, illustration, painting, cartoon or 3D render.",
+  "- Framing: full bleed. The picture fills the whole frame edge to edge. No border, frame line, margin or vignette.",
+].join("\n");
+
+/** D630 — the script's storyboard style; a script saved before the choice existed is a sketch. */
+export function panelStyle(doc: Pick<ScriptDoc, "storyboardStyle">): StoryboardStyle {
+  return doc.storyboardStyle ?? "sketch";
+}
+
+/** D630 — the style a panel prompt is drawn in: the one its opening block names, else the
+ *  script's (a change prompt, or a prompt the operator rewrote from the top). */
+export function promptStyle(prompt: string, fallback: StoryboardStyle): StoryboardStyle {
+  const start = prompt.trimStart();
+  if (start.startsWith(PANEL_REAL_STYLE_BLOCK)) return "real";
+  return start.startsWith(PANEL_STYLE_BLOCK) ? "sketch" : fallback;
+}
+
+/** D630 — the style lines that open a panel prompt: the sketch's block and its style image, or the
+ *  real block alone. */
+function styleLines(style: StoryboardStyle, references: PanelReference[]): string[] {
+  return style === "real" ? [PANEL_REAL_STYLE_BLOCK] : [PANEL_STYLE_BLOCK, styleReferenceClause(references.length + 1)];
+}
+
 /** The house style image is sent last (run-panel.ts), after the people's views. */
 export function styleReferenceClause(styleRefNumber: number): string {
   return `Reference image ${styleRefNumber} shows the drawing style only: match its line, washes, palette and ` +
@@ -63,17 +93,18 @@ export const PANEL_REFERENCE_CLAUSE =
  *  product" had no back view to draw from, and the no-text rule blanked the real pack). */
 export function panelChangePrompt(
   note: string,
-  context: { shot: Shot; people: PanelPerson[]; references: PanelReference[]; assets?: PanelAssets },
+  context: { shot: Shot; people: PanelPerson[]; references: PanelReference[]; assets?: PanelAssets; style?: StoryboardStyle },
 ): string {
   const { shot, people, references } = context;
+  const real = context.style === "real";
   const assets = context.assets ?? NO_PANEL_ASSETS;
   const realProduct = references.some((r) => "asset" in r && r.asset === "product");
   return [
     "Reference image 1 is the current storyboard panel. Redraw it with one change: " + sentence(note),
-    "Keep everything else exactly as it is: the people and how they look, the setting, the framing and the drawing style. " +
+    `Keep everything else exactly as it is: the people and how they look, the setting, the framing and the ${real ? "real, photographic look" : "drawing style"}. ` +
       "When it is a sheet of several frames, keep every frame and change only what the note names.",
     `The shot it draws: ${sentence(shot.visual)} Where the change and the shot differ, the change wins.`,
-    styleReferenceClause(references.length + 1),
+    real ? "" : styleReferenceClause(references.length + 1),
     locationClause(assets.location, references),
     people.length > 0 ? peopleClause(people, references) : "",
     productsClause(assets.products, references),
@@ -334,8 +365,7 @@ export function buildPanelPrompt(input: {
   const peopleRefs = references.some((r) => "castId" in r);
   const aspect = panelAspect(doc);
   return [
-    PANEL_STYLE_BLOCK,
-    styleReferenceClause(references.length + 1),
+    ...styleLines(panelStyle(doc), references),
     `Frame: ${aspect}.`,
     drawsAsGrid(shot, doc.cast.map((c) => c.name)) ? panelGridClause(aspect) : "",
     `This shot: ${sentence(shot.visual)}`,

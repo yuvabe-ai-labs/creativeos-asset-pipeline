@@ -2,6 +2,7 @@ import type { CompositeNodeData } from "@/lib/canvas-nodes";
 import type { PanelRecipe, PlateRecipe } from "@/lib/db/script-panels";
 import { PANEL_MODEL_ID } from "./visualise/constants";
 import { panelTitle, type StoryboardPanel } from "./storyboard";
+import { stillTitle } from "./make-real";
 import type { LocationCompositeMark, StoryboardCompositeData } from "./asset-nodes";
 import type { ScriptLocation } from "./schema";
 
@@ -38,15 +39,18 @@ export type StoryboardCompositeRequest = { nodeId: string; label: string; positi
 export function storyboardCompositeData(
   panel: StoryboardPanel,
   recipe: PanelRecipe,
+  /** D630 — false for a panel drawn real: it lands as the shot's still, never as a sketch. */
+  sketch = true,
 ): CompositeNodeData & StoryboardCompositeData {
   return {
-    title: panelTitle(panel),
+    title: sketch ? panelTitle(panel) : stillTitle(panelTitle(panel)),
     instruction: recipe.prompt,
     modelId: recipe.modelUsed ?? PANEL_MODEL_ID,
     params: recipe.params,
     ...(recipe.width && recipe.height ? { mediaWidth: recipe.width, mediaHeight: recipe.height } : {}),
     storyboardPanel: panel.label,
-    storyboardSketchUrl: panel.url,
+    // storyboardPanelOf reads "sketch" as the picture still being this URL; a real panel has none.
+    storyboardSketchUrl: sketch ? panel.url : "",
   };
 }
 

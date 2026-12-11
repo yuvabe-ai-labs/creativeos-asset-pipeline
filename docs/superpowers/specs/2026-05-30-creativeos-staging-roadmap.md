@@ -10285,3 +10285,22 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 **Rejected.**
 - Storing an off-screen flag on the lines when the canvas is made: canvases that exist already would keep the bug.
 - Judging it from whether the person's picture is wired to the video node: a missing wire is not a decision that they are off screen.
+
+### D630 — The storyboard is drawn as sketches or as real pictures, chosen once per script *(recorded 2026-12-11; refines D342, D346, D454, D626)*
+
+**Decision.**
+- **The choice:** a Sketch / Real toggle beside Generate all on the storyboard sets `doc.storyboardStyle` for the whole script. It is saved on the script, so every draw, Generate all and every teammate use the same style. A script saved before the choice reads as a sketch.
+- **The button** names the style: "Generate all · Real". The dialog says how the panels will be drawn.
+- **A real panel** opens its prompt with its own style block (a still from the finished film, real people, real light; never a drawing) and sends no house style image. A change to a real panel keeps its "real, photographic look".
+- **Switching style** marks drawn panels out of date with the reason "The storyboard style changed", so Generate all redraws them. The style is in the shot's fingerprint only when it is real, so every sketch keeps the fingerprint it had.
+- **The style a draw uses** is the one the prompt's opening block names, else the script's. A hand-edited prompt with no style block follows the script.
+- **On the canvas** a real panel lands as the shot's still ("S3 · HOOK — still"), never as a sketch: it offers no Make real, and the video model may use it. A panel counts as a sketch only when it was drawn with the house style image.
+
+**Why.**
+- Sketches had to be made real one by one before video (D626), and the video model turned sketch references cartoonish (D625).
+- For a reel of real people the operator wants real frames from the start.
+
+**Rejected.**
+- A setting per panel: the board would mix styles and the client would review a storyboard drawn two ways.
+- Keeping the choice in the browser only: a teammate or a reload would draw in the other style.
+- Changing the credit estimate for the one image a real panel does not send: the estimate stays slightly high, never low.

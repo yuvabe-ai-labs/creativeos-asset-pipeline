@@ -7,6 +7,10 @@ import { drawnFromItems, drawnFromUrls, isHouseStyleUrl, keptDrawnFrom, stillTit
 const HOUSE = "https://cdn/clients/c/scripts/s/assets/house-style-v1.jpg";
 
 describe("drawnFromUrls", () => {
+  it("has nothing to make real in a panel drawn real, which sent no house style (D630)", () => {
+    expect(drawnFromUrls({ source: "storyboard", referenceImageUrls: ["a", "b"] })).toEqual([]);
+  });
+
   it("is the storyboard version's pictures without the house style, once each", () => {
     expect(drawnFromUrls({ source: "storyboard", referenceImageUrls: ["a", "b", "a", HOUSE] })).toEqual(["a", "b"]);
     expect(isHouseStyleUrl(HOUSE)).toBe(true);

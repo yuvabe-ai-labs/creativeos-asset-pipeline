@@ -9,7 +9,7 @@ import type { DrawBody, PanelTake, VisualiseBoard } from "./schema";
 // Generate all draws, as pure functions over the takes and today's inputs.
 
 export type PanelStatus = "not_yet" | "waiting" | "generating" | "ready" | "out_of_date" | "failed";
-export type StaleReason = "shot" | "avatar";
+export type StaleReason = "shot" | "style" | "avatar";
 
 export type PanelView = {
   status: PanelStatus;
@@ -25,9 +25,13 @@ export type PanelView = {
 };
 
 /** D344 — why a take no longer matches the script and the avatars as they are now. */
-export function staleReasons(take: PanelTake, inputs: Pick<PanelInputs, "shotKey" | "faces">): StaleReason[] {
+export function staleReasons(
+  take: PanelTake,
+  inputs: Pick<PanelInputs, "shotKey" | "faces"> & Partial<Pick<PanelInputs, "otherStyleKey">>,
+): StaleReason[] {
   const reasons: StaleReason[] = [];
-  if (take.shotKey !== inputs.shotKey) reasons.push("shot");
+  // D630 — drawn in the other storyboard style, with the shot as it is now.
+  if (take.shotKey !== inputs.shotKey) reasons.push(take.shotKey === inputs.otherStyleKey ? "style" : "shot");
   const castIds = new Set([...Object.keys(inputs.faces), ...Object.keys(take.faces)]);
   for (const id of castIds) {
     const then = take.faces[id];
@@ -43,7 +47,7 @@ export function staleReasons(take: PanelTake, inputs: Pick<PanelInputs, "shotKey
 const byCreated = (a: PanelTake, b: PanelTake) => a.createdAt.localeCompare(b.createdAt);
 
 export function panelView(input: {
-  inputs: Pick<PanelInputs, "shotKey" | "faces" | "waitingFor">;
+  inputs: Pick<PanelInputs, "shotKey" | "faces" | "waitingFor"> & Partial<Pick<PanelInputs, "otherStyleKey">>;
   /** This shot's takes, in any order. */
   takes: PanelTake[];
   pickId: string | undefined;

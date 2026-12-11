@@ -102,6 +102,10 @@ export const shotSchema = z.object({
   location: z.string().min(1).nullable().default(null),
 });
 
+/** D630 — the storyboard's drawing style, chosen once for the whole script. */
+export const STORYBOARD_STYLES = ["sketch", "real"] as const;
+export type StoryboardStyle = (typeof STORYBOARD_STYLES)[number];
+
 export const scriptDocSchema = z
   .object({
     header: scriptHeaderSchema,
@@ -114,6 +118,9 @@ export const scriptDocSchema = z
     locations: z.array(locationSchema).max(MAX_LOCATIONS).default([]),
     /** D623 — the kind of reel, when it changes how shots are written and made; null when none. */
     scriptType: z.enum(SCRIPT_TYPES).nullable().default(null),
+    /** D630 — how the storyboard's panels are drawn: marker sketches (the default) or real
+     *  pictures. Absent on every script saved before it existed, which reads as "sketch". */
+    storyboardStyle: z.enum(STORYBOARD_STYLES).optional(),
   })
   .superRefine((doc, ctx) => {
     const leads = doc.cast.filter((c) => c.isLead).length;

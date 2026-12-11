@@ -9,10 +9,13 @@ const HOUSE_STYLE_FILE = /\/house-style-v\d+\.jpg(?:[?#]|$)/;
 export const isHouseStyleUrl = (url: string): boolean => HOUSE_STYLE_FILE.test(url);
 
 /** The pictures a storyboard version was drawn from, in order: its recorded references without
- *  the house style. Empty for anything that is not a storyboard version. */
+ *  the house style. Empty for anything that is not a storyboard sketch: D630 — a panel drawn real
+ *  sent no house style, and is real already. */
 export function drawnFromUrls(inputs: Record<string, unknown> | null | undefined): string[] {
   if (!inputs || inputs.source !== "storyboard" || !Array.isArray(inputs.referenceImageUrls)) return [];
-  const urls = inputs.referenceImageUrls.filter((u): u is string => typeof u === "string" && u.length > 0 && !isHouseStyleUrl(u));
+  const all = inputs.referenceImageUrls.filter((u): u is string => typeof u === "string" && u.length > 0);
+  if (!all.some(isHouseStyleUrl)) return [];
+  const urls = all.filter((u) => !isHouseStyleUrl(u));
   return [...new Set(urls)];
 }
 

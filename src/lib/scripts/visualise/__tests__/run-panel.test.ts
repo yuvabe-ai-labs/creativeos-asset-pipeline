@@ -39,4 +39,14 @@ describe("runPanelGeneration", () => {
     await call.store(Buffer.from("x"), "image/png");
     expect(uploadScriptPanel).toHaveBeenCalledWith(expect.objectContaining({ clientId: "c1", scriptId: "s1", shotId: "s06", ext: "png" }));
   });
+
+  it("sends no style image for a real storyboard (D630)", async () => {
+    await runPanelGeneration({
+      clientId: "c1", scriptId: "s1", shotId: "s06", orgId: "org-1", userId: "u1", userEmail: null,
+      aspect: "9:16", prompt: "A panel.", referenceUrls: ["a"], style: "real",
+    });
+    const call = vi.mocked(runBilledImageGeneration).mock.calls[0][0];
+    expect(call.referenceUrls).toEqual(["a"]);
+    expect(call.inputsSnapshot).toMatchObject({ referenceUrls: ["a"] });
+  });
 });

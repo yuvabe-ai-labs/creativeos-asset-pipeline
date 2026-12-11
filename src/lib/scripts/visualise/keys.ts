@@ -19,7 +19,8 @@ export function fingerprint(text: string): string {
 /** Everything in the script a panel is drawn from: the shot's visual and on-screen text (its
  *  blank areas), who is on screen and how they are described, the setting, aspect and region, and
  *  (D449) its location and products with their pictures. Never the VO or the length, which are not
- *  drawn. A shot with neither keeps the fingerprint it had before they existed. */
+ *  drawn. A shot with neither keeps the fingerprint it had before they existed. D630 — and the
+ *  storyboard's style when it is real. */
 export function shotKey(doc: ScriptDoc, shot: Shot): string {
   const people = shot.onScreen.map((id) => {
     const c = doc.cast.find((m) => m.id === id);
@@ -37,6 +38,8 @@ export function shotKey(doc: ScriptDoc, shot: Shot): string {
     visual: shot.visual, text: shot.onScreenText, onScreen: shot.onScreen, people,
     setting: doc.context.settingAndCamera, aspect: doc.header.aspect, region: doc.header.region,
     ...assets,
+    // D630 — a real storyboard is drawn differently; a sketch keeps the fingerprint it always had.
+    ...(doc.storyboardStyle === "real" ? { style: "real" } : {}),
   }));
 }
 
