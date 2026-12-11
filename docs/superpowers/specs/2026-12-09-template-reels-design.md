@@ -35,8 +35,8 @@ On a client's Scripts page, next to **New script**, a second way in: **From a te
 It is a guided sequence, not a conversation: no chat copilot.
 
 ```
-1  Product      upload the product's pictures (or pick a product already saved)
-                → the app works out the category and fills the product card; you check it
+1  Add product  paste the product's page link or upload its pictures (or choose one the brand
+                already has) → Fill in details; you check them → Add product
 2  Concept      concepts for this product, shown as example clips; pick one
    Ideas        idea lines made by moving the card's variables within that concept;
                 tick up to 3
@@ -53,13 +53,20 @@ After step 5 nothing is new: it is an ordinary approved script on an ordinary ca
 The template way in follows the same rule as New script: while new scripts wait for market
 research approval (copilot journey spec §5.3), From a template waits too.
 
-## 4. Step 1 — the product card
+## 4. Step 1 — Add product
+
+**It is adding a product to the brand's products.** Step 1 is the ordinary "add a product" of a
+product catalogue: the product goes into the brand's products, where every later reel of it finds
+it. If it is already there, the person chooses it and moves on. The screen uses the catalogue's
+plain words (product, details, Fill in details, Add product) and no unusual steps. "Card",
+"scaffold", "fixed" and "variable" are this spec's words for the builder and never appear on
+screen; in this spec, "the product card" means the product's details as saved.
 
 **Pictures first.** The person uploads the product's pictures (front, open, texture, box…) or picks
 a product the brand already has. The pictures are the client's real product; products are never
 generated.
 
-**The app reads them and fills the card.** From the pictures, the brand knowledge base and the
+**Fill in details.** When the person presses it, the app reads them. From the pictures, the brand knowledge base and the
 brand's website it works out the category (Skin › Night cream) and fills every field of that
 category's scaffold it can. Each field shows where its answer came from (picture, website, brand
 KB), like the brand KB review.
@@ -72,8 +79,8 @@ app fills variables with every value it can support from the sources; the person
 values. Variables are where ideas come from (§5).
 
 **The person checks it.** They confirm or edit each answer and type in what wasn't found. Nothing
-asks them questions. A card is confirmed once, saved to the brand, and reused by every later reel
-of that product. Editing it later changes future reels, not ones already written.
+asks them questions. They press **Add product** once; the product is saved to the brand's
+products and reused by every later reel of it. Editing it later changes future reels, not ones already written.
 
 If the category can't be worked out, or it is one with no scaffold yet, the person is told this
 product's category isn't supported yet (and which ones are).
@@ -292,6 +299,17 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
 - Several at a time: the person ticks up to 3 ideas, and each becomes its own board and reel.
 - No client approval for template reels: Make it on the rough board approves the script
   automatically, recorded as the team member's approval from a template.
+- (2026-12-10) Step 1 is **Add product**: adding the product to the brand's products, in a
+  catalogue's ordinary words. Nothing on screen uses terms or steps a person wouldn't expect there.
+- (2026-12-11) The brand's products are a **new, separate list**. Today there is no product
+  catalogue: the brand kit's Products section holds loose pictures (one row per picture, no
+  details), and a script's products live inside that one script (D446). Neither changes.
+  Each product in the list keeps everything step 1 shows: its name, category and pictures, every
+  detail with where it came from (pictures, product page, website, brand KB, or typed by the
+  person), and every value in each "for the reels" row. It is read once; later reels of the
+  product choose it and are not read again.
+  Open: whether a changed answer also keeps what the app first found (proposed: yes, so Fill in
+  details run again never overwrites a person's answer).
 
 **My calls (correct any)**
 - The template way in waits for market research approval, like New script.
@@ -303,6 +321,20 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
 - A concept can be on without its clip, showing its one-line idea instead.
 - Two checks before paying for full quality: the assets, then the board.
 - A category can be off while it is set up.
+- Reading starts when the person presses **Fill in details**, not on upload: pictures often arrive one
+  at a time, and the box or back label holds the ingredients and claims. Reading shows each step as
+  it happens (D514). Mockup: artboard "Template 1a".
+
+**To do (not yet in a slice)**
+- **Pictures from a product page link.** The person pastes the product's page on a shop or the
+  brand's site (e.g. a Purplle catalogue page) and the app pulls the product's pictures in, as if
+  uploaded; they remove any they don't want. The page's text is a further source for the details.
+  Mockup: artboard "Template 1a". Checked on one Purplle page (2026-12-10): a plain fetch returns
+  it; the product's own gallery is 8 pictures under one product id, but the page also carries
+  reviewers' photos, promo badges and other products, and its structured data names only one small
+  picture of a different id. So "all the images" means the product's gallery only, picked out
+  per site. Open: which sites first, what to do when a site blocks fetching, and whether pulled
+  pictures need the same "real product" check as uploads.
 
 **Left to the builder (the plan)**
 - How scaffolds, concepts, clips, product cards and saved locations are stored.
