@@ -2460,3 +2460,21 @@ select effective_from, lines from ai_model_prices where model_id = 'openai:gpt-6
 **Verify:** `select count(*) from media_cards;` returns 0 right after applying, and `select relrowsecurity from pg_class where relname = 'media_cards';` returns true.
 
 **Rollback:** `drop table if exists media_cards;` (the writer then writes a card for every picture again on first use).
+
+## Migrations 0113–0114 — Nano Banana 3 in the model catalog (D628, 2026-12-11)
+
+`supabase/migrations/0113_ai_nano_banana_3_model.sql`, then `supabase/migrations/0114_ai_nano_banana_3_price.sql`. Paste each into the Supabase SQL editor → Run, after 0112. Both are generated from `src/lib/ai-models/seeds/nano-banana-3.ts`; a test fails if a file and its builder differ.
+- 0113 adds the `ai_models` row `gemini:gemini-nano-banana-3` (kind `image`, live, adapter `image:gemini-nano-banana-3`, provider model `gemini-nano-banana-3`), with 14 aspect ratios at 1K/2K/4K. It lands last in the image picker (sort order 11); reorder it from Admin if wanted.
+- 0114 adds its price row: $0.0336 / $0.0504 / $0.113 per 1K / 2K / 4K image, $1.50 per million input tokens, $30 per million image output tokens, $7.50 per million text and thinking tokens, effective 2026-12-08.
+
+**Apply after the code deploys:** the row names the adapter `image:gemini-nano-banana-3`, which only the new build has. Applied first, the model shows in the picker but its runs fail until the deploy lands.
+**Safe to re-run:** yes (`on conflict … do nothing`).
+**Ordering:** 0113 before 0114 (the price row references the model).
+**Rollback:** the price row cannot be deleted (its date has passed, and the 0088 guard refuses it), so retire the model instead: `update ai_models set status = 'retired' where id = 'gemini:gemini-nano-banana-3';`.
+
+```sql
+-- expect 1 row: gemini:gemini-nano-banana-3, image, live, image:gemini-nano-banana-3, gemini-nano-banana-3
+select id, kind, status, adapter_key, provider_model_id from ai_models where id = 'gemini:gemini-nano-banana-3';
+-- expect 1 row: effective 2026-12-08, 8 lines (3 output_image by size, 5 token meters)
+select effective_from, jsonb_array_length(lines) from ai_model_prices where model_id = 'gemini:gemini-nano-banana-3';
+```

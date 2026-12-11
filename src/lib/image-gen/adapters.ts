@@ -26,6 +26,7 @@ export const imageAdapters: Readonly<Record<string, ImageAdapter>> = {
   "image:gemini-2.5-flash-image": gemini,
   "image:gemini-3.1-flash-image": gemini,
   "image:gemini-nano-banana-2.1": geminiInteractions,
+  "image:gemini-nano-banana-3": geminiInteractions,
   "image:gemini-3-pro-image": gemini,
   "image:seedream-5-0-lite": seedream(SEEDREAM_LITE),
   "image:seedream-5-0-pro": seedream(SEEDREAM_PRO),

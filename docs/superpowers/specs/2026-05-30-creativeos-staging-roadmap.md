@@ -10257,6 +10257,16 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 - Sending the sheet as well as the four views (six pictures, the same likeness twice).
 - Redrawing existing panels.
 
+### D628 — Nano Banana 3 is a catalog row on the Interactions adapter, without 8K *(recorded 2026-12-11)*
+
+**Decision.** `gemini:gemini-nano-banana-3` (Google GA 2026-12-08) joins the image models through migrations 0113 (the `ai_models` row) and 0114 (its price), both generated from `src/lib/ai-models/seeds/nano-banana-3.ts` and pinned by a drift test. Its adapter key `image:gemini-nano-banana-3` maps to the same Interactions API call as Nano Banana 2.1 (D364), and the row carries `provider_model_id` itself: `seedSql` now writes that column when a row sets it, and leaves the frozen seeds' output unchanged. The row offers the fourteen ratios in Google's table for the model (1:1, 16:9, 9:16, 4:3, 3:4, 3:2, 2:3, 5:4, 4:5, 21:9, 4:1, 1:4, 8:1, 1:8) at 1K/2K/4K. Rates match 2.1: $1.50 per 1M input tokens, $30 per 1M image tokens ($0.0336 / $0.0504 / $0.113 per image), $7.50 per 1M text and thinking tokens. Thinking stays at Google's default (`medium`). The storyboard-panel and avatar-sheet defaults are unchanged.
+
+**Why.** It is Google's recommended image model for new work, and the Interactions path already exists, so no provider code changes. 512 is documented as unsupported.
+
+**Rejected.** 8K output: an 8K PNG runs to hundreds of MB, past what the storage upload and the canvas handle. A follow-up `update` setting `provider_model_id` after a plain `seedSql` insert: two statements for one row, and the test catalog would read the row without it. Moving the defaults to Nano Banana 3 in the same change: a separate call, after it has been tried on real panels.
+
+**Originated →** this entry.
+
 ### D629 — A named speaker the script keeps out of every shot is heard, not seen *(recorded 2026-12-11; refines D267, D472)*
 
 **Decision.**

@@ -33,6 +33,7 @@ const TODAY: Record<string, string> = {
   "gemini:gemini-2.5-flash-image": "gemini-2.5-flash-image",
   "gemini:gemini-3.1-flash-image": "gemini-3.1-flash-image",
   "gemini:gemini-nano-banana-2.1": "gemini-nano-banana-2.1",
+  "gemini:gemini-nano-banana-3": "gemini-nano-banana-3", // 0113 (D628)
   "gemini:gemini-3-pro-image": "gemini-3-pro-image",
   "seedream:seedream-5-0-lite": "seedream-5-0-lite-260128",
   "seedream:seedream-5-0-pro": "dola-seedream-5-0-pro-260628",
