@@ -68,7 +68,8 @@ export function sheetsUnusable(imageIds: readonly string[], reason: string): Map
 }
 
 /** D625 — why a script's storyboard sketch is not sent: it guides the prompt writer only. */
-export const SKETCH_NOT_SENT = "A storyboard sketch guides the prompt writer only; sent to the video model it turns the clip into a drawing";
+// D632 — a real storyboard sheet of frames is held back too: the model would play the grid.
+export const SKETCH_NOT_SENT = "A storyboard panel guides the prompt writer only; sent to the video model, a sketch turns the clip into a drawing and a sheet of frames into a grid";
 
 /** The references never sent, with why: (D625) a script's storyboard sketches, on every model, and
  *  the profile sheets on Seedance. The focus view and the route use this one rule. */

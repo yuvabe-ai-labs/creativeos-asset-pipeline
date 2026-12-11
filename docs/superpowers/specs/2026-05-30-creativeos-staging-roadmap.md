@@ -10317,3 +10317,20 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 **Rejected.** Keeping Seedream as the composite default for Seedance: a composite now goes to Seedance only when the operator picks Seedream for it.
 
 **Needs.** Migrations 0113 and 0114 applied in each environment before this ships; without the row a Composite that sends no model is refused.
+
+### D632 — A storyboard panel draws a frame for every picture, step or action in its shot *(recorded 2026-12-11; refines D463, D470, D624, D630)*
+
+**Decision.**
+- **A cut is a new picture.** "Cut to", "cut back to", "then back to" and "and back to" inside a shot each start another picture (`shotPictures`). A shot that opens with "Cut to" cuts from the shot before, so that one does not count; "back to camera" is where someone faces, not a cut.
+- **Two steps are enough.** A list joined by "then" is a sequence from two parts, not three.
+- **One person's two actions are two frames.** D470's rule that kept them as one frame is gone.
+- **The sheet fits the shot.** `panelFrames` gives one frame per picture, step or action, up to four; a montage always gets four. Four frames are a 2 by 2 grid in the panel's aspect. Two or three are bands along the panel's long side: stacked for a vertical or square panel, side by side for a wide one.
+- **A sheet never goes to video.** A real panel drawn as a sheet lands on the canvas as a storyboard panel, not a still, so it is held back from the video model like a sketch (the reason now names both).
+
+**Why.**
+- On Jackfruit365's founder script (11 Dec), every shot came out as a single frame, S2 ("Cut to rice and rotis on steel plates, then back to James") and S5 ("James back at the counter. Cut to a family table, hands passing dishes") included: no action verb after a name, no montage word, and a two-part "then".
+- D470 kept one person's two actions as one frame because a sheet sent to video made the clip jump. Sheets are not sent to video (D625), so the storyboard can show every action.
+
+**Rejected.**
+- Four frames for every sheet: a two-picture shot would have to invent two frames.
+- Sending a real sheet to video as a still: the model plays the grid.

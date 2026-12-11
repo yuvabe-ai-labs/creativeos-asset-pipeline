@@ -5,6 +5,7 @@ import { getScript } from "@/lib/db/scripts";
 import { listPanelRecipes, listPlateRecipes } from "@/lib/db/script-panels";
 import { uploadScriptHouseStyle } from "@/lib/storage";
 import { HOUSE_STYLE_REF } from "@/lib/scripts/visualise/house-style";
+import { isSheetPrompt } from "@/lib/scripts/visualise/panel-prompt";
 import { panelForRow, type ScriptStoryboard } from "@/lib/scripts/storyboard";
 import type { ScriptCanvasAssets } from "@/lib/scripts/asset-canvas";
 import {
@@ -66,7 +67,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const panelByTake = new Map(panelRecipes.map((r) => [r.takeId, r]));
       const plateByUrl = new Map(plateRecipes.map((r) => [r.url, r]));
 
-      // D630 — a panel drawn as a sketch sent the house style; a real one did not.
+      // D630 — a panel drawn as a sketch sent the house style; a real one did not. D632 — a real
+      // sheet of frames stays a storyboard panel too: it is for review, never sent to video.
       const drawnAsSketch = (r: (typeof panelRecipes)[number]) => Array.isArray(r.inputs.referenceUrls) && r.inputs.referenceUrls.includes(HOUSE_STYLE_REF.id);
       const usesHouseStyle = panelRecipes.some(drawnAsSketch);
       const houseStyleUrl = usesHouseStyle
@@ -86,7 +88,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           if (!recipe || recipe.url !== panel!.url) return [];
           const refs = recipeReferenceUrls(recipe.inputs, { id: HOUSE_STYLE_REF.id, url: houseStyleUrl });
           return [{
-            node: { id: request.nodeId, type: "composite", position: request.position, data: storyboardCompositeData(panel!, recipe, drawnAsSketch(recipe)) },
+            node: { id: request.nodeId, type: "composite", position: request.position, data: storyboardCompositeData(panel!, recipe, drawnAsSketch(recipe) || isSheetPrompt(recipe.prompt)) },
             version: { output: recipe.url, inputsUsed: storyboardVersionInputs(recipe, refs), paramsUsed: recipe.params, modelUsed: recipe.modelUsed },
           }];
         }),

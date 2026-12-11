@@ -173,9 +173,9 @@ export const mentionsScreen = (shot: Pick<Shot, "visual">) => SCREEN_MENTION.tes
 // one image, so the people and room cannot drift between them. D470 — a moment is an action verb
 // after a doer (the script's own cast, he/she/they, "someone"), or one that continues the doer's
 // sentence ("and reads", ", then stirs"). Camera moves and things ("Camera tilts", "Sliced onions")
-// are not doers. One person's two actions ("lifts the lid and smiles") stay one frame: a sheet
-// asks the clip to move through frames, so it is only for an action that passes between people or
-// runs three or more steps.
+// are not doers. D632 — one person's two actions ("lifts the lid and smiles") are two frames too:
+// D470 kept them as one because a sheet sent to video made the clip jump between frames, and a
+// sheet is never sent to video now (D625).
 const NOT_A_DOER = new Set([
   "the", "a", "an", "this", "that", "these", "those", "its", "his", "her", "their", "one", "each", "every",
   "camera", "pan", "close", "shot", "shots", "cut", "cuts", "quick", "walking", "different", "sliced", "top",
@@ -234,31 +234,69 @@ const MONTAGE = /\b(?:montage|quick cuts?|intercut|series of (?:shots|cuts|close
 const ARROW = /\s*(?:→|->|=>|⟶)\s*/;
 const STEP_BREAK = /,\s*(?:and\s+)?(?:then\s+)?|\s+then\s+/i;
 
-/** How many steps a shot lists in order: its arrow-joined parts, or its parts when a "then" closes a
- *  list; 0 when it lists none. */
+/** How many steps a shot lists in order: its arrow-joined parts, or (D632) its parts when a "then"
+ *  joins two or more; 0 when it lists none. */
 export function sequenceSteps(shot: Pick<Shot, "visual">): number {
   const text = shot.visual.trim();
   const arrowed = text.split(ARROW).filter((p) => p.trim());
   if (arrowed.length >= 2) return arrowed.length;
   if (!/\bthen\b/i.test(text)) return 0;
   const parts = text.split(STEP_BREAK).filter((p) => p.trim());
-  return parts.length >= 3 ? parts.length : 0;
+  return parts.length >= 2 ? parts.length : 0;
 }
 
-/** A sheet when the action passes between two people, runs three or more steps, is a montage, or
- *  lists its steps in order (D624). */
+// D632 — a cut inside the shot starts a new picture: "Cut to rice and rotis, then back to James" is
+// two, and so is "James at the counter. Cut to a family table". A shot that opens with "Cut to" cuts
+// from the shot before, so that one is not counted. "Back to camera" is where someone faces.
+const CUT_MARK = /\b(?:cuts?\s+(?:back\s+)?to|then\s+back\s+to|and\s+back\s+to)\b/gi;
+
+/** How many pictures the shot cuts between: one, plus one for each cut inside it. */
+export function shotPictures(shot: Pick<Shot, "visual">): number {
+  const text = shot.visual.trim();
+  return 1 + [...text.matchAll(CUT_MARK)].filter((m) => (m.index ?? 0) > 0).length;
+}
+
+/** D632 — how many frames the panel draws: 1 for a single picture; otherwise one frame for each
+ *  picture, step or moment the shot has, up to PANEL_GRID_FRAMES, and all of them for a montage.
+ *  Two moments are enough, one person's included: the storyboard shows every action the shot has. */
+export function panelFrames(shot: Pick<Shot, "visual">, cast: readonly string[] = []): number {
+  if (MONTAGE.test(shot.visual)) return PANEL_GRID_FRAMES;
+  const n = Math.max(shotPictures(shot), sequenceSteps(shot), shotActions(shot.visual, cast).moments);
+  return n >= 2 ? Math.min(n, PANEL_GRID_FRAMES) : 1;
+}
+
+/** A sheet when the shot has more than one picture, step or moment, or is a montage (D624, D632). */
 export function drawsAsGrid(shot: Pick<Shot, "visual">, cast: readonly string[] = []): boolean {
-  const { moments, doers } = shotActions(shot.visual, cast);
-  return moments >= 3 || (doers >= 2 && moments >= 2) || MONTAGE.test(shot.visual) || sequenceSteps(shot) >= 2;
+  return panelFrames(shot, cast) > 1;
 }
 
-export function panelGridClause(aspect: string): string {
-  return `This panel is a storyboard sheet: ${PANEL_GRID_FRAMES} frames of this one shot in a 2 by 2 grid, read left to ` +
-    "right, top to bottom, showing its moments in order, the first frame its start and the last its end. Each frame " +
-    `is ${aspect}, full bleed inside its cell, with a thin white gutter between frames and no other border. The same ` +
-    "people, clothes, products, place and light in all four frames; only the action and, where it helps, the framing " +
-    "change. A montage gives each frame one of its pictures, and a list of steps gives each frame the next step, so " +
-    "the four frames tell the shot from start to end. No numbers, arrows or notes.";
+/** The opening words of every sheet's clause, so a drawn panel can be read back as a sheet. */
+export const PANEL_SHEET_MARK = "This panel is a storyboard sheet:";
+
+/** D632 — whether a panel prompt asked for a sheet of frames. */
+export const isSheetPrompt = (prompt: string): boolean => prompt.includes(PANEL_SHEET_MARK);
+
+const FRAME_WORDS = ["", "one", "two", "three", "four"];
+
+/** The sheet: four frames in a 2 by 2 grid, each the panel's own aspect; two or three (D632) as bands
+ *  across the panel's long side, stacked for a vertical or square panel, side by side for a wide one. */
+export function panelGridClause(aspect: string, frames: number = PANEL_GRID_FRAMES): string {
+  const n = Math.min(Math.max(frames, 2), PANEL_GRID_FRAMES);
+  const word = FRAME_WORDS[n];
+  const [w, h] = aspect.split(":").map(Number);
+  const wide = Number.isFinite(w) && Number.isFinite(h) && w > h;
+  const layout = n === PANEL_GRID_FRAMES
+    ? "in a 2 by 2 grid, read left to right, top to bottom"
+    : wide ? "side by side in one row, read left to right" : "stacked in one column, read top to bottom";
+  const cell = n === PANEL_GRID_FRAMES
+    ? `Each frame is ${aspect}, full bleed inside its cell`
+    : "Each frame fills its band edge to edge, the shot framed to fit it";
+  return `${PANEL_SHEET_MARK} ${word} frames of this one shot ${layout}, showing its moments in order, the first ` +
+    `frame its start and the last its end. ${cell}, with a thin white gutter between frames and no other border. ` +
+    `The same people, clothes, products, place and light in all ${word} frames; only the action and, where it helps, ` +
+    "the framing change. A montage gives each frame one of its pictures, a cut gives the next frame the picture it " +
+    `cuts to, and a list of steps gives each frame the next step, so the ${word} frames tell the shot from start to ` +
+    "end. No numbers, arrows or notes.";
 }
 
 /** The script's aspect when the model accepts it; otherwise 9:16, the reels' own. */
@@ -364,10 +402,11 @@ export function buildPanelPrompt(input: {
     .map((id) => BLANK_AREAS.find((a) => a.id === id)!.clause);
   const peopleRefs = references.some((r) => "castId" in r);
   const aspect = panelAspect(doc);
+  const frames = panelFrames(shot, doc.cast.map((c) => c.name));
   return [
     ...styleLines(panelStyle(doc), references),
     `Frame: ${aspect}.`,
-    drawsAsGrid(shot, doc.cast.map((c) => c.name)) ? panelGridClause(aspect) : "",
+    frames > 1 ? panelGridClause(aspect, frames) : "",
     `This shot: ${sentence(shot.visual)}`,
     PANEL_FRAMING_CLAUSE,
     // D458 — the place and light are the reel's; a camera note there is for the shot it describes.
