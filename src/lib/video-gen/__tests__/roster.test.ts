@@ -16,15 +16,20 @@ describe("video model roster", () => {
     expect(isDeprecated(videoModels().defaultId)).toBe(false);
   });
 
-  it("contains the consolidated roster: Veo x3 + Kling 3.0 + Kling O1 + Kling 3.0 Omni + Seedance 2.5 + Gemini Omni", () => {
+  it("contains the consolidated roster: Veo x3 + Kling 3.0 + Kling O1 + Kling 3.0 Omni + Seedance 2.5 + Gemini Omni + the fal models", () => {
     expect(ids().sort()).toEqual([
+      // Added 2026-12-12 on fal (D635).
+      "alibaba:happy-wan",
+      "alibaba:happy-wan-prime",
       "gemini:gemini-omni-1.1-flash",
       // Added 2026-11-10 (D484); 1.1 stays selectable until it is retired.
       "gemini:gemini-omni-1.2-flash",
       "kling:kling-3-0",
       // Added 2026-09-09 as the second multishot model (D235/D236).
       "kling:kling-3-0-omni",
+      "kling:kling-4-0",
       "kling:kling-o1",
+      "minimax:h3-max",
       // Added 2026-09-09 as the third multishot model (D243) — the async create-then-poll
       // BytePlus transport, registered here as an ordinary single-shot model.
       "seedance:seedance-2-5",
@@ -49,11 +54,14 @@ describe("video model roster", () => {
 describe("picker groups", () => {
   // Groups follow the catalog's sort order: Seedance sits between Kling and Google because its
   // row sorts right after the Kling rows.
-  it("groups under Kling, Seedance, and Google — no OpenAI headers", () => {
+  // D635 — the fal models sort after Google; Kling 4.0 joins the Kling group.
+  it("groups under Kling, Seedance, Google, Alibaba and MiniMax — no OpenAI headers", () => {
     expect(videoGroups().map((g) => g.label)).toEqual([
       "Kling",
       "Seedance",
       "Google",
+      "Alibaba",
+      "MiniMax",
     ]);
   });
 

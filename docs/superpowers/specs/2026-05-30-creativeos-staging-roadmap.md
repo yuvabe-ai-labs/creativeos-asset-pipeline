@@ -10140,3 +10140,49 @@ In the user turn the direction moves to directly above the shots (after the voic
 **Rejected.** 8K output: an 8K PNG runs to hundreds of MB, past what the storage upload and the canvas handle. A follow-up `update` setting `provider_model_id` after a plain `seedSql` insert: two statements for one row, and the test catalog would read the row without it. Moving the defaults to Nano Banana 3 in the same change: a separate call, after it has been tried on real panels.
 
 **Originated →** this entry.
+
+
+### D635 — Kling 4.0, HappyWan, HappyWan Prime and H3 Max as video models, on fal *(recorded 2026-12-12; refines D484, D551, D557, D561)*
+
+**Decision.** Four video models are added, each run through fal's queue and built from fal's own schema and model page (read 12 Dec 2026). Seedance 2.5 Flash is left out.
+- **Kling 4.0** (`kling/v4/reference-to-video`): start frame, end frame and reference images, 10 in all; 3–30 seconds; 720p, 1080p and 4k. It uses Kling's writer, and a shot list goes as fal's `multi_prompt`. With no negative-prompt field, the negative prompt goes as an Avoid line, as on 3.0 Omni. Its images are fitted to Kling's limits. It has no native transport.
+- **HappyWan and HappyWan Prime** (`alibaba/happy-wan/…/reference-to-video`): reference images only, up to 50, with no frame fields; 2–45 seconds; 480p, 720p and 1080p; audio on or off. A request carrying a frame is refused, not sent without it. The clip's length is the one fal reports, which is what fal bills.
+- **H3 Max** (`minimax/h3-max/reference-to-video`): start frame, end frame and up to 9 reference images; 1–15 seconds; 480p, 768p and 1080p. Prompt expansion is off, because our writer has already written the prompt. Reference images are fitted to the 2:5–5:2 shape fal states. The run is charged on the seconds plus the reference tokens fal reports past the 4,096 each request includes. The estimate counts a tall image as 1,824 tokens, less those 4,096 (new estimate key `included_input_tokens`).
+- **Prompts.** HappyWan and H3 Max name images by position ("Image 1"): their prompts carry `@Image N` handles with the `@` dropped when sent, and Seedance's request lines (`promptProviderOf`). Each model's own writer is D638. What belongs to Seedance itself (the presenter's voice as an audio reference, refusing profile sheets) still checks the real provider.
+- **Prices** are fal's list prices, not its time-limited discounts.
+- **Shared code.** One fal submit-and-wait loop (`fal-queue.ts`) serves Kling and the new models: one submit, never resubmitted, the same 30-minute limit.
+
+**Why.** These four were the cheaper reference-led models close to Seedance worth trying for sales work. No run was made while adding them (no credits); the first runs are the test.
+
+**Rejected.**
+- A new prompt writer for each model: fal gives no prompt guide beyond naming images by position, which the Seedance writer already does.
+- MiniMax's prompt expansion: it rewrites a prompt the operator has already reviewed.
+- Adding them to Multishot: each needs its own writer and tests first.
+
+### D638 — Kling 4.0, HappyWan and H3 Max each get their own prompt writer *(recorded 2026-12-12; refines D243, D635)*
+
+**Decision.** Three new single-take writer records, one per model family, each written from that vendor's own prompting guidance (read 12 Dec 2026). The writer is chosen by model (`promptTargetOf`): Kling 4.0 → `kling-4`, HappyWan and HappyWan Prime → `happy-wan`, H3 Max → `h3`. They show in the prompt node's target picker too. All three write `@Image N` handles, sent as `@ImageN` to Kling 4.0 and as `Image N` to HappyWan and H3 Max. Sound, music and on-screen text stay with the request lines, so no writer writes dialogue, music or captions.
+- **Kling 4.0** (Kling's Kling 4.0 user guide):
+  - It opens with a role per image ("@Image 1 defines the product; preserve its …"), scoped where two images could supply the same thing.
+  - Then one opening sentence (who, where, doing what, how it feels), the action in order, one plainly named camera move, and the look as concrete light and materials.
+  - It closes with "One continuous shot with no cuts.", because Kling 4.0 cuts by default.
+  - Everything is said positively, with no lists of what to avoid, and without Kling 3.0's quality tag.
+- **H3 Max** (MiniMax's H3 prompt-writing guides on Hugging Face, fal's H3 guide):
+  - Each reference gets a job and how much of it to keep: fully, one attribute, or loosely.
+  - It runs in playback order: opening on the first frame, the action starting, developing and ending, and landing exactly on the end frame.
+  - Camera uses MiniMax's own form ("pushes in with small amplitude at slow speed").
+  - It allows at most two sentences of physical sound, and asks for a fuller prompt (about 120–300 words), because MiniMax's prompt rewrite is off (D635).
+- **HappyWan** (Alibaba's official guide for its reference-to-video Wan models; no HappyWan guide was found):
+  - Images are named in place ("the woman in @Image 1 lifts the jar in @Image 2").
+  - It describes the scene, because there is no first frame.
+  - The orbit stays under 45 degrees.
+  - It closes with Alibaba's "Generate single shot."
+
+**Why.** Each vendor asks for something different. Kling 4.0 splits shots by itself and wants a role per reference. H3 Max's quality depends on detail its own rewriter would add. HappyWan builds the scene from references with no frame. The borrowed Seedance and Kling 3.0 writers did none of this.
+
+**Rejected.**
+- Hand-writing MiniMax's six-section layout: it is the output of MiniMax's own rewriter, and its guides do not ask for it in a prompt.
+- Third-party HappyWan tips (quote marks for speech, `{}` for sound): not in any Alibaba source.
+- Multishot writers for these models: they come with Multishot support, later.
+
+**Measure (next).** The same few shots on each model against Seedance, with the cost approved first.

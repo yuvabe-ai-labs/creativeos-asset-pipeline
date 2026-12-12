@@ -2478,3 +2478,32 @@ select id, kind, status, adapter_key, provider_model_id from ai_models where id 
 -- expect 1 row: effective 2026-12-08, 8 lines (3 output_image by size, 5 token meters)
 select effective_from, jsonb_array_length(lines) from ai_model_prices where model_id = 'gemini:gemini-nano-banana-3';
 ```
+
+## Migrations 0115–0116 — Kling 4.0, HappyWan, HappyWan Prime and H3 Max in the model catalog (D635, 2026-12-12)
+
+`supabase/migrations/0115_ai_fal_video_models.sql`, then `supabase/migrations/0116_ai_fal_video_prices.sql`. Paste each into the Supabase SQL editor → Run, after 0114. Both are generated from `src/lib/ai-models/seeds/fal-video-models.ts`; a test fails if a file and its builder differ.
+- 0115 adds four live `video` rows, all run on fal (`FAL_KEY` must be set, as for Kling):
+  - `kling:kling-4-0`: adapter `video:kling-4-0`, provider model `kling/v4/reference-to-video`, sort order 9.
+  - `alibaba:happy-wan`: adapter `video:happy-wan`, provider model `alibaba/happy-wan/reference-to-video`, sort order 10.
+  - `alibaba:happy-wan-prime`: adapter `video:happy-wan-prime`, provider model `alibaba/happy-wan/prime/reference-to-video`, sort order 11.
+  - `minimax:h3-max`: adapter `video:h3-max`, provider model `minimax/h3-max/reference-to-video`, sort order 12.
+  They land last in the video picker; reorder or hide them from Admin if wanted.
+- 0116 adds their fal list prices, effective 2026-12-12, per second by resolution:
+  - Kling 4.0: $0.157 / $0.235 / $0.549 at 720p / 1080p / 4k.
+  - HappyWan: $0.05 / $0.10 / $0.20 at 480p / 720p / 1080p.
+  - HappyWan Prime: $0.068 / $0.14 / $0.28 at 480p / 720p / 1080p.
+  - H3 Max: $0.05 / $0.08 / $0.16 at 480p / 768p / 1080p, plus $0.02 per 1,000 reference tokens past the 4,096 each request includes.
+
+**Apply after the code deploys:** the rows name adapters only the new build has. Applied first, the models show in the picker but their runs fail until the deploy lands.
+**Safe to re-run:** yes (`on conflict … do nothing`).
+**Ordering:** 0115 before 0116 (the price rows reference the models).
+**Rollback:** the price rows cannot be deleted once their date has passed (the 0088 guard refuses it), so retire the models instead: `update ai_models set status = 'retired' where id in ('kling:kling-4-0', 'alibaba:happy-wan', 'alibaba:happy-wan-prime', 'minimax:h3-max');`.
+
+```sql
+-- expect 4 rows, all video and live, with the adapters and provider models above
+select id, kind, status, adapter_key, provider_model_id from ai_models
+where id in ('kling:kling-4-0', 'alibaba:happy-wan', 'alibaba:happy-wan-prime', 'minimax:h3-max') order by sort_order;
+-- expect 4 rows effective 2026-12-12: 3 lines each, 4 for minimax:h3-max
+select model_id, effective_from, jsonb_array_length(lines) from ai_model_prices
+where model_id in ('kling:kling-4-0', 'alibaba:happy-wan', 'alibaba:happy-wan-prime', 'minimax:h3-max');
+```

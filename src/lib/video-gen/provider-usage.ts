@@ -15,7 +15,16 @@ export type OmniUsage = {
 export type SeedanceUsage = { kind: "seedance"; completionTokens: number };
 /** `raw` is Kling's billing list, verbatim, kept on the bill for audit. */
 export type KlingUsage = { kind: "kling"; units: number; raw?: unknown[] };
-export type VideoProviderUsage = OmniUsage | SeedanceUsage | KlingUsage;
+/**
+ * D635 — H3 Max on fal: the seconds billed (the requested length) and the reference tokens fal
+ * charges for, i.e. those past the 4,096 every request includes. `referenceTokens` is what fal
+ * reported, kept for audit.
+ */
+export type H3Usage = { kind: "h3"; seconds: number; referenceTokens: number; billableReferenceTokens: number };
+export type VideoProviderUsage = OmniUsage | SeedanceUsage | KlingUsage | H3Usage;
+
+/** fal's H3 Max page: "Each request includes 4,096 reference tokens … additional usage costs $0.02 per 1,000 tokens". */
+export const H3_INCLUDED_REFERENCE_TOKENS = 4096;
 
 /** Token usage (what tokens_used holds): Omni's and Seedance's. Kling reports units, which live on the bill. */
 export function isTokenUsage(usage: VideoProviderUsage | null): usage is OmniUsage | SeedanceUsage {
@@ -25,6 +34,7 @@ export function isTokenUsage(usage: VideoProviderUsage | null): usage is OmniUsa
     case "seedance":
       return true;
     case "kling":
+    case "h3":
       return false;
     default: {
       const unknown: never = usage;
@@ -73,6 +83,17 @@ export function normalizeKlingBilling(raw: unknown): KlingUsage | null {
   return units > 0 ? { kind: "kling", units, raw } : null;
 }
 
+/** D635 — H3 Max's result: the requested seconds and its `reference_tokens`. Null when fal sent no count. */
+export function normalizeH3Usage(seconds: number, referenceTokens: unknown): H3Usage | null {
+  if (!isCount(seconds) || !isCount(referenceTokens)) return null;
+  return {
+    kind: "h3",
+    seconds,
+    referenceTokens,
+    billableReferenceTokens: Math.max(0, referenceTokens - H3_INCLUDED_REFERENCE_TOKENS),
+  };
+}
+
 /** A usage that arrived in a webhook body: accepted only in exactly the shape we send. */
 export function readVideoUsage(value: unknown): VideoProviderUsage | null {
   if (!value || typeof value !== "object") return null;
@@ -90,6 +111,9 @@ export function readVideoUsage(value: unknown): VideoProviderUsage | null {
   }
   if (v.kind === "seedance" && isCount(v.completionTokens)) {
     return { kind: "seedance", completionTokens: v.completionTokens };
+  }
+  if (v.kind === "h3" && isCount(v.seconds) && isCount(v.referenceTokens) && isCount(v.billableReferenceTokens)) {
+    return { kind: "h3", seconds: v.seconds, referenceTokens: v.referenceTokens, billableReferenceTokens: v.billableReferenceTokens };
   }
   if (v.kind === "kling" && isCount(v.units)) {
     return { kind: "kling", units: v.units, ...(Array.isArray(v.raw) ? { raw: v.raw } : {}) };

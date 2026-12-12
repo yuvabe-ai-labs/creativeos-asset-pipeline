@@ -1,4 +1,5 @@
 import { createOpenAI } from "@/lib/openai/server";
+import { asVideoPromptTarget } from "@/prompts/video-prompt-shared";
 import { resolveVideoPromptInputs } from "@/lib/nodes/resolve-inputs";
 import { compileVideoPrompt } from "@/lib/nodes/video-prompt";
 import { buildUserContent, isVisionAttachment } from "@/lib/nodes/compose-message";
@@ -27,10 +28,7 @@ export async function POST(
     const instruction = typeof body?.instruction === "string" ? body.instruction : "";
     const controls = normalizeVideoControls(body?.controls);
 
-    const VALID_PROVIDERS: VideoProvider[] = ["veo", "kling", "gemini-omni", "seedance"];
-    const targetProvider: VideoProvider = VALID_PROVIDERS.includes(body?.targetProvider as VideoProvider)
-      ? (body?.targetProvider as VideoProvider)
-      : "veo";
+    const targetProvider: VideoProvider = asVideoPromptTarget(body?.targetProvider);
     // D231 — the multishot ladder prompt now lives entirely on the Multishot Prompt node
     // (multishotPromptGenerate). A Shot upstream is always a single continuous take (D229), and a
     // Multishot node cannot connect to this route at all — so this route always gets the

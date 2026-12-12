@@ -18,6 +18,9 @@ export { videoPromptGeneratePrompt } from "./video-prompt-veo";
 export { videoPromptGenerateKlingPrompt } from "./video-prompt-kling";
 export { videoPromptGenerateGeminiOmniPrompt } from "./video-prompt-gemini-omni";
 export { videoPromptGenerateSeedancePrompt } from "./video-prompt-seedance";
+export { videoPromptGenerateKling4Prompt } from "./video-prompt-kling-4";
+export { videoPromptGenerateHappyWanPrompt } from "./video-prompt-happy-wan";
+export { videoPromptGenerateH3Prompt } from "./video-prompt-h3";
 export { videoPromptFor } from "./video-prompt-for";
 
 import { videoPromptFor } from "./video-prompt-for";

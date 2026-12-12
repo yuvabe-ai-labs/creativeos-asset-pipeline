@@ -14,3 +14,8 @@ export const GEMINI_OMNI_MODEL_ID = GEMINI_OMNI_12_MODEL_ID;
 export const KLING_OMNI_MODEL_ID = "kling:kling-3-0-omni";
 /** Seedance 2.5 — its prompt template and voice samples are written for it. */
 export const SEEDANCE_MODEL_ID = "seedance:seedance-2-5";
+/** D635 — fal-hosted video models. */
+export const KLING_4_MODEL_ID = "kling:kling-4-0";
+export const HAPPY_WAN_MODEL_ID = "alibaba:happy-wan";
+export const HAPPY_WAN_PRIME_MODEL_ID = "alibaba:happy-wan-prime";
+export const H3_MAX_MODEL_ID = "minimax:h3-max";
