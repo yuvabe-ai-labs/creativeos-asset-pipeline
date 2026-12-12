@@ -69,7 +69,8 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 //     changes them; the script's "How it's made" and product details; no food step in a speaking beat.
 // @27 (D636): from the food eval: hand steps without entering or withdrawing unless asked, the shot
 //     text's order kept, and no dropping a food step from a speaking beat.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@27";
+// @28 (D637): what the shot picture already shows is the starting state, never added as a step.
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@28";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -178,6 +179,8 @@ HANDS, FOOD AND PROPS
   only when the shot text says so. An action that stops short says so ("pulls the glass closer, not
   drinking").
 - Keep the shot text's steps and ingredients in exactly its order; never reorder or add a step.
+- The shot picture shows how the shot starts: what is already in it (food in a bowl, a filled jar)
+  is there from the first moment and is never added again as a step.
 - Food and props stay exactly as they are unless the step changes them: one of each tool unless the
   shot names more, food on or in its vessel and never floating, nothing burning or catching fire
   unless the shot says so, and whatever is set down stays where it is for the rest of the beat.

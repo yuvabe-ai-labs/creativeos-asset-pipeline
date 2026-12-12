@@ -462,9 +462,9 @@ describe("each model's own rules (D615)", () => {
   });
 
   it("bumps every prompt id", () => {
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@27");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@24");
-    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@23");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@28");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@25");
+    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@24");
   });
 });
 
@@ -478,7 +478,7 @@ describe("D619 mentions", () => {
       expect(s).toContain("never linked to the name of a person in the shot");
     }
     expect(referenceIdentificationBlock("timecode")).toContain("never a pronoun");
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@27");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@28");
   });
 
   it("holds each mention to the attached handles, after the text", () => {

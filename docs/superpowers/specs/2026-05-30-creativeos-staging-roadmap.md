@@ -10384,3 +10384,11 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 **Why.** Five production food shots, run on Omni 1.2 at 360p with production's first prompt and with D634's writer (same pictures, length and line, 12 Dec 2026): D634 was worse on three. A top-down flour scoop with an on-camera line became a talking head with no scoop. "Where a hand comes in from and where it is put down" became a hand entering and withdrawing for each step, and the oats fell through the air and the dosa floated over the plate. The writer also put the oats after the curd. The fifth shot came out cleaner (no invented label on a bottle) and the sixth about the same. The eval's "after" prompts lacked the shot-picture citation production's mention system adds, so they were somewhat handicapped.
 
 **Rejected.** Shipping D634's writer rules as they were: they made food clips worse.
+
+### D637 — The shot picture is the shot's starting state *(recorded 2026-12-12; refines D636)*
+
+**Decision.** The multishot writer (generate @28, kling @25, seedance @24) is told that the shot picture shows how the shot starts: what is already in it (food in a bowl, a filled jar) is there from the first moment and is never added again as a step.
+
+**Why.** In the food eval (D636), an oats-jar shot started from an empty jar and added the oats, while its reference picture shows the oats already in the jar with buttermilk being poured.
+
+**Not yet proven.** Re-run with the rule and the pictures shown to the writer, the clip still began empty: the shot text itself says "rolled oats, a thick layer of curd, and a splash of chaas go in", and the shot text outranks the picture. The operator's fix in production was to rewrite the shot text ("first the jar filling should be on the oats only"). The rule stays because it is generic and harmless; a shot text that lists what the picture already shows is the script's to fix.
