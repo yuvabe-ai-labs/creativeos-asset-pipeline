@@ -120,10 +120,10 @@ describe("moment and shot mentions (D620)", () => {
   it("refuses a second shot in one beat", () => {
     expect(kinds("Kiran walks in.", [["kitchen-walk", "shot", ""], ["pantry-pick", "shot", ""]])).toEqual(["shot"]);
   });
-  it("lets a frame sheet be a shot but never a moment; never a storyboard sketch or a style picture", () => {
+  it("lets a frame sheet or the shot's storyboard panel be a shot but never a moment; never a style picture", () => {
     expect(kinds("Follow the storyboard.", [["six-frames", "shot", ""]])).toEqual([]);
     expect(kinds("Follow the storyboard.", [["six-frames", "moment", "Follow the storyboard"]])).toEqual(["guide"]);
-    expect(kinds("Kiran walks in.", [["s1-storyboard", "shot", ""]])).toEqual(["guide"]); // D625: followed in words, never sent
+    expect(kinds("Kiran walks in.", [["s1-storyboard", "shot", ""]])).toEqual([]); // D633: sent and cited like any picture
     expect(kinds("Kiran walks in.", [["warm-light", "shot", ""]])).toEqual(["guide"]);
   });
   it("writes a note for a dropped whole-shot picture", () => {

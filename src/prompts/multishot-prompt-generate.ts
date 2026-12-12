@@ -62,7 +62,10 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 //     rank with them.
 // @24 (D625): a storyboard sketch drawn for a shot is followed in words, a sheet frame by frame; it is
 //     never listed, as it is never sent to the video model.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@24";
+// @25 (D633): a shot's own storyboard panel is its "shot" picture again (it is sent like any
+//     picture); a shot that is only a graphic is made as a motion graphic, with no text in it;
+//     "back to camera" means in frame again, never their back.
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@25";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -165,6 +168,11 @@ operator decides whether to split the shot.
 A SHOT WITH NO TEXT
 Write it from the direction, its storyboard panel and the shots either side, as one plain moment.
 
+"BACK" MEANS AGAIN
+"Back to camera", "back on camera" or "back at the counter" means the person is in frame again after
+another shot, facing the camera as before. Never show their back unless the shot says "from behind"
+or "turns away".
+
 LANGUAGE
 Write every beat in English. Keep names, brand and product names, and any words the shot text
 quotes, exactly as written.`;
@@ -200,8 +208,10 @@ person wears or carries it in place of their own item of that kind, in every bea
 LEAVE OUT
 - On-screen graphics: review cards, claim cards, on-screen badges, subtitles, captions, price tags
   and supers are added in the edit, unless the direction asks for them in the video. Write the shot
-  without them and hold no space for them; a shot that is only a graphic is written as the scene
-  under it. Never add lettering, titles or signage copy of your own. Lettering that is part of the product or the set and that the shot text names (a
+  without them and hold no space for them. A shot that is only a graphic (a study card, a chart, an
+  infographic, a figure) is made as a motion graphic: a clean, minimal card filling the frame, with
+  simple icons and shapes that move to show its point; no words, numbers or logos in it, which go on
+  in the edit; nobody on screen unless the shot names them. Never add lettering, titles or signage copy of your own. Lettering that is part of the product or the set and that the shot text names (a
   badge, a name on the product) is kept as the shot text says it.
 - Timecodes, durations and shot numbers. The timings are attached to your beats afterwards.
 - How a referenced product or person looks (see REFERENCES).`;
@@ -312,11 +322,10 @@ Which picture belongs to which shot:
   scene" without naming a picture, it means the attached scene picture that fits this shot: list it.
 - A frame sheet (a generated picture of several frames) is listed as "shot" in the beat whose shot it
   was made for, or whose text asks to follow it.
-- A storyboard sketch drawn for a shot (named for it: "S2 storyboard" for the shot marked "Script shot:
-  S2") is followed in words, never listed: it is not sent to the video model, so whatever the beat
-  needs from it must be written. Write its framing and staging wherever the shot text leaves room,
-  and for a sheet of several frames, each frame's step in order. A STYLE picture and a BRAND MARK are
-  never listed either.
+- A storyboard panel drawn for a shot (named for it: "S2 storyboard" for the shot marked "Script shot:
+  S2") is listed as "shot" in that shot's beat, and the beat follows it wherever the shot text leaves
+  room: its framing and staging, and for a sheet of several frames, each frame in order as the shot's
+  steps. Any other sketch, a STYLE picture and a BRAND MARK are never listed.
 - List a PRODUCT or CHARACTER in every beat it is in, and only there. A person who is not in the shot
   is never mentioned, even to say they are absent. List a BACKGROUND only when the beat names its place.
 - An "unnamed" person has no known name: never linked to the name of a person in the shot unless

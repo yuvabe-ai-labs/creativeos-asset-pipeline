@@ -67,19 +67,14 @@ export function sheetsUnusable(imageIds: readonly string[], reason: string): Map
   return sheets.length > 0 ? new Map(sheets.map((id) => [id, reason])) : undefined;
 }
 
-/** D625 — why a script's storyboard sketch is not sent: it guides the prompt writer only. */
-// D632 — a real storyboard sheet of frames is held back too: the model would play the grid.
-export const SKETCH_NOT_SENT = "A storyboard panel guides the prompt writer only; sent to the video model, a sketch turns the clip into a drawing and a sheet of frames into a grid";
-
-/** The references never sent, with why: (D625) a script's storyboard sketches, on every model, and
- *  the profile sheets on Seedance. The focus view and the route use this one rule. */
+/** The references never sent, with why: the profile sheets on Seedance. D633 — a storyboard panel
+ *  is sent like any picture; whether to wire it in is the operator's call. The focus view and the
+ *  route use this one rule. */
 export function unusableReferences(
   imageIds: readonly string[],
-  opts: { provider: string | undefined; storyboardIds: ReadonlySet<string> },
+  opts: { provider: string | undefined },
 ): Map<string, string> | undefined {
-  const map = new Map<string, string>(opts.provider === "seedance" ? sheetsUnusable(imageIds, "Seedance can't use the profile sheet") ?? [] : []);
-  for (const id of imageIds) if (opts.storyboardIds.has(id)) map.set(id, SKETCH_NOT_SENT);
-  return map.size > 0 ? map : undefined;
+  return opts.provider === "seedance" ? sheetsUnusable(imageIds, "Seedance can't use the profile sheet") : undefined;
 }
 
 export function selectReferences(input: SelectReferencesInput): SelectedReferences {

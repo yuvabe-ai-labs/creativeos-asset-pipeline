@@ -285,8 +285,8 @@ export async function POST(
       assetAngleIds: new Set(assetIds.angles),
       storyboardIds: new Set(assetIds.storyboard),
       framesExcludeReferences: areFramesAndRefsExclusive(config.rules),
-      // D625 — a storyboard sketch guides the writer only: sent, it turned Reel 42 S3 into a drawing.
-      unusable: unusableReferences(orderedImages.map((img) => img.nodeId), { provider: config.provider, storyboardIds: new Set(assetIds.storyboard) }),
+      // D633 — only Seedance's profile sheets are held back; a storyboard panel is sent like any picture.
+      unusable: unusableReferences(orderedImages.map((img) => img.nodeId), { provider: config.provider }),
     });
     if (selection.overCap > 0) {
       return apiError(

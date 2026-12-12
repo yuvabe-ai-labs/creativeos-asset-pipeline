@@ -75,8 +75,7 @@ const CLAUSE: Record<LabelRole, (name: string) => string> = {
   // people and objects must not compete with the real references.
   storyboard: (n) =>
     `is a rough storyboard sketch${named(n)}: follow only its composition, staging and camera framing, with its ` +
-    "people and objects as placeholders for the other references, and never show the drawing, its lines or colours: " +
-    "the footage is photoreal live action, never drawn, sketched or animated",
+    "people and objects as placeholders for the other references, and never show the drawing, its lines or colours",
   // D454 — the shot's storyboard Composite once the operator has made it real: a picture to match.
   still: (n) => `is the approved still of this shot${named(n)}: match its moment, people, products, place and framing`,
   style: (n) => `is a style reference${named(n)}: light and colour only`,

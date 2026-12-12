@@ -1400,7 +1400,7 @@ export function VideoGenFocusView({
     assetAngleIds: new Set(promptNode?.assetAngleIds ?? []),
     storyboardIds: new Set(promptNode?.storyboardIds ?? []),
     framesExcludeReferences: areFramesAndRefsExclusive(currentModel?.rules),
-    unusable: unusableReferences(upstreamImages.map((img) => img.id), { provider: currentModel?.provider, storyboardIds: new Set(promptNode?.storyboardIds ?? []) }),
+    unusable: unusableReferences(upstreamImages.map((img) => img.id), { provider: currentModel?.provider }),
   });
   const leftOutReason = new Map(referenceSelection.leftOut.map((l) => [l.id, l.reason]));
   // The roles as the request will use them: stored frames, plus "reference" on what is sent.

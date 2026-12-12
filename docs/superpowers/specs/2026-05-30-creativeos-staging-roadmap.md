@@ -10334,3 +10334,22 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 **Rejected.**
 - Four frames for every sheet: a two-picture shot would have to invent two frames.
 - Sending a real sheet to video as a still: the model plays the grid.
+
+### D633 — Storyboard panels go to video like any picture; graphic shots are motion graphics; "back to camera" means in frame again *(recorded 2026-12-12; reverses part of D625, refines D457, D623, D632)*
+
+**Decision.**
+- **No block on storyboard pictures.** A storyboard panel, sketch or sheet, is sent to the video model like any wired picture; wiring it is the operator's call. Only Seedance's profile sheets are still held back. The writer lists a shot's own panel as its "shot" picture again (D625's first form), and the mention check allows it.
+- **No "photoreal" wording.** The storyboard role line no longer says "the footage is photoreal live action", and the founder-led layer no longer says every shot is photoreal and never animated or drawn. Make real keeps its own wording, since making a sketch real is what it does.
+- **A graphic shot is a motion graphic.** A shot with nobody and no product that names a card, chart, graph, infographic, diagram or timeline is drawn on the storyboard as a clean, minimal card with flat icons and shapes, and no words, numbers or logos, which go on in the edit. The writer makes it the same way. A card laid over a shot with a person in it is still left to the edit (D457).
+- **"Back" means again.** "Back to camera", "back on camera" or "back at the counter" means the person is in frame again after another shot, facing the camera as before; their back is shown only when the shot says they are seen from behind or turn away. After a possessive ("her back to the wall") it is the body part. Both the panel and the writer are told.
+- **Everything is keyed off the script** (its cast, on-screen lists, products and shot text), never a named founder or brand.
+
+**Why.**
+- The operator decides what to wire; a blanket block took that away.
+- The "photoreal" lines were added to test whether sketches made clips cartoonish. Panels can now be drawn real (D630), so the lines no longer earn their place, and they ruled out the generated graphics the team uses.
+- The creative team made a study shot as a generated motion graphic (grey person icons splitting into a yellow and a grey group on a plain card, the line read off-screen, the words added in the edit). The storyboard and writer had treated every card as an edit layer and left the shot empty.
+- A founder script's "James back to camera, softer tone" was drawn as his back.
+
+**Rejected.**
+- Keeping the block for sketches only: the operator may want a sketch's framing in a clip.
+- Drawing words on a graphic: generated text is unreliable, so the edit adds it.

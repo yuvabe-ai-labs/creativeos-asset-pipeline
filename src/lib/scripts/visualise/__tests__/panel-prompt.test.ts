@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { drawsAsGrid, isSheetPrompt, panelFrames, shotPictures, mentionsGraphic, mentionsScreen, PANEL_NOBODY_CLAUSE, panelGridClause, sequenceSteps, shotMoments } from "../panel-prompt";
+import { drawsAsGrid, isGraphicShot, isSheetPrompt, mentionsBackAgain, PANEL_BACK_CLAUSE, PANEL_GRAPHIC_CLAUSE, panelFrames, shotPictures, mentionsGraphic, mentionsScreen, PANEL_NOBODY_CLAUSE, panelGridClause, sequenceSteps, shotMoments } from "../panel-prompt";
 
 // D463 — Reel 32 (staging): a shot whose action has several moments is drawn as a 2 by 2 sheet.
 // D470 — checked against every brand's scripts on staging, not one reel's: the shots below are theirs.
@@ -125,5 +125,23 @@ describe("a cut inside a shot is another picture (D632)", () => {
     expect(panelGridClause("16:9", 3)).toContain("three frames of this one shot side by side in one row");
     expect(isSheetPrompt(tall)).toBe(true);
     expect(isSheetPrompt("A single frame of the shot.")).toBe(false);
+  });
+});
+
+describe("graphic shots and 'back' (D633)", () => {
+  const shot = (visual: string, onScreen: string[] = [], products: string[] = []) => ({ visual, onScreen, products });
+  it("makes a shot with nobody and no product that names a card or chart a graphic", () => {
+    expect(isGraphicShot(shot("Study card with simple text and the journal name. Hold for 3 seconds."))).toBe(true);
+    expect(isGraphicShot(shot("A quick clinical-study visual and a 90-day graphic on a clean background."))).toBe(true);
+    expect(isGraphicShot(shot("The founder back to camera. Disclaimer card appears.", ["lead"]))).toBe(false);
+    expect(isGraphicShot(shot("Pack beside the claim card.", [], ["p1"]))).toBe(false);
+    expect(isGraphicShot(shot("Pack shot.", [], ["p1"]))).toBe(false);
+    expect(PANEL_GRAPHIC_CLAUSE).toContain("No words, letters, numbers or logos anywhere");
+  });
+  it("reads 'back to camera' as in frame again, never the person's back", () => {
+    expect(mentionsBackAgain({ visual: "The founder back to camera, softer tone." })).toBe(true);
+    expect(mentionsBackAgain({ visual: "She is back at the counter." })).toBe(true);
+    expect(mentionsBackAgain({ visual: "She turns her back on the room." })).toBe(false);
+    expect(PANEL_BACK_CLAUSE).toContain("Never draw their back");
   });
 });

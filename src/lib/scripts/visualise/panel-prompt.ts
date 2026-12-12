@@ -104,6 +104,7 @@ export function panelChangePrompt(
     `Keep everything else exactly as it is: the people and how they look, the setting, the framing and the ${real ? "real, photographic look" : "drawing style"}. ` +
       "When it is a sheet of several frames, keep every frame and change only what the note names.",
     `The shot it draws: ${sentence(shot.visual)} Where the change and the shot differ, the change wins.`,
+    mentionsBackAgain(shot) ? PANEL_BACK_CLAUSE : "",
     real ? "" : styleReferenceClause(references.length + 1),
     locationClause(assets.location, references),
     people.length > 0 ? peopleClause(people, references) : "",
@@ -154,6 +155,29 @@ const NOT_EDIT_LAYER =
 export function mentionsGraphic(shot: Pick<Shot, "visual">): boolean {
   return EDIT_LAYER.test(shot.visual.replace(NOT_EDIT_LAYER, ""));
 }
+
+// D633 — a shot that is only a graphic (a study card, a chart, an infographic) is made as a motion
+// graphic clip, with its words added in the edit: the team's study shot was grey person icons
+// splitting into two groups on a plain card. Nobody and no product is in it.
+const GRAPHIC_SUBJECT = /\b(?:cards?|charts?|graphs?|infographics?|graphics?|diagrams?|timelines?|icons?)\b/i;
+
+export function isGraphicShot(shot: Pick<Shot, "visual" | "onScreen" | "products">): boolean {
+  return shot.onScreen.length === 0 && shot.products.length === 0 && GRAPHIC_SUBJECT.test(shot.visual);
+}
+
+export const PANEL_GRAPHIC_CLAUSE =
+  "This shot is a graphic, made as a motion graphic: the one exception to the style above. Draw a clean, minimal " +
+  "card that fills the frame, with simple flat icons and shapes that show its point (people as plain icons, a split " +
+  "as two groups, time as a simple line). No words, letters, numbers or logos anywhere: they are added in the edit. " +
+  "No real people, place or photograph.";
+
+// D633 — "James back to camera" was drawn as his back. "Back" after another shot means in frame again.
+// "Her back to the wall" is her back; after a possessive it is never "again".
+const BACK_AGAIN = /(?<!\b(?:my|your|her|his|their|its|our)\s)\bback (?:to|on|at|in)\b/i;
+export const PANEL_BACK_CLAUSE =
+  "\"Back\" in this shot means the person is in frame again after another shot, facing the camera as before. Never " +
+  "draw their back unless the shot says they are seen from behind or turn away.";
+export const mentionsBackAgain = (shot: Pick<Shot, "visual">): boolean => BACK_AGAIN.test(shot.visual);
 
 /** D470 — a screen's content (an app, a page, a payment, a message) cannot be drawn true to the
  *  real one, so the panel shows a plain lit screen; the real capture goes in during the edit. */
@@ -403,29 +427,32 @@ export function buildPanelPrompt(input: {
   const peopleRefs = references.some((r) => "castId" in r);
   const aspect = panelAspect(doc);
   const frames = panelFrames(shot, doc.cast.map((c) => c.name));
+  const graphic = isGraphicShot(shot);
   return [
     ...styleLines(panelStyle(doc), references),
     `Frame: ${aspect}.`,
     frames > 1 ? panelGridClause(aspect, frames) : "",
     `This shot: ${sentence(shot.visual)}`,
+    graphic ? PANEL_GRAPHIC_CLAUSE : "",
+    mentionsBackAgain(shot) ? PANEL_BACK_CLAUSE : "",
     PANEL_FRAMING_CLAUSE,
     // D458 — the place and light are the reel's; a camera note there is for the shot it describes.
     // D462 — and the objects it lists only where the shot's action uses them.
-    doc.context.settingAndCamera
+    doc.context.settingAndCamera && !graphic
       ? "The reel's setting (take its place and light only; an object it lists appears only when this shot's action " +
         `uses it, and a camera note in it is only for the shot it describes): ${sentence(doc.context.settingAndCamera)}`
       : "",
-    kit
+    kit && !graphic
       ? `Regional kit (${kit.region}). Kitchen and home: ${kit.kitchen}. At the table: ${kit.table}. ` +
         `Wardrobe: ${kit.wardrobe}. Use it for the look of the place and clothes; its food and objects appear only ` +
         `when this shot's action uses them. The look is of ${kit.region}, never another region's.`
       : "",
-    locationClause(assets.location, references),
-    people.length === 0 ? PANEL_NOBODY_CLAUSE : peopleClause(people, references),
+    graphic ? "" : locationClause(assets.location, references),
+    graphic ? "" : people.length === 0 ? PANEL_NOBODY_CLAUSE : peopleClause(people, references),
     productsClause(assets.products, references),
     PANEL_ONLY_WHAT_THE_SHOT_NAMES_CLAUSE,
     ...blanks,
-    mentionsGraphic(shot) ? PANEL_NO_GRAPHICS_CLAUSE : "",
+    mentionsGraphic(shot) && !graphic ? PANEL_NO_GRAPHICS_CLAUSE : "",
     mentionsScreen(shot) ? PANEL_SCREEN_CLAUSE : "",
     peopleRefs ? PANEL_REFERENCE_CLAUSE : "",
     realProduct ? PANEL_NO_TEXT_WITH_PRODUCTS_CLAUSE : PANEL_NO_TEXT_CLAUSE,

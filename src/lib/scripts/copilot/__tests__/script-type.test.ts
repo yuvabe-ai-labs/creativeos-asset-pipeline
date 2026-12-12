@@ -211,13 +211,12 @@ describe("the gaps left after Reel 41 (D623)", () => {
   });
 });
 
-describe("sketches are never sent to the video model (D625)", () => {
-  it("marks a script's storyboard sketches as not sent on every model, with the reason, and Seedance's sheets too", async () => {
-    const { unusableReferences, SKETCH_NOT_SENT } = await import("@/lib/video-gen/select-references");
-    const ids = ["sb", "james", "james:sheet"];
-    expect(unusableReferences(ids, { provider: "gemini", storyboardIds: new Set(["sb"]) })).toEqual(new Map([["sb", SKETCH_NOT_SENT]]));
-    expect([...(unusableReferences(ids, { provider: "seedance", storyboardIds: new Set(["sb"]) }) ?? new Map()).keys()].sort()).toEqual(["james:sheet", "sb"]);
-    expect(unusableReferences(ids, { provider: "gemini", storyboardIds: new Set() })).toBeUndefined();
+describe("storyboard panels are sent like any picture (D633)", () => {
+  it("holds back only Seedance's profile sheets", async () => {
+    const { unusableReferences } = await import("@/lib/video-gen/select-references");
+    const ids = ["sb", "lead", "lead:sheet"];
+    expect(unusableReferences(ids, { provider: "gemini" })).toBeUndefined();
+    expect([...(unusableReferences(ids, { provider: "seedance" }) ?? new Map()).keys()]).toEqual(["lead:sheet"]);
   });
 });
 
