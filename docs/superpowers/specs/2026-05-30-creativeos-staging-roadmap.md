@@ -10459,3 +10459,14 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 **Rejected.**
 - Changing script grouping for the new models: script parsing stays as it is.
 - Seedance's `0-2s:` layout for HappyWan and H3 Max: each vendor publishes its own multi-shot form.
+
+### D640 — The speaker list shows on camera or off-screen as the shot will send it, and can be set by hand *(recorded 2026-12-12; refines D472, D477, D629)*
+
+**Decision.**
+- **Two options per person** in a Multishot's speaker list: "Name · on camera" and "Name · off-screen voice", besides "Voiceover · off-screen" and "Someone else…".
+- **Worked out from the script.** A line nobody has set by hand shows what the request will send (D629): off-screen when the script puts that speaker in none of the sequence's shots. The browser reads this once when the focus view opens (`GET /api/nodes/:id/vo-placement`, `useVoPlacement`), with the same `isOffScreenSpeaker` the request uses.
+- **A choice by hand sticks.** Picking either option stores it on the line (`placed`, with `offScreen` when off-screen); the request keeps it and never works it out again. An unplaced line is worked out afresh each time, so a stale flag never rides along.
+
+**Why.** Every line showed "Name · on camera", even on a montage with nobody in it, while the request quietly sent it as an off-screen voice: the list said one thing and the clip did another. The operator had no way to set it either way.
+
+**Rejected.** Storing the worked-out choice on every line when the canvas is made: the script's on-screen lists can change after, and lines made before would keep a wrong answer.

@@ -2,6 +2,7 @@
 
 import { VoLinesEditor } from "./vo-lines-editor";
 import { useCanvasPeople } from "@/hooks/use-canvas-people";
+import { useVoPlacement } from "@/hooks/queries/vo-placement";
 import { secondsToSay, SPEECH_ROOM_SECONDS } from "@/lib/nodes/voiceover";
 import type { VoLine } from "@/lib/nodes/reel-script";
 
@@ -19,6 +20,8 @@ export function SequenceVoiceoverCard({ nodeId, lines, clipSeconds, readOnly, on
   onChange: (next: VoLine[]) => void;
 }) {
   const people = useCanvasPeople(nodeId);
+  // D640 — one read while the view is open: who the script puts in these shots.
+  const placement = useVoPlacement(nodeId).data ?? null;
   const empty = (lines ?? []).every((l) => !l.text.trim());
   // D474 — lines longer than the clip are cut off at its end, so say so before it is generated.
   const needed = secondsToSay(lines);
@@ -30,7 +33,7 @@ export function SequenceVoiceoverCard({ nodeId, lines, clipSeconds, readOnly, on
         <p className="text-xs text-muted-foreground">No lines, so nobody speaks in this clip.</p>
       )}
       {/* `live`: onChange feeds the Multishot view's draft, so Save enables while typing. */}
-      <VoLinesEditor lines={lines} readOnly={readOnly} people={people} live onChange={onChange} />
+      <VoLinesEditor lines={lines} readOnly={readOnly} people={people} placement={placement} live onChange={onChange} />
       {tooLong && (
         <p className="text-xs text-destructive">
           These lines take about {needed}s to say, and this clip is {clipSeconds}s. Shorten them or

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { ScriptPeople } from "@/lib/db/scripts";
-import { storyForCuts, storyBlock, onScreenLine, scriptShotLine, reelTypeBlock, placeSequenceVoiceover } from "./multishot-story";
+import { storyForCuts, storyBlock, onScreenLine, scriptShotLine, reelTypeBlock, placeSequenceVoiceover, isOffScreenSpeaker, voPlacement } from "./multishot-story";
 
 // The ICICI reel on staging: every shot calls Papa "he"; S2 names only "one vendor".
 const scriptShots = [
@@ -97,10 +97,34 @@ describe("placeSequenceVoiceover (D629)", () => {
   });
   it("keeps the lines as they are when the script does not say who is on screen in every shot", () => {
     const lines = [line("James")];
-    expect(placeSequenceVoiceover(lines, story({ c1: [] }), ["c1", "c2"])).toBe(lines);
+    expect(placeSequenceVoiceover(lines, story({ c1: [] }), ["c1", "c2"])).toEqual(lines);
   });
   it("keeps a speaker the cast does not name when someone is on screen, and the narrator", () => {
     const out = placeSequenceVoiceover([line("The founder"), line("narrator")], story({ c1: ["Asha"] }), ["c1"]);
     expect(out?.map((l) => l.offScreen)).toEqual([undefined, undefined]);
   });
 });
+
+describe("the speaker list's placement (D640)", () => {
+  const line = (speaker: string, over = {}) => ({ text: "It isn't easy.", speaker, ...over });
+  const story = (onScreen: Record<string, string[]>) => ({ purpose: "", before: [], onScreen, castNames: ["James", "Asha"] });
+
+  it("gives the browser the same answer the request gets", () => {
+    const placement = voPlacement(story({ c1: [] }), ["c1"]);
+    expect(isOffScreenSpeaker("James", placement)).toBe(true);
+    expect(isOffScreenSpeaker("narrator", placement)).toBe(false);
+    expect(isOffScreenSpeaker("James", voPlacement(story({ c1: ["James (the lead)"] }), ["c1"]))).toBe(false);
+    expect(voPlacement(story({}), ["c1"])).toBeNull();
+  });
+
+  it("keeps a line the operator placed by hand, either way", () => {
+    const placed = [line("James", { placed: true }), line("Asha", { placed: true, offScreen: true })];
+    expect(placeSequenceVoiceover(placed, story({ c1: [] }), ["c1"])).toEqual(placed);
+    expect(placeSequenceVoiceover([line("Asha", { placed: true, offScreen: true })], story({ c1: ["Asha"] }), ["c1"])?.[0].offScreen).toBe(true);
+  });
+
+  it("works an unplaced line out again from the shots, dropping a stale flag", () => {
+    expect(placeSequenceVoiceover([line("James", { offScreen: true })], story({ c1: ["James"] }), ["c1"])?.[0].offScreen).toBeUndefined();
+  });
+});
+

@@ -15,9 +15,11 @@ export type VoLine = {
   language?: string;
   /** D477 — the speaker was chosen by hand (the Multishot's speaker list), so nothing renames it. */
   picked?: true;
-  /** D629 — set when the request is built, never stored: the script puts this named speaker in none
-   *  of the sequence's shots, so the line is their voice over the picture, not said on camera. */
+  /** D629 — the line is this named speaker's voice over the picture, not said on camera. Worked out
+   *  from the script's on-screen lists (placeSequenceVoiceover), or chosen by hand (D640, `placed`). */
   offScreen?: true;
+  /** D640 — the operator chose on camera or off-screen in the speaker list: nothing changes it. */
+  placed?: true;
 };
 
 /**

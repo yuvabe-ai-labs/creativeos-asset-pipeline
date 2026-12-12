@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { EditableField } from "./editable-field";
 import { speakerLabel, VoSpeakerSelect } from "./vo-speaker-select";
 import type { VoLine } from "@/lib/nodes/voiceover";
+import { isOffScreenSpeaker, type VoPlacement } from "@/lib/nodes/multishot-story";
 
 type VoLinesEditorProps = {
   lines: VoLine[] | undefined;
@@ -15,6 +16,9 @@ type VoLinesEditorProps = {
   people?: readonly string[];
   /** Report each keystroke (EditableField `live`) — only where `onChange` feeds a buffered draft. */
   live?: boolean;
+  /** D640 — who the script puts on screen, so a line not placed by hand shows as on camera or
+   *  off-screen the way it will be sent. Absent or null: lines show as stored. */
+  placement?: VoPlacement | null;
 };
 
 // Task 6 — the shot row is the one place a spoken line is read and edited (operator: "we planned
@@ -33,7 +37,9 @@ type VoLinesEditorProps = {
 // them and the line wrapped every three or four words. Stacked, the spoken words get the full
 // width and the speaker reads as the caption it is. The remove control appears on hover so a
 // column of lines is a column of words, not a column of buttons.
-export function VoLinesEditor({ lines, onChange, readOnly = false, people, live = false }: VoLinesEditorProps) {
+export function VoLinesEditor({ lines, onChange, readOnly = false, people, live = false, placement = null }: VoLinesEditorProps) {
+  // D640 — the operator's own choice when they made one, else what the script's shots say.
+  const offScreenOf = (l: VoLine) => (l.placed ? Boolean(l.offScreen) : isOffScreenSpeaker(l.speaker ?? "", placement));
   const rows = lines ?? [];
   if (readOnly && rows.length === 0) return null;
 
@@ -68,9 +74,19 @@ export function VoLinesEditor({ lines, onChange, readOnly = false, people, live 
               column, and the speaker still leads — who is speaking, then what is said. */}
           <div className="min-w-0 flex-1">
             {people && !readOnly ? (
-              <VoSpeakerSelect value={line.speaker} people={people} onChange={(speaker) => updateLine(i, { speaker, picked: true })} />
+              <VoSpeakerSelect
+                value={line.speaker}
+                offScreen={offScreenOf(line)}
+                people={people}
+                onChange={(speaker, offScreen) => updateLine(i, {
+                  speaker, picked: true,
+                  // D640 — a person's on camera or off-screen is now the operator's; the narrator needs neither.
+                  placed: speaker === "narrator" ? undefined : true,
+                  offScreen: offScreen && speaker !== "narrator" ? true : undefined,
+                })}
+              />
             ) : people ? (
-              <span className="text-eyebrow text-muted-foreground">{speakerLabel(line.speaker)}</span>
+              <span className="text-eyebrow text-muted-foreground">{speakerLabel(line.speaker, offScreenOf(line))}</span>
             ) : (
             <EditableField
               // "narrator" is the unspoken default (D267 — the same convention renderVoiceover

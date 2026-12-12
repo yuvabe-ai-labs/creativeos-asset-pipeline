@@ -148,27 +148,46 @@ function samePerson(a: string, b: string): boolean {
   return x === y || x.startsWith(`${y} `) || y.startsWith(`${x} `);
 }
 
+/** D640 — who the script puts on screen across a sequence's shots, and its cast: enough to tell
+ *  whether a line's speaker is seen. Null when the script does not say who is on screen in every
+ *  shot. Plain data, so the browser can decide the same way the request does. */
+export type VoPlacement = { shown: string[]; cast: string[] };
+
+export function voPlacement(story: MultishotStory, cutIds: string[]): VoPlacement | null {
+  if (cutIds.length === 0) return null;
+  const lists = cutIds.map((id) => story.onScreen[id]);
+  if (lists.some((l) => l === undefined)) return null;
+  return { shown: lists.flat().map((n) => n.replace(LEAD_MARK, "")), cast: story.castNames ?? [] };
+}
+
+/** D629 — whether a named speaker is heard off-screen: the script puts them in none of the shots.
+ *  A speaker the cast does not name, while someone is on screen, is left on camera, since they may
+ *  be someone the script calls otherwise. The narrator is never "off-screen" here: it already is. */
+export function isOffScreenSpeaker(speaker: string, placement: VoPlacement | null): boolean {
+  const s = speaker.trim();
+  if (!placement || !s || s === "narrator") return false;
+  if (placement.shown.some((n) => samePerson(n, s))) return false;
+  if (placement.shown.length > 0 && !placement.cast.some((n) => samePerson(n, s))) return false;
+  return true;
+}
+
 /**
  * D629 — the sequence's lines, each named speaker marked off-screen when the script puts them in
  * none of these shots. Said "on camera" over a montage with nobody in it, the video model drew the
- * speaker in (Reel 42 S2). Only when the script says who is on screen in every shot; a speaker the
- * script's cast does not name is left as it is, since they may be someone it calls otherwise.
+ * speaker in (Reel 42 S2). D640 — a line the operator placed by hand (on camera or off-screen in the
+ * speaker list) keeps that choice.
  */
 export function placeSequenceVoiceover(
   lines: VoLine[] | undefined,
   story: MultishotStory,
   cutIds: string[],
 ): VoLine[] | undefined {
-  if (!lines?.length || cutIds.length === 0) return lines;
-  const lists = cutIds.map((id) => story.onScreen[id]);
-  if (lists.some((l) => l === undefined)) return lines;
-  const shown = lists.flat().map((n) => n.replace(LEAD_MARK, ""));
-  const cast = story.castNames ?? [];
+  if (!lines?.length) return lines;
+  const placement = voPlacement(story, cutIds);
   return lines.map((l) => {
-    const speaker = l.speaker?.trim();
-    if (!speaker || speaker === "narrator") return l;
-    if (shown.some((n) => samePerson(n, speaker))) return l;
-    if (shown.length > 0 && !cast.some((n) => samePerson(n, speaker))) return l;
-    return { ...l, offScreen: true };
+    if (l.placed) return l;
+    const { offScreen: _drop, ...rest } = l;
+    void _drop;
+    return isOffScreenSpeaker(l.speaker ?? "", placement) ? { ...rest, offScreen: true } : rest;
   });
 }
