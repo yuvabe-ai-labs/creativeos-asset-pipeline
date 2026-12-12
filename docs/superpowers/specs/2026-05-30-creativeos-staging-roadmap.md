@@ -10373,3 +10373,14 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 - Splitting an existing canvas's cuts automatically: the script copilot splits new scripts; a canvas keeps the cuts the operator has.
 
 **Measure (next).** About ten real food shots from production across clients, before and after, on Omni, with the cost approved first.
+
+### D636 — The food eval's fixes to the multishot writer *(recorded 2026-12-12; refines D634)*
+
+**Decision.** The writer (generate @27, kling @24, seedance @23):
+- writes a hand step as what each hand holds and what the step leaves; a hand enters, leaves or puts a tool down only when the shot text says so;
+- keeps the shot text's steps and ingredients in exactly its order, never reordering or adding a step;
+- no longer drops a food step from a beat where someone speaks. The script copilot still writes a food step and a speaking line as separate shots (D634).
+
+**Why.** Five production food shots, run on Omni 1.2 at 360p with production's first prompt and with D634's writer (same pictures, length and line, 12 Dec 2026): D634 was worse on three. A top-down flour scoop with an on-camera line became a talking head with no scoop. "Where a hand comes in from and where it is put down" became a hand entering and withdrawing for each step, and the oats fell through the air and the dosa floated over the plate. The writer also put the oats after the curd. The fifth shot came out cleaner (no invented label on a bottle) and the sixth about the same. The eval's "after" prompts lacked the shot-picture citation production's mention system adds, so they were somewhat handicapped.
+
+**Rejected.** Shipping D634's writer rules as they were: they made food clips worse.
