@@ -14,7 +14,10 @@
 // window made that safety cost three generations where one would do. Which ceiling a given Script
 // node was packed at is pinned per parse as `groupingVersion` (D257), so raising it here does not
 // repack canvases that already exist.
-import { GEMINI_OMNI_11_MODEL_ID, GEMINI_OMNI_12_MODEL_ID, KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
+import {
+  GEMINI_OMNI_11_MODEL_ID, GEMINI_OMNI_12_MODEL_ID, KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID,
+  KLING_4_MODEL_ID, HAPPY_WAN_MODEL_ID, HAPPY_WAN_PRIME_MODEL_ID, H3_MAX_MODEL_ID,
+} from "@/lib/ai-models/model-ids";
 
 export type MultishotCapability = {
   /** A video-gen client model id. Video Gen generates the ladder on exactly this model. */
@@ -34,8 +37,10 @@ export type MultishotCapability = {
    *   timecode      — `[0-2s] …` cumulative ladder (Gemini Omni)
    *   triple        — `shot n, m, words;` (Kling's API format, NOT its console syntax)
    *   bare-timecode — `0-2s: …` (Seedance 2.5's own tutorial format)
+   *   wan-shot      — `Shot 1 [0–3 s] …` (Alibaba's multi-shot formula, HappyWan; D639)
+   *   h3-shot       — `[Shot 1] …`, `[Shot 2] At 00:03.000, …` (MiniMax's H3 guide; D639)
    */
-  shotFormat: "timecode" | "triple" | "bare-timecode";
+  shotFormat: "timecode" | "triple" | "bare-timecode" | "wan-shot" | "h3-shot";
   /**
    * Which reference-token dialect a beat's citations are stored in (D245).
    *
@@ -124,8 +129,78 @@ export const MULTISHOT_MODELS: MultishotCapability[] = [
   },
 ];
 
+/**
+ * D639 — the fal models (D635), offered on the Multishot node's picker and chosen by hand only.
+ * Kept OUT of MULTISHOT_MODELS on purpose: that list sets the window a Script packs its clips to
+ * (group-shots.ts) and the help templates, and adding a 45 s or 1 s model there would change how
+ * every new script is grouped. Every limit is fal's schema; `null` where fal and the vendor state none.
+ */
+export const HAND_PICKED_MULTISHOT_MODELS: MultishotCapability[] = [
+  {
+    id: KLING_4_MODEL_ID,
+    label: "Kling 4.0",
+    // duration 3–30; multi_prompt shots of 1–30 s whose sum is the clip; each shot's prompt
+    // "maxLength": 512. No cap on the number of shots is stated.
+    minTotalSeconds: 3,
+    maxTotalSeconds: 30,
+    minCutSeconds: 1,
+    maxCuts: null,
+    maxCutChars: 512,
+    maxPromptChars: null,
+    // fal's per-shot list, built from Kling's triples exactly as for 3.0 Omni (kling-fal.ts).
+    shotFormat: "triple",
+    refTokenDialect: "kling-image",
+    refTokenBase: 1,
+  },
+  {
+    id: HAPPY_WAN_MODEL_ID,
+    label: "HappyWan",
+    // duration an integer 2–45. No shot count or prompt ceiling is stated.
+    minTotalSeconds: 2,
+    maxTotalSeconds: 45,
+    minCutSeconds: 1,
+    maxCuts: null,
+    maxCutChars: null,
+    maxPromptChars: null,
+    shotFormat: "wan-shot",
+    refTokenDialect: "seedance-image",
+    refTokenBase: 1,
+  },
+  {
+    id: HAPPY_WAN_PRIME_MODEL_ID,
+    label: "HappyWan Prime",
+    minTotalSeconds: 2,
+    maxTotalSeconds: 45,
+    minCutSeconds: 1,
+    maxCuts: null,
+    maxCutChars: null,
+    maxPromptChars: null,
+    shotFormat: "wan-shot",
+    refTokenDialect: "seedance-image",
+    refTokenBase: 1,
+  },
+  {
+    id: H3_MAX_MODEL_ID,
+    label: "H3 Max",
+    // duration 0.92–15 on fal (whole seconds here, as the catalog row); MiniMax: "Prompt maximum:
+    // 7,000 characters".
+    minTotalSeconds: 1,
+    maxTotalSeconds: 15,
+    minCutSeconds: 1,
+    maxCuts: null,
+    maxCutChars: null,
+    maxPromptChars: 7000,
+    shotFormat: "h3-shot",
+    refTokenDialect: "seedance-image",
+    refTokenBase: 1,
+  },
+];
+
 /** The models offered for new work: every multishot model except a retiring one. */
 export const CURRENT_MULTISHOT_MODELS = MULTISHOT_MODELS.filter((m) => !m.retiring);
+
+/** D639 — every model a Multishot node can be set to: MULTISHOT_MODELS, then the hand-picked ones. */
+export const SELECTABLE_MULTISHOT_MODELS: MultishotCapability[] = [...MULTISHOT_MODELS, ...HAND_PICKED_MULTISHOT_MODELS];
 
 export const DEFAULT_MULTISHOT_MODEL = GEMINI_OMNI_12_MODEL_ID;
 
@@ -140,7 +215,7 @@ export function multishotCapabilityFor(
   targetModel: string | undefined | null,
 ): MultishotCapability {
   return (
-    MULTISHOT_MODELS.find((m) => m.id === targetModel) ??
+    SELECTABLE_MULTISHOT_MODELS.find((m) => m.id === targetModel) ??
     MULTISHOT_MODELS.find((m) => m.id === DEFAULT_MULTISHOT_MODEL)!
   );
 }
@@ -159,7 +234,7 @@ export function multishotModelsSharingPlan(targetModel: string | undefined | nul
   const cap = multishotCapabilityFor(targetModel);
   return [
     cap.id,
-    ...MULTISHOT_MODELS.filter(
+    ...SELECTABLE_MULTISHOT_MODELS.filter(
       (m) => m.id !== cap.id && m.shotFormat === cap.shotFormat && m.refTokenDialect === cap.refTokenDialect,
     ).map((m) => m.id),
   ];
@@ -310,6 +385,6 @@ export function multishotRestrictionReason(targetModel: string | undefined | nul
   const cap = multishotCapabilityFor(targetModel);
   // D486 — models that read the same plan are choices on the picker, not ways out of it.
   const sharing = multishotModelsSharingPlan(cap.id);
-  const others = MULTISHOT_MODELS.filter((m) => !sharing.includes(m.id));
+  const others = SELECTABLE_MULTISHOT_MODELS.filter((m) => !sharing.includes(m.id));
   return restrictionSentenceFor(cap, others);
 }

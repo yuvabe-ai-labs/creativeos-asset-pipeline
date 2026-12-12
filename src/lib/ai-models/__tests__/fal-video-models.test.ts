@@ -222,3 +222,63 @@ describe("each new model has its own prompt writer (D638)", () => {
     expect(asVideoPromptTarget("openai")).toBe("veo");
   });
 });
+
+describe("the fal models in Multishot (D639)", async () => {
+  const { multishotCapabilityFor, multishotModelsSharingPlan, bestFitMultishotModel, CURRENT_MULTISHOT_MODELS, checkLadder } =
+    await import("@/lib/nodes/multishot-models");
+  const { PACK_FLOOR_SECONDS, PACK_CEILING_SECONDS } = await import("@/lib/nodes/group-shots");
+  const { renderPlan, h3CutTime } = await import("@/lib/nodes/multishot-plan");
+  const { multishotPromptFor } = await import("@/prompts/multishot-prompt-for");
+
+  const cuts = [{ id: "a", seconds: 3 }, { id: "b", seconds: 4 }] as Parameters<typeof renderPlan>[1];
+  const plan = {
+    version: 1 as const,
+    look: "Warm kitchen light.",
+    beats: [{ cutId: "a", text: "A hand lifts the jar." }, { cutId: "b", text: "the camera cuts to the jar on the shelf." }],
+  } as Parameters<typeof renderPlan>[0];
+
+  it("each is a Multishot model with fal's limits", () => {
+    expect(multishotCapabilityFor(KLING_4_MODEL_ID)).toMatchObject({ maxTotalSeconds: 30, maxCutChars: 512, shotFormat: "triple" });
+    expect(multishotCapabilityFor(HAPPY_WAN_MODEL_ID)).toMatchObject({ minTotalSeconds: 2, maxTotalSeconds: 45, shotFormat: "wan-shot" });
+    expect(multishotCapabilityFor(HAPPY_WAN_PRIME_MODEL_ID)).toMatchObject({ maxTotalSeconds: 45, shotFormat: "wan-shot" });
+    expect(multishotCapabilityFor(H3_MAX_MODEL_ID)).toMatchObject({ maxTotalSeconds: 15, maxPromptChars: 7000, shotFormat: "h3-shot" });
+    expect(checkLadder([{ seconds: 40 }], multishotCapabilityFor(HAPPY_WAN_MODEL_ID)).ok).toBe(true);
+  });
+
+  it("are chosen by hand only: script grouping, the new-node pick and the help list are unchanged", () => {
+    expect(PACK_FLOOR_SECONDS).toBe(3);
+    expect(PACK_CEILING_SECONDS).toBe(30);
+    expect(CURRENT_MULTISHOT_MODELS.map((m) => m.id)).not.toContain(HAPPY_WAN_MODEL_ID);
+    expect(bestFitMultishotModel([{ seconds: 40 }])).not.toBe(HAPPY_WAN_MODEL_ID);
+  });
+
+  it("HappyWan: Alibaba's 'Shot 1 [0–3 s]' form after the overall description", () => {
+    expect(renderPlan(plan, cuts, multishotCapabilityFor(HAPPY_WAN_MODEL_ID))).toBe(
+      "Warm kitchen light.\n\nShot 1 [0–3 s] A hand lifts the jar.\nShot 2 [3–7 s] the camera cuts to the jar on the shelf.",
+    );
+  });
+
+  it("H3 Max: MiniMax's '[Shot 1]' then '[Shot N] At MM:SS.mmm,' cut times", () => {
+    expect(renderPlan(plan, cuts, multishotCapabilityFor(H3_MAX_MODEL_ID))).toBe(
+      "Warm kitchen light.\n\n[Shot 1] A hand lifts the jar.\n[Shot 2] At 00:03.000, the camera cuts to the jar on the shelf.",
+    );
+    expect(h3CutTime(75.5)).toBe("01:15.500");
+  });
+
+  it("Kling 4.0: Kling's triples, sent as fal's per-shot list", () => {
+    const rendered = renderPlan(plan, cuts, multishotCapabilityFor(KLING_4_MODEL_ID));
+    const r = buildKlingFalRequest("kling-4-0", { prompt: rendered, referenceUrls: [], params: {} });
+    expect((r.body.multi_prompt as Array<{ duration: number }>).map((s) => s.duration)).toEqual([3, 4]);
+  });
+
+  it("each has its own writer, and a plan is shared only with a model that reads it unchanged", () => {
+    expect(multishotPromptFor(KLING_4_MODEL_ID).id).toBe("multishot-prompt-kling-4@1");
+    expect(multishotPromptFor(HAPPY_WAN_MODEL_ID).id).toBe("multishot-prompt-happy-wan@1");
+    expect(multishotPromptFor(HAPPY_WAN_PRIME_MODEL_ID).id).toBe("multishot-prompt-happy-wan@1");
+    expect(multishotPromptFor(H3_MAX_MODEL_ID).id).toBe("multishot-prompt-h3@1");
+    expect(multishotPromptFor(H3_MAX_MODEL_ID).system).toMatch(/Begin every beat after the first with "the camera cuts to"/);
+    expect(multishotModelsSharingPlan(HAPPY_WAN_MODEL_ID)).toEqual([HAPPY_WAN_MODEL_ID, HAPPY_WAN_PRIME_MODEL_ID]);
+    expect(multishotModelsSharingPlan(H3_MAX_MODEL_ID)).toEqual([H3_MAX_MODEL_ID]);
+    expect(multishotModelsSharingPlan(KLING_4_MODEL_ID)).toContain("kling:kling-3-0-omni");
+  });
+});

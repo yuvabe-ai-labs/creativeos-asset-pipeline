@@ -10183,6 +10183,28 @@ In the user turn the direction moves to directly above the shots (after the voic
 **Rejected.**
 - Hand-writing MiniMax's six-section layout: it is the output of MiniMax's own rewriter, and its guides do not ask for it in a prompt.
 - Third-party HappyWan tips (quote marks for speech, `{}` for sound): not in any Alibaba source.
-- Multishot writers for these models: they come with Multishot support, later.
+- Multishot writers in the same change: they came with Multishot support, D639.
 
 **Measure (next).** The same few shots on each model against Seedance, with the cost approved first.
+
+### D639 — Kling 4.0, HappyWan, HappyWan Prime and H3 Max in Multishot *(recorded 2026-12-12; refines D235, D238, D244, D486, D635, D638)*
+
+**Decision.** The four fal models can be chosen on a Multishot node. Each lays its shots out in its vendor's own multi-shot form and has its own writer (`multishot-prompt-fal.ts`).
+- **Kling 4.0**:
+  - It uses Kling's triples, sent as fal's per-shot list, as on 3.0 Omni: 3–30 seconds, 512 characters a shot, no stated cap on shots.
+  - Its writer adds one job per reference and says things positively.
+  - It reads Kling 3.0 Omni's plans unchanged, so the two share a plan (D486).
+- **HappyWan and HappyWan Prime**:
+  - They use Alibaba's multi-shot formula: the rules for every shot as the overall description, then `Shot 1 [0–3 s] …`, `Shot 2 [3–6 s] …`. That gives 2–45 seconds.
+  - The writer says what the main person or object does in each shot, with the pictures named in place, because there is no first frame.
+  - The two share a plan.
+- **H3 Max**:
+  - It uses MiniMax's form: `[Shot 1] …`, then `[Shot 2] At 00:03.000, the camera cuts to …`, with cut times rather than ranges. That gives 1–15 seconds and a 7,000-character prompt.
+  - The writer opens each later shot with "the camera cuts to", makes each cut bring something new, and uses MiniMax's camera wording.
+- **Chosen by hand only.** They sit in their own list (`HAND_PICKED_MULTISHOT_MODELS`), apart from `MULTISHOT_MODELS`. Script grouping, the model a new Multishot node starts on and the help templates are unchanged: still 3–30 seconds, still Omni or Seedance.
+
+**Why.** The team wants to try the cheaper models on real multi-shot reels. Adding them to `MULTISHOT_MODELS` would have regrouped every new script into clips of up to 45 seconds and handed long clips to an untested model.
+
+**Rejected.**
+- Changing script grouping for the new models: script parsing stays as it is.
+- Seedance's `0-2s:` layout for HappyWan and H3 Max: each vendor publishes its own multi-shot form.
