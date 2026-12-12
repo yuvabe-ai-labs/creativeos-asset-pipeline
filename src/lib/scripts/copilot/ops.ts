@@ -151,11 +151,20 @@ function applyOne(w: Work, op: EditOp): void {
       return;
     }
     // D447 — products and locations go through the same pure operations as the script page's.
-    case "add_product":
-      return asset(w, { op: "add_product", name: need(op.product, "the product").name });
+    case "add_product": {
+      const p = need(op.product, "the product");
+      const before = new Set(w.doc.products.map((x) => x.id));
+      asset(w, { op: "add_product", name: p.name });
+      // D634 — the new product's size and look, when the reply gave them.
+      const added = w.doc.products.find((x) => !before.has(x.id));
+      if (added && (p.size?.trim() || p.looks?.trim())) asset(w, { op: "set_product_details", productId: added.id, size: p.size ?? "", looks: p.looks ?? "" });
+      return;
+    }
     case "update_product": {
       const p = need(op.product, "the product");
-      return asset(w, { op: "rename_product", productId: need(p.productId, "a product id"), name: p.name });
+      const productId = need(p.productId, "a product id");
+      asset(w, { op: "rename_product", productId, name: p.name });
+      return asset(w, { op: "set_product_details", productId, size: p.size ?? "", looks: p.looks ?? "" });
     }
     case "remove_product":
       return asset(w, { op: "remove_product", productId: need(need(op.product, "the product").productId, "a product id") });

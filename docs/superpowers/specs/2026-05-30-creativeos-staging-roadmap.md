@@ -10353,3 +10353,23 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 **Rejected.**
 - Keeping the block for sketches only: the operator may want a sketch's framing in a clip.
 - Drawing words on a graphic: generated text is unreliable, so the edit adds it.
+
+### D634 — Food, drink and hands: one step a shot, how each dish is made, products at their real size *(recorded 2026-12-12; refines D446, D457, D623, D632)*
+
+**Decision.** For every reel type, brand, dish and cuisine:
+- **One action a shot.** The script copilot (v16) writes each hand step with food or drink (add, mix, knead, roll, cook, flip, pour, serve, eat) as its own shot of at least 3 seconds, keeping its beat label; a person speaking to camera and a food step are never one shot. The import keeps a paste's shots as written.
+- **How it's made.** A new context field, `context.howItsMade`, says for each dish or drink the shots show how it is made, served and eaten in the reel's region: the vessel, the tool, the heat, the stages you can see. The copilot fills it in the draft, the import and by `set_field`; the team edits it on the context card (hidden from the client's view). It goes into a food shot's panel prompt and the multishot writer's input, and into the shot's fingerprint when set.
+- **Products as they are.** Two optional product fields, `size` ("200 g pouch, fits in one hand") and `looks` (how what is inside looks), set by the copilot or typed on the product card (new asset op `set_product_details`). Panels draw the product at that size and its contents with that look; the writer gets both.
+- **The writer** (generate @26, kling @23, seedance @22) writes each hand step as start, action and end (what each hand holds, where a tool comes from and is put down, what the step leaves, an action that stops short); keeps food and props as they are unless the step changes them (one of each tool, nothing floating or burning, what is set down stays); follows "How it's made"; and leaves a food step out of a speaking beat, saying so in its notes.
+- **A food shot's panel** is told every step it shows is physically true: one of each tool in one person's hands, food on or in its vessel, nothing burning unless the shot says so.
+- **Avoid words.** A clip whose prompt handles food gets "food changing shape, morphing food, fire on the food, burning food, extra utensils, duplicate spoon, floating utensils, floating food, spilled food" added to its avoid list on models that take one, never replacing the operator's.
+- **Reference stills per step** come from the Real storyboard (D630) drawing a frame per step (D632), cited by the writer as the shot picture (D633).
+
+**Why.** In production (12 Dec 2026, 1,189 video runs), clips where someone handles food or drink needed 4 or more takes 35% of the time, against 21% for other clips. Operators kept rewriting the same things by hand: too many steps in one clip (the worst, 21 and 18 takes, combined speaking, adding, stirring and cooking), hand hand-offs ("place the spoon on the counter, then take the lid"), real sizes ("the container holds only 100 grams"), how contents look ("light warm beige flour, not white"), food that kept changing, the region's cooking method, and props that drifted.
+
+**Rejected.**
+- A separate model call per script for the cooking note: the copilot already writes the script and its context, so it fills `howItsMade` in the same call.
+- Hard-coding dishes or a region's methods: the note comes from each script, its KB and its region.
+- Splitting an existing canvas's cuts automatically: the script copilot splits new scripts; a canvas keeps the cuts the operator has.
+
+**Measure (next).** About ten real food shots from production across clients, before and after, on Omni, with the cost approved first.

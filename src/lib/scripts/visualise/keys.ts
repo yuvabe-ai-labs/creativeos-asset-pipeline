@@ -29,7 +29,8 @@ export function shotKey(doc: ScriptDoc, shot: Shot): string {
   const location = doc.locations.find((l) => l.id === shot.location);
   const products = shot.products.map((id) => {
     const p = doc.products.find((x) => x.id === id);
-    return p ? [p.id, p.name, ...p.images.map((i) => i.url)] : [id];
+    // D634 — its size and look when given; a product without them keeps the fingerprint it had.
+    return p ? [p.id, p.name, ...p.images.map((i) => i.url), ...(p.size || p.looks ? [p.size ?? "", p.looks ?? ""] : [])] : [id];
   });
   const assets = location || products.length > 0
     ? { location: location ? [location.id, location.name, location.description, location.image?.url ?? ""] : null, products }
@@ -40,6 +41,8 @@ export function shotKey(doc: ScriptDoc, shot: Shot): string {
     ...assets,
     // D630 — a real storyboard is drawn differently; a sketch keeps the fingerprint it always had.
     ...(doc.storyboardStyle === "real" ? { style: "real" } : {}),
+    // D634 — how the reel's food is made, when the script says.
+    ...(doc.context.howItsMade ? { making: doc.context.howItsMade } : {}),
   }));
 }
 

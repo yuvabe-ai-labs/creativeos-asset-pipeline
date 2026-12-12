@@ -126,7 +126,10 @@ export function toScriptDoc(
     if (!name || productIds.size >= MAX_PRODUCTS) return [];
     const id = castIdFor(name, productIds);
     productRefs.set(p.key.trim().toLowerCase(), id).set(name.toLowerCase(), id);
-    return [{ id, name, images: [] }];
+    // D634 — size and look when the model gave them; left out when blank, as on a hand-made product.
+    const size = cut(p.size ?? "", 200);
+    const looks = cut(p.looks ?? "", 300);
+    return [{ id, name, images: [], ...(size ? { size } : {}), ...(looks ? { looks } : {}) }];
   });
   const locationRefs = new Map<string, string>();
   const locationIds = new Set<string>();
@@ -161,6 +164,7 @@ export function toScriptDoc(
       settingAndCamera: cut(draft.context.settingAndCamera, 2000),
       disclaimers: cut(draft.context.disclaimers, 2000),
       watchOuts: draft.context.watchOuts.map((w) => cut(w, 1000)).filter(Boolean),
+      ...(draft.context.howItsMade?.trim() ? { howItsMade: cut(draft.context.howItsMade, 2000) } : {}),
     },
     cast,
     shots: raw.map((_, i) => carryShot(raw, i)),

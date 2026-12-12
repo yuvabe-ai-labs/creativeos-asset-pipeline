@@ -20,7 +20,8 @@ export const shotFieldsSchema = z.object({
 export type ShotFields = z.infer<typeof shotFieldsSchema>;
 
 /** D447 — a product the script shows, and a place its shots happen in. Never with images. */
-const productOutputSchema = z.object({ key: z.string(), name: z.string() });
+// D634 — its real size and how its contents look, in words; "" when the script and KB don't say.
+const productOutputSchema = z.object({ key: z.string(), name: z.string(), size: z.string(), looks: z.string() });
 const locationOutputSchema = z.object({ key: z.string(), name: z.string(), description: z.string() });
 
 /** D613 — answers to the items still open, by item name; code keeps only those open (answer-groups.ts). */
@@ -34,6 +35,8 @@ export const draftOutputSchema = z.object({
   context: z.object({
     purpose: z.string(), settingAndCamera: z.string(), disclaimers: z.string(),
     watchOuts: z.array(z.string()),
+    /** D634 — how the food the shots show is made, served and eaten; "" when there is none. */
+    howItsMade: z.string(),
   }),
   cast: z.array(z.object({
     key: z.string(), name: z.string(), description: z.string(),
@@ -144,7 +147,7 @@ export const editOpSchema = z.object({
     castId: z.string().nullable(), name: z.string(), description: z.string(), avatarId: z.string().nullable(),
   }).nullable(),
   itemId: z.string().nullable(),
-  product: z.object({ productId: z.string().nullable(), name: z.string() }).nullable(),
+  product: z.object({ productId: z.string().nullable(), name: z.string(), size: z.string(), looks: z.string() }).nullable(),
   location: z.object({ locationId: z.string().nullable(), name: z.string(), description: z.string() }).nullable(),
 });
 export type EditOp = z.infer<typeof editOpSchema>;

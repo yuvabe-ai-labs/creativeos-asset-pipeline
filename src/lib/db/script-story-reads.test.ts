@@ -44,9 +44,12 @@ describe("getScriptPeople (D621)", () => {
       onScreen: [["papa"], []],
       // D623 — the script's type and each person's manner come with it.
       scriptType: "founder-led",
+      // D634 — how the food is made and the products' words; none here.
+      howItsMade: "",
+      products: [],
     });
     expect(calls[0].table).toBe("client_scripts");
-    expect(calls[0].select).toBe("cast:doc->cast, shots:doc->shots, scriptType:doc->scriptType");
+    expect(calls[0].select).toBe("cast:doc->cast, shots:doc->shots, scriptType:doc->scriptType, howItsMade:doc->context->howItsMade, products:doc->products");
     expect(calls[0].eq).toContainEqual(["client_id", "client-1"]);
   });
   it("asks nothing for a malformed id", async () => {
@@ -55,3 +58,13 @@ describe("getScriptPeople (D621)", () => {
     expect(mockFrom).not.toHaveBeenCalled();
   });
 });
+
+describe("getScriptPeople food words (D634)", () => {
+  it("reads how the food is made and each product's size and look, never its pictures", async () => {
+    stub({ cast: [], shots: [], scriptType: null, howItsMade: " Rolled thin, cooked on a flat pan. ", products: [{ name: "Pouch", size: "200 g", looks: "beige flour", images: [{ url: "x" }] }, { id: 2 }] });
+    const people = await getScriptPeople("client-1", "11111111-1111-4111-8111-111111111111");
+    expect(people?.howItsMade).toBe("Rolled thin, cooked on a flat pan.");
+    expect(people?.products).toEqual([{ name: "Pouch", size: "200 g", looks: "beige flour" }]);
+  });
+});
+

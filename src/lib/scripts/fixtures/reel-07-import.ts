@@ -24,6 +24,7 @@ export const REEL_07_IMPORT: ImportOutput = {
       "Rhea is an adult in her late 20s. Say nothing about her own sugar or health.",
       "Unlabelled tub, so no real yogurt brand appears.",
     ],
+    howItsMade: "",
   },
   cast: [{
     key: "rhea", name: "Rhea", isLead: true,

@@ -7,7 +7,7 @@ import type { GenerateState, ScriptNotes } from "./schema";
 // same way whoever writes it. Shots and cast are addressed by id, never by position.
 
 const HEADER_TEXT = ["title", "format", "region", "postDate", "theme", "aspect", "targetLength", "production"] as const;
-const CONTEXT_TEXT = ["purpose", "settingAndCamera", "disclaimers"] as const;
+const CONTEXT_TEXT = ["purpose", "settingAndCamera", "disclaimers", "howItsMade"] as const;
 const CAST_TEXT = ["name", "description", "manner"] as const;
 const SHOT_TEXT = ["beat", "visual", "vo", "onScreenText", "lengthSeconds"] as const;
 type HeaderText = (typeof HEADER_TEXT)[number];
@@ -30,7 +30,7 @@ export const HEADER_LABEL: Record<HeaderText, string> = {
   title: "Title", format: "Format", region: "Region", postDate: "Post date", theme: "Theme",
   aspect: "Aspect", targetLength: "Target length", production: "Production",
 };
-const CONTEXT_LABEL: Record<ContextText, string> = { purpose: "Purpose", settingAndCamera: "Setting and camera", disclaimers: "Disclaimers" };
+const CONTEXT_LABEL: Record<ContextText, string> = { purpose: "Purpose", settingAndCamera: "Setting and camera", disclaimers: "Disclaimers", howItsMade: "How it's made" };
 const SHOT_LABEL: Record<ShotText, string> = { beat: "beat", visual: "visual", vo: "VO", onScreenText: "on-screen text", lengthSeconds: "length" };
 
 const oneOf = <T extends string>(list: readonly T[], v: string | undefined): v is T =>
@@ -69,7 +69,7 @@ export function readField(doc: ScriptDoc | null, notes: ScriptNotes, t: FieldTar
     case "header": return doc.header[t.field];
     case "reelNumber": return doc.header.reelNumber === null ? "" : String(doc.header.reelNumber);
     case "scriptType": return doc.scriptType ? SCRIPT_TYPE_LABEL[doc.scriptType] : "";
-    case "context": return doc.context[t.field];
+    case "context": return doc.context[t.field] ?? "";
     case "watchOut": return doc.context.watchOuts[t.index] ?? null;
     case "cast": {
       const member = doc.cast.find((c) => c.id === t.castId);

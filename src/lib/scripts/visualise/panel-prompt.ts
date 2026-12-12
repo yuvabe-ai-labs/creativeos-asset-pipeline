@@ -389,7 +389,27 @@ function productsClause(products: Product[], references: PanelReference[]): stri
       : `- ${p.name}: no picture of it yet. Draw a plain version of what it is, with no logo, label or printing; ` +
         "the real one is added in the edit.";
   });
-  return ["Products in this shot (exactly these):", ...lines].join("\n");
+  // D634 — its real size and how what is inside looks: operators kept writing both in by hand.
+  const details = products.flatMap((p) => [
+    p.size?.trim() ? `- ${p.name} is ${p.size.trim().replace(/\.$/, "")}: draw it at that size next to hands and the things around it.` : "",
+    p.looks?.trim() ? `- Inside ${p.name}, and wherever it is poured, spooned or mixed in: ${p.looks.trim().replace(/\.$/, "")}.` : "",
+  ]).filter(Boolean);
+  return ["Products in this shot (exactly these):", ...lines, ...details].join("\n");
+}
+
+// D634 — a shot that makes, serves or eats food or drink. Shared with the video side (food-rules.ts).
+export const FOOD_ACTION =
+  /\b(?:knead\w*|roll(?:s|ed|ing)? (?:out|the dough)|stir\w*|whisk\w*|pour\w*|ladl\w*|spread\w*|flip\w*|fr(?:y|ies|ying|ied)|saut\w*|boil\w*|simmer\w*|cook\w*|chop\w*|slic\w*|sprinkl\w*|garnish\w*|scoop\w*|measur\w*|mix\w*|blend\w*|dip\w*|serv\w*|eat\w*|bit(?:e|es|ing)|sips?|sipping|drink\w*|tast\w*|puff\w*|toast\w*|grind\w*|peel\w*|squeez\w*|added|adds|adding)\b/i;
+export const showsFood = (visual: string): boolean => FOOD_ACTION.test(visual);
+
+/** D634 — how the reel's dishes are made, and the step's physical truth, for a shot that shows food. */
+export function foodClause(howItsMade: string | undefined): string {
+  const how = howItsMade?.trim();
+  return [
+    how ? `How the food in this reel is made and served (follow it for any dish this shot shows): ${sentence(how)}` : "",
+    "Every step it shows is physically true: one of each tool, held by one person's hands; the food sits on or in " +
+      "its vessel, never floating; nothing burns or catches fire unless the shot says so.",
+  ].filter(Boolean).join(" ");
 }
 
 function peopleClause(people: PanelPerson[], references: PanelReference[]): string {
@@ -451,6 +471,7 @@ export function buildPanelPrompt(input: {
     graphic ? "" : people.length === 0 ? PANEL_NOBODY_CLAUSE : peopleClause(people, references),
     productsClause(assets.products, references),
     PANEL_ONLY_WHAT_THE_SHOT_NAMES_CLAUSE,
+    !graphic && showsFood(shot.visual) ? foodClause(doc.context.howItsMade) : "",
     ...blanks,
     mentionsGraphic(shot) && !graphic ? PANEL_NO_GRAPHICS_CLAUSE : "",
     mentionsScreen(shot) ? PANEL_SCREEN_CLAUSE : "",

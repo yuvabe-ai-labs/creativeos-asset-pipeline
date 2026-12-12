@@ -27,6 +27,7 @@ import {
   resolveVideoGenPrompt,
   roleDialectOfResolved,
 } from "@/lib/video-gen/resolve-prompt";
+import { withFoodNegative } from "@/lib/video-gen/food-negative";
 import { referenceRolesLine } from "@/lib/nodes/ref-roles";
 import { withRequestLines } from "@/lib/video-gen/request-prompt";
 import { NO_ON_SCREEN_TEXT_LINE, soundDesignClause } from "@/lib/video-gen/compose-omni-prompt";
@@ -314,6 +315,10 @@ export async function POST(
       withRequestLines(prompt, { provider: config.provider, rolesLine }),
       withRequestLines(prompt, { provider: config.provider, rolesLine: "" }),
     ].find(fits) ?? prompt;
+    // D634 — a clip that handles food gets the food avoid words, where the model takes an avoid list.
+    if ("negative_prompt" in resolvedParams) {
+      resolvedParams.negative_prompt = withFoodNegative(String(resolvedParams.negative_prompt ?? ""), prompt);
+    }
     // If model doesn't support end frame, clear it
     if (!config.imageInputs.endFrame) endFrameUrl = undefined;
 

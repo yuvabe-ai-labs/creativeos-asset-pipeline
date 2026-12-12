@@ -36,7 +36,8 @@ export function ScriptContextCard({ doc, stage, after, side, audience = "team" }
 }) {
   const { header } = doc;
   const forClient = audience === "client";
-  const context = forClient ? { ...doc.context, settingAndCamera: "", watchOuts: [] } : doc.context;
+  // D634 — how the food is made is the team's production note, like the setting.
+  const context = forClient ? { ...doc.context, settingAndCamera: "", watchOuts: [], howItsMade: "" } : doc.context;
   // Spec 2: in the Generate workspace every section shows, empty or not, so it can be filled.
   const editing = useScriptEdit() !== null;
   const [addingWatchOut, setAddingWatchOut] = useState(false);
@@ -61,6 +62,7 @@ export function ScriptContextCard({ doc, stage, after, side, audience = "team" }
           <div className="flex flex-col gap-5">
             {(context.purpose || editing) && <Section label="Purpose"><ScriptText path="context.purpose" value={context.purpose} /></Section>}
             {(context.settingAndCamera || editing) && <Section label="Setting and camera"><ScriptText path="context.settingAndCamera" value={context.settingAndCamera} /></Section>}
+            {(context.howItsMade || (editing && !forClient)) && <Section label="How it's made"><ScriptText path="context.howItsMade" value={context.howItsMade ?? ""} /></Section>}
           </div>
           {(context.disclaimers || context.watchOuts.length > 0 || editing) && (
             <div className="flex flex-col gap-5 border-t border-border pt-5">

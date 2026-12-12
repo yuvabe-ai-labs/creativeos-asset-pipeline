@@ -65,7 +65,7 @@ describe("the format menu sets the type", () => {
 
 const draft = (manner: string): DraftOutput => ({
   header: { title: "T", format: "Founder-led", region: "", postDate: "", theme: "", aspect: "9:16", targetLength: "30s", production: "" },
-  context: { purpose: "", settingAndCamera: "", disclaimers: "None apply.", watchOuts: ["w"] },
+  context: { purpose: "", settingAndCamera: "", disclaimers: "None apply.", watchOuts: ["w"], howItsMade: "" },
   cast: [{ key: "j", name: "Jay", description: "50s, the brand's founder.", manner, avatarId: null, isLead: true }],
   shots: [{ beat: "HOOK", lengthSeconds: 4, visual: "Jay at the counter.", vo: "Hello.", onScreenText: "", onScreen: ["j"], products: [], location: "" }],
   products: [], locations: [], summary: "", suggestions: [], answers: [],
@@ -124,7 +124,7 @@ describe("the copilot's prompt (D623)", () => {
     expect(d).toContain("manner: for the lead of a Founder-led reel");
     expect(edit).toContain("cast.<id>.<name|description|manner>, scriptType");
     expect(imp).toContain("guessed.scriptType is true");
-    expect(scriptCopilotPrompt.version).toBe(15);
+    expect(scriptCopilotPrompt.version).toBe(16);
   });
 });
 

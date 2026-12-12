@@ -63,6 +63,7 @@ function clean(out: ImportOutput): ImportOutput {
     context: {
       purpose: c(out.context.purpose), settingAndCamera: c(out.context.settingAndCamera),
       disclaimers: c(out.context.disclaimers), watchOuts: out.context.watchOuts.map(c).filter(Boolean),
+      howItsMade: c(out.context.howItsMade ?? ""),
     },
     cast: out.cast.map((m) => ({ ...m, name: c(m.name), description: c(m.description) })),
     shots: out.shots.map((s) => ({ ...s, beat: c(s.beat), visual: c(s.visual), vo: c(s.vo), onScreenText: c(s.onScreenText) })),

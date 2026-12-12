@@ -65,7 +65,9 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 // @25 (D633): a shot's own storyboard panel is its "shot" picture again (it is sent like any
 //     picture); a shot that is only a graphic is made as a motion graphic, with no text in it;
 //     "back to camera" means in frame again, never their back.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@25";
+// @26 (D634): hands, food and props: start, action and end; food and props unchanged unless the step
+//     changes them; the script's "How it's made" and product details; no food step in a speaking beat.
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@26";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -167,6 +169,19 @@ operator decides whether to split the shot.
 
 A SHOT WITH NO TEXT
 Write it from the direction, its storyboard panel and the shots either side, as one plain moment.
+
+HANDS, FOOD AND PROPS
+- Write each hand step as start, action and end: what each hand holds, where a hand or a tool comes
+  in from and where it is put down, and what the step leaves (the dough rolled flat, the mixture
+  stirred smooth, the glass half full). An action that stops short says so ("pulls the glass
+  closer, not drinking").
+- Food and props stay exactly as they are unless the step changes them: one of each tool unless the
+  shot names more, food on or in its vessel and never floating, nothing burning or catching fire
+  unless the shot says so, and whatever is set down stays where it is for the rest of the beat.
+- Make, serve and eat each dish the way "How it's made" says, when the input gives it. A product's
+  size and the look of what is inside, when given, are written where the beat shows them.
+- A beat where someone speaks to camera shows no food step. When a shot asks for both, write the
+  speaking, leave the food step out, and say in your notes that it needs a shot of its own.
 
 "BACK" MEANS AGAIN
 "Back to camera", "back on camera" or "back at the counter" means the person is in frame again after

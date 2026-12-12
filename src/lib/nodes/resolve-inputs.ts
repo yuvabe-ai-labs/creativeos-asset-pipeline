@@ -1,7 +1,7 @@
 import "server-only";
 import { getNodeActiveKB, getNodeData, getScriptNodeShots, getUpstreamOutputs } from "@/lib/db/nodes";
 import { getScriptPeople } from "@/lib/db/scripts";
-import { EMPTY_STORY, onScreenLine, placeSequenceVoiceover, reelTypeBlock, scriptShotLine, storyBlock, storyForCuts, type MultishotStory } from "@/lib/nodes/multishot-story";
+import { EMPTY_STORY, foodBlock, onScreenLine, placeSequenceVoiceover, reelTypeBlock, scriptShotLine, storyBlock, storyForCuts, type MultishotStory } from "@/lib/nodes/multishot-story";
 import { getImageGenUpstream, getPromptUpstream } from "@/lib/avatars/presenter-server";
 import { buildParseContext, normalizeSlices, type KBSliceKey } from "@/lib/kb/parse-context";
 import { getNodeOutput, renderShotForImage } from "@/lib/nodes/node-output";
@@ -456,6 +456,9 @@ export function buildMultishotUserTurn(args: {
   // come before the direction that outranks them.
   const reelType = args.story ? reelTypeBlock(args.story) : "";
   if (reelType) blocks.push(reelType);
+  // D634 — beside the reel type's rules: how the food is made and the products as they are.
+  const food = args.story ? foodBlock(args.story) : "";
+  if (food) blocks.push(food);
 
   // D455, D616 — the video model never reads the direction, so it is framed as orders the beats
   // carry. Placed last before the shots, so it is the freshest thing the writer reads before writing.

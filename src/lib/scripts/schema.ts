@@ -25,6 +25,10 @@ export const contextCardSchema = z.object({
   settingAndCamera: z.string().trim().max(2000),
   disclaimers: z.string().trim().max(2000),
   watchOuts: z.array(z.string().trim().min(1).max(1000)),
+  /** D634 — for each dish or drink the shots show: how it is made, served and eaten in the reel's
+   *  region (vessel, tool, heat, visible stages). Absent on every doc stored before it; "" when the
+   *  reel shows no food. */
+  howItsMade: z.string().trim().max(2000).optional(),
 });
 
 export const castMemberSchema = z.object({
@@ -59,6 +63,10 @@ export const productSchema = z.object({
   name: z.string().trim().min(1).max(80),
   /** Empty until the operator adds one; the copilot never sets images. */
   images: z.array(scriptImageSchema).max(MAX_PRODUCT_IMAGES),
+  /** D634 — its real size in words ("100 g pouch, about the size of a hand"); absent or "" when unknown. */
+  size: z.string().trim().max(200).optional(),
+  /** D634 — how what is inside looks ("fine flour, warm beige, not white"); absent or "" when unknown. */
+  looks: z.string().trim().max(300).optional(),
 });
 
 /** D489 — how many past plates a location keeps (the doc is written whole on every edit). */

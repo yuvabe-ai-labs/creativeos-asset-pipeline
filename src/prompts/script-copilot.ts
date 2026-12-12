@@ -67,6 +67,15 @@ const assetNaming = `Products and locations:
 - A location is a real place people could be in. A shot with no such place happens nowhere: a shot that is only a graphic (a logo end card, a title card), a plain backdrop (a colour, a studio sweep, a product shown on a background, a packshot or e-commerce set), or a shot that is only a screen (a screen recording of an app or a website, a phone's display filling the frame). Its location is "", it adds no location, and its visual says the backdrop. A screen-only shot picks no product. A backdrop or a screen is never a location; graphics and real screen recordings are added in the edit.
 - Shots in the same place share one location; a different place is a new one.`;
 
+/** D634 — food, drink and hands, from what operators rewrote in production: one step a shot, how
+ *  each dish is made, and the product's real size and look. Any reel type, any cuisine. */
+const foodDetails = `- context.howItsMade: when any shot makes, serves or eats food or drink, one line for each dish or drink: how it is made and served in this reel's region, with the vessel, the tool, the heat and the stages you can see (for example how a flatbread is rolled, cooked on what and turned with what), and how it is eaten. From the script, the KB or what is usual in that region. "" when no shot shows food or drink.
+- A product's size: its real size in words when the KB or the script gives it (the pack weight and about how big it is in a hand), else "". Its looks: how what is inside looks when a shot shows it (colour, texture), else "".`;
+
+const foodAndHands = `Food, drink and hands (every reel type):
+- One action a shot. When a shot would show several hand steps with food or drink (add, mix, knead, roll, cook, flip, pour, serve, eat), each step is its own shot of at least 3 seconds, in order, each keeping the beat label. A person speaking to camera and a food step are never the same shot.
+${foodDetails}`;
+
 /** D623 — how a Founder-led reel is written, from what operators changed in production: one set
  *  for the speaking shots, the speaker alone in them, props that act out the line, lengths that fit
  *  the words, plain cuts, and the lead's manner written once. Shared by the draft and the edits. */
@@ -112,13 +121,14 @@ ${EDIT_CHIPS}`;
 
 const draft = `Write the full first draft from the confirmed card, in the client's layout and the client's words.
 header: title; format (the client's word for it); region; postDate as written, with the occasion in brackets; theme; aspect, targetLength and production as the KB says.
-context: purpose (what the reel is for); settingAndCamera (the setting and what is in it, occasion props, light, camera); disclaimers (which apply and why, or "None apply." when none does, never blank; ${disclaimerNames}); watchOuts (at least one, including every item still to confirm).
+context: purpose (what the reel is for); settingAndCamera (the setting and what is in it, occasion props, light, camera); disclaimers (which apply and why, or "None apply." when none does, never blank; ${disclaimerNames}); watchOuts (at least one, including every item still to confirm); howItsMade (below).
 cast: for each person a short key, the name, and a description in words (age, place, clothing, identity markers, voice). For a client avatar reuse its story and add this reel's styling, and give its avatarId; else null. Exactly one lead. manner: for the lead of a Founder-led reel, their manner (below); "" for everyone else.
-products: each product the reel shows on screen, as a short key and the name the client uses for it (an empty list when it shows none).
+products: each product the reel shows on screen, as a short key, the name the client uses for it, its size and its looks (below); an empty list when it shows none.
 locations: each distinct place the shots happen in, as a short key, a name and a description of the place in words (the space, its surfaces, furniture and light); one per set, an empty list when the setting is never shown.
 shots, in order: beat label, lengthSeconds, visual, vo, onScreenText, onScreen as the cast keys of who is on screen (empty for B-roll), products as the keys of the products it shows, uses or names in its visual or its vo (empty when none), and location as the key of where it happens ("" when it is no particular place).
 You never add pictures: the person adds every product's and location's images.
 ${assetNaming}
+${foodAndHands}
 ${founderLed}
 Follow the beats on the confirmed card, in order, using the client's examples for layout and voice. A topic beat is labelled for this reel's topic.
 summary: one line describing the draft.
@@ -126,7 +136,7 @@ ${settleAnswers("the first things your draft leaves empty, reading the script fr
 
 const edit = `The person asked for a change to the script or its notes. Return the smallest list of operations that does exactly what they asked and nothing else: every shot, line and field an operation does not name stays exactly as it is. Address shots and people by the ids in the script.
 Operations (fields an operation does not use are null):
-- set_field: path and value, for one field. Paths: header.<title|format|region|postDate|theme|aspect|targetLength|production|reelNumber>, context.<purpose|settingAndCamera|disclaimers>, context.watchOuts.<index>, cast.<id>.<name|description|manner>, scriptType ("Founder-led", or "" when it is none), shots.<id>.<beat|visual|vo|onScreenText|lengthSeconds>, notes.brief.
+- set_field: path and value, for one field. Paths: header.<title|format|region|postDate|theme|aspect|targetLength|production|reelNumber>, context.<purpose|settingAndCamera|disclaimers|howItsMade>, context.watchOuts.<index>, cast.<id>.<name|description|manner>, scriptType ("Founder-led", or "" when it is none), shots.<id>.<beat|visual|vo|onScreenText|lengthSeconds>, notes.brief.
 - update_shot: shotId and shot, to rewrite one shot.
 - insert_shot: afterShotId (null for the very start) and shot.
 - remove_shot: shotId.
@@ -139,11 +149,12 @@ Operations (fields an operation does not use are null):
 - set_lead: cast.castId.
 - link_avatar: cast.castId and cast.avatarId (a saved avatar's id, or null to unlink).
 - confirm_item: itemId, when the person confirms one of the items to confirm.
-- add_product: product.name. update_product: product.productId and product.name. remove_product: product.productId.
+- add_product: product.name, product.size and product.looks. update_product: product.productId, product.name, product.size and product.looks (the size and looks it has now when they do not change). remove_product: product.productId.
 - add_location: location.name and location.description. update_location: location.locationId, location.name and location.description. remove_location: location.locationId.
 In a shot, onScreen lists cast ids, products lists product ids, and location is a location id or "" for none. A shot may name a location or product you add in this same reply by its exact name. Give every shot you write its products and location, unchanged unless the change is about them.
 Never set or describe pictures: the person adds every product's and location's images.
 ${assetNaming}
+${foodAndHands}
 When the script type is founder-led, every shot you write or change follows these, and a person who asks for the lead's manner gets it with set_field cast.<id>.manner:
 ${founderLed}
 Never change the header's target length unless the person asks for it. When your shots add up to more or less than it, say so in your reply.
@@ -166,6 +177,7 @@ const importScript = `The person pasted a whole reel script. Turn it into this a
 - cast: every person the paste names, with their description as written, and exactly one lead (the one the paste calls the lead, else the one on screen most). onScreen lists the keys of who is on screen in the shot. When nobody is named, return one person named "Narrator" as the lead and set guessed.lead.
 - products: each of the client's products the paste shows on screen, with a short key. locations: each distinct place the shots happen in, with a short key, a name and a description built from the paste's words. Name and describe both as below; this is the one place the import writes words the paste does not, so the paste's own fields stay exactly as written. In each shot, products lists the keys of the products it shows, uses or names in its visual or its vo, and location the key of where it happens ("" when none). Empty lists when the paste shows none.
 ${assetNaming}
+${foodDetails}
 - Square-bracket placeholders stay exactly as written.
 - Anything with no place in these fields (a music cue, a props list, a director's note, a link, a disclaimer this reel does not use) goes into kept, word for word: name says in two or three words what it is ("music cue"), text is the piece as written.
 - A field the paste does not give is "" (an empty list for watchOuts). Never invent it.
@@ -190,7 +202,9 @@ export const scriptCopilotPrompt = {
   // 15 (D623): Founder-led rules in the draft and the edits (one set, speaker-only speaking shots,
   //    lengths from the words, props that act out the line, plain cuts, the lead's manner); the
   //    import reads the type; set_field reaches cast manner and the script type.
-  version: 15,
+  // 16 (D634): food and hands in every task that writes shots: one step a shot, how each dish is
+  //    made (context.howItsMade), and each product's size and look.
+  version: 16,
   rules,
   tasks: { extract, angles, card, draft, edit, inline, detect, import: importScript },
 } as const;

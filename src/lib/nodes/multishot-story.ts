@@ -27,6 +27,9 @@ export type MultishotStory = {
   manners?: Array<{ name: string; manner: string }>;
   /** D629 — the script's cast names, so a line's speaker can be told apart from someone unnamed. */
   castNames?: string[];
+  /** D634 — how the reel's food is made, and the products' size and look, as the script says. */
+  howItsMade?: string;
+  productDetails?: Array<{ name: string; size: string; looks: string }>;
 };
 
 export const EMPTY_STORY: MultishotStory = { purpose: "", before: [], onScreen: {} };
@@ -76,6 +79,8 @@ export function storyForCuts(args: {
     scriptType: args.people?.scriptType ?? null,
     manners: mannersFor(args.people, shownIds),
     castNames: args.people?.cast.map((c) => c.name) ?? [],
+    howItsMade: args.people?.howItsMade ?? "",
+    productDetails: (args.people?.products ?? []).filter((p) => p.size || p.looks),
   };
 }
 
@@ -97,6 +102,17 @@ export function reelTypeBlock(story: MultishotStory): string {
   if (story.manners?.length) {
     parts.push(`How they come across on camera (act it in the beats they are in; never describe their looks):\n${story.manners.map((m) => `- ${m.name}: ${m.manner}`).join("\n")}`);
   }
+  return parts.join("\n\n");
+}
+
+/** D634 — how the reel's food is made and what its products look like, for the user turn. Empty
+ *  when the script says neither. */
+export function foodBlock(story: MultishotStory): string {
+  const parts: string[] = [];
+  if (story.howItsMade?.trim()) parts.push(`How it's made (the script's own; follow it wherever a beat shows the food):\n${story.howItsMade.trim()}`);
+  const products = (story.productDetails ?? []).map((p) =>
+    `- ${p.name}: ${[p.size ? `size ${p.size}` : "", p.looks ? `inside, ${p.looks}` : ""].filter(Boolean).join("; ")}`);
+  if (products.length) parts.push(`The products as they really are:\n${products.join("\n")}`);
   return parts.join("\n\n");
 }
 
