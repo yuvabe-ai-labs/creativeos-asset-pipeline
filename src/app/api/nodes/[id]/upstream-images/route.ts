@@ -12,7 +12,7 @@ import {
   refEntriesOf,
   renderRefs,
   singleTakeRefDialect,
-  singleTakeTargetForProvider,
+  singleTakeTargetFor,
 } from "@/lib/nodes/ref-binding";
 import { videoModelsFrom } from "@/lib/ai-models/model-lists";
 import { getAiCatalog } from "@/lib/ai-models/catalog";
@@ -60,7 +60,7 @@ export async function GET(
           fallbackId: videoModelsFrom(catalog).defaultId,
         });
         const dialect = singleTakeRefDialect(
-          singleTakeTargetForProvider(catalog.models.find((m) => m.id === modelId && m.kind === "video")?.provider),
+          singleTakeTargetFor(catalog.models.find((m) => m.id === modelId && m.kind === "video")),
           refIds,
         );
         promptText = stored !== null && dialect ? renderRefs(stored, dialect).text : stored;

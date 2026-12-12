@@ -14,6 +14,9 @@ const OPTIONS: { value: VideoProvider; label: string }[] = [
   { value: "kling", label: "Kling" },
   { value: "gemini-omni", label: "Omni" },
   { value: "seedance", label: "Seedance" },
+  { value: "kling-4", label: "Kling 4.0" },
+  { value: "happy-wan", label: "HappyWan" },
+  { value: "h3", label: "H3 Max" },
 ];
 
 // D77: which video model family this motion prompt is written for. Locks to a connected

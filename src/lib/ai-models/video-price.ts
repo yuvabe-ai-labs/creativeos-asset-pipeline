@@ -20,7 +20,10 @@ export function videoSecondsUsd(
 
 /** The allowances videoEstimateUsd reads from a price row's estimate, for these resolutions. */
 export function videoEstimateKeys(resolutions: readonly string[]): string[] {
-  return ["input_tokens_per_image", "thought_tokens", ...resolutions.map((r) => `edit_input_tokens_per_second_${r}`)];
+  return [
+    "input_tokens_per_image", "included_input_tokens", "thought_tokens",
+    ...resolutions.map((r) => `edit_input_tokens_per_second_${r}`),
+  ];
 }
 
 /** What the run is reserved at: the seconds, plus the row's allowances for input and thinking. */
@@ -36,7 +39,11 @@ export function videoEstimateUsd(
   const extras = priceMeters(
     price,
     {
-      input_token: a.images * (e.input_tokens_per_image ?? 0) + (a.editInputSeconds ?? 0) * perEditSecond,
+      // D635 — `included_input_tokens`: what every request gets before input is billed (H3 Max: 4,096).
+      input_token: Math.max(
+        0,
+        a.images * (e.input_tokens_per_image ?? 0) + (a.editInputSeconds ?? 0) * perEditSecond - (e.included_input_tokens ?? 0),
+      ),
       thought_token: e.thought_tokens ?? 0,
     },
     videoDims(a.resolution, a.audioEnabled),
@@ -57,6 +64,8 @@ export function videoUsageMeters(usage: VideoProviderUsage): MeterQuantities {
       return { video_output_token: usage.completionTokens };
     case "kling":
       return { provider_unit: usage.units };
+    case "h3":
+      return { video_second: usage.seconds, input_token: usage.billableReferenceTokens };
     default: {
       const unknown: never = usage;
       return unknown;
@@ -79,6 +88,7 @@ export function videoBillSource(usage: VideoProviderUsage): "provider_charge" | 
       return "provider_charge";
     case "omni":
     case "seedance":
+    case "h3":
       return "provider_usage";
     default: {
       const unknown: never = usage;

@@ -1,11 +1,11 @@
 import "server-only";
-import { logger } from "@trigger.dev/sdk/v3";
-import { submitFalJob, getFalStatus, getFalVideoResult, FalHttpError, type FalJob } from "@/lib/fal/client";
+import { z } from "zod";
 import { isSequenceVoParagraph, withShortSequenceVoPrefix } from "@/lib/nodes/multishot-plan";
 import type { VideoGenResult } from "../types";
 import { isVideoAudioEnabled } from "../cost";
 import { avoidClause } from "./avoid-clause";
 import { NO_ON_SCREEN_TEXT_LINE, SPEECH_TIMING, hasSpokenLine, shortSoundLine } from "../compose-omni-prompt";
+import { runFalJob } from "./fal-queue";
 
 /**
  * D484 — Kling through fal.ai's queue instead of Kling's own API (pay per use, no subscription).
@@ -14,6 +14,8 @@ import { NO_ON_SCREEN_TEXT_LINE, SPEECH_TIMING, hasSpokenLine, shortSoundLine } 
  *   Kling 3.0       → fal-ai/kling-video/v3/{tier}/image-to-video
  *   Kling 3.0 Omni  → fal-ai/kling-video/o3/{tier}/reference-to-video ("Kling O3" on fal)
  *   Kling O1        → fal-ai/kling-video/o1/image-to-video (frames) or …/o1/reference-to-video
+ *   Kling 4.0       → kling/v4/reference-to-video (D635: fal only, no native transport; resolution
+ *                     is a field, not the path)
  * where the tier IS the resolution: standard = 720p, pro = 1080p, 4k = 4k. Prices per second match
  * Kling's own table at every tier, so cost.ts is unchanged for 3.0 and 3.0 Omni.
  *
@@ -27,7 +29,7 @@ import { NO_ON_SCREEN_TEXT_LINE, SPEECH_TIMING, hasSpokenLine, shortSoundLine } 
  *     "Avoid: …" line (Q2), as on Gemini Omni and Veo — on a single prompt only, not in a shot list.
  */
 
-export type KlingFalModel = "kling-3-0" | "kling-3-0-omni" | "kling-o1";
+export type KlingFalModel = "kling-3-0" | "kling-3-0-omni" | "kling-o1" | "kling-4-0";
 
 export type KlingFalInput = {
   prompt: string;
@@ -293,64 +295,68 @@ function klingO1Request(input: KlingFalInput): KlingFalRequest {
   };
 }
 
+/**
+ * D635 — Kling 4.0, per fal's kling/v4/reference-to-video schema (read 2026-12-12):
+ *   - start_image_url, end_image_url and image_urls, all optional; frames "count toward the image
+ *     reference limit" of 10, which the catalog row's maxImagesWithFrames carries;
+ *   - `prompt` or `multi_prompt` (shots of at most 512 characters, integer durations; "the video
+ *     duration is the sum of the shot durations");
+ *   - duration an integer 3–30, resolution a field (720p / 1080p / 4k), aspect_ratio a field;
+ *   - no negative-prompt field and no audio switch, so the negative prompt rides as an Avoid line
+ *     (as on 3.0 Omni) and no audio flag is sent.
+ */
+const KLING_4_ENDPOINT = "kling/v4/reference-to-video";
+const KLING_4_RESOLUTIONS = ["720p", "1080p", "4k"];
+const KLING_4_ASPECT_RATIOS = ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"];
+
+function kling40Request(input: KlingFalInput): KlingFalRequest {
+  const { params, referenceUrls } = input;
+  // D638 — its writer uses "@Image N" handles; multishot ladders use Kling's "@image_N".
+  const tagged = toFalImageTags(input.prompt).replace(/@Image (\d+)/g, "@Image$1");
+  const { fields, ladderSeconds } = promptFields(tagged, {
+    shots: true,
+    multiShot: false,
+    extra: [avoidClause(String(params.negative_prompt ?? ""))].filter(Boolean),
+  });
+  // fal's v4 shot duration is an integer, where v3/O3 take a string.
+  if (Array.isArray(fields.multi_prompt)) {
+    fields.multi_prompt = (fields.multi_prompt as Array<{ prompt: string; duration: string }>).map((s) => ({
+      prompt: s.prompt,
+      duration: Number(s.duration),
+    }));
+  }
+  const duration = clampDuration(ladderSeconds ?? params.duration, 3, 30);
+  const resolution = String(params.resolution ?? "720p");
+  const ratio = String(params.aspect_ratio ?? "9:16");
+  return {
+    endpoint: KLING_4_ENDPOINT,
+    body: {
+      ...fields,
+      ...(input.startFrameUrl ? { start_image_url: input.startFrameUrl } : {}),
+      ...(input.endFrameUrl ? { end_image_url: input.endFrameUrl } : {}),
+      ...(referenceUrls.length > 0 ? { image_urls: referenceUrls } : {}),
+      duration,
+      resolution: KLING_4_RESOLUTIONS.includes(resolution) ? resolution : "720p",
+      aspect_ratio: KLING_4_ASPECT_RATIOS.includes(ratio) ? ratio : "9:16",
+    },
+    durationSeconds: duration,
+  };
+}
+
 export function buildKlingFalRequest(model: KlingFalModel, input: KlingFalInput): KlingFalRequest {
   switch (model) {
     case "kling-3-0": return kling30Request(input);
     case "kling-3-0-omni": return kling30OmniRequest(input);
     case "kling-o1": return klingO1Request(input);
+    case "kling-4-0": return kling40Request(input);
   }
 }
 
-// The same polling contract as the native transport (kling.ts): 5 s interval, a run of 10 failed
-// checks tolerated, a 30-minute deadline. The job is billed once submitted, so nothing here ever
-// resubmits; a lost poll only ever ends in "it may still be running at the vendor".
-const POLL_INTERVAL_MS = 5_000;
-const MAX_CONSECUTIVE_POLL_FAILURES = 10;
-const POLL_DEADLINE_MS = 30 * 60_000;
-
-function isRetryable(e: unknown): boolean {
-  if (e instanceof FalHttpError) return e.status === 429 || e.status >= 500;
-  // `fetch` throws a bare TypeError on a network-level failure.
-  return e instanceof TypeError;
-}
-
-async function waitForFalVideo(job: FalJob): Promise<string> {
-  const deadline = Date.now() + POLL_DEADLINE_MS;
-  let consecutiveFailures = 0;
-
-  for (;;) {
-    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
-    if (Date.now() > deadline) {
-      throw new Error(
-        `Kling job ${job.requestId} on fal did not finish within ${POLL_DEADLINE_MS / 60_000} minutes. ` +
-          `It may still be running at the vendor.`,
-      );
-    }
-    try {
-      const status = await getFalStatus(job.statusUrl);
-      consecutiveFailures = 0;
-      logger.info("Kling (fal) job status", { requestId: job.requestId, status });
-      if (status !== "COMPLETED") continue;
-      return (await getFalVideoResult(job.responseUrl, "Kling")).videoUrl;
-    } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
-      if (!isRetryable(e)) throw new Error(`Kling generation failed: ${message}`);
-      consecutiveFailures += 1;
-      logger.warn("Kling (fal) poll failed, retrying", { requestId: job.requestId, consecutiveFailures, error: message });
-      if (consecutiveFailures >= MAX_CONSECUTIVE_POLL_FAILURES) {
-        throw new Error(
-          `Kling polling on fal failed ${consecutiveFailures} times in a row for job ${job.requestId} ` +
-            `(last: ${message}). It may still be running at the vendor.`,
-        );
-      }
-    }
-  }
-}
+// fal's result carries the video only; settlement charges on the requested length.
+const KlingResultSchema = z.object({ video: z.object({ url: z.string() }) });
 
 export async function generateKlingOnFal(model: KlingFalModel, input: KlingFalInput): Promise<VideoGenResult> {
   const request = buildKlingFalRequest(model, input);
-  const job = await submitFalJob(request.endpoint, request.body, "Kling");
-  logger.info("Kling job queued on fal", { requestId: job.requestId, endpoint: request.endpoint });
-  const videoUrl = await waitForFalVideo(job);
-  return { videoUrl, durationSeconds: request.durationSeconds };
+  const result = await runFalJob(request.endpoint, request.body, KlingResultSchema, "Kling");
+  return { videoUrl: result.video.url, durationSeconds: request.durationSeconds };
 }

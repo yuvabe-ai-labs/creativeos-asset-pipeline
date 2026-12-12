@@ -1,8 +1,10 @@
 import "server-only";
 import {
-  generateWithKling, klingEndpoint, build3_0Settings, buildO1Settings, build30OmniSettings,
+  generateWithKling, generateKling4, klingEndpoint, build3_0Settings, buildO1Settings, build30OmniSettings,
   type KlingSettingsBuilder,
 } from "./providers/kling";
+import { generateWithHappyWan } from "./providers/happy-wan";
+import { generateWithH3Max } from "./providers/h3-max";
 import type { KlingFalModel } from "./providers/kling-fal";
 import { generateWithSeedance } from "./providers/seedance";
 import { generateWithOmni, OMNI_11, OMNI_12, type OmniVersion } from "./providers/gemini-omni";
@@ -33,4 +35,9 @@ export const videoAdapters: Readonly<Record<string, VideoAdapter>> = {
     generateWithSeedance(input, spec.imageInputs.maxReferenceImages, providerModelId),
   "video:gemini-omni-1.2-flash": omni(OMNI_12),
   "video:gemini-omni-1.1-flash": omni(OMNI_11),
+  // D635 — on fal only. The fal endpoint is the row's provider_model_id (Kling 4.0's is fixed in kling-fal.ts).
+  "video:kling-4-0": (input) => generateKling4(input),
+  "video:happy-wan": (input, { providerModelId, spec }) => generateWithHappyWan(providerModelId, spec.label, input),
+  "video:happy-wan-prime": (input, { providerModelId, spec }) => generateWithHappyWan(providerModelId, spec.label, input),
+  "video:h3-max": (input, { providerModelId }) => generateWithH3Max(providerModelId, input),
 };
