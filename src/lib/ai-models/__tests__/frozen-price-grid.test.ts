@@ -46,6 +46,8 @@ describe("migration 0078's prices over every setting", () => {
     const grid: Record<string, number | null> = {};
     for (const model of imageModelsFrom(seededModelCatalog()).all) {
       const price = priceOf(model.id);
+      // A model priced after 0078 (Nano Banana 3, 0114) is pinned by its own test, not this grid.
+      if (!price) continue;
       for (const quality of options(param(model.params, "quality"), true))
         for (const aspectRatio of options(param(model.params, "aspect_ratio"), false))
           for (const imageSize of options(param(model.params, "image_size"), false))

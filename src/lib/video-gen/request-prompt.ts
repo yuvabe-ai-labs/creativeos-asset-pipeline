@@ -1,4 +1,5 @@
 import { NO_ON_SCREEN_TEXT_LINE, soundDesignClause } from "./compose-omni-prompt";
+import { promptProviderOf } from "./prompt-provider";
 
 /**
  * D443/D445 — the lines every video request carries around its prompt, in one place.
@@ -18,10 +19,11 @@ export function withRequestLines(
   // D472 — Kling and Seedance make sound by default too, so they get the same sound clause Omni
   // does (composeOmniPrompt adds Omni's): who speaks, or that nobody does.
   const sound = soundDesignClause(prompt);
+  const provider = promptProviderOf(args.provider);
   const parts =
-    args.provider === "kling"
+    provider === "kling"
       ? [args.rolesLine, NO_ON_SCREEN_TEXT_LINE, sound, prompt]
-      : args.provider === "seedance"
+      : provider === "seedance"
         ? [args.rolesLine, prompt, NO_ON_SCREEN_TEXT_LINE, sound]
         : [args.rolesLine, prompt];
   return parts.filter((p) => p.trim()).join("\n\n");

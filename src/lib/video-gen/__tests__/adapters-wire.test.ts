@@ -61,9 +61,47 @@ describe("video adapters send today's vendor model (D561)", () => {
   it("covers every live and hidden video model below", () => {
     const live = seededModelCatalog().models.filter((m) => m.kind === "video" && m.status !== "retired");
     expect(live.map((m) => m.id).sort()).toEqual([
+      "alibaba:happy-wan", "alibaba:happy-wan-prime",
       "gemini:gemini-omni-1.1-flash", "gemini:gemini-omni-1.2-flash",
-      "kling:kling-3-0", "kling:kling-3-0-omni", "kling:kling-o1", "seedance:seedance-2-5",
+      "kling:kling-3-0", "kling:kling-3-0-omni", "kling:kling-4-0", "kling:kling-o1",
+      "minimax:h3-max", "seedance:seedance-2-5",
     ]);
+  });
+
+  // D635 — fal only: the endpoint is the row's provider_model_id, sent as fal's schema asks.
+  describe("the fal-only models", () => {
+    const REFS: VideoGenInput = { prompt: "@Image 1 pours", referenceUrls: ["https://x.test/r.png"], params: { duration: 5 } };
+
+    it("Kling 4.0 → kling/v4/reference-to-video", async () => {
+      await run("kling:kling-4-0");
+      expect(fake.submitFalJob).toHaveBeenCalledWith(
+        "kling/v4/reference-to-video",
+        expect.objectContaining({ start_image_url: "https://x.test/start.png", duration: 5 }),
+        "Kling",
+      );
+    });
+
+    it("HappyWan and HappyWan Prime → their own endpoints, references only", async () => {
+      await run("alibaba:happy-wan", REFS);
+      expect(fake.submitFalJob).toHaveBeenLastCalledWith(
+        "alibaba/happy-wan/reference-to-video",
+        expect.objectContaining({ prompt: "Image 1 pours", reference_image_urls: ["https://x.test/r.png"] }),
+        "HappyWan",
+      );
+      await run("alibaba:happy-wan-prime", REFS);
+      expect(fake.submitFalJob).toHaveBeenLastCalledWith(
+        "alibaba/happy-wan/prime/reference-to-video", expect.any(Object), "HappyWan Prime",
+      );
+    });
+
+    it("H3 Max → minimax/h3-max/reference-to-video with prompt expansion off", async () => {
+      await run("minimax:h3-max");
+      expect(fake.submitFalJob).toHaveBeenCalledWith(
+        "minimax/h3-max/reference-to-video",
+        expect.objectContaining({ image_url: "https://x.test/start.png", prompt_expansion_mode: "disabled", resolution: "768P" }),
+        "H3 Max",
+      );
+    });
   });
 
   describe("Kling on fal (the default transport)", () => {

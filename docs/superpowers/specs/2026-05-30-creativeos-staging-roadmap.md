@@ -10129,3 +10129,92 @@ In the user turn the direction moves to directly above the shots (after the voic
 **Refines D620** (frame sheets) **and D621** (the script label rides with the story).
 
 **Originated →** [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §12.
+
+
+### D628 — Nano Banana 3 is a catalog row on the Interactions adapter, without 8K *(recorded 2026-12-11)*
+
+**Decision.** `gemini:gemini-nano-banana-3` (Google GA 2026-12-08) joins the image models through migrations 0113 (the `ai_models` row) and 0114 (its price), both generated from `src/lib/ai-models/seeds/nano-banana-3.ts` and pinned by a drift test. Its adapter key `image:gemini-nano-banana-3` maps to the same Interactions API call as Nano Banana 2.1 (D364), and the row carries `provider_model_id` itself: `seedSql` now writes that column when a row sets it, and leaves the frozen seeds' output unchanged. The row offers the fourteen ratios in Google's table for the model (1:1, 16:9, 9:16, 4:3, 3:4, 3:2, 2:3, 5:4, 4:5, 21:9, 4:1, 1:4, 8:1, 1:8) at 1K/2K/4K. Rates match 2.1: $1.50 per 1M input tokens, $30 per 1M image tokens ($0.0336 / $0.0504 / $0.113 per image), $7.50 per 1M text and thinking tokens. Thinking stays at Google's default (`medium`). The storyboard-panel and avatar-sheet defaults are unchanged.
+
+**Why.** It is Google's recommended image model for new work, and the Interactions path already exists, so no provider code changes. 512 is documented as unsupported.
+
+**Rejected.** 8K output: an 8K PNG runs to hundreds of MB, past what the storage upload and the canvas handle. A follow-up `update` setting `provider_model_id` after a plain `seedSql` insert: two statements for one row, and the test catalog would read the row without it. Moving the defaults to Nano Banana 3 in the same change: a separate call, after it has been tried on real panels.
+
+**Originated →** this entry.
+
+
+### D635 — Kling 4.0, HappyWan, HappyWan Prime and H3 Max as video models, on fal *(recorded 2026-12-12; refines D484, D551, D557, D561)*
+
+**Decision.** Four video models are added, each run through fal's queue and built from fal's own schema and model page (read 12 Dec 2026). Seedance 2.5 Flash is left out.
+- **Kling 4.0** (`kling/v4/reference-to-video`): start frame, end frame and reference images, 10 in all; 3–30 seconds; 720p, 1080p and 4k. It uses Kling's writer, and a shot list goes as fal's `multi_prompt`. With no negative-prompt field, the negative prompt goes as an Avoid line, as on 3.0 Omni. Its images are fitted to Kling's limits. It has no native transport.
+- **HappyWan and HappyWan Prime** (`alibaba/happy-wan/…/reference-to-video`): reference images only, up to 50, with no frame fields; 2–45 seconds; 480p, 720p and 1080p; audio on or off. A request carrying a frame is refused, not sent without it. The clip's length is the one fal reports, which is what fal bills.
+- **H3 Max** (`minimax/h3-max/reference-to-video`): start frame, end frame and up to 9 reference images; 1–15 seconds; 480p, 768p and 1080p. Prompt expansion is off, because our writer has already written the prompt. Reference images are fitted to the 2:5–5:2 shape fal states. The run is charged on the seconds plus the reference tokens fal reports past the 4,096 each request includes. The estimate counts a tall image as 1,824 tokens, less those 4,096 (new estimate key `included_input_tokens`).
+- **Prompts.** HappyWan and H3 Max name images by position ("Image 1"): their prompts carry `@Image N` handles with the `@` dropped when sent, and Seedance's request lines (`promptProviderOf`). Each model's own writer is D638. What belongs to Seedance itself (the presenter's voice as an audio reference, refusing profile sheets) still checks the real provider.
+- **Prices** are fal's list prices, not its time-limited discounts.
+- **Shared code.** One fal submit-and-wait loop (`fal-queue.ts`) serves Kling and the new models: one submit, never resubmitted, the same 30-minute limit.
+
+**Why.** These four were the cheaper reference-led models close to Seedance worth trying for sales work. No run was made while adding them (no credits); the first runs are the test.
+
+**Rejected.**
+- A new prompt writer for each model: fal gives no prompt guide beyond naming images by position, which the Seedance writer already does.
+- MiniMax's prompt expansion: it rewrites a prompt the operator has already reviewed.
+- Adding them to Multishot: each needs its own writer and tests first.
+
+### D638 — Kling 4.0, HappyWan and H3 Max each get their own prompt writer *(recorded 2026-12-12; refines D243, D635)*
+
+**Decision.** Three new single-take writer records, one per model family, each written from that vendor's own prompting guidance (read 12 Dec 2026). The writer is chosen by model (`promptTargetOf`): Kling 4.0 → `kling-4`, HappyWan and HappyWan Prime → `happy-wan`, H3 Max → `h3`. They show in the prompt node's target picker too. All three write `@Image N` handles, sent as `@ImageN` to Kling 4.0 and as `Image N` to HappyWan and H3 Max. Sound, music and on-screen text stay with the request lines, so no writer writes dialogue, music or captions.
+- **Kling 4.0** (Kling's Kling 4.0 user guide):
+  - It opens with a role per image ("@Image 1 defines the product; preserve its …"), scoped where two images could supply the same thing.
+  - Then one opening sentence (who, where, doing what, how it feels), the action in order, one plainly named camera move, and the look as concrete light and materials.
+  - It closes with "One continuous shot with no cuts.", because Kling 4.0 cuts by default.
+  - Everything is said positively, with no lists of what to avoid, and without Kling 3.0's quality tag.
+- **H3 Max** (MiniMax's H3 prompt-writing guides on Hugging Face, fal's H3 guide):
+  - Each reference gets a job and how much of it to keep: fully, one attribute, or loosely.
+  - It runs in playback order: opening on the first frame, the action starting, developing and ending, and landing exactly on the end frame.
+  - Camera uses MiniMax's own form ("pushes in with small amplitude at slow speed").
+  - It allows at most two sentences of physical sound, and asks for a fuller prompt (about 120–300 words), because MiniMax's prompt rewrite is off (D635).
+- **HappyWan** (Alibaba's official guide for its reference-to-video Wan models; no HappyWan guide was found):
+  - Images are named in place ("the woman in @Image 1 lifts the jar in @Image 2").
+  - It describes the scene, because there is no first frame.
+  - The orbit stays under 45 degrees.
+  - It closes with Alibaba's "Generate single shot."
+
+**Why.** Each vendor asks for something different. Kling 4.0 splits shots by itself and wants a role per reference. H3 Max's quality depends on detail its own rewriter would add. HappyWan builds the scene from references with no frame. The borrowed Seedance and Kling 3.0 writers did none of this.
+
+**Rejected.**
+- Hand-writing MiniMax's six-section layout: it is the output of MiniMax's own rewriter, and its guides do not ask for it in a prompt.
+- Third-party HappyWan tips (quote marks for speech, `{}` for sound): not in any Alibaba source.
+- Multishot writers in the same change: they came with Multishot support, D639.
+
+**Measure (next).** The same few shots on each model against Seedance, with the cost approved first.
+
+### D639 — Kling 4.0, HappyWan, HappyWan Prime and H3 Max in Multishot *(recorded 2026-12-12; refines D235, D238, D244, D486, D635, D638)*
+
+**Decision.** The four fal models can be chosen on a Multishot node. Each lays its shots out in its vendor's own multi-shot form and has its own writer (`multishot-prompt-fal.ts`).
+- **Kling 4.0**:
+  - It uses Kling's triples, sent as fal's per-shot list, as on 3.0 Omni: 3–30 seconds, 512 characters a shot, no stated cap on shots.
+  - Its writer adds one job per reference and says things positively.
+  - It reads Kling 3.0 Omni's plans unchanged, so the two share a plan (D486).
+- **HappyWan and HappyWan Prime**:
+  - They use Alibaba's multi-shot formula: the rules for every shot as the overall description, then `Shot 1 [0–3 s] …`, `Shot 2 [3–6 s] …`. That gives 2–45 seconds.
+  - The writer says what the main person or object does in each shot, with the pictures named in place, because there is no first frame.
+  - The two share a plan.
+- **H3 Max**:
+  - It uses MiniMax's form: `[Shot 1] …`, then `[Shot 2] At 00:03.000, the camera cuts to …`, with cut times rather than ranges. That gives 1–15 seconds and a 7,000-character prompt.
+  - The writer opens each later shot with "the camera cuts to", makes each cut bring something new, and uses MiniMax's camera wording.
+- **Chosen by hand only.** They sit in their own list (`HAND_PICKED_MULTISHOT_MODELS`), apart from `MULTISHOT_MODELS`. Script grouping, the model a new Multishot node starts on and the help templates are unchanged: still 3–30 seconds, still Omni or Seedance.
+
+**Why.** The team wants to try the cheaper models on real multi-shot reels. Adding them to `MULTISHOT_MODELS` would have regrouped every new script into clips of up to 45 seconds and handed long clips to an untested model.
+
+**Rejected.**
+- Changing script grouping for the new models: script parsing stays as it is.
+- Seedance's `0-2s:` layout for HappyWan and H3 Max: each vendor publishes its own multi-shot form.
+
+### D641 — GPT Image 2.6 Sunburst and Flare are catalog rows on the OpenAI adapter, priced from OpenAI's own calculator *(recorded 2026-12-13)*
+
+**Decision.** `openai:gpt-image-2.6-sunburst` and `openai:gpt-image-2.6-flare` (OpenAI, 2026-11-04) join the image models through migrations 0117 (the `ai_models` rows) and 0118 (their prices), generated from `src/lib/ai-models/seeds/gpt-image-2-6.ts` and pinned by a drift test. They run on the existing OpenAI Image API path with GPT Image 2.5's settings, plus Complexity (low / medium / high, OpenAI's default high), which the provider now passes through when set. Token rates match 2.5: $5 text in, $8 image in, $30 image out per million. The per-image prices come from the formula in OpenAI's image-generation token calculator: 2.5's token count times 4.2 at low, 3.3 at medium and 1 from high up, so 2.6 costs more than 2.5 at low and medium and the same above. Reference images reserve at 2.5's measured 1550 tokens each.
+
+**Why.** OpenAI publishes the calculator, not a table. Its formula, run for 2.5, reproduces every price in 2.5's measured table (D365) at all five qualities and three sizes, and gives the calculator's own example for 2.6 (824 tokens, $0.02472, low at 1024×1024). Both checks are in the test, so the 2.6 table needs no paid generations to set.
+
+**Rejected.** Copying 2.5's table: it would under-reserve 2.6 at low (4.2×) and medium (3.3×). Measuring 2.6 with live generations first: the published formula already matches every measured 2.5 price. Offering SVG or animated GIF output: the canvas, storage and versions handle raster images only today.
+
+**Originated →** this entry.
