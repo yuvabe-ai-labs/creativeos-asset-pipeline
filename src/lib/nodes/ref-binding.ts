@@ -13,6 +13,7 @@ import {
   type TokenDialect,
 } from "./prompt-token-dialect";
 import { visionAttachmentsOf } from "./compose-message";
+import { promptTargetOf } from "@/lib/video-gen/prompt-provider";
 
 export type RefEntry = { id: string; label: string };
 
@@ -148,18 +149,20 @@ export function singleTakeRefDialect(
   ids: string[],
 ): TokenDialect | null {
   if (target === "gemini-omni") return imageRefDialect(ids);
-  if (target === "seedance") return seedanceImageDialect(ids);
+  // D638 — Kling 4.0, HappyWan and H3 Max are written in Seedance's "@Image N" handles.
+  if (target === "seedance" || target === "kling-4" || target === "happy-wan" || target === "h3") {
+    return seedanceImageDialect(ids);
+  }
   return null;
 }
 
 /**
- * A Video Gen model's provider (its catalog spec's `provider`) → the single-take prompt
- * target whose dialect its prompt is rendered in. Veo and Kling get undefined: prose, no tokens.
+ * A Video Gen model (its catalog spec's id and `provider`) → the single-take prompt target whose
+ * dialect its prompt is rendered in. Veo and Kling 3.x get undefined: prose, no tokens.
  */
-export function singleTakeTargetForProvider(provider: string | undefined): string | undefined {
-  if (provider === "gemini") return "gemini-omni";
-  if (provider === "seedance") return "seedance";
-  return undefined;
+export function singleTakeTargetFor(model: { id?: string; provider?: string } | undefined): string | undefined {
+  const target = promptTargetOf(model);
+  return target === "veo" || target === "kling" ? undefined : target;
 }
 
 /** The references a writer is sent, in the order it numbers them, each with a stored label. */

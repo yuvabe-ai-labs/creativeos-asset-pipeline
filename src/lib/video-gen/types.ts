@@ -94,7 +94,8 @@ export type EvaluatedConstraints = {
 
 export type VideoGenModelSpec = {
   id: string;
-  provider: "veo" | "openai" | "kling" | "gemini" | "seedance";
+  /** D635 — "alibaba" (HappyWan) and "minimax" (H3 Max) run on fal; their prompts are written as Seedance's (promptProviderOf). */
+  provider: "veo" | "openai" | "kling" | "gemini" | "seedance" | "alibaba" | "minimax";
   label: string;
   /** Short label for the compact model-picker chip; falls back to `label` when unset. */
   pickerLabel?: string;

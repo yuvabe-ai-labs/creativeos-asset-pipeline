@@ -1,4 +1,4 @@
-// D376 — fal queue REST client. Lip sync (D376) and Kling video (D484) both submit through it.
+// D376 — fal queue REST client. Lip sync (D376), Kling video (D484) and the D635 video models submit through it.
 // No `server-only`: the Trigger tasks import it.
 import { z } from "zod";
 
@@ -57,9 +57,14 @@ export async function getFalStatus(statusUrl: string, fetchImpl: typeof fetch = 
   return (await call(statusUrl, { method: "GET" }, StatusSchema, "status", fetchImpl)).status;
 }
 
+/** A completed job's result, checked against the endpoint's output schema. A job that failed at fal answers non-2xx: FalHttpError. */
+export async function getFalResult<T>(responseUrl: string, schema: z.ZodType<T>, what: string, fetchImpl: typeof fetch = fetch): Promise<T> {
+  return call(responseUrl, { method: "GET" }, schema, `${what} result`, fetchImpl);
+}
+
 /** The finished video of a completed job. A job that failed at fal answers non-2xx: FalHttpError. */
 export async function getFalVideoResult(responseUrl: string, what: string, fetchImpl: typeof fetch = fetch): Promise<{ videoUrl: string }> {
-  return { videoUrl: (await call(responseUrl, { method: "GET" }, VideoResultSchema, `${what} result`, fetchImpl)).video.url };
+  return { videoUrl: (await getFalResult(responseUrl, VideoResultSchema, what, fetchImpl)).video.url };
 }
 
 export async function getLipSyncResult(responseUrl: string, fetchImpl: typeof fetch = fetch): Promise<{ videoUrl: string }> {

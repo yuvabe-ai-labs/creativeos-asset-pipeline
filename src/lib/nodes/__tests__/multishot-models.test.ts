@@ -288,8 +288,9 @@ describe("multishotModelsSharingPlan", () => {
     expect(multishotModelsSharingPlan(OMNI_11)).toEqual([OMNI_11, GEMINI_OMNI_12_MODEL_ID]);
   });
 
-  it("leaves Kling and Seedance on their own", () => {
-    expect(multishotModelsSharingPlan(KLING_OMNI_MODEL_ID)).toEqual([KLING_OMNI_MODEL_ID]);
+  // D639 — Kling 4.0 reads Kling 3.0 Omni's triples and handles unchanged, so they share a plan.
+  it("shares Kling 3.0 Omni's plan only with Kling 4.0, and leaves Seedance on its own", () => {
+    expect(multishotModelsSharingPlan(KLING_OMNI_MODEL_ID)).toEqual([KLING_OMNI_MODEL_ID, "kling:kling-4-0"]);
     expect(multishotModelsSharingPlan(SEEDANCE_MODEL_ID)).toEqual([SEEDANCE_MODEL_ID]);
   });
 

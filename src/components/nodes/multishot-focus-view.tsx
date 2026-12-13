@@ -37,7 +37,7 @@ import {
   type MultishotDraft,
 } from "@/lib/nodes/multishot-draft";
 import {
-  MULTISHOT_MODELS,
+  SELECTABLE_MULTISHOT_MODELS,
   multishotCapabilityFor,
   checkLadder,
   describeCapability,
@@ -138,7 +138,7 @@ export function MultishotFocusView({
   const addable = canAddCut(draft.cuts, cap);
   // Base UI resolves SelectValue's label from `items`. Without it, a bare <SelectValue /> renders
   // the raw VALUE — which is why this trigger read "gemini:gemini-omni-1.1-flash".
-  const modelItems = Object.fromEntries(MULTISHOT_MODELS.map((m) => [m.id, m.label]));
+  const modelItems = Object.fromEntries(SELECTABLE_MULTISHOT_MODELS.map((m) => [m.id, m.label]));
 
   // Takes a TRANSFORM, not a finished array: the functional form is only protection if the
   // update actually derives from the latest state. Passing a `next` computed from the render
@@ -234,7 +234,7 @@ export function MultishotFocusView({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {MULTISHOT_MODELS.map((m) => (
+                    {SELECTABLE_MULTISHOT_MODELS.map((m) => (
                       <SelectItem key={m.id} value={m.id} className="items-start py-1.5">
                         <div className="flex flex-col items-start gap-0.5">
                           <span>{m.label}</span>

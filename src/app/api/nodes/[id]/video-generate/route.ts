@@ -40,7 +40,7 @@ import { referenceCapFor, selectReferences, sheetsUnusable } from "@/lib/video-g
 import {
   missingRefsMessage,
   refEntriesOf,
-  singleTakeTargetForProvider,
+  singleTakeTargetFor,
 } from "@/lib/nodes/ref-binding";
 import { apiError, apiOk, withNode } from "@/lib/api/route-helpers";
 import { isGeneratedImageType } from "@/lib/nodes/image-node-types";
@@ -105,7 +105,7 @@ export async function POST(
     const resolved = await resolveVideoGenPrompt(
       upstream,
       getPromptUpstream,
-      singleTakeTargetForProvider(config.provider),
+      singleTakeTargetFor(config),
     );
     if (!resolved.ok) return apiError(resolved.reason, 400);
     // BUG-010 — a citation whose image is gone would ship as plain text where a token belongs.
@@ -261,7 +261,7 @@ export async function POST(
     // then the avatar's front, cited images, the avatar's sheet and the rest, within the model's
     // cap. Never a silent cut: references selected beyond the cap are refused (D97).
     const modelLabel = config.label;
-    const singleTake = singleTakeTargetForProvider(config.provider);
+    const singleTake = singleTakeTargetFor(config);
     const avatarFrontId = promptUpstream.find((u) => u.data.presenter === true)?.nodeId ?? null;
     const avatarSheet = promptUpstream.find((u) => u.data.presenter === "sheet")?.nodeId ?? null;
     const assetIds = scriptAssetIds(allUpstream);
