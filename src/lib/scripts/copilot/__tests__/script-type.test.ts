@@ -67,7 +67,7 @@ const draft = (manner: string): DraftOutput => ({
   header: { title: "T", format: "Founder-led", region: "", postDate: "", theme: "", aspect: "9:16", targetLength: "30s", production: "" },
   context: { purpose: "", settingAndCamera: "", disclaimers: "None apply.", watchOuts: ["w"], howItsMade: "" },
   cast: [{ key: "j", name: "Jay", description: "50s, the brand's founder.", manner, avatarId: null, isLead: true }],
-  shots: [{ beat: "HOOK", lengthSeconds: 4, visual: "Jay at the counter.", vo: "Hello.", onScreenText: "", onScreen: ["j"], products: [], location: "" }],
+  shots: [{ beat: "HOOK", lengthSeconds: 4, visual: "Jay at the counter.", vo: "Hello.", onScreenText: "", onScreen: ["j"], voSpeaker: "", products: [], location: "" }],
   products: [], locations: [], summary: "", suggestions: [], answers: [],
 });
 
@@ -124,7 +124,7 @@ describe("the copilot's prompt (D623)", () => {
     expect(d).toContain("manner: for the lead of a Founder-led reel");
     expect(edit).toContain("cast.<id>.<name|description|manner>, scriptType");
     expect(imp).toContain("guessed.scriptType is true");
-    expect(scriptCopilotPrompt.version).toBe(16);
+    expect(scriptCopilotPrompt.version).toBe(17);
   });
 });
 
@@ -135,7 +135,7 @@ const op = (o: Partial<EditOp> & Pick<EditOp, "op">): EditOp => ({
   path: null, value: null, shotId: null, afterShotId: null, shot: null, second: null, list: null,
   cast: null, itemId: null, product: null, location: null, ...o,
 });
-const fields = (location: string, vo = "Hi.") => ({ beat: "HOOK", lengthSeconds: 3, visual: "v", vo, onScreenText: "", onScreen: [lead.id], products: [], location });
+const fields = (location: string, vo = "Hi.") => ({ beat: "HOOK", lengthSeconds: 3, visual: "v", vo, onScreenText: "", onScreen: [lead.id], voSpeaker: "", products: [], location });
 
 describe("an edit's shots and the locations it adds (D623)", () => {
   it("keeps a location a shot names before the operation that adds it, by name or by the id its name makes", () => {
@@ -176,11 +176,16 @@ describe("speaking lengths (D623)", () => {
     expect(out.shots[0].lengthSeconds).toBe(8);
     expect(out.shots[1].lengthSeconds).toBe(8);
   });
-  it("leaves b-roll, shots outside `only`, and any other script as they are", () => {
+  it("fits every shot with a line, b-roll and any script type included (D642), and leaves shots outside `only`", () => {
     const d = { ...founder, shots: founder.shots.map((s, i) => (i === 0 ? { ...s, onScreen: [], vo: words(15), lengthSeconds: 2 } : i === 1 ? { ...s, onScreen: [lead.id], vo: words(15), lengthSeconds: 2 } : s)) };
-    expect(fitSpeakingLengths(d).shots[0].lengthSeconds).toBe(2);
+    expect(fitSpeakingLengths(d).shots[0].lengthSeconds).toBe(8);
     expect(fitSpeakingLengths(d, new Set(["other"])).shots[1].lengthSeconds).toBe(2);
-    expect(fitSpeakingLengths({ ...d, scriptType: null }).shots[1].lengthSeconds).toBe(2);
+    expect(fitSpeakingLengths({ ...d, scriptType: null }).shots[1].lengthSeconds).toBe(8);
+  });
+
+  it("counts the shots a line runs over in its beat before lengthening it (D642)", () => {
+    const shots = founder.shots.slice(0, 2).map((s, i) => ({ ...s, beat: "HOOK", vo: i === 0 ? words(15) : "", lengthSeconds: 4 }));
+    expect(fitSpeakingLengths({ ...founder, shots }).shots.map((s) => s.lengthSeconds)).toEqual([4, 4]);
   });
 });
 

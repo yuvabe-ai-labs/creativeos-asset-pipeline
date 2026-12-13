@@ -5,6 +5,7 @@ import { SCRIPT_TYPE_LABEL } from "../script-types";
 import { openItemsLine } from "./brief";
 import { IMPORT_REPLY_PREFIX, MAX_MESSAGE_CHARS, NARRATOR } from "./constants";
 import { toScriptDoc } from "./draft";
+import { fitSpeakingLengthsReport, speakingSeconds } from "./speaking-length";
 import { formatFor } from "./formats";
 import { fillToFinal } from "./fill-to-final";
 import { stripFormatting, unmatchedShots } from "./import-check";
@@ -22,12 +23,11 @@ export function mightBeScript(text: string): boolean {
   return text.length > MAX_MESSAGE_CHARS || (text.length >= 400 && text.split("\n").filter((l) => l.trim()).length >= 6);
 }
 
-/** A shot the paste gives no timing for: its VO read aloud at about 2.5 words a second, 2 to 10
- *  seconds; 3 for a shot with no VO. */
+/** A shot the paste gives no timing for: as long as its VO takes to say (D642), up to 10 seconds; 3
+ *  for a shot with no VO. */
 export function estimateLength(vo: string): number {
-  const words = vo.trim().split(/\s+/).filter(Boolean).length;
-  if (words === 0) return 3;
-  return Math.min(10, Math.max(2, Math.round(words * 0.4)));
+  // D642 — the same rule a timed shot is held to, so an estimate is never lengthened again.
+  return vo.trim() ? speakingSeconds(vo) : 3;
 }
 
 /** §5.3 — the pasted number, unless another of the client's scripts has it; then the next free one.
@@ -142,6 +142,12 @@ export function buildImport(
   const shotName = (i: number) => `S${i + 1}`;
   const guesses: Guess[] = [];
   const questions: string[] = [];
+  // D642 — a pasted timing too short to say its line is lengthened, and said so: Reel 45's outro
+  // came pasted as 3 s for a 10-word line and was cut off.
+  const fitted = fitSpeakingLengthsReport(doc);
+  doc = fitted.doc;
+  const tooShort = fitted.raised.filter((id) => !untimed.includes(doc.shots.findIndex((s) => s.id === id)));
+
   if (untimed.length > 0) {
     const paths = untimed.map((i) => `shots.${doc.shots[i].id}.lengthSeconds`);
     if (untimed.length === doc.shots.length) {
@@ -211,6 +217,11 @@ export function buildImport(
   const keptText = keptTexts.length > 0 ? `From the pasted script:\n\n${keptTexts.join("\n\n")}` : "";
   const keptCut = keptText.length > NOTES_BRIEF_MAX;
   if (keptCut) guesses.push({ text: "Some of the kept text didn't fit in the notes. Copy the rest from the paste.", paths: [] });
+  // D642 — after the paste's own checks: the shots made longer so their lines can be said.
+  if (tooShort.length > 0) {
+    const names = listOf(tooShort.map((id) => shotName(doc.shots.findIndex((s) => s.id === id))));
+    guesses.push({ text: `${names} ${tooShort.length === 1 ? "was" : "were"} too short to say ${tooShort.length === 1 ? "its line" : "their lines"}, so ${tooShort.length === 1 ? "it was" : "they were"} lengthened.`, paths: tooShort.map((id) => `shots.${id}.lengthSeconds`) });
+  }
 
   const notes: ScriptNotes = {
     brief: keptText.slice(0, NOTES_BRIEF_MAX),

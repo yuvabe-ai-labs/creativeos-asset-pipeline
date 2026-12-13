@@ -10480,3 +10480,16 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 **Rejected.** Copying 2.5's table: it would under-reserve 2.6 at low (4.2×) and medium (3.3×). Measuring 2.6 with live generations first: the published formula already matches every measured 2.5 price. Offering SVG or animated GIF output: the canvas, storage and versions handle raster images only today.
 
 **Originated →** this entry.
+
+### D642 — Who says each line is decided when the script is written; every line gets the time it needs, and the canvas says when it does not *(recorded 2026-12-13; refines D267, D472, D474, D623, D640)*
+
+**Decision.**
+- **Who says it.** Each shot with a vo records whose voice says it (`voSpeaker`: a cast id, or "narrator"). The script copilot (v17) fills it in the draft, the edits and the import; in a reel where one person does the talking (an avatar, a presenter, a founder, a creator), every unlabelled line is theirs. A doc saved before it, with a one-person cast, reads that person.
+- **To the canvas.** When a saved script is added to a canvas, each line is printed with its speaker: "Name (to camera):" where the script puts them on screen in that shot, "Name (voice, off-screen):" where it does not, "Narrator:" for the narrator. The copilot's own example scripts are printed without labels, so it never copies them into a line.
+- **The canvas parse** (script-parse v14) keeps a named person's off-screen voice as that person (`offScreen: true`, marked as decided by the script) instead of turning it into the narrator with "<name>'s voice" in its delivery.
+- **Time to say it, every script.** The speaking-length rule (0.4 s a word plus 1.5 s, at least 5 s, a number a word per digit) now applies to every script type, not only Founder-led. A line also counts the shots after it in the same beat that have none of their own; what is missing goes on its own shot, up to 10 s. An import lengthens a pasted timing too short to say its line and lists those shots to check; a shot with no timing is estimated by the same rule.
+- **The canvas warning** uses the same rule (it counted words by spaces at 2.5 a second) and shows on the Multishot node itself, not only in its focus view.
+
+**Why.** Reel 45 (13 Dec 2026): the saved script had James as its only speaker and who is on screen in every shot, but every line reached the canvas as the narrator, so the operator set all nine by hand. Its outro, "Jackfruit365 Green Jackfruit Flour. Available on Amazon.", came as 3 s; the canvas counted 6 words and passed 4 s with no warning, and the clip was cut off. The operator lengthened S1, S3, S4, S6 and S9 by hand to the lengths this rule gives.
+
+**Rejected.** Deciding the speaker on the canvas from the script's on-screen lists alone (D640): it never ran, because the lines arrived as the narrator. Keeping a pasted script's timings as written: they cut lines off, so they are lengthened and listed for the person to check.

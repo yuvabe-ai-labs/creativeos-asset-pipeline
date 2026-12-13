@@ -16,7 +16,7 @@ const op = (o: Partial<EditOp> & Pick<EditOp, "op">): EditOp => ({
   itemId: null, product: null, location: null, ...o,
 });
 const fields = (o: Partial<ShotFields> = {}): ShotFields => ({
-  beat: "HOOK", lengthSeconds: 4, visual: "v", vo: "", onScreenText: "", onScreen: [], products: [], location: "", ...o,
+  beat: "HOOK", lengthSeconds: 4, visual: "v", vo: "", onScreenText: "", onScreen: [], voSpeaker: "", products: [], location: "", ...o,
 });
 
 const draft = (over: Partial<DraftOutput> = {}): DraftOutput => ({

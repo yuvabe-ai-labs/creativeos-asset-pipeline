@@ -30,18 +30,32 @@ export function speakingSeconds(vo: string): number {
   return Math.min(MAX_SPEAKING_SECONDS, Math.max(MIN_SPEAKING_SECONDS, Math.ceil(words * SECONDS_PER_WORD + LINE_LEAD_SECONDS)));
 }
 
-/** For a Founder-led script: each shot where the lead is on screen and speaks, among `only` when
- *  given, raised to fit its words. Any other script comes back as it is. */
-export function fitSpeakingLengths(doc: ScriptDoc, only?: ReadonlySet<string>): ScriptDoc {
-  if (doc.scriptType !== "founder-led") return doc;
-  const lead = doc.cast.find((c) => c.isLead)?.id;
-  let changed = false;
-  const shots = doc.shots.map((s) => {
-    if ((only && !only.has(s.id)) || !lead || !s.onScreen.includes(lead) || !s.vo.trim()) return s;
-    const need = speakingSeconds(s.vo);
-    if (s.lengthSeconds >= need) return s;
-    changed = true;
-    return { ...s, lengthSeconds: need };
+/** D642 — the seconds a line needs, without the one-shot cap: for a line that runs over several
+ *  shots or a whole clip. 0 for no words. */
+export function neededSeconds(vo: string): number {
+  const words = spokenWords(vo);
+  return words === 0 ? 0 : Math.max(MIN_SPEAKING_SECONDS, Math.ceil(words * SECONDS_PER_WORD + LINE_LEAD_SECONDS));
+}
+
+/** D623, D642 — every script, any type: each shot with a line, among `only` when given, made long
+ *  enough to say it. A line plays over its own shot and the shots after it in the same beat that
+ *  have none of their own, so those count too; what is missing goes on the line's own shot, up to
+ *  MAX_SPEAKING_SECONDS. A length is never lowered. `raised` names the shots made longer. */
+export function fitSpeakingLengthsReport(doc: ScriptDoc, only?: ReadonlySet<string>): { doc: ScriptDoc; raised: string[] } {
+  const shots = [...doc.shots];
+  const raised: string[] = [];
+  shots.forEach((s, i) => {
+    if ((only && !only.has(s.id)) || !s.vo.trim()) return;
+    let span = s.lengthSeconds;
+    for (let j = i + 1; j < shots.length && !shots[j].vo.trim() && shots[j].beat === s.beat; j++) span += shots[j].lengthSeconds;
+    const missing = neededSeconds(s.vo) - span;
+    if (missing <= 0 || s.lengthSeconds >= MAX_SPEAKING_SECONDS) return;
+    shots[i] = { ...s, lengthSeconds: Math.min(MAX_SPEAKING_SECONDS, s.lengthSeconds + missing) };
+    raised.push(s.id);
   });
-  return changed ? { ...doc, shots } : doc;
+  return raised.length ? { doc: { ...doc, shots }, raised } : { doc, raised };
+}
+
+export function fitSpeakingLengths(doc: ScriptDoc, only?: ReadonlySet<string>): ScriptDoc {
+  return fitSpeakingLengthsReport(doc, only).doc;
 }

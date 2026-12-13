@@ -72,6 +72,9 @@ export function toShot(id: string, f: ShotFields, resolve: (ref: string) => stri
   // An unknown product or place is dropped, not rejected: a slightly-off draft is repaired (as cast).
   const products = [...new Set(f.products.map(assets.product).filter((x): x is string => x !== null))];
   const location = f.location.trim() ? assets.location(f.location) : null;
+  // D642 — whose voice says the line: a cast member, or the narrator; an unknown name is dropped.
+  const said = (f.voSpeaker ?? "").trim();
+  const voSpeaker = !f.vo.trim() || !said ? null : said.toLowerCase() === "narrator" ? "narrator" : resolve(said);
   return {
     id,
     beat: cut(f.beat, 40),
@@ -82,6 +85,7 @@ export function toShot(id: string, f: ShotFields, resolve: (ref: string) => stri
     onScreen,
     products,
     location,
+    ...(voSpeaker ? { voSpeaker } : {}),
   };
 }
 

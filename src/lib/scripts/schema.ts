@@ -104,6 +104,9 @@ export const shotSchema = z.object({
   onScreenText: z.string().trim().max(500),
   /** Cast member ids on screen; empty means nobody (B-roll). */
   onScreen: z.array(z.string().min(1)),
+  /** D642 — whose voice says this shot's vo: a cast member's id, or "narrator" for a voice that is
+   *  no one in the cast. On or off screen follows from `onScreen`. Absent on docs stored before it. */
+  voSpeaker: z.string().min(1).max(64).optional(),
   /** D446 — product ids this shot shows; empty means none. Defaulted so stored docs still parse. */
   products: z.array(z.string().min(1)).default([]),
   /** D446 — the location id this shot is set in, or null. */

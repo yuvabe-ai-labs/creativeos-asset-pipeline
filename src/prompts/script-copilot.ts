@@ -76,6 +76,11 @@ const foodAndHands = `Food, drink and hands (every reel type):
 - One action a shot. When a shot would show several hand steps with food or drink (add, mix, knead, roll, cook, flip, pour, serve, eat), each step is its own shot of at least 3 seconds, in order, each keeping the beat label. A person speaking to camera and a food step are never the same shot.
 ${foodDetails}`;
 
+/** D642 — whose voice says each line, decided when the script is written, so the canvas never has
+ *  to guess it (an unlabelled line used to become the narrator). Shared by the draft, the edits and
+ *  the import. */
+const voSpeakerRule = `voSpeaker (every shot with a vo): whose voice says it. The cast key (draft) or id (edits) of the person whose line it is, or "narrator" for a voice that is no one in the cast. A person's line is theirs whether or not they are on screen in that shot: being on camera or heard off-screen follows from onScreen. In a reel where one person does the talking (an avatar, a presenter, a founder, a creator), every unlabelled line is theirs. "" when the shot has no vo.`;
+
 /** D623 — how a Founder-led reel is written, from what operators changed in production: one set
  *  for the speaking shots, the speaker alone in them, props that act out the line, lengths that fit
  *  the words, plain cuts, and the lead's manner written once. Shared by the draft and the edits. */
@@ -125,7 +130,8 @@ context: purpose (what the reel is for); settingAndCamera (the setting and what 
 cast: for each person a short key, the name, and a description in words (age, place, clothing, identity markers, voice). For a client avatar reuse its story and add this reel's styling, and give its avatarId; else null. Exactly one lead. manner: for the lead of a Founder-led reel, their manner (below); "" for everyone else.
 products: each product the reel shows on screen, as a short key, the name the client uses for it, its size and its looks (below); an empty list when it shows none.
 locations: each distinct place the shots happen in, as a short key, a name and a description of the place in words (the space, its surfaces, furniture and light); one per set, an empty list when the setting is never shown.
-shots, in order: beat label, lengthSeconds, visual, vo, onScreenText, onScreen as the cast keys of who is on screen (empty for B-roll), products as the keys of the products it shows, uses or names in its visual or its vo (empty when none), and location as the key of where it happens ("" when it is no particular place).
+shots, in order: beat label, lengthSeconds, visual, vo, onScreenText, onScreen as the cast keys of who is on screen (empty for B-roll), products as the keys of the products it shows, uses or names in its visual or its vo (empty when none), location as the key of where it happens ("" when it is no particular place), and voSpeaker (below).
+${voSpeakerRule}
 You never add pictures: the person adds every product's and location's images.
 ${assetNaming}
 ${foodAndHands}
@@ -137,7 +143,7 @@ ${settleAnswers("the first things your draft leaves empty, reading the script fr
 const edit = `The person asked for a change to the script or its notes. Return the smallest list of operations that does exactly what they asked and nothing else: every shot, line and field an operation does not name stays exactly as it is. Address shots and people by the ids in the script.
 Operations (fields an operation does not use are null):
 - set_field: path and value, for one field. Paths: header.<title|format|region|postDate|theme|aspect|targetLength|production|reelNumber>, context.<purpose|settingAndCamera|disclaimers|howItsMade>, context.watchOuts.<index>, cast.<id>.<name|description|manner>, scriptType ("Founder-led", or "" when it is none), shots.<id>.<beat|visual|vo|onScreenText|lengthSeconds>, notes.brief.
-- update_shot: shotId and shot, to rewrite one shot.
+- update_shot: shotId and shot, to rewrite one shot. Every shot you write carries its voSpeaker: ${voSpeakerRule}
 - insert_shot: afterShotId (null for the very start) and shot.
 - remove_shot: shotId.
 - split_shot: shotId, shot (the first half) and second (the second half).
@@ -175,6 +181,7 @@ const importScript = `The person pasted a whole reel script. Turn it into this a
 - One shot per row or scene of the paste, in order. The number of shots equals the number of rows or scenes.
 - beat and lengthSeconds come from the paste: "HOOK 0-4s" is beat "HOOK" and lengthSeconds 4; "0:04-0:09" is 5. When the paste gives a shot no timing, lengthSeconds is 0; the app estimates it. When the paste has no beat labels at all, label each shot yourself (HOOK, INTRO, …) and set guessed.beats.
 - cast: every person the paste names, with their description as written, and exactly one lead (the one the paste calls the lead, else the one on screen most). onScreen lists the keys of who is on screen in the shot. When nobody is named, return one person named "Narrator" as the lead and set guessed.lead.
+- ${voSpeakerRule} The paste's own speaker label on a line decides it when there is one.
 - products: each of the client's products the paste shows on screen, with a short key. locations: each distinct place the shots happen in, with a short key, a name and a description built from the paste's words. Name and describe both as below; this is the one place the import writes words the paste does not, so the paste's own fields stay exactly as written. In each shot, products lists the keys of the products it shows, uses or names in its visual or its vo, and location the key of where it happens ("" when none). Empty lists when the paste shows none.
 ${assetNaming}
 ${foodDetails}
@@ -204,7 +211,9 @@ export const scriptCopilotPrompt = {
   //    import reads the type; set_field reaches cast manner and the script type.
   // 16 (D634): food and hands in every task that writes shots: one step a shot, how each dish is
   //    made (context.howItsMade), and each product's size and look.
-  version: 16,
+  // 17 (D642): every shot with a vo says whose voice it is (voSpeaker), in the draft, the edits and
+  //    the import; one talking person's unlabelled lines are theirs.
+  version: 17,
   rules,
   tasks: { extract, angles, card, draft, edit, inline, detect, import: importScript },
 } as const;

@@ -12,6 +12,9 @@ export const shotFieldsSchema = z.object({
   onScreenText: z.string(),
   /** Cast member ids (edits) or cast keys (the first draft) of who is on screen; empty = B-roll. */
   onScreen: z.array(z.string()),
+  /** D642 — the cast id (edits) or key (the first draft) whose voice says `vo`, "narrator" for a
+   *  voice that is no one in the cast, "" when the shot has no vo. */
+  voSpeaker: z.string(),
   /** D447 — product ids (edits) or keys (the first draft) this shot shows; empty when none. */
   products: z.array(z.string()),
   /** D447 — the location id (edits) or key (the first draft) it is set in; "" when none. */

@@ -44,8 +44,8 @@ const DRAFT = {
   context: { purpose: "p", settingAndCamera: "s", disclaimers: "D1, D2, D4.", watchOuts: ["Keep it Kerala only."] },
   cast: [{ key: "sara", name: "Saraswathi", description: "55, Thrissur.", avatarId: null, isLead: true }],
   shots: [
-    { beat: "HOOK", lengthSeconds: 5, visual: "v", vo: "Happy Kerala Piravi.", onScreenText: "Kerala Piravi", onScreen: ["sara"], products: [], location: "" },
-    { beat: "REVIEW", lengthSeconds: 8, visual: "Use a real, cleared review on this theme: everyday ease.", vo: 'One customer wrote: "[real review, verbatim]".', onScreenText: "Customer review on Amazon", onScreen: [], products: [], location: "" },
+    { beat: "HOOK", lengthSeconds: 5, visual: "v", vo: "Happy Kerala Piravi.", onScreenText: "Kerala Piravi", onScreen: ["sara"], voSpeaker: "", products: [], location: "" },
+    { beat: "REVIEW", lengthSeconds: 8, visual: "Use a real, cleared review on this theme: everyday ease.", vo: 'One customer wrote: "[real review, verbatim]".', onScreenText: "Customer review on Amazon", onScreen: [], voSpeaker: "", products: [], location: "" },
   ],
   summary: "A couple's Piravi lunch.",
 };
@@ -295,7 +295,7 @@ describe("after the draft: chat edits", () => {
   });
 
   it("leaves a shot alone when the person typed into it while the copilot was rewriting it (final review 1)", async () => {
-    const m = fakeModel({ script_edit: [{ ops: [op({ op: "update_shot", shotId: "s03", shot: { beat: "INTRO", lengthSeconds: 4, visual: "Model visual.", vo: "Model line.", onScreenText: "Card", onScreen: ["meenakshi"], products: [], location: "" } })], reply: "Rewrote S3." }] });
+    const m = fakeModel({ script_edit: [{ ops: [op({ op: "update_shot", shotId: "s03", shot: { beat: "INTRO", lengthSeconds: 4, visual: "Model visual.", vo: "Model line.", onScreenText: "Card", onScreen: ["meenakshi"], voSpeaker: "", products: [], location: "" } })], reply: "Rewrote S3." }] });
     const typed = { ...doc, shots: doc.shots.map((s) => (s.id === "s03" ? { ...s, visual: "Typed by the person." } : s)) };
     const out = ok(await run(written, "rewrite S3", deps(m.call), { ...written, doc: typed, docVersion: 6 }));
     expect(out.patch).toBeNull();
@@ -343,7 +343,7 @@ describe("acceptProposal", () => {
       ...card,
       before: [doc.shots[3]],
       ops: [{ op: "update_shot", path: null, value: null, shotId: "s04", afterShotId: null, list: null, cast: null, itemId: null, product: null, location: null, second: null,
-        shot: { beat: "INTRO", lengthSeconds: 4, visual: "Proposed.", vo: "Proposed line.", onScreenText: "", onScreen: [], products: [], location: "" } }],
+        shot: { beat: "INTRO", lengthSeconds: 4, visual: "Proposed.", vo: "Proposed line.", onScreenText: "", onScreen: [], voSpeaker: "", products: [], location: "" } }],
     };
     const typed = { ...written, doc: { ...doc, shots: doc.shots.map((s) => (s.id === "s04" ? { ...s, vo: "Pasted by the person." } : s)) } };
     const out = ok(acceptProposal(typed, rewrite, gen));
@@ -399,7 +399,7 @@ describe("pasting a whole script (paste-a-script spec)", () => {
     expect(out.patch?.brief).toMatchObject({ phase: "written", imported: true, reelNumber: 7, card: null });
     expect(out.patch?.notes?.brief).toContain("From the pasted script:");
     expect(out.result).toHaveLength(1);
-    expect(out.result[0].content).toMatch(/^Imported Reel 07 · 9 shots · 50s\./);
+    expect(out.result[0].content).toMatch(/^Imported Reel 07 · 9 shots · 65s\./);
   });
 
   it("shows the skeleton the moment the reading starts, as a first draft does (D367)", async () => {
@@ -463,7 +463,7 @@ describe("pasting a whole script over a draft (spec §3, Q1)", () => {
     expect(out.patch).toBeNull();
     expect(onDraft).not.toHaveBeenCalled();
     expect(out.result[0].content).toBe("Replace the current draft with this script? Nothing changes until you choose.");
-    expect(out.result[0].card).toMatchObject({ kind: "import", status: "pending", summary: "Reel 07 · 9 shots · 50s", replacing: `${shotSummary(doc)} and its notes` });
+    expect(out.result[0].card).toMatchObject({ kind: "import", status: "pending", summary: "Reel 07 · 9 shots · 65s", replacing: `${shotSummary(doc)} and its notes` });
   });
 
   it("a few pasted rows the detector calls an edit go to the editor, not the importer (A3)", async () => {
@@ -478,7 +478,7 @@ describe("pasting a whole script over a draft (spec §3, Q1)", () => {
 describe("acceptImport", () => {
   const built = buildImport(REEL_07_IMPORT, { paste: REEL_07_PASTE, reelNumber: 7, takenReel: null, avatars: [] });
   if ("error" in built) throw new Error(built.error);
-  const card: ImportCard = { kind: "import", status: "pending", summary: "Reel 07 · 9 shots · 50s", replacing: shotSummary(doc), doc: built.doc, notes: built.notes, reply: built.reply };
+  const card: ImportCard = { kind: "import", status: "pending", summary: "Reel 07 · 9 shots · 65s", replacing: shotSummary(doc), doc: built.doc, notes: built.notes, reply: built.reply };
 
   it("replaces the draft and its notes whole, and keeps the import's guesses open", () => {
     expect(acceptImport(script({ doc }), card)).toEqual({
