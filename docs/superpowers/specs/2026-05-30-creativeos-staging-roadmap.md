@@ -10208,3 +10208,13 @@ In the user turn the direction moves to directly above the shots (after the voic
 **Rejected.**
 - Changing script grouping for the new models: script parsing stays as it is.
 - Seedance's `0-2s:` layout for HappyWan and H3 Max: each vendor publishes its own multi-shot form.
+
+### D641 — GPT Image 2.6 Sunburst and Flare are catalog rows on the OpenAI adapter, priced from OpenAI's own calculator *(recorded 2026-12-13)*
+
+**Decision.** `openai:gpt-image-2.6-sunburst` and `openai:gpt-image-2.6-flare` (OpenAI, 2026-11-04) join the image models through migrations 0117 (the `ai_models` rows) and 0118 (their prices), generated from `src/lib/ai-models/seeds/gpt-image-2-6.ts` and pinned by a drift test. They run on the existing OpenAI Image API path with GPT Image 2.5's settings, plus Complexity (low / medium / high, OpenAI's default high), which the provider now passes through when set. Token rates match 2.5: $5 text in, $8 image in, $30 image out per million. The per-image prices come from the formula in OpenAI's image-generation token calculator: 2.5's token count times 4.2 at low, 3.3 at medium and 1 from high up, so 2.6 costs more than 2.5 at low and medium and the same above. Reference images reserve at 2.5's measured 1550 tokens each.
+
+**Why.** OpenAI publishes the calculator, not a table. Its formula, run for 2.5, reproduces every price in 2.5's measured table (D365) at all five qualities and three sizes, and gives the calculator's own example for 2.6 (824 tokens, $0.02472, low at 1024×1024). Both checks are in the test, so the 2.6 table needs no paid generations to set.
+
+**Rejected.** Copying 2.5's table: it would under-reserve 2.6 at low (4.2×) and medium (3.3×). Measuring 2.6 with live generations first: the published formula already matches every measured 2.5 price. Offering SVG or animated GIF output: the canvas, storage and versions handle raster images only today.
+
+**Originated →** this entry.

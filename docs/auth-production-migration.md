@@ -2507,3 +2507,21 @@ where id in ('kling:kling-4-0', 'alibaba:happy-wan', 'alibaba:happy-wan-prime', 
 select model_id, effective_from, jsonb_array_length(lines) from ai_model_prices
 where model_id in ('kling:kling-4-0', 'alibaba:happy-wan', 'alibaba:happy-wan-prime', 'minimax:h3-max');
 ```
+
+## Migrations 0117–0118 — GPT Image 2.6 Sunburst and Flare in the model catalog (D641, 2026-12-13)
+
+`supabase/migrations/0117_ai_gpt_image_2_6_models.sql`, then `supabase/migrations/0118_ai_gpt_image_2_6_prices.sql`. Paste each into the Supabase SQL editor → Run, after 0116. Both are generated from `src/lib/ai-models/seeds/gpt-image-2-6.ts`; a test fails if a file and its builder differ.
+- 0117 adds the `ai_models` rows `openai:gpt-image-2.6-sunburst` and `openai:gpt-image-2.6-flare` (kind `image`, live, adapters `image:gpt-image-2.6-sunburst` / `image:gpt-image-2.6-flare`). Same settings as GPT Image 2.5, plus a Complexity option (low / medium / high, default high). They land last in the image picker (sort order 12 and 13); reorder them from Admin if wanted.
+- 0118 adds their price rows, effective 2026-11-04: $5 text input, $8 image input, $30 image output per million tokens, and a per-image price for each quality and size from OpenAI's calculator (for example $0.0247 low, $0.0435 medium, $0.0527 high at 1024×1024).
+
+**Apply after the code deploys:** the rows name adapters only the new build has. Applied first, the models show in the picker but their runs fail until the deploy lands.
+**Safe to re-run:** yes (`on conflict … do nothing`).
+**Ordering:** 0117 before 0118 (the price rows reference the models).
+**Rollback:** the price rows cannot be deleted (their date has passed, and the 0088 guard refuses it), so retire the models instead: `update ai_models set status = 'retired' where id in ('openai:gpt-image-2.6-sunburst', 'openai:gpt-image-2.6-flare');`.
+
+```sql
+-- expect 2 rows: both image, live, with their own adapter and provider model
+select id, kind, status, adapter_key, provider_model_id from ai_models where id like 'openai:gpt-image-2.6-%';
+-- expect 2 rows: effective 2026-11-04, 18 lines each (15 output_image by quality and size, 3 token meters)
+select model_id, effective_from, jsonb_array_length(lines) from ai_model_prices where model_id like 'openai:gpt-image-2.6-%';
+```
