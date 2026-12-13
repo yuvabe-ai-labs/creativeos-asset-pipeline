@@ -21,6 +21,8 @@ const seedream =
 export const imageAdapters: Readonly<Record<string, ImageAdapter>> = {
   "image:gpt-image-2.5-sunburst": openai,
   "image:gpt-image-2.5-flare": openai,
+  "image:gpt-image-2.6-sunburst": openai,
+  "image:gpt-image-2.6-flare": openai,
   "image:gpt-image-2": openai,
   "image:gpt-image-1-mini": openai,
   "image:gemini-2.5-flash-image": gemini,

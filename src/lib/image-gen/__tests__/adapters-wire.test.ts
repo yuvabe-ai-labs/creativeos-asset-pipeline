@@ -28,6 +28,8 @@ import { toImageClientSpec } from "@/lib/ai-models/to-spec";
 const TODAY: Record<string, string> = {
   "openai:gpt-image-2.5-sunburst": "gpt-image-2.5-sunburst",
   "openai:gpt-image-2.5-flare": "gpt-image-2.5-flare",
+  "openai:gpt-image-2.6-sunburst": "gpt-image-2.6-sunburst", // 0117 (D641)
+  "openai:gpt-image-2.6-flare": "gpt-image-2.6-flare", // 0117 (D641)
   "openai:gpt-image-2": "gpt-image-2",
   "openai:gpt-image-1-mini": "gpt-image-1-mini",
   "gemini:gemini-2.5-flash-image": "gemini-2.5-flash-image",
