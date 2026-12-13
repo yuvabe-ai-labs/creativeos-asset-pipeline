@@ -77,3 +77,32 @@ export async function listScriptDeleteBlocks(clientId: string): Promise<Record<s
     return {};
   }
 }
+
+/** D621 — a script's cast and who is on screen in each shot, by shot order. Null when not found. */
+export type ScriptPeople = {
+  cast: Array<{ id: string; name: string; isLead: boolean }>;
+  onScreen: string[][];
+};
+
+export async function getScriptPeople(clientId: string, scriptId: string): Promise<ScriptPeople | null> {
+  if (!isUuid(scriptId)) return null;
+  const supabase = createServerSupabase();
+  // Only the cast and the shots' on-screen lists: never the whole doc. An archived script still
+  // says who is in the shots of a canvas that was made from it.
+  const { data, error } = await supabase
+    .from("client_scripts")
+    .select("cast:doc->cast, shots:doc->shots")
+    .eq("id", scriptId)
+    .eq("client_id", clientId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const row = data as { cast: unknown; shots: unknown };
+  const cast = (Array.isArray(row.cast) ? row.cast : []).flatMap((c: any) =>
+    typeof c?.id === "string" && typeof c?.name === "string" ? [{ id: c.id, name: c.name, isLead: c.isLead === true }] : [],
+  );
+  const onScreen = (Array.isArray(row.shots) ? row.shots : []).map((s: any) =>
+    Array.isArray(s?.onScreen) ? s.onScreen.filter((id: unknown): id is string => typeof id === "string") : [],
+  );
+  return { cast, onScreen };
+}

@@ -4,7 +4,7 @@
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { GatedButton, GENERATE_OFF_REASON, SHARE_OFF_REASON } from "@/components/permissions/gated-button";
 import { useCan } from "@/components/permissions/use-can";
 import { useMoveScriptStage } from "@/hooks/queries/script-review";
 import { errorMessage } from "@/lib/avatars/utils";
@@ -58,14 +58,20 @@ export function ReviewActions({ clientId, script, review, commentCount, canvasAc
           Version {latest.number} · shared {formatShortDay(latest.sharedAt)}
         </span>
       )}
-      {canShare && (stage === "in_review" || (stage === "visualise" && canMove)) && (
-        <ShareDialog clientId={clientId} script={script} latest={latest} moving={stage === "visualise"} />
+      {(stage === "in_review" || stage === "visualise") && (
+        <ShareDialog
+          clientId={clientId}
+          script={script}
+          latest={latest}
+          moving={stage === "visualise"}
+          offReason={stage === "visualise" && !canMove ? GENERATE_OFF_REASON : !canShare ? SHARE_OFF_REASON : null}
+        />
       )}
       {canShare && path && <CopyLinkButton path={path} />}
-      {canMove && teamMovesFrom(stage).filter((m) => m !== "to_review").map((m) => (
-        <Button key={m} variant="outline" size="sm" disabled={move.isPending} onClick={() => void run(m)}>
+      {teamMovesFrom(stage).filter((m) => m !== "to_review").map((m) => (
+        <GatedButton key={m} allowed={canMove} variant="outline" size="sm" disabled={move.isPending} onClick={() => void run(m)}>
           {TEAM_STAGE_MOVES[m].label}
-        </Button>
+        </GatedButton>
       ))}
       {canvasAction}
       {latest && <CommentsButton count={commentCount} />}

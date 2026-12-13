@@ -30,3 +30,16 @@ describe("buildUserContent vision handling", () => {
     expect(content).toBe("PROMPT"); // plain string — no vision part
   });
 });
+
+describe("buildUserContent imageLabels (D619)", () => {
+  const img = (id: string) => ({ nodeId: id, label: "File", type: "file", text: "", fileKind: "image", fileUrl: `https://x/${id}.png` });
+  it("puts each given label in front of its picture", () => {
+    const c = buildUserContent("TURN", [img("a"), img("b")] as any, { labelImages: true, imageLabels: ["Reference image 1 · ref: a · product · A", "Reference image 2 · ref: b · location · B"] }) as any[];
+    expect(c[1]).toEqual({ type: "text", text: "Reference image 1 · ref: a · product · A" });
+    expect(c[3]).toEqual({ type: "text", text: "Reference image 2 · ref: b · location · B" });
+  });
+  it("keeps the old label when none is given", () => {
+    const c = buildUserContent("TURN", [img("a")] as any, { labelImages: true }) as any[];
+    expect(c[1]).toEqual({ type: "text", text: "Reference image 1:" });
+  });
+});

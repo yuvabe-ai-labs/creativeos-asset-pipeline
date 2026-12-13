@@ -101,7 +101,8 @@ describe("people write routes", () => {
   });
 
   describe("Invite someone new (spec §6.2)", () => {
-    it("takes the client from the URL, never from the body", async () => {
+    // Invite is switched off for now (ACTIVE_PERMISSIONS): a member never holds it. Turn this back on with it.
+    it.skip("takes the client from the URL, never from the body", async () => {
       m.caller = inviteHolderOnA();
       const res = await invitePOST(post({ email: "new@x.com", clientId: "cB" }), { params: Promise.resolve({ orgId: "org-1", clientId: "cA" }) });
       expect(res.status).toBe(200);
@@ -109,7 +110,8 @@ describe("people write routes", () => {
     });
 
     // An "already invited" refusal may name only clients the caller is on; the owner sees all.
-    it("passes an Invite holder's clients, and null for the owner", async () => {
+    // Invite is switched off for now (ACTIVE_PERMISSIONS): a member never holds it. Turn this back on with it.
+    it.skip("passes an Invite holder's clients, and null for the owner", async () => {
       m.caller = caller(testAccess({ permissions: [], clientIds: [], clients: { cA: ["invite"], cC: [] } }));
       await invitePOST(post({ email: "new@x.com" }), { params: Promise.resolve({ orgId: "org-1", clientId: "cA" }) });
       expect(vi.mocked(m.ops.inviteToClient).mock.calls[0]).toHaveLength(5);

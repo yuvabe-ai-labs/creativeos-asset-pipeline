@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import reel01 from "@/lib/scripts/fixtures/reel-01.json";
 import { rowToScript } from "@/lib/scripts/rows";
-import { rowToGenerateScript, rowToMessage, type GenerateScriptRow } from "../rows";
+import { rowToGenerateScript, rowToMessage, toStoredChips, type GenerateScriptRow } from "../rows";
 import { EMPTY_BRIEF, EMPTY_NOTES } from "../schema";
 
 const base: GenerateScriptRow = {
@@ -96,5 +96,30 @@ describe("rowToMessage", () => {
     const row = { id: "m1", role: "assistant", content: "Hi", created_at: "t" };
     expect(rowToMessage({ ...row, card: { kind: "research", signals: [], perAngle: [] } }).card?.kind).toBe("research");
     expect(rowToMessage({ ...row, card: { kind: "mystery" } }).card).toBeNull();
+  });
+});
+
+// D613 — a reply's chips column holds its chips, or its chips with answers by open item.
+describe("a reply's stored chips (D613)", () => {
+  const row = (suggestions: unknown) => ({ id: "m1", role: "assistant", content: "Done.", card: null, suggestions, created_at: "t" });
+  const answers = [{ itemId: "header.postDate", label: "Post date", options: ["Thu 3 Dec"] }];
+
+  it("stores chips alone as the list they always were, and nothing as null", () => {
+    expect(toStoredChips({ suggestions: ["Shorten the hook"] })).toEqual(["Shorten the hook"]);
+    expect(toStoredChips({ suggestions: [], answers: [] })).toBeNull();
+  });
+
+  it("reads back what it stored, with or without answers", () => {
+    const both = rowToMessage(row(toStoredChips({ suggestions: ["Shorten the hook"], answers })));
+    expect(both.suggestions).toEqual(["Shorten the hook"]);
+    expect(both.answers).toEqual(answers);
+    const chipsOnly = rowToMessage(row(["Shorten the hook"]));
+    expect(chipsOnly.suggestions).toEqual(["Shorten the hook"]);
+    expect(chipsOnly.answers).toEqual([]);
+  });
+
+  it("reads a stored value it does not recognise as no chips", () => {
+    expect(rowToMessage(row({ chips: "x" }))).toMatchObject({ suggestions: [], answers: [] });
+    expect(rowToMessage(row(null))).toMatchObject({ suggestions: [], answers: [] });
   });
 });

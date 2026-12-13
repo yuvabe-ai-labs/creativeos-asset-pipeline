@@ -16,7 +16,8 @@ import {
   History,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SheetTitle } from "@/components/ui/sheet";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,6 +30,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { AddConnection } from "./add-connection";
 import { EditableField } from "./editable-field";
+import { CopilotTarget } from "@/components/journey/copilot-target";
+import { useCopilotMark } from "@/components/canvas/copilot/use-copilot-mark";
 import { GenerationErrorBadge } from "./generation-error-badge";
 import { MentionInstructionEditor } from "./mention-instruction-editor";
 import { normalizeTitle } from "@/lib/nodes/title";
@@ -37,9 +40,11 @@ import { FieldLabel } from "./field-label";
 import { GuidedNextButton } from "@/components/canvas/guided-next-button";
 import { SliceToggles } from "./slice-toggles";
 import { DEFAULT_INSTRUCTION } from "@/lib/nodes/prompt";
-import { estimatePromptCredits } from "@/lib/credits/prompt-estimate";
+import { useModelPrice } from "@/hooks/queries/ai-models";
+import { PROMPT_MODEL_ID, priceUnavailableReason } from "@/lib/ai-models/service-models";
+import { promptFlatCredits } from "@/lib/ai-models/service-price";
 import { isVisionAttachment } from "@/lib/nodes/compose-message";
-import { CREDIT_LIMIT_TOAST_MESSAGE } from "@/lib/credits/units";
+import { creditRefusalMessage } from "@/lib/billing/refusal-copy";
 import { GenerateFooter } from "./generate-footer";
 import { useConnectedInputsKey } from "@/hooks/use-connected-inputs-key";
 import { promptGenerateBlocker } from "@/lib/nodes/prompt-generate-blocker";
@@ -127,7 +132,10 @@ export function PromptFocusView({
   // The @-mention list: the wired inputs plus the script's avatar while it is in this shot.
   const mentionUpstream = useMentionUpstream(nodeId, upstream);
   const params = useParams<{ id: string }>();
-  const estimatedCredits = estimatePromptCredits(upstream.filter(isVisionAttachment).length);
+  // D559 - the flat price comes from the catalog row; the button waits for it.
+  const { price: promptPrice, loading: promptPriceLoading, error: promptPriceError } = useModelPrice(PROMPT_MODEL_ID);
+  const estimatedCredits = promptPrice ? promptFlatCredits(promptPrice, upstream.filter(isVisionAttachment).length) : null;
+  const noPriceReason = priceUnavailableReason({ loading: promptPriceLoading, error: promptPriceError }, estimatedCredits !== null);
   const [draft, setDraft] = useState(output ?? "");
   // Local mirror of the instruction prop. The textarea is controlled by THIS, not
   // by the prop directly: the prop round-trips through zustand + React Flow's
@@ -159,6 +167,7 @@ export function PromptFocusView({
   const versionsQuery = useNodeVersions<VersionSummary>(nodeId, open);
   const refreshVersions = useRefreshNodeVersions<VersionSummary>(nodeId);
   const setActiveVersionOutput = useSetActiveVersionOutput(nodeId);
+  const copilotMark = useCopilotMark(nodeId);
   const setActiveVersionId = useSetActiveNodeVersion(nodeId);
   const versions = useMemo(() => versionsQuery.data?.versions ?? [], [versionsQuery.data]);
   const activeVersionId = versionsQuery.data?.activeVersionId ?? null;
@@ -483,7 +492,7 @@ export function PromptFocusView({
       });
       const json = await res.json();
       if (!res.ok) {
-        throw new Error(res.status === 402 ? CREDIT_LIMIT_TOAST_MESSAGE : json.error ?? "Generation failed");
+        throw new Error(res.status === 402 ? creditRefusalMessage(json.error) : json.error ?? "Generation failed");
       }
       onPatch({ parsed: json.output });
       setActiveVersionId(json.versionId ?? null);
@@ -582,16 +591,14 @@ export function PromptFocusView({
     <div className="max-w-[65ch] rounded-xl p-4 text-base leading-7">{renderBeats(v.output ?? "")}</div>
   );
   return (
-    <Sheet
+    <NodeFocusSheet
       open={open}
       onOpenChange={(next) => {
         if (next) onOpenChange(true);
         else requestClose();
       }}
     >
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
+      <NodeFocusSheetContent
         className="gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]"
       >
         {/* Header */}
@@ -782,9 +789,10 @@ export function PromptFocusView({
                     label={output ? "Re-generate" : "Generate prompt"}
                     busy={generating}
                     onClick={runGenerate}
-                    disabled={imageGenerateDisabled(generateBlocker, generating || viewing.isViewingOther, loadingPreview)}
-                    disabledReason={generateBlocker}
+                    disabled={imageGenerateDisabled(generateBlocker ?? noPriceReason, generating || viewing.isViewingOther, loadingPreview || promptPriceLoading)}
+                    disabledReason={generateBlocker ?? noPriceReason}
                     credits={estimatedCredits}
+                    estimating={promptPriceLoading}
                     notice={viewing.isViewingOther ? <ActiveOnlyNotice label={viewedLabel} /> : undefined}
                   />
                     </>
@@ -842,16 +850,19 @@ export function PromptFocusView({
                               stable order, so sentence ≈ section), measure capped at 65ch.
                               Clicking swaps to the raw-text editor; the header's Save flow is
                               unchanged — commit (blur / Cmd+Enter) only updates the draft. */}
-                          <EditableField
-                            multiline
-                            value={draft}
-                            onCommit={setDraft}
-                            live
-                            readOnly={!editable}
-                            placeholder="Empty — click to edit"
-                            renderDisplay={renderBeats}
-                            className="min-h-64 max-w-[65ch] flex-1 resize-none overflow-y-auto rounded-xl p-4 text-base leading-7 [field-sizing:fixed]"
-                          />
+                          {/* D520 / D606 — the copilot's change to this prompt shimmers in here. */}
+                          <CopilotTarget id={`${nodeId}:prompt.text`} state={copilotMark} className="flex flex-1 flex-col" contentClassName="flex flex-1 flex-col">
+                            <EditableField
+                              multiline
+                              value={draft}
+                              onCommit={setDraft}
+                              live
+                              readOnly={!editable}
+                              placeholder="Empty — click to edit"
+                              renderDisplay={renderBeats}
+                              className="min-h-64 max-w-[65ch] flex-1 resize-none overflow-y-auto rounded-xl p-4 text-base leading-7 [field-sizing:fixed]"
+                            />
+                          </CopilotTarget>
                         </>
                       )}
                         </>
@@ -950,7 +961,7 @@ export function PromptFocusView({
             )}
           </div>
         </div>
-      </SheetContent>
+      </NodeFocusSheetContent>
 
       <AlertDialog
         open={!!confirm}
@@ -978,6 +989,6 @@ export function PromptFocusView({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Sheet>
+    </NodeFocusSheet>
   );
 }

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { Clapperboard, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { shotActionPatch } from "@/lib/canvas-copilot/fields";
+import { shotCardLabel } from "@/lib/nodes/describe-node";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useCanvasStore } from "@/components/canvas/canvas-store-provider";
@@ -18,6 +20,8 @@ import { CollapsedInHandle } from "./collapsed-in-handle";
 import { ShotComposeSheet } from "./shot-compose-sheet";
 import { GuidedNextButton } from "@/components/canvas/guided-next-button";
 import { VoLinesEditor } from "./vo-lines-editor";
+import { CopilotTarget } from "@/components/journey/copilot-target";
+import { useCopilotMark } from "@/components/canvas/copilot/use-copilot-mark";
 import type { ReelScript } from "@/lib/nodes/reel-script";
 
 // Shot node — one shot of a reel, forked from a parsed Script (D21). It carries the
@@ -36,6 +40,7 @@ export function ShotNode({ id, data, selected, positionAbsoluteX, positionAbsolu
   const [composeOpen, setComposeOpen] = useState(false);
   const focusedNodeId = useCanvasStore((s) => s.focusedNodeId);
   const setFocusedNodeId = useCanvasStore((s) => s.setFocusedNodeId);
+  const copilotMark = useCopilotMark(id);
   const d = data as {
     script?: ReelScript;
     order?: number;
@@ -45,19 +50,14 @@ export function ShotNode({ id, data, selected, positionAbsoluteX, positionAbsolu
   };
   // D387 — collapsing hides this shot's own pipeline; the card stays put as a small stack.
   const collapsed = d.collapsed === true;
-  const label = `Shot${d.order ? ` ${d.order}` : ""}`;
+  const label = shotCardLabel(d.order);
   // ONE row: a Shot is one continuous take, merged at fan-out from every script row it covers
   // (BUG-004, mergeShotRows). Its `duration` states the whole take's length.
   const shot = d.script?.visual_script?.shots?.[0];
   const description = shot?.description ?? "";
 
   function setDescription(value: string) {
-    const base = d.script ?? {};
-    const vs = base.visual_script ?? {};
-    const next = (vs.shots?.length ? vs.shots : [{}]).map((s, i) =>
-      i === 0 ? { ...s, description: value } : s,
-    );
-    updateNodeData(id, { script: { ...base, visual_script: { ...vs, shots: next } } });
+    updateNodeData(id, shotActionPatch(d, value));
   }
 
   // Open the Composer when opened locally (double-click / Compose) OR when something points
@@ -112,14 +112,17 @@ export function ShotNode({ id, data, selected, positionAbsoluteX, positionAbsolu
           }
         />
         <div className="p-2">
-          <Textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            onDoubleClick={(e) => e.stopPropagation()}
-            placeholder="Shot description…"
-            rows={4}
-            className="nodrag w-full resize-none rounded-md bg-transparent px-1.5 py-1 text-sm focus:outline-none"
-          />
+          {/* D520 / D606 — the copilot's change to this shot's action shimmers in here. */}
+          <CopilotTarget id={`${id}:shot.action`} state={copilotMark} className="rounded-md">
+            <Textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              onDoubleClick={(e) => e.stopPropagation()}
+              placeholder="Shot description…"
+              rows={4}
+              className="nodrag w-full resize-none rounded-md bg-transparent px-1.5 py-1 text-sm focus:outline-none"
+            />
+          </CopilotTarget>
 
           <div className="px-1.5">
             <VoLinesEditor lines={shot?.voiceover} readOnly />

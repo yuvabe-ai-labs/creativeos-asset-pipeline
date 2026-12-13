@@ -22,7 +22,7 @@ import type { Actor, OpResult } from "@/lib/people/ops";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyResponse = NextResponse<any>;
 
-// D501/D504: every handler names the one action it needs. Required, so TypeScript forces the
+// D539/D542: every handler names the one action it needs. Required, so TypeScript forces the
 // decision; route-coverage.test.ts fails on any handler that skips the chokepoints.
 export type Guard = { need: Action };
 
@@ -111,6 +111,12 @@ type CanvasWithOrg = CanvasRow & {
   clients: { org_id: string } | { org_id: string }[] | null;
 };
 
+/** A canvas lookup that Supabase answered with an error: logged, and a plain 500 for the user. */
+function canvasReadFailed(error: { message: string }): NextResponse<{ error: string }> {
+  console.error("[canvas-read]", error.message);
+  return apiError("We couldn't open this canvas. Please try again.", 500);
+}
+
 // Same shape as withClient() for routes rooted at a canvas id (/api/canvas/[id]/*,
 // /api/canvases/[cid]/*): agency, client scope and the permission, 404 before 403.
 // Canvas -> client -> org in one query via an embedded join, beside the caller.
@@ -126,7 +132,7 @@ export async function withCanvas(
     supabase.from("canvases").select("*, clients!inner(org_id)").eq("id", canvasId).maybeSingle(),
     resolveActingCaller(),
   ]);
-  if (error) throw error;
+  if (error) return canvasReadFailed(error);
   if (!data) return apiError("Canvas not found.", 404);
 
   const row = data as unknown as CanvasWithOrg;

@@ -89,9 +89,9 @@ describe("check, in the order of spec §4.2", () => {
     expect(check(m, "delete", on("c1"))).toBe("forbidden");
   });
 
-  it("checks Invite on the named client like the other permissions", () => {
+  it("refuses Invite to a member while it is switched off, even where it is stored (ACTIVE_PERMISSIONS)", () => {
     const m = member({ a: ["invite"], b: [] });
-    expect(check(m, "invite", on("a"))).toBe("allow");
+    expect(check(m, "invite", on("a"))).toBe("forbidden");
     expect(check(m, "invite", on("b"))).toBe("forbidden");
   });
 

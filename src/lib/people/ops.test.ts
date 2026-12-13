@@ -241,8 +241,8 @@ describe("updatePermissions (spec §6.1)", () => {
 
   it("edits a member's set without a second ready email", async () => {
     db.getMembership.mockResolvedValue({ isOwner: false, accessGiven: true });
-    await updatePermissions(agency, "u1", ["invite"], true);
-    expect(db.setMemberPermissions).toHaveBeenCalledWith("org-1", "u1", ["invite"], false);
+    await updatePermissions(agency, "u1", ["share"], true);
+    expect(db.setMemberPermissions).toHaveBeenCalledWith("org-1", "u1", ["share"], false);
     expect(sendEmail).not.toHaveBeenCalled();
   });
 
@@ -385,7 +385,7 @@ describe("createAgency (spec §6.6)", () => {
   });
 });
 
-describe("inviteOwner (spec §6.6, D505: only while the agency has no owner and no open owner invite)", () => {
+describe("inviteOwner (spec §6.6, D543: only while the agency has no owner and no open owner invite)", () => {
   const ownerInvite = { ...invite, id: "oi2", email: "o@x.com", clientId: null, clientName: null, asOwner: true, link: "https://app.example/invite/own" };
   beforeEach(() => {
     db.ownerIds.mockResolvedValue([]);

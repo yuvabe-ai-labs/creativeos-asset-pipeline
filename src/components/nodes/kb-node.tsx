@@ -7,8 +7,6 @@ import { BookOpenIcon, ArrowUpRightIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
-  Sheet,
-  SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
@@ -19,7 +17,10 @@ import { useCanvasStore } from "@/components/canvas/canvas-store-provider";
 import { useNodeConnectionState } from "./use-node-connection-state";
 import { useFocusViewRegistration } from "@/hooks/use-focus-view-open";
 import { NodeCardHeader } from "./node-card-header";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import { formatDate } from "@/lib/kb/utils";
+import { useAiCatalog } from "@/hooks/queries/ai-models";
+import { catalogModelLabel } from "@/lib/ai-models/model-lists";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -116,8 +117,10 @@ function KBSheetContent({
   documents: DocMeta[];
   images: ImageMeta[];
 }) {
+  // The extraction model by its catalog label; one the catalog doesn't hold shows nothing.
+  const modelLabel = catalogModelLabel(useAiCatalog().data, version?.modelUsed);
   return (
-    <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+    <NodeFocusSheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
       <SheetHeader className="border-b p-5 pr-12">
         <SheetTitle className="font-display text-xl">Brand KB</SheetTitle>
         <SheetDescription>
@@ -151,7 +154,7 @@ function KBSheetContent({
                 <span>
                   Extracted {formatDate(version.createdAt)}
                 </span>
-                <span className="ml-auto font-mono">{version.modelUsed}</span>
+                {modelLabel && <span className="ml-auto">{modelLabel}</span>}
               </div>
             )}
 
@@ -227,7 +230,7 @@ function KBSheetContent({
           </div>
         )}
       </div>
-    </SheetContent>
+    </NodeFocusSheetContent>
   );
 }
 
@@ -321,7 +324,7 @@ export function KBNode({ id, data, selected }: NodeProps) {
           </p>
         )}
 
-        <Sheet open={sheetOpen} onOpenChange={handleOpenChange}>
+        <NodeFocusSheet open={sheetOpen} onOpenChange={handleOpenChange}>
           <SheetTrigger
             render={
               <Button
@@ -341,7 +344,7 @@ export function KBNode({ id, data, selected }: NodeProps) {
               images={fetchState.images}
             />
           )}
-        </Sheet>
+        </NodeFocusSheet>
       </div>
 
       <Handle

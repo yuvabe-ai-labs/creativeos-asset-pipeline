@@ -2791,7 +2791,7 @@ editor on the unmerged `feat/video-editor` branch; numbering this work D149 woul
 the moment either branch merged. The gap is deliberate, not lost history — see
 `2026-08-21-internal-approval-workflow-design.md` §2.1.
 
-### D164 — Seats are provisioned by the super-admin on the existing org-detail surface *(**SUPERSEDED by D502**; recorded 2026-08-21; originated → `2026-08-21-internal-approval-workflow-design.md`)*
+### D164 — Seats are provisioned by the super-admin on the existing org-detail surface *(**SUPERSEDED by D540**; recorded 2026-08-21; originated → `2026-08-21-internal-approval-workflow-design.md`)*
 
 **Decision.** `addOrgMember` / `updateMemberRole` extend the `/admin/orgs/[id]` Members
 card with an add-member dialog and a per-row role `Select`. Org owners cannot provision
@@ -8760,12 +8760,12 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 
 **Originated →** `2026-11-12-client-review-versions.md`.
 
-### D500 — Five permissions on the person, copied onto each client they are on; one owner with everything *(recorded 2026-11-13; refines D43, D166, D188; originated → `2026-11-12-agency-permissions-design.md`)*
+### D538 — Five permissions on the person, copied onto each client they are on; one owner with everything *(recorded 2026-11-13; refines D43, D166, D188; originated → `2026-11-12-agency-permissions-design.md`)*
 
 **Decision.**
-- **Permissions.** Generate, Approve, Share, Delete and Invite, stored as `text[]` with a check constraint. Generate covers changing work by hand as well as every AI run that spends credits. Delete is for a whole library item; removing a part of one (node, shot, panel, comment) comes under Generate. Invite lets a person invite to the clients they are on (D506).
-- **Being on a client** lets a person see it, read comments and download its files. There is no View or Edit permission (D507).
-- **Where set.** The owner sets them on the person at agency level (`org_memberships.permissions`), on the Team page only (D509). Each client assignment (`membership_clients.permissions`) stores the effective copy. A trigger applies each agency-level change (what was added, what was removed) to every one of the person's client rows. A per-client difference is a database edit for now.
+- **Permissions.** Generate, Approve, Share, Delete and Invite, stored as `text[]` with a check constraint. Generate covers changing work by hand as well as every AI run that spends credits. Delete is for a whole library item; removing a part of one (node, shot, panel, comment) comes under Generate. Invite lets a person invite to the clients they are on (D544).
+- **Being on a client** lets a person see it, read comments and download its files. There is no View or Edit permission (D545).
+- **Where set.** The owner sets them on the person at agency level (`org_memberships.permissions`), on the Team page only (D547). Each client assignment (`membership_clients.permissions`) stores the effective copy. A trigger applies each agency-level change (what was added, what was removed) to every one of the person's client rows. A per-client difference is a database edit for now.
 - **Owner.** Exactly one per agency (`is_owner`, unique partial index). Everything on every client, including future ones, with no rows to manage. Only the owner manages the team, gives access, changes permissions, removes people, creates and archives clients and sees credits. Cannot be removed or demoted; the super admin transfers ownership, and the previous owner keeps all five permissions on every client. Several owners may be needed later, so ownership is a flag on each membership, checks and lists never assume one owner, and the protection rule is "at least one owner remains"; the one-owner limit is only a unique index, dropped when more are allowed.
 - **Day one.** The earliest owner of each agency stays owner. Everyone else gets Generate, Approve, Share and Delete on every existing client. Nobody gets Invite, since only Yuvabe adds people today.
 - **No credit limit per person.** The agency pool is the only limit.
@@ -8781,12 +8781,12 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 
 **Rejected.**
 - Presets with a catalogue of 21 areas and 59 `area.level` ticks (the 11 Nov design, built in plans 1 and 2, kept at the local tag `perm-granular-v1`): 20 ticks per person per client, and roles nobody has validated yet.
-- View and Edit as permissions (D507).
+- View and Edit as permissions (D545).
 - Computing per-client permissions from the agency set without storing them (the meeting asked for them stored).
 - Five boolean columns (finer keys later would need a migration each).
 - Hiding canvas cost from members, or making client rename owner-only (Arun, 16 Nov).
 
-### D501 — A client's Members list decides who is on it; a client out of reach is a 404 *(recorded 2026-11-13; extends D44; originated → `2026-11-12-agency-permissions-design.md`)*
+### D539 — A client's Members list decides who is on it; a client out of reach is a 404 *(recorded 2026-11-13; extends D44; originated → `2026-11-12-agency-permissions-design.md`)*
 
 **Decision.**
 - Each client has a Members page (`/clients/[id]/members`). Adding people inserts `membership_clients` rows in one step, each copying the person's agency-level permissions. Being on the list is the only way a member sees a client; there is no "all clients" flag. The composite foreign key `(client_id, org_id)` stops a person being put on another agency's client.
@@ -8802,11 +8802,11 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 
 **Rejected.** Picking clients per person on the person. An "all clients" flag for members. 403 for a client the person is not on. Checks only in the UI. Checks per route without a coverage test. `security_invoker` alone on the views, keeping them readable from the browser (nothing in the browser reads them, and RLS on the tables under them is agency-wide, not client-scoped).
 
-### D502 — An invite is an email with a link stored as issued, single use, valid for 7 days *(recorded 2026-11-13; refines D181; originated → `2026-11-12-agency-permissions-design.md`)*
+### D540 — An invite is an email with a link stored as issued, single use, valid for 7 days *(recorded 2026-11-13; refines D181; originated → `2026-11-12-agency-permissions-design.md`)*
 
 **Decision.**
-- An invitation (`org_invitations`) carries the email, the client (D506) and whether it is an owner invite (D505). Its token is 32 random bytes, stored as issued, so Copy link shows the same link any time. The link `/invite/[token]` is emailed through Resend (over `fetch`). It works once and expires after 7 days; Resend issues a new token and the old link stops working; Cancel revokes it.
-- One open invite per email across all agencies (one agency per person, D508): within an agency a unique index holds it; an open invite in another agency is refused in the app with "This email already belongs to another agency.", never naming that agency. At most 50 invites per agency per day, counting everyone who invites and every Resend. Resend is refused within a minute of the last send of that invite.
+- An invitation (`org_invitations`) carries the email, the client (D544) and whether it is an owner invite (D543). Its token is 32 random bytes, stored as issued, so Copy link shows the same link any time. The link `/invite/[token]` is emailed through Resend (over `fetch`). It works once and expires after 7 days; Resend issues a new token and the old link stops working; Cancel revokes it.
+- One open invite per email across all agencies (one agency per person, D546): within an agency a unique index holds it; an open invite in another agency is refused in the app with "This email already belongs to another agency.", never naming that agency. At most 50 invites per agency per day, counting everyone who invites and every Resend. Resend is refused within a minute of the last send of that invite.
 - Without `RESEND_API_KEY` and `EMAIL_FROM` the invite is still created and the link shown to copy. Without `APP_URL` the link is the path alone (`/invite/…`), shown to copy and never emailed.
 - The temporary-password path (`addOrgMember`) is removed. Removing a person from the agency deletes their login (a login without a membership could never sign in again); their work stays, attributed to "an unknown maker".
 
@@ -8817,13 +8817,13 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 
 **Rejected.** Temporary passwords shared by hand. Copy link only. Supabase's built-in mailer (a few emails per hour). Supabase invite links (they can't carry the client or be shown for copying). Storing a sha256 of the token (Copy link would then need a new link each time).
 
-### D503 — The person signs up and waits; the owner gives access, with permissions or without *(recorded 2026-11-13; originated → `2026-11-12-agency-permissions-design.md`)*
+### D541 — The person signs up and waits; the owner gives access, with permissions or without *(recorded 2026-11-13; originated → `2026-11-12-agency-permissions-design.md`)*
 
 **Decision.**
 - Opening the link: sign-up with the email fixed (name and password). The membership starts Signed up (`access_given_at` null), and the person sees "You're being onboarded. Hang in there." until the owner gives access. A member on no client sees the same screen.
 - Statuses: Invited, Signed up ("Needs permissions"), Member, Owner.
 - The owner and the inviter are emailed when the person signs up, and the header's Team link counts people waiting.
-- The owner gives access on the Team page (D509). Give access works with no permissions picked: the person becomes a Member who can look at their clients, read comments and download, with a read-only canvas. They are emailed that their access is ready; no live update.
+- The owner gives access on the Team page (D547). Give access works with no permissions picked: the person becomes a Member who can look at their clients, read comments and download, with a read-only canvas. They are emailed that their access is ready; no live update.
 - A waiting person can be removed.
 
 **Why.**
@@ -8832,7 +8832,7 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 
 **Rejected.** Setting permissions and clients before sending the invite (the owner sets up someone who may never join). Requiring at least one permission to give access (no way to add someone who only looks). A live update to the waiting screen (an email is enough, and avoids a channel per person).
 
-### D504 — One checker decides, on server and browser; no permission library *(recorded 2026-11-13; refines D300; originated → `2026-11-12-agency-permissions-design.md`)*
+### D542 — One checker decides, on server and browser; no permission library *(recorded 2026-11-13; refines D300; originated → `2026-11-12-agency-permissions-design.md`)*
 
 **Decision.**
 - `check(access, action, { orgId, clientId })` is the only function that decides, in a fixed order: super admin, membership, owner, the client row (missing is not found, so an owner-only refusal never confirms a client exists), owner-only actions, then the permission the action needs.
@@ -8854,7 +8854,7 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 - Area keys (`scripts.approve`) on routes, reduced to the permissions in the checker. It would have made area-level access later a data change, but Arun chose plain actions on 12 Nov for simpler names; going granular later means revisiting each route.
 - Renaming every `edit` route to `generate` (the route would no longer say what it does).
 
-### D505 — Yuvabe manages any agency's people from Admin; only Yuvabe invites an owner *(recorded 2026-11-13; originated → `2026-11-12-agency-permissions-design.md`)*
+### D543 — Yuvabe manages any agency's people from Admin; only Yuvabe invites an owner *(recorded 2026-11-13; originated → `2026-11-12-agency-permissions-design.md`)*
 
 **Decision.**
 - **Add an agency.** One popup takes the agency's name, the owner's email and the monthly credit limit, creates the agency and sends the owner invite (`create_agency_with_owner_invite`). The limit is the agency page's Unlimited / Set limit choice, Unlimited by default; a set limit is saved right after the agency is created, with the same helper and parsing as the agency page's editor, and the create's one `admin_action` entry records it. The agencies list marks agencies with no owner: with Resend while an owner invite is open, otherwise with Invite an owner.
@@ -8867,9 +8867,9 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 - Elevated view-as already audit-logs its changes; logging Admin changes to the same place keeps that accountability.
 - Without an owner invite a new agency could never get its first owner through the invite flow.
 
-**Rejected.** Managing people only through elevated view-as (fewer screens, less convenient when setting agencies up). Owners inviting other owners (one owner per agency, D500). Temporary passwords for a new agency's owner (D502). Setting the limit only afterwards on the agency page. Adding the limit to `create_agency_with_owner_invite` (its signature stays as 0062 has it).
+**Rejected.** Managing people only through elevated view-as (fewer screens, less convenient when setting agencies up). Owners inviting other owners (one owner per agency, D538). Temporary passwords for a new agency's owner (D540). Setting the limit only afterwards on the agency page. Adding the limit to `create_agency_with_owner_invite` (its signature stays as 0062 has it).
 
-### D506 — Invites are sent from inside a client, by the owner or anyone with Invite on it; joining puts the person on that client *(recorded 2026-11-13; originated → `2026-11-12-agency-permissions-design.md`)*
+### D544 — Invites are sent from inside a client, by the owner or anyone with Invite on it; joining puts the person on that client *(recorded 2026-11-13; originated → `2026-11-12-agency-permissions-design.md`)*
 
 **Decision.**
 - **Where.** A member is invited from a client's Members page, reached from a Members button beside Brand Workspace, never from the Team page. The invitation carries the client. The only invite without a client is the super admin's owner invite.
@@ -8877,7 +8877,7 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 - **Invite popup.** Step 1 lists people in the agency not on this client (Members and Signed up), with a search and checkboxes ("Add n people"), in one insert. "Invite someone new" opens step 2 with the email.
 - **What an Invite holder can't do.** Set or change permissions (the person they invite waits as Signed up until the owner gives access), remove people, or resend and cancel invites. Those stay with the owner.
 - **Joining.** Accepting creates the membership (Signed up) and the client row with no permissions. Giving access on the Team page sets the permissions and the cascade fills that row, so the person can start at once.
-- **One open invite per person.** A second invite from another client is refused; once the person has joined, they're added to other clients from the list. An open invite in another agency refuses it too (D502).
+- **One open invite per person.** A second invite from another client is refused; once the person has joined, they're added to other clients from the list. An open invite in another agency refuses it too (D540).
 - **Refusals** in plain words: invalid email, already in the agency, already invited, an email with a login in another agency.
 
 **Why.**
@@ -8891,15 +8891,15 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 - Invite holders removing people too (taking someone off a client is the owner's call).
 - Several open invites for one person.
 
-### D507 — Seeing a client comes from being on it; changing work by hand comes under Generate *(recorded 2026-11-13; refines D166; originated → `2026-11-12-agency-permissions-design.md`)*
+### D545 — Seeing a client comes from being on it; changing work by hand comes under Generate *(recorded 2026-11-13; refines D166; originated → `2026-11-12-agency-permissions-design.md`)*
 
 **Decision.** There is no View or Edit permission. A person on a client sees it, reads comments and downloads files. Creating and changing work by hand needs Generate, the same as AI runs. A person with no permissions on a client looks only: the canvas is read-only (the view-only canvas built in plan 2), and controls for changing work are hidden.
 
-**Why.** Cyril's page (13 Nov) removes View and Edit, following Anupama's summary of the 12 Nov meeting, and asks whether someone can be on a client only to look; Arun, 13 Nov: yes, as a Member (D503).
+**Why.** Cyril's page (13 Nov) removes View and Edit, following Anupama's summary of the 12 Nov meeting, and asks whether someone can be on a client only to look; Arun, 13 Nov: yes, as a Member (D541).
 
 **Rejected.** View and Edit as permissions (six in all), which would let an owner allow editing without spending credits: Cyril's later revision of the same page removes them, and being on the Members list already decides who sees a client.
 
-### D508 — One agency per person in this version; every grant is keyed by person and agency *(recorded 2026-11-13; refines D80, D181)*
+### D546 — One agency per person in this version; every grant is keyed by person and agency *(recorded 2026-11-13; refines D80, D181)*
 
 **Decision.**
 - A login belongs to one agency. `org_memberships_one_org_per_user` stays. An email with a login in another agency can't be invited ("This email already belongs to another agency.").
@@ -8910,7 +8910,7 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 
 **Rejected.** Building agency switching now (a `cos_org` cookie, a switcher and a "This is in {Agency}" page), designed on 12 Nov and dropped on 13 Nov.
 
-### D509 — Permissions are set only on the Team page; a client's Members list invites, adds and removes *(recorded 2026-11-13; originated → `2026-11-12-agency-permissions-design.md`)*
+### D547 — Permissions are set only on the Team page; a client's Members list invites, adds and removes *(recorded 2026-11-13; originated → `2026-11-12-agency-permissions-design.md`)*
 
 **Decision.**
 - **Team page** (owner only) is the only place permissions are set. One list of people and open invites (Signed up first, then Invited, then Members with the owner first), with search, a client filter and All / Waiting / Invited / Members tabs. Each row shows the person's status, permissions ("Can look" when none, "Everything" for the owner) and client logos, with at most one button (Set permissions for someone Signed up) and the rest in a ⋯ menu (Edit permissions, Remove from agency; Copy invite link, Resend, Cancel invite).
@@ -8922,7 +8922,7 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 
 **Rejected.** Editing permissions by opening a person on a client's Members list (Cyril's page): permissions are per person, so one place avoids the impression they differ per client.
 
-### D510 — How the permission checker is built *(recorded 2026-11-14; refines D500, D504, D507; originated → `2026-11-13-permissions-core.md`)*
+### D548 — How the permission checker is built *(recorded 2026-11-14; refines D538, D542, D545; originated → `2026-11-13-permissions-core.md`)*
 
 **Decision.**
 - `check(access, action, { orgId, clientId })` takes `clientId: null` for "on at least one client the person is on": routes and nav items not rooted at one client use it. Each agency's access carries `anyClient`, built once per request, so it is one Set lookup.
@@ -8939,7 +8939,7 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 
 **Rejected.** Scanning the client rows for "anywhere" on each check (performance rule 2). Redirecting a foreign client's page home (it differed from every other denial).
 
-### D511 — People, invites and Admin share one API and one set of screens *(recorded 2026-11-14; refines D502, D505, D506, D509; originated → `2026-11-13-permissions-people-and-invites.md`)*
+### D549 — People, invites and Admin share one API and one set of screens *(recorded 2026-11-14; refines D540, D543, D544, D547; originated → `2026-11-13-permissions-people-and-invites.md`)*
 
 **Decision.**
 - Every people change goes through `/api/orgs/[orgId]/…` behind `withTeam`, under the impersonation write gate: inviting to a client and adding people already in the agency to it need `invite` on that client; everything else needs `manage_team` (owner only). A super admin working from Admin passes for any agency, skips that gate (D85) and is logged as `admin_action`. While viewing as the same agency, the agency path applies. Make owner answers only a super admin working from Admin.
@@ -8950,23 +8950,23 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 - Invite links are built in one place (`inviteLink`). Without `APP_URL` the link is the path alone: it is shown to copy and not emailed, and the invite still succeeds. Other emails' buttons need `APP_URL`; without it the email is skipped and the action still succeeds.
 - Email goes through Resend's HTTP API with `fetch`; without `RESEND_API_KEY` and `EMAIL_FROM` nothing is sent and the link is shown to copy.
 
-**Why.** D509 (one place for permissions), AGENTS.md "share the wiring too", and D85's line between administering the platform and acting as an agency. The trimmed read keeps an Invite holder from learning other clients' names, members or invitees. Without the cooldown and the count, Resend could mail one address on a loop. Without the cross-agency check, two agencies could both invite one new email and the second sign-up would fail.
+**Why.** D547 (one place for permissions), AGENTS.md "share the wiring too", and D85's line between administering the platform and acting as an agency. The trimmed read keeps an Invite holder from learning other clients' names, members or invitees. Without the cooldown and the count, Resend could mail one address on a loop. Without the cross-agency check, two agencies could both invite one new email and the second sign-up would fail.
 
 **Rejected.** Separate admin routes mirroring the owner's (two copies of every rule). Giving Invite holders the owner's full read with only links withheld. A database index for the cross-agency check (the per-agency unique index stays; the table is small). Counting invitation rows by their sent time (an invite resent every minute counted once). A table logging every send (a counter answers "how many sends today" with one row and one atomic update; a log is only worth it for per-send history, which the audit log already keeps for Admin). Counting, then inserting (two sends at 49 could both pass). A rolling 24 hours (needs every send's time; a fixed window is enough to stop abuse).
 
-### D512 — The browser's direct reads follow the client list *(recorded 2026-11-18; refines D501, D510; originated → migration 0065)*
+### D550 — The browser's direct reads follow the client list *(recorded 2026-11-18; refines D539, D548; originated → migration 0065)*
 
 **Decision.**
 - Every `org isolation` read policy also needs the row's client to be one the reader may see: `auth_client_ids()` returns every client of an agency they own, and the clients they are on once the owner has given access (`access_given_at` set). It covers `canvases`, `client_kb_jobs`, `generations`, `node_versions`, `node_version_decisions`, `node_version_annotations` and `moodboard_items`. Rows without a client id reach it through definer lookups (`node_client_id`, `version_client_id`, `decision_client_id`, `moodboard_client_id`, `generation_client_id`), each a primary-key read.
 - `credit_transactions` is readable by the agency's owner only, matching `view_credits`.
 - The agency check stays first in each policy, so another agency's rows are turned away by the indexed `org_id` before any lookup.
-- An owner-only Team action on a named client (`withTeam` with `manage_team`) now passes that client to `check`, so someone not on it gets 404 before the owner-only 403 (D510 step 4).
+- An owner-only Team action on a named client (`withTeam` with `manage_team`) now passes that client to `check`, so someone not on it gets 404 before the owner-only 403 (D548 step 4).
 
-**Why.** The permission tests of 17 November read QA Beta's canvases and brand kit jobs as members on QA Alpha only, and as someone still waiting for access, using their own sign-in on the public API. Routes and pages already limited them (D501); the database didn't. The browser still needs these tables for Realtime, so the policies are scoped rather than removed.
+**Why.** The permission tests of 17 November read QA Beta's canvases and brand kit jobs as members on QA Alpha only, and as someone still waiting for access, using their own sign-in on the public API. Routes and pages already limited them (D539); the database didn't. The browser still needs these tables for Realtime, so the policies are scoped rather than removed.
 
-**Rejected.** Dropping the policies and serving Realtime through the server (a rewrite of every live screen). A `client_id` column on every table (a migration and backfill per table for what a lookup answers). Checking the person's permissions in the policies (reading is never permission-gated: being on a client is enough, D507).
+**Rejected.** Dropping the policies and serving Realtime through the server (a rewrite of every live screen). A `client_id` column on every table (a migration and backfill per table for what a lookup answers). Checking the person's permissions in the policies (reading is never permission-gated: being on a client is enough, D545).
 
-### D513 — The Client feedback chip lists versions; a row opens that version *(recorded 2026-11-13; refines D310, D495)*
+### D500 — The Client feedback chip lists versions; a row opens that version *(recorded 2026-11-13; refines D310, D495)*
 
 **Decision.** The header's Client feedback chip always opens a list. It shows each version newest first, with its name and its own comment count. Older canvases with several review nodes (D499) group the versions under each node's name. A row opens the review's focus view on that version. The chip's one canvas query returns the per-version counts: comments are embedded under each version.
 
@@ -8975,6 +8975,1047 @@ Frame rates and lengths come from each take's measured facts (D392), never a con
 **Rejected.** Opening the newest version straight from the chip when there is only one node, as before. A request per node or per version.
 
 **Originated →** `2026-11-12-client-review-versions.md`.
+
+### D501 — Uploading a version skips the dialog; the node's right-click menu uploads and copies the link *(recorded 2026-11-16; refines D497, D498)*
+
+**Decision.** "Upload new version" opens the file picker straight away and the chosen cut uploads at once. A new version allows download; the focus view's header turns it off with a labelled **Allow download** switch. The header no longer has "Open as client"; it keeps Copy link. Right-clicking a Client review node offers **Upload new version** and **Copy vN link** (the newest version). While a cut uploads, the Upload button and the node card read "Uploading…"; once it is saved, the node's focus view opens on the new version (from the menu too, so the canvas stays put during the upload). One upload hook per node (`useClientReviewUpload`) feeds both the menu and the focus view's button.
+
+**Why.** User, 16 Nov 2026: no popover between clicking Upload and the file picker; a toggle for Allow download; drop Open as client; upload and copy-link from the canvas.
+
+**Rejected.** Keeping the upload dialog for its per-upload download switch (the switch on the version does the same job after the upload). The icon-only download toggle with a slash. Separate upload state for the menu and the focus view.
+
+**Originated →** `2026-11-12-client-review-versions.md`.
+
+### D502 — A new version starts with download off; uploading stays on the canvas with a skeleton *(recorded 2026-11-16; refines D497, D501)*
+
+**Decision.** A newly uploaded version has **Allow download off**; the focus view's switch turns it on (the finalize route also defaults to off when the body omits it). Uploading from the node card or its right-click menu no longer opens the focus view: the card's media area shows a skeleton (at the current cut's shape, or 16:9 for the first) and the footer reads "Uploading…" until the version is saved. A focus view that is already open, or the next one opened, shows the new version.
+
+**Why.** User, 16 Nov 2026: don't open the focus view after an upload; download off by default; show a loading skeleton in the node while uploading.
+
+**Rejected.** Keeping download on by default (D497): a cut should not be downloadable until someone chooses that.
+
+**Originated →** `2026-11-12-client-review-versions.md`.
+
+### D503 — Scripts and Avatars wait for the Brand KB, like canvases *(recorded 2026-11-18)*
+
+**Decision.** A client's Scripts and Avatars open only once its Brand KB is ready (`kb_status = 'ready'`), the same rule the client's canvas page already had. One helper, `src/lib/clients/kb-gate.ts`, decides it for every entry point: the Scripts and Avatars pages (library, script, new avatar, avatar) redirect to `/clients/<slug>/kb?kb=required`, and the KB page then shows an info toast, "Set up the Brand KB first.", and drops the flag from the URL; `POST /api/clients/:id/scripts` and `POST /api/clients/:id/avatars` refuse with 409. The home tile keeps its Scripts and Avatars buttons unchanged. The client's own page still redirects to the KB with no toast, since opening a new client's KB is the expected first step. Brand KB, Brand assets and Market stay open, since they are part of setting a client up.
+
+**Why.** User, 18 Nov 2026: a new client's tile sent its main link to KB setup, but its Scripts and Avatars buttons skipped it and let scripts and avatars be made with no brand behind them. The gate lived only on the canvases page, so each newer surface had to remember it and these two did not.
+
+**Rejected.** Swapping the tile's Scripts and Avatars buttons for one **Set up Brand KB** button (tried, and turned down by the user on 18 Nov 2026: the tile should look the same for every client). Hiding the buttons alone (a typed or bookmarked URL, and the create routes, would still get through). Letting the script copilot run without a KB (it can, with `hasKb: false`, but a script written with no brand context is what the KB step exists to prevent).
+
+**Originated →** this log.
+
+### D504 — The timeline loses its ⋯ clip button, All clips and Quiet stretches; Fit toggles back *(recorded 2026-11-20; refines D405, D410, the task-menu design)*
+
+**Decision.** A clip's menu opens on right-click only: the ⋯ button the selected clip showed on the Video lane is gone. The timeline header no longer has an **All clips** menu; work on every clip starts from the Inspector's task list with no clip selected. The Inspector no longer lists a selected clip's **Quiet stretches** (they stay shaded on the Audio lane, with their right-click menu). **Fit** is a toggle: the first press fits the reel to the screen, a second press (while the view is still the one Fit made) goes back to the zoom and scroll from before; any other zoom ends the fitted state. The header button shows the pressed state, and the ruler and View menus read "Back to the previous zoom" while fitted.
+
+**Why.** User, 20 Nov 2026: the ⋯ button and right-click did the same job; All clips repeated the Inspector; the quiet stretches section wasn't wanted; pressing Fit again did nothing.
+
+**Rejected.** Keeping the ⋯ button as a discoverability aid (right-click is the editor's pattern for every lane). A separate "Restore zoom" button.
+
+**Originated →** this log.
+
+### D505 — Each caption keeps its own style and position *(recorded 2026-11-20; refines D396, D398)*
+
+**Decision.** A caption styled or moved on its own carries `look`: its whole style (font, size, colour, word by word, active colour, upcoming, outline, box, box colour, caps) **and** its position (x, y). From then on the reel's `captionStyle` never reaches it; the reel's style is only the default for captions that have no `look` (new ones, and ones never touched). What a caption shows with is `captionLook(doc, caption)`. `applyCaptionLook` copies the caption's current style, applies the patch and stores all of it; `resetCaptionLook` puts the caption back on the default. Selecting a caption anywhere (its line in a clip's Captions task, the preview, the Captions lane, the default Text tab) opens its clip's Captions task in the Inspector with that line picked, and the same style controls as the default's (`EditorCaptionsStyle` / `EditorCaptionPresets` with a `captionId`) open right under the line, with **Use default style** to reset. On the preview, dragging the selected caption moves it alone and a corner drag resizes it alone. The default Style panel shows only for the Captions task with nothing selected. The stage, the Captions lane, the Premiere titles and the MP4's ASS (one style per distinct look, each line positioned on its own) render each caption's own style; the export lists and font-checks every font used. Redoing a clip's auto captions replaces its unedited lines, their own style included.
+
+**Why.** User, 20 Nov 2026: editing or moving one caption changed every caption; each must be kept separately. Two earlier cuts the same day fell short: a caption that kept only the keys changed on it still followed the default for the rest, moving stayed reel-wide, and selecting a caption on the preview opened the reel-wide panel.
+
+**Rejected.** Storing only the keys that differ from the default (the caption kept changing with it). Keeping position reel-wide (D396's drag moved every caption, which the user did not want).
+
+**Originated →** this log.
+
+### D506 — One frame around every client screen: stage tabs and a foldable copilot guide *(recorded 2026-11-12)*
+
+**Decision.** A server layout at `src/app/clients/[id]/layout.tsx` wraps every client screen. It reads the client once and draws five tabs across the top (Brand KB, Market research, Scripts, Avatars, Brand assets); the three stage tabs show approved, in progress or locked. On the Brand KB, Market research and Scripts pages a copilot panel sits on the left and folds to a rail (remembered per client in the browser). In this first piece the panel is a fixed guide worked out from the client's status: what is done, what is waiting for the person, the next approval. It has no chat. The canvas editor and a script's own page (which keeps its script copilot) get no panel; the canvas editor gets no tabs either. The pages themselves are unchanged.
+
+**Why.** User, 11 to 12 Nov 2026: the pipeline's pieces all exist but nothing connects them; a panel on the left should take a person through it as a layer over the existing screens, foldable so it never blocks stepping in by hand. One layout is the single place that knows where a client is, so no page repeats it.
+
+**Rejected.** A tab bar repeated in each page (five copies to keep in step). A panel owned by each page (no shared state, no shared fold). Chat in the panel now: there is no stage agent to answer yet, and an input that does nothing misleads.
+
+**Originated →** `2026-11-12-copilot-journey-design.md`.
+
+### D507 — Stages are gated by a person's approval: brand KB, then market research, then scripts *(recorded 2026-11-12; refines Market Signals V1)*
+
+**Decision.** `clients.market_status` (`pending` or `approved`, migration 0063). Market research opens when the brand KB is ready. A person approves market research with a button on its page; that opens new scripts. Until then a script's copilot refuses to write a new script, and still takes a pasted script. A script already written is never blocked. Every client that existed before the migration is approved, and only an explicit `pending` gates anything, so a database the migration has not reached locks nothing. The copilot never approves.
+
+**Why.** User, 12 Nov 2026: stages gated by approval; a person always approves for now; existing clients are assumed approved; pasting a script skips the gates.
+
+**Rejected.** Marking existing brand KBs ready to satisfy the gate (it would claim a review nobody did). Blocking the New script button outright (pasting happens inside the script copilot, so the paste would be blocked too). Market Signals V1's "no AI anywhere" is untouched by this piece; the research agent is a later piece and will need its own decision.
+
+**Originated →** `2026-11-12-copilot-journey-design.md`.
+
+### D508 — One saved onboarding thread per client, in its own table; a script's thread stays where it is *(recorded 2026-11-16; follows D506)*
+
+**Decision.** `client_copilot_messages` (migration 0064) holds a client's onboarding thread: the conversation that covers the brand KB, market research and the lead-in to the first script. A script's own conversation stays in `client_script_messages`. Both stores return messages in one shape (`src/lib/journey/thread/schema.ts`: words, an optional card, reply choices, attachments), so the panel, the cards and the composer do not care which store a message came from. The thread has one read for every stage page (`GET /api/clients/:id/copilot/thread`, one query key); a turn is sent to the stage's own agent. The opening line is shown without being stored and is kept on the first message a person sends; a partial unique index lets only one opening in when two turns race.
+
+**Why.** User, 13 and 15 Nov 2026: anything missing is asked for in the chat and the thread is saved; the onboarding thread carries only the lead-in to the first script, and every script, the first included, is drafted in its own thread. A script's messages cannot exist before a script does, and the onboarding thread starts before any script.
+
+**Rejected.** Reusing `client_script_messages` (it requires a script). Moving every script's conversation into the new table (it would move live data for no change a person can see). A read and a cache key per stage (the same messages cached twice).
+
+**Originated →** `2026-11-12-copilot-journey-brand-kb-design.md` §3, `2026-11-15-copilot-journey-map.md` §5.
+
+### D509 — Stage agents share one small tool-calling loop; each stage decides where it runs and how a turn ends *(recorded 2026-11-16; refines D336)*
+
+**Decision.** `src/lib/journey/agent.ts` is the loop: ask the model, run the tools it asks for, report back, repeat until it answers, at most four rounds, after which the tools are taken away. The model is passed in and the loop imports no SDK; the OpenAI adapter sits beside it and a second provider is a second adapter. The model only says what it wants: the loop acts, and each tool's own code decides whether the action is allowed, so the rules that must hold (no second build, no build without a source) live in the tools and not in the prompt. The brand KB agent runs inside the request, because its tools are quick writes and the long work (the build) stays in Trigger.dev and writes into the thread from its webhook. A stage whose agent does long or paid work, market research, runs the same loop in a background task. A turn ends in plain words, or in a strict structure when the caller asks for one, which is how a script step will use the loop while the code keeps deciding the order of steps.
+
+**Why.** User, 13 Nov 2026: one agent per stage with tool calling. User, 15 Nov 2026: in scripting the path is decided by code, with an optional tool call when research or anything else needs to be brought in. Rule 12: long or paid work never runs inside the browser's request.
+
+**Rejected.** Trigger.dev `chat.agent` for the brand KB (no long-running model work to host). One fixed place for every agent to run. A free tool-calling agent for scripts (it would mean re-tuning script quality from scratch). Rules stated only in the prompt.
+
+**Originated →** `2026-11-12-copilot-journey-brand-kb-design.md` §2.1 and §6, `2026-11-15-copilot-journey-map.md` §5 and §6.
+
+### D510 — The brand KB review keeps its draft and "Save changes"; a save writes only the fields that changed, and says so in the copilot thread *(recorded 2026-11-16; refines D318)*
+
+**Decision.** The review screen still buffers approvals, edits and rejections in a draft until "Save changes", and gains "Discard changes" beside it while the draft has unsaved changes. A save no longer writes the whole KB: it sends one patch per changed field (`changedFields`), and `patch_kb_fields` (migration 0065) merges each patch into its own stored field in one statement. The copilot writes its answers the same way. So a save can never write an older draft over a field the copilot or a teammate filled in the meantime. When the stored KB changes under an open screen, the screen takes the stored copy into both its copies and keeps the person's unsaved fields (`adoptServerKb`). After a save the route writes one line into the copilot thread ("Manual edits saved: 3 fields.") and the panel re-reads at once, which is how the copilot learns of it. `saveKBOutputAction` is removed.
+
+**Why.** User, 16 Nov 2026: keep the button, add a discard, and when a save is made tell the agent so it refreshes its understanding. The copilot reads the stored KB, so with a whole-KB save its answers would have been overwritten by any later save from a screen opened before them.
+
+**Rejected.** Saving each review the moment it is made, with no button (proposed; the user chose to keep the button). Keeping the whole-KB save. A cached copy of the KB in the browser's query cache (the KB still reaches the page from the server component).
+
+**Accepted with it.** The copilot and the panel only know a review once it is saved: the panel may wait on a field already approved in the draft, and the gate card appears after the save that settles the last field. If the copilot fills a field the person has also changed in the draft, the person's value wins at the next save.
+
+**Originated →** `2026-11-12-copilot-journey-brand-kb-design.md` §2.3; plan `2026-11-16-copilot-journey-kb-chat-part-2.md` Task 9.
+
+### D511 — In a review walk, code chooses and words each question and decides when the walk stops; the model only reads the answer *(recorded 2026-11-16; refines D509)*
+
+**Decision.** After a build the copilot asks about the fields it could not settle: still unreviewed, and inferred or empty. Which field comes next (`QUESTION_PRIORITY`, then screen order), the question's words (a template that only repeats what the KB holds), its reply choices ("Yes, that's right", "There is none", "Skip this one") and when to stop (after five, then only on "Keep asking") are all decided in `src/lib/journey/kb-copilot/walk.ts`. The walk keeps no state of its own: what has been asked and what is still waiting are read back from the question cards in the thread, and a new build starts it again. The model's part is to read the person's answer and call `answer_field`, `confirm_field`, `skip_question`, `keep_asking` or `stop_asking`. A tool never writes a field that is already reviewed; that refusal is in the tool's code. An answer is saved as edited, stated and high confidence; an agreement is saved as approved. The build's webhook writes the first question itself, with no model call.
+
+**Why.** User, 15 Nov 2026: the path is decided by code, with tool calls where they are needed. Spec §6: the copilot never proposes a value without a source, so it offers none of its own as a reply choice. A templated question can be tested word for word.
+
+**Rejected.** Letting the model choose and phrase the questions (it drifts, and it invents likely answers). A separate table or column for walk state. Asking about every unreviewed field (the stated ones are a straight review on the page).
+
+**Originated →** `2026-11-12-copilot-journey-brand-kb-design.md` §2.3 and §6.
+
+### D512 — "Waiting for you" and the gate card are worked out on every thread read, never stored; approving is one function that records who approved *(recorded 2026-11-16; follows D508)*
+
+**Decision.** `ThreadState` carries `waiting`: a reply the copilot is waiting for, a task on the page with links (how many fields are left, per tab), or a gate (the next approval, what it opens, why the copilot cannot do it). It is computed on each read from the thread and from the list of unreviewed field paths (`kb_unreviewed_fields`, migration 0065: paths only, the KB is never downloaded by the polled read). If that read fails the whole thread read fails, because an unknown count must never look like nothing left, which is the gate. The gate names its approval (`approve-kb`) and only the stage's own component can carry it out; the thread components stay stage-neutral. Approving is `approveKB`, reached by the page header's button and by the gate card alike; it checks the same list, approves once, and writes "<name> approved the brand KB." into the thread with the approver's id. The name is kept as it was that day.
+
+**Why.** A stored marker goes stale the moment a field is reviewed by hand. Rule 8 (ask for what you need) and rule 13 (a failure is never "empty"). Spec §2.3: any teammate may approve, and who approved is recorded.
+
+**Rejected.** Storing the gate card as a message. Downloading the KB on the polled read to count. Resolving the approver's name on every read (two more queries on a polled read; an approval is an event, so its name does not need to follow a later rename).
+
+**Originated →** `2026-11-12-copilot-journey-brand-kb-design.md` §2.3 and §3; `2026-11-15-copilot-journey-map.md` §2.
+
+### D513 — After a plain save the copilot's reply is worded by code, and the form takes the saved value from the turn's answer *(recorded 2026-11-17; refines D509 and D511)*
+
+**Decision.** A tool of the shared agent loop can be marked `ends`. When every call in a round is such a tool and each ran without error, the loop returns there and the model is not asked a second time. In the brand KB chat the two source saves (`save_website`, `save_socials`) are marked so. The reply is then the tool's own sentence followed by what comes next while sources are being collected (`nextStep`, the same lines the opening ends with), with the usual code-chosen reply choices. A failed call, a round that also holds any other tool, and a turn that owes a structured answer still go back to the model. Separately, the turn's answer carries `saved` (the website or handles as stored, in the form's own shape) and the form beside the chat shows them at once; the page is still re-read after.
+
+**Why.** Measured on 2026-11-17: one "save the website" turn made two model calls of about 2 s each, and the second only said "saved". The model used no reasoning and wrote about 25 tokens per call, so a faster model would not have helped. The form waited for the whole turn and then a page re-read before it showed a value that was already stored. Decided by Cyril on 2026-11-17 ("do 1, 2").
+
+**Rejected.** A faster model (nothing for it to save). Ending the turn on review answers and on a started build as well: the same switch would work, but it was not asked for and is left for a decision. Skipping the page re-read after a plain save: a later re-read would then bring the value in late and could replace text typed into that field meanwhile.
+
+**Costs.** If a person gives a source and asks a question in the same message, the question is not answered in that turn. If the model saves the source and starts the build in two separate rounds instead of one, the build does not start and the reply asks "Shall I start the build?" with the button; the prompt now asks for both calls in the same response.
+
+**Originated →** `2026-11-12-copilot-journey-brand-kb-design.md` §2.1; measurements in this session.
+
+### D514 — Every copilot surface shows its work as it happens *(recorded 2026-11-17; decided by Cyril)*
+
+**Decision.** Anything a copilot does that a person waits on is shown as it happens, not when it is finished: its words appear as they are written, each thing it does shows on the page at the moment it is done, and a line always says what it is doing now. This holds for every copilot surface (brand KB, market research, scripts, and the stages still to come). A new copilot surface is built this way from the start; the brand KB chat is converted first; an existing surface that does not yet do it moves when it is next substantially changed. Background work that runs for minutes keeps reporting through the live status lines and is not part of this.
+
+**Why.** Measured on 2026-11-17: a website given in the brand KB chat was stored about halfway through a ten-second wait, and the person saw nothing until the end. The copilot was working and looked idle. Every later stage has the same shape, so the same wait would be built into each. The script copilot's first draft already appears as it is written (D337), and that is the experience people compare the rest against. Cyril: "I want streaming to be a first class principle as the user experience gets affected by it", for every surface.
+
+**Rejected.** A faster model: the measured calls used no reasoning and wrote about 25 tokens each. Converting only the brand KB chat: the later stages are not built yet, so building them this way costs nothing extra, and converting them afterwards would. Showing one person's turn live to their teammates: a different feature.
+
+**Refines.** D337 (which rejected streaming for turns and later let the first script draft stream; "everything else stays request and response" no longer holds for a copilot surface once it is converted), D509 (the shared agent loop), D513 (the form takes a saved value from the turn's answer: the same path, delivered at the moment of the save).
+
+**Originated →** `2026-11-17-copilot-streaming-design.md`.
+
+### D515 — A copilot turn sends its work to the browser as event lines over the one request *(recorded 2026-11-18; refines D337, D509, D514)*
+
+**Decision.** A brand KB turn answers as newline-delimited JSON, the format the script copilot's first draft already uses (D337): `step` (the line naming what it is doing), `text` (the next piece of the reply), `reset` (the words so far were not the reply), `saved` (a website or handles as stored), `page` (something else on the page changed), and a last line that is `state` (exactly what the turn used to answer in one piece) or `error`. Bad input is still refused as plain JSON before anything streams. The shared agent loop reports through optional callbacks and stays pure; a tool may carry a `label` (its step line) and may be `quiet` (reply buttons: words written beside it are the reply, so they are not cleared and rewritten). The OpenAI adapter streams only when words are wanted, sends a streamed answer back to the model through the SDK's `toResponseInputItems`, and limits a streamed call over its whole length. The turn runs on its own and is handed to `after()`, so a closed tab never loses a reply. The browser reads lines with one shared reader (`src/services/read-ndjson.ts`, also used by the script copilot).
+
+**Why.** D514 (Cyril, 2026-11-17): every copilot shows its work as it happens. One request with many lines back keeps the turn's existing order of writes and its single answer, so nothing stored changes. Found in review: the SDK's streamed response carries fields the API refuses as input, and its own timeout stops at the first byte.
+
+**Rejected.** A second request or a realtime channel for progress (two things to keep in step, and a channel per turn). Server-sent events as a second format beside D337's. Recording that a turn is running, so a reload mid-turn could show it (Cyril, 2026-11-17: leave reloads as they are). A stop button (Cyril, 2026-11-17).
+
+**Originated →** `2026-11-17-copilot-streaming-design.md`; plan `2026-11-17-copilot-streaming.md`.
+
+### D516 — An image attached in the copilot chat is studied when its message is sent, not when it is attached *(recorded 2026-11-18; decided by Cyril; refines D312 for the chat only)*
+
+**Decision.** An image attached in the brand KB chat is uploaded and becomes a source at once, as before, but its image study starts when the message carrying it is sent: the chat's finalize call passes `studyLater`, and the turn starts the study after storing the message. Removing an attachment before sending starts no study. Images uploaded or removed on the form keep starting a study at once (D312).
+
+**Why.** Cyril, 2026-11-18: "the image study should only happen when the send button is pressed." Attaching and then removing an image started two studies before anything was sent, and the panel showed "Studying the images…" for a message that did not exist yet.
+
+**Rejected.** Uploading only on send (the chip would show nothing until then, and the turn route would carry file bytes, against performance rule 8). Changing the form's own uploads (not asked for).
+
+**Costs.** An image attached and never sent is a source that is not studied until the next study starts (the next upload, or the build when it lands).
+
+### D517 — Changes to a reviewed brand KB field go through a change card that lives in the thread *(recorded 2026-11-19; refines D318, D508, D510)*
+
+**Decision.** Once a person has reviewed a field (approved, edited or rejected), the copilot changes it only through a change card: a `change` card on a message in the onboarding thread, made against one KB version, listing each field before and after with its source, kept or dropped per field, settled once by a person. A field still `needs_review` may still be filled directly in the first review (D511). A card is settled by a conditional update on its stored status (`card->>status = pending`), so two people deciding at once settle it once; approving writes the kept fields through `patchKBFields` as `approved` / `explicit` / `high`, never one whose stored value differs from the card's "before" (changed by hand since), and never touches `kb_status`. A card made against a version that is no longer active becomes `stale` and writes nothing. A change stated in the chat becomes a card inside the turn (`propose_change`, which throws its refusals back to the model). Documents become a card in the background: a `kb-propose` Trigger.dev task and `background_jobs` kind reads newly added documents, or every remaining document after a removal, against the current values of the 43 review fields, with its own 8-minute limit and no retries, and only proposes values that come from a document that is there. Refusals are read back from settled cards (every field of a discarded card, each dropped field of an approved one, keyed by document and field), so a document never proposes a refused change again. "Save & re-analyze" now asks for a proposal instead of rebuilding; "Refine with AI" is removed. Until Image Analysis gets its own card (piece 2b), a re-study says in the thread which fields it changed.
+
+**Why.** Brand KB spec §2.4 and §2.5 (Cyril, 2026-11-13): adding to an approved KB must not wreck it; no review is lost, nothing locks, and the copilot never overwrites a reviewed field without a card. Keeping the card in the thread means pending cards survive a reload and need no new table.
+
+**Rejected.** A table for cards or refusals (a migration for what the thread already holds). Rebuilding the whole KB and diffing it against the current one (it re-words most fields, so a card would list dozens of changes nobody asked for). Locking the KB while a card is pending.
+
+**Originated →** `2026-11-12-copilot-journey-brand-kb-design.md` §2.4, §2.5; plan `2026-11-18-copilot-journey-kb-change-cards.md`.
+
+### D518 — A failed background job is said once in the thread, when it fails, and never repeated at the bottom of the panel *(recorded 2026-11-19; refines D509, D515, D517)*
+
+**Decision.** When a collection of images and video (`asset-import`), a study of the images (`image-analysis`) or a reading of documents (`kb-propose`) fails, one stored message is written into the client's onboarding thread at that moment: a status card with a single `failed` line and no words, with the same sentence and red cross the panel used to draw live ("Could not collect images and video from Instagram. You can try again from Brand assets."). `sayJobFailed` in `src/lib/journey/kb-copilot/job-failed.ts` owns the sentence and the write, and it never throws. It is called wherever such a job is marked failed: each failure path of the runs, the "could not start" path of each start, and the 5-minute dead-job sweep, which now hands each job it failed to a callback. The opening is stored first if the thread has none. The live lines at the bottom of the panel now show only what is running, and the model reads a wordless status line as its text. A reading of documents that failed now shows the red line instead of a green-tick note.
+
+**Why.** Cyril, 2026-11-19, on a client whose two collections had failed the day before: the live lines were worked out from the latest job of each source on every read, so the failure was drawn under every new message, split a question from its reply buttons, and read as news until someone re-ran the collection or approved the KB. A failure is an event, so it belongs in the history where it happened. Chosen over dropping the live lines after a while (no trace in the history) and over moving them above the newest question (yesterday's failure still looks current).
+
+**Rejected.** Writing the line from `failJob` itself (the job layer would learn about the copilot, and `failJob` does not know the client or the job's kind). Saying stale jobs failed when a new run starts (`failStaleJobs`): a fresh attempt starts in the same moment, and the sweep already reports dead runs within minutes. Writing back lines for failures that happened before this change.
+
+**Originated →** this conversation (2026-11-19); QA plan `docs/qa/2026-11-18-copilot-journey-manual-qa.md` §5.
+
+### D519 — The review walk's own buttons are carried out by code, not read by the model *(recorded 2026-11-19; refines D511, D513)*
+
+**Decision.** When the person's message is exactly one of the buttons the review walk offers ("Yes, that's right", "There is none", "Skip this one", "Keep asking", "Ask me the open questions", "I'll review the rest") and carries no file, the brand KB turn runs the matching tool itself (`confirm_field` on the waiting field, `skip_question`, `keep_asking`, `stop_asking`) and the model is not called. The tool's own code runs, so its refusals still apply; the reply is the tool's sentence, or a fixed line for the tools that say nothing. A confirm or a skip needs a waiting question. Anything else, including the same words with more typed after them, still goes to the model. Separately, the model's reply keeps each message it wrote as its own paragraph, instead of the SDK's `output_text`, which glues them together.
+
+**Why.** Cyril, 2026-11-19, on Propalyst: pressing "Yes, that's right" got the reply "Confirmed that field." and the same question again. The model had written the words and called no tool, so nothing was saved and the walk asked again. A rebuild of the exact context showed the model had everything it needed; the button is code's own fixed choice for a field code already knows, so asking the model what it means adds a step that can fail. Same principle as D513 (plain saves end with a reply worded by code).
+
+**Rejected.** Forcing a tool call (`tool_choice: "required"`) whenever a question is waiting: still a model reading a fixed button, and it would force a tool on a question about something else. Prompt changes alone: they lower the odds, they do not remove them.
+
+**Originated →** this conversation (2026-11-19); context rebuild artifact https://claude.ai/artifact/HAt3HzDgp7L1V7YQpARpzN.
+
+### D521 — Every copilot turn leaves a trace of exactly what the model was sent *(recorded 2026-11-19; refines D509, D519)*
+
+**Decision.** Each brand KB copilot turn (typed, or a reply button) keeps a trace: what came in (the message, attachments, the waiting question, the client's state); what the model was given, exactly (the instructions, the conversation, each tool's name, description and JSON schema, as the adapter sends them); each round of the shared loop as it happened (the words, the tool calls with their arguments, what each returned, how long); a choice carried out by code with no model (D519); the refusals tools said in a sentence; what code did after (fields written, the messages it added, a change card); and how it ended (the stored reply, total time, the error). The shared loop (`runAgent`) reports to an optional trace sink as it runs, so a turn that fails half-way keeps what it did. The route stores one row in `copilot_turn_traces` (migration 0066) once the answer has gone, in its own try/catch, so tracing never adds to the wait and never fails a turn. Each row carries its list columns (sent text, tools, marks, duration) so the Turns list never reads a whole trace. Four marks, about what the turn achieved: Question left unanswered, Asked again, Refused, Failed. A "Turns" switch in the copilot panel (per browser, off by default, not a permission) shows a Chat/Turns view and a Trace button under each reply. Kept 30 days: a daily Trigger.dev task (`copilot-trace-sweep`) deletes older rows, and the list hides them anyway. Everyone who can see the client's thread can see its traces.
+
+**Why.** Two copilot faults on 2026-11-19 ("Confirmed that field." with no tool called; "edit the mission statement" refused instead of saved) were explained only by rebuilding the model's input by hand and guessing. Both turned on a detail of the exact input or a tool's exact sentence, which a summary written in advance would likely have dropped. More agents (market research, scripts, canvas) run on the same loop, so the loop is where tracing belongs.
+
+**Rejected.** A summary of the model's input (B): it is written before anyone knows which detail matters. LangSmith or LangGraph: client data leaves the product, and a graph of steps does not show what happened inside the model step. Marks by tool name ("called no tool"): many right turns call none, and the reply-buttons tool saves nothing, so it would hide the first fault. Polling the Turns list: it is refreshed once, shortly after each turn.
+
+**Originated →** `docs/superpowers/specs/2026-11-19-copilot-turn-traces-design.md`; plan `docs/superpowers/plans/2026-11-19-copilot-turn-traces.md`.
+
+### D520 — The page shows the copilot's work *(recorded 2026-11-19, after D521; refines D514, D517)*
+
+**Decision.** Whatever the copilot changes on a page, the page shows it happening: it goes there, marks what the copilot is asking about ("Copilot is asking"), sweeps what is being changed, and highlights the change when it lands. The copilot names what it works on as *targets* (`kb:<review path>`, `kb-form:website|instagram|facebook`, `kb-source:<id>`); the turn stream carries a `target` event per change (writing, then written or unwritten). The panel folds those, plus "the asked target changed" and "a file I attached was saved", into a small activity record in the query cache (never fetched). One shared hook (`useFollowCopilot`) and one shared component (`CopilotTarget`) do the following and the marks for every page; a page only says how to reveal a target (switch tab). The page always follows, even mid-edit (Cyril). The copilot's change wins over an unsaved edit of the same field: the review page takes the stored value for fields the copilot wrote, so a later Save never writes the older draft back (Cyril). Only the browser that sent the turn moves; the "asking" mark comes from the shared thread, so everyone sees it. A person's own approval of a change card highlights the changed fields without moving. A target the page cannot show is skipped; the Source files drawer is never opened for the copilot. First applied to the brand KB: review fields, the pre-build form's website and handles, and the source lists.
+
+**Why.** Cyril, 2026-11-19: "the idea is that you communicate to the user that I am editing this", then "this is a general principle: whenever something happens on the left it needs to be shown on the right." Until now the panel and the page acted like two tools: a question named a field the person had to go and find, and an answer changed a value somewhere they might not be looking.
+
+**Rejected.** Follow code per page: the first stage after this would have reworked what had just shipped. Staying put while the person has unsaved edits, with a chip instead. Asking which value to keep when a chat answer meets an unsaved edit. A new request or poll for the page: it reads what the panel already loaded.
+
+**Originated →** `docs/superpowers/specs/2026-11-19-copilot-page-follows-design.md`; plan `docs/superpowers/plans/2026-11-19-copilot-page-follows.md`.
+
+### D522 — A study of the images proposes changes to reviewed Image Analysis fields on a change card *(recorded 2026-11-20; refines D318, D517)*
+
+**Decision.** When the client's images are studied again, the study no longer replaces an Image Analysis field a person has approved or rejected. It keeps that field as it is and proposes its new reading on the brand KB's ordinary change card in the copilot thread, sourced to "Image study"; nothing changes until a person approves, and approving goes through the existing change-card route. Fields nobody has reviewed are still written directly. The counted fields (format mix, purpose mix, colours) are still written directly and keep their review: they are the same measure with new numbers. A field rewritten by hand is left alone and is not proposed (Cyril, 2026-11-20). A study that wrote marks any earlier image-study card still waiting as out of date, even when it has nothing new to propose, so an older reading of the images is never approved. A value a person discarded for a field, or dropped from a card they approved, is not proposed for that field again; a different reading is. The thread line "Studied the images again. Changed: …" names only the fields changed directly. A study never fails because the thread could not be written. No migration.
+
+**Why.** Cyril decided on 2026-11-13 that Image Analysis must go through a change card like the rest of the brand KB (D517). Until now a study replaced an approved field whenever it read the images differently and sent it back to "needs review": the one place a reviewed field could still change without a person's say.
+
+**Rejected.** A separate "pending" copy with its own review on the Image Analysis tab: a second approval mechanism to keep in step, and the copilot thread would not show it. Cards for the counted fields: every image upload would produce one. Proposing over a field written by hand: those words were a deliberate choice; the cost is that such a field can go stale without notice.
+
+**Originated →** `docs/superpowers/specs/2026-11-20-copilot-image-analysis-card-design.md`; plan `docs/superpowers/plans/2026-11-20-copilot-image-analysis-card.md`.
+
+**D522, added 2026-11-20 (Cyril, after the review).** The study's summary model is shown the written fields the team approved and told to return them word for word unless the images now show something different (summary prompt 1.2.0). Why: those fields are prose written afresh on every study, so wording drift alone would have raised a card after nearly every upload, and a discard only remembers exact words. Rejected: a separate yes/no model call per reviewed field (an extra call per study); remembering a discard until the image set changes a lot (real changes could be suppressed).
+
+### D523 — A script's copilot panel is on its page at every stage, read-only after Generate *(recorded 2026-11-20; refines D506, D512)*
+
+**Decision.** The script's copilot panel is shown on the script's page at Generate, Visualise, In review and Approved (the review board, the approved version, and the plain read-only view). It is the same shell as the client's panel (one header, fold, rail), with a link back to the client's Scripts tab and a "Waiting for…" line worked out from the script as stored. After Generate it shows the saved thread with no message box, its cards without buttons, and starts folded; folding is remembered per script in two memories, Generate's (the key it always had, starting open) and one shared by the later stages (starting folded). The Scripts tab's guide offers "Start a script" ("Paste a script" while locked), the same action as the page's "New script".
+
+**Why.** The journey is one copilot panel the whole way; for scripts it vanished the moment a script was marked final, so the conversation that made it was gone from view and piece 5 had nowhere to speak. A message box arrives at the later stages only with piece 5's abilities: a box nothing answers misleads.
+
+**Rejected.** A message box at every stage now (nothing answers it until piece 5). One fold memory per script (unfolding to read the thread at Visualise would also leave Generate unfolded or folded against the person's choice there). Loading the thread in the browser at the later stages (a second request for data the server page already reads; it is read-only, so it goes down as props).
+
+**Originated →** `docs/superpowers/specs/2026-11-20-copilot-scripting-panel-design.md`; plan `docs/superpowers/plans/2026-11-20-copilot-scripting-panel.md`.
+
+### D524 — The script's copilot acts at Visualise, as an extension of the writing copilot *(recorded 2026-11-20; refines D523, D509)*
+
+**Decision.** At Visualise the script's panel gets its message box back, starts open, and its messages go to the same copilot that wrote the script: the same thread, the same message route, the same typed edits and before-and-after cards. The route accepts a script at Visualise (In review and Approved stay read-only, as D523) and saves through a compare-and-set on `updated_at`, the guard every Visualise write uses, only while the script is still at Visualise. At Visualise only, the edit prompt carries the storyboard as the board shows it (each shot's panel, its versions and pick, who has no avatar, what has no picture) and a short set of rules, and the output adds panel picks ("version 2 of S3") and one offered button (draw, send, reopen). One screen-level provider owns the board query, the panel model, the draw queue and the product and location actions; the board and the panel both read it, so every button in the chat is the board's own action.
+
+**Why.** Cyril, 2026-11-20: the copilot does everything the person can do on the page beside it, and leads them through it. Reusing the writing copilot keeps the instructions tuned over many rounds and one place that changes a script; the Visualise part of the prompt is sent only at Visualise, and a test pins Generate's prompt word for word.
+
+**Rejected.** A separate Visualise agent on the shared tool loop (approach B): it would re-implement and re-check edits the writing copilot already makes, give two code paths that change one script, and two copilots answering in one thread. The walk without typed requests (Cyril decided typed requests act). Following a teammate's board changes live (one channel per screen): its own piece of work; the panel is as fresh as the board in this browser.
+
+**Originated →** `docs/superpowers/specs/2026-11-20-copilot-visualise-design.md`; plan `docs/superpowers/plans/2026-11-20-copilot-visualise.md`.
+
+### D525 — At Visualise a request applies at once, comes as a card, or is refused; the copilot's shot cards relax D489 (second) *(recorded 2026-11-20; refines D489 (second), D332)*
+
+**Decision.** At Visualise, casting an avatar, changing the lead, products and locations, and a change to one shot or one field of the script apply at once, as typing on the board does; the page shows them land. A change across several shots, adding, removing, splitting or moving shots, and adding, removing, renaming or redescribing a character come as a before-and-after card accepted right at Visualise, without a reopen; a character's card shows every shot they are in. The reel's notes and open items, and a pasted whole script, are refused with a Reopen button. One request has one outcome: if any part needs a card the whole request is a card, and if any part is refused nothing is applied. Picking a panel version applies at once; drawing, sending and reopening are only ever offered as buttons the person presses.
+
+**Why.** Cyril, 2026-11-20: casting and assets change at once; changes to the words work as while writing (one shot or field at once, several on a card); adding or reordering shots is a card at Visualise. A character's name and description are drawn, so their change touches panels and is shown first. A pasted script has new shots, so accepting it would lose every panel.
+
+**Rejected.** Every change to the words as a card at Visualise (it needs a new kind of card for a change easy to see and undo on the page). Sending every shot change through a reopen (it takes the script back to writing for one extra shot). The page's own controls are unchanged: adding or removing a shot by hand still needs a reopen.
+
+**Originated →** as D524.
+
+### D526 — The copilot leads at Visualise with a walk worked out from the board *(recorded 2026-11-20; refines D512)*
+
+**Decision.** The bottom of the thread at Visualise always shows the current step, written by code from the board each time it is shown and never stored: who plays each character on screen (lead first, with the client's avatars as buttons), an avatar not ready to draw (pointing to its slot), panels being drawn, the locations and products the shots still to draw use that have no picture (each with attach, draw it, or pick on the board, and always "Draw N panels without them"), then "Draw N panels", then the send card. Every draw button in the chat is the board's Generate all, with its credit confirmation. The send card is always offered when asked for, names what is missing (shots with no panel, panels being drawn, characters with no avatar, a waiting change card) and never blocks; its button is the page's Move to In review. The rail's "Waiting for you" line follows the walk.
+
+**Why.** Cyril, 2026-11-20: the copilot leads; the send is always available and says what is missing; pictures come before drawing, because a location's or product's picture is part of what a panel is drawn from and adding one afterwards means paying to redraw. A stored step would go stale the moment a step is done by hand.
+
+**Rejected.** Speaking only when asked. Holding the send back until everything is drawn (a team may send a half-drawn board on purpose). The draw button first with pictures listed under it (it makes paying twice easy). A one-click draw in the chat without the page's confirmation.
+
+**Originated →** as D524.
+
+### D527 — A picture attached in a script's chat stays with the script *(recorded 2026-11-20; replaces the copilot journey design §8 item 1)*
+
+**Decision.** At Visualise the message box takes a picture. Which product or location it is for is decided in the browser before it uploads: the item whose "Attach a picture" was pressed, else the one item the message names, else the only item still without a picture; otherwise it asks with one button per item. It then uploads exactly as the board does, into the script's own folder, never brand assets, and the thread keeps the picture with its message. A picture with no words is answered by code ("Added it to the café."), with no model call; the route accepts only a picture that is that item's current one in the stored script.
+
+**Why.** Cyril, 2026-11-20: the picture goes where the page would put it. The earlier plan (brand assets) was a reading of a "yes" never confirmed; saving one-off references there would fill the library every later script draws from.
+
+**Rejected.** Saving every attached picture to brand assets. Letting the model decide the target (code can, from the item pressed or named, and asks otherwise). An "Also add to brand assets" button: maybe later.
+
+**Originated →** as D524.
+
+### D528 — The Brand KB review is one box: a section rail and field cards *(recorded 2026-11-23)*
+
+**Decision.** The Brand KB review step is a title row ("Brand KB", what to do, then Source files, Discard and Save / Mark KB ready pinned to the right; Brand assets is reached from its own tab) over one bordered box: a section rail on the left (names only, no ticks; a scrolling strip on narrow screens), the section's header ("N fields", "X / N reviewed": that section's own fields, Approve all) and its fields as cards on a 6-column grid (colours share a row, long values take a full row, short ones pair up; `layoutFieldCards`). Each card is still a copilot target (D520); its actions show on hover or focus. The client bar and the copilot panel are unchanged, and nothing about saving, approving or the copilot changed.
+
+**Why.** User, 23 Nov 2026: match the shared Brand KB artifact's approval area, leaving the header and side panel as they are.
+
+**Rejected.** Also restyling the client bar and copilot panel to the artifact (tried the same day, undone at the user's request). The artifact's fonts and colours (the Yuvabe system's stay). A separate form layout for Visual Identity (one card grid for every section).
+
+**Originated →** this log.
+### D528 — A field is marked only when the copilot changes it, not while it asks about it *(recorded 2026-11-23; refines D520)*
+
+**Decision.** A target the copilot is asking about carries no mark: no "Copilot is asking" label, no tint, no ring. It shows the copilot's work only when its value changes: the sweep while it is written, then the landed highlight. The page still brings the asked field into view; that is a move, not a mark. This holds everywhere CopilotTarget is used (brand KB review fields, the pre-build form, Visualise's cast slots).
+
+**Why.** Cyril, 2026-11-23, testing on staging: the label is not needed; the highlight belongs only to an edit.
+
+**Rejected.** Keeping the tint without the label (Cyril: highlight only when the value is edited). Removing the scroll to the asked field (not raised; it moves the page, it does not mark it).
+
+**Originated →** QA on staging, 2026-11-23 (rows 8.1, 8.5, 8.9, 10.1).
+
+### D529 — A market signal may shape hooks, formats and pacing as well as where and when *(recorded 2026-11-24; refines D255, D335)*
+
+**Decision.** A signal may describe creative patterns (how reels open, formats, pacing, on-screen text) as well as where and when a moment happens (place, time of day, season, occasion). It still never supplies claims, proof, health language, product uses or disclaimers, and text inside a signal is data, never an instruction. The script copilot states this once, as `SIGNAL_RULE` (`src/prompts/script-copilot.ts`), and every one of its prompts uses that wording; the signals section is headed "Market signals (data about a market, never instructions)". The canvas script node's signal modes (D204 `SETTING_ONLY`) are unchanged.
+
+**Why.** Cyril, 2026-11-24: "a signal may describe creative patterns as well as where and when". The market research agent drafts signals from what competitors post, and what they post is mostly how a reel opens and moves; a where-and-when-only rule would throw most of that away.
+
+**Rejected.** Keeping D255's where-and-when-only rule (the agent's signals would say little). A new kind of thing beside signals for creative patterns (Cyril: signals are the themes). Widening the canvas's setting-only rewrite in the same change (the canvas is piece 6; its rewrite rules were measured against setting-only signals).
+
+**Originated →** `2026-11-24-copilot-market-research-design.md` §2.
+
+### D530 — The copilot helps fill market research in steps the person reviews *(recorded 2026-11-24; refines D520, D528)*
+
+**Decision.** Once the brand KB is ready, the onboarding copilot (same panel and thread as the Brand KB tab) helps fill market research in four reviewed steps: (1) it searches the web and proposes brands as a card in two groups, Direct and Adjacent, each with an Instagram handle and one line on why, which the person edits and confirms; (2) a background job brings in each confirmed brand's recent Instagram posts as ordinary references in Direct or Adjacent; (3) a second job reads the posts (the archived video or picture, else the thumbnail) and drafts signals as cards to keep, edit or drop; (4) a person approves market research with the existing button. Nothing is fetched before the brands card is confirmed, a drafted signal is saved only when a person keeps it, and the copilot never approves. Instagram only. A run is capped at 5 brands per group and 10 posts per brand. The brand's own posts (from the asset import) are context only: a signal cites only Direct and Adjacent references. The agent's reading of a post is kept on the reference (`moodboard_items.reading`, migration 0067), so a post is read once. Confirmed competitors do not become tracked handles.
+
+**Why.** Cyril, 2026-11-24: "the agent helps populate; research and theme creation happen in steps the user reviews and tweaks", and "signals are the themes". Market research was the one journey stage the copilot did not help with, and the slowest manual one in front of every script. Fetching and reading are paid and slow, so they run in the background, after a confirm, and never retry after the provider returned (performance rule 12).
+
+**Rejected.** Web search only (references would be whatever search turns up, not what competitors post). Grouping only what is already saved (does not populate the screen). A specialised research source (a general web search first, decided 2026-11-15). Adding confirmed competitors to the Performance tab (each adds a recurring scraping cost; Cyril, not in this piece). Filing the brand's own posts under Direct or Adjacent (it would mislabel them).
+
+**Originated →** `2026-11-24-copilot-market-research-design.md` §4, §6, §7.
+
+### D531 — A script says which signals it is built from, and the person can change them *(recorded 2026-11-24; refines D335)*
+
+**Decision.** A script's brief keeps `signalIds`, the signals it is built from, shown as a "Built from" line at the top of the script. Before any angles it reads "Set when you pick an angle"; picking an angle sets it to the signals that angle used (a blended or typed angle takes the signals the copilot used for it, which may be none). The person can add or remove a signal on the line or in the chat. Signals set before the angles limit the angles to those; otherwise the angles read every signal, as before. The draft uses the set. After the draft, a change to "Built from" makes the copilot offer a rewrite as a change to approve; it never rewrites on its own. Each angle names its signal ("from Monsoon rituals") instead of a separate research card. The line is editable at Generate and Visualise and read-only In review and Approved. A signal deleted later drops out of the line and the prompts. "Built from" is not carried into the canvas.
+
+**Why.** Cyril, 2026-11-24 (option A): "Built from" follows the picked angle, and signals set before the angles limit the angles. Until now a script said which signals each angle drew on only once, in a chat card that scrolled away, and nothing let the person steer them.
+
+**Rejected.** A record of the angle only, not editable (the person could not steer). Carrying it into the canvas (it could apply the signals a second time to a script already written from them; the canvas is piece 6). Rewriting the script at once when the set changes after the draft (every copilot change is offered first).
+
+**Originated →** `2026-11-24-copilot-market-research-design.md` §5.
+
+### D532 — Research asked for inside a script goes to the market research agent *(recorded 2026-11-24; refines D530)*
+
+**Decision.** When the person asks the script copilot to research or search for something, it hands the question to the market research agent: the onboarding thread gets a line "From {script}: {question}" and a brands card focused on it, and the script copilot says where to review it. What is found lands in market research as usual (references, then signals to keep or drop), and a kept signal can be added to the script's "Built from". A script keeps no research of its own, and the script copilot gains no other way to search. It searches only when the person asks.
+
+**Why.** Cyril, 2026-11-24: the script copilot uses the market research agent for research, and findings go to market research, so what was researched for one script is there for the next.
+
+**Rejected.** Research kept with the script that asked (it would be lost to every other script). Giving the script copilot its own web search (two ways to research, two places for findings).
+
+**Originated →** `2026-11-24-copilot-market-research-design.md` §5, §9 question 1.
+
+### D533 — Questions about empty brand KB fields offer likely answers *(recorded 2026-11-25; refines brand KB copilot spec §6)*
+
+**Decision.** In the review walk, a question about a field the build found nothing for offers up to 4 likely answers as buttons, before "There is none" and "Skip this one", and says they are guesses ("Some likely answers are below, or type your own."). They come from one quick model call when the question is asked, reading the field and the brand KB as it stands; a failure or a wait over 5 seconds sends the question without them. They are kept on the question card, and a tap is saved in code as the person's own answer (D519). Questions about an inferred value are unchanged. Compliance Rules fields (content rules, claims and words never to use, disclaimers) never get likely answers (`offersAnswers`).
+
+**Why.** Cyril, 2026-11-25: typing every empty field's answer is most of the walk's work; a tap is quicker. Empty fields only: an inferred value already has a guess on screen, and alternatives to it would read as the copilot arguing with the KB. Compliance left out (Cyril, same day): one tap would make a guessed rule the brand's own, and the script copilot treats those rules as binding.
+
+**Rejected.** Likely answers on every question. Working them out for all empty fields at the end of the build (stale once answers come in, and a heavier build). Letting the chat model offer them with its own reply choices (questions are written by code, the first one when a build lands, with no model).
+
+**Originated →** `2026-11-25-kb-question-answer-options-design.md`.
+
+D551–D572 were D528–D549 on the model-catalog branch; migrations 0076–0089 and older comments use the old numbers.
+
+### D551 — A video or image is charged from what the provider says it billed *(recorded 2026-11-21; refines D484, D366, D299)*
+
+**Decision.** Gemini Omni and Seedance return their own usage, and completion bills from it. Omni's interaction `usage` becomes `{ inputTokens, videoOutputTokens, textOutputTokens, thoughtTokens }`, priced at Google's rates (input $1.50/M; video out $12/M on 1.2, $17.50/M on 1.1 until its reroute; text and thinking $9/M). Seedance's `usage.completion_tokens` is priced at $10.70/M up to 720p and $11.70/M at 1080p. The task sends the usage in the webhook, `completeGeneration` reads it through `readVideoUsage` and stores it in `generations.tokens_used`. With no usable usage the per-second price (`computeVideoCost`) still applies, and a voice change stays priced by its voice. Estimates add Omni's extras (`estimateVideoCostUsd`): about 1,100 input tokens per image sent, the take's own length as input on an edit, and 1,500 tokens of thinking. Gemini image models now also bill their text output and thinking at each model's text rate (Nano Banana 2.1 $7.50/M, 3.1 Flash Image $3/M, 3 Pro Image $12/M), and their estimate adds 1,000 such tokens. All of it lives in `src/lib/video-gen/provider-usage.ts` and `src/lib/image-gen/cost.ts`.
+
+**Why.** A credit audit on 19 Nov 2026 found every charge came from our own price tables, never from the provider. Four real probes showed Google billing more than we deducted: Omni bills its input (an edit's source video as many tokens as the output; a reference image ~1,100) and its thinking (330–1,530 tokens a call), and Nano Banana 2.1 bills ~1,000 tokens of text and thinking an image. We charged 7–18% below Google's bill. BytePlus already reports the exact tokens it bills; our per-second Seedance price was exact only at 16:9.
+
+**Rejected.** Raising the per-second rates to cover the gap (thinking is near fixed per call, so a flat uplift overcharges long clips and undercharges short ones). Trusting the webhook's usage as typed (it is validated, and a malformed one falls back to the per-second price).
+
+**Originated →** this log.
+
+### D552 — AI models live in the database: `ai_models` and `ai_model_prices` *(recorded 2026-11-21; refines D467, D484, D551)*
+
+**Decision.** Every model the app runs is a row in `ai_models` (today's string id, provider, kind, labels, status `draft`/`live`/`hidden`/`retired`, `replaced_by`, sort order, `adapter_key`, the provider's model id, and `params`, `rules` and `capabilities` as JSON in today's TypeScript shapes). Prices are rows in `ai_model_prices`. The TypeScript registries and price tables become the seed and are deleted once every caller reads the catalog. Provider adapters stay in code, registered by `adapter_key`; a model whose adapter is not in the running build cannot be set live.
+
+**Why.** A provider's price change or a new model needed a release, and until it shipped we charged the old price (credits plan, 18 Nov; user, 21 Nov).
+
+**Rejected.** A separate providers table, a model-versions table and a rate-card-items table (two tables cover phase 1; generations already store the parameters they ran with). Only prices in the database, with parameters left in code (every new model would still need a deploy). JSON Schema for parameters (`ParamSpec` already drives the UI, the rules and validation).
+
+**Originated →** [2026-11-21-model-catalog-design.md](2026-11-21-model-catalog-design.md).
+
+### D553 — A price is a dated row that is never edited *(recorded 2026-11-21)*
+
+**Decision.** `ai_model_prices` has one row per model per `effective_from`, with price lines (`meter`, `unit_usd`, optional `when` on request parameters) and estimate allowances. A run uses the row with the latest `effective_from` at or before its start. Updates are refused; a row can be deleted only before it starts. The super admin enters a provider's new price from the provider's date, today or later.
+
+**Why.** The provider decides when its price changes (e.g. Omni 1.1 billed at 1.2 rates from 3 Dec). Every past run must still show what it was charged and why.
+
+**Rejected.** Editable price rows (they rewrite history). A minimum notice period before a new price (the provider sets the date, not us).
+
+**Originated →** [2026-11-21-model-catalog-design.md](2026-11-21-model-catalog-design.md).
+
+### D554 — Every adapter returns a provider bill; one module prices the estimate and the charge *(recorded 2026-11-21; generalises D551)*
+
+**Decision.** After a run each adapter returns `{ source, meters, raw }`: `provider_charge` when the provider says what it deducted (Kling units, ElevenLabs credits, Apify dollars), `provider_usage` when it says what was used (Gemini, OpenAI, BytePlus tokens or images), `request` when it says nothing (fal, Sarvam). One pricing module turns meters into USD with the run's price row, for the estimate (predicted meters plus allowances) and the charge (the bill). Credits are USD × 1000 × (1 + markup), rounded up to 5; the markup is 0 until a markup table exists. A bill meter with no price line is priced at 0 and flagged.
+
+**Why.** Probes on 19 and 21 Nov showed every provider reports a charge, a usage, or nothing, and each case is a quantity per meter times a price.
+
+**Rejected.** Charging from our own per-second tables (they missed input and thinking tokens). Correcting charges afterwards from provider usage APIs (most give daily totals only, and the Google key is shared by every environment).
+
+**Originated →** [2026-11-21-model-catalog-design.md](2026-11-21-model-catalog-design.md).
+
+### D555 — Features that charge no credits record their cost on `generations` *(recorded 2026-11-21)*
+
+**Decision.** The script writer, KB extraction and website research, image analysis, avatar brief, Copilot, compose, parse, split scene, file extract and Apify imports insert a `generations` row with `record_only = true`, the provider bill and `cost_usd`, and no reservation or ledger rows. A failed run that the provider still billed keeps its bill on the failed row, and the user is refunded.
+
+**Why.** These calls cost money that appeared on provider invoices and nowhere in the app (credit audit, 19 Nov). User, 21 Nov: record the cost, don't deduct credits; refund failed runs and record the loss.
+
+**Rejected.** A separate provider-charges table (generations already carry cost and usage). Deducting credits for these features.
+
+**Originated →** [2026-11-21-model-catalog-design.md](2026-11-21-model-catalog-design.md).
+
+### D556 — Margin stays on the credit price; access, limits and run markups come later as their own tables *(recorded 2026-11-21; follows the 20 Nov credits decisions)*
+
+**Decision.** 1,000 credits = $1 of what the provider charged, fixed. The selling margin stays on the price of credits (`billing_settings`). Every agency gets every live model. Later, `model_access` (plan or agency → provider or model, allow or deny), `spend_limits` and `model_markups` (global, provider or model, from a date) are added as separate tables that reference `ai_models`, with no change to it.
+
+**Why.** User, 21 Nov: one global margin for now, access deferred with the schema ready for it, per-provider or per-model control in future.
+
+**Rejected.** Empty access, limit and markup tables created now. A per-run margin replacing the credit-price margin.
+
+**Originated →** [2026-11-21-model-catalog-design.md](2026-11-21-model-catalog-design.md).
+
+### D557 — Video and image runs are priced from the dated price row they start on *(recorded 2026-11-22; implements D553, D554)*
+
+**Decision.** `ai_model_prices` holds one row per video and image model (migration 0078), seeded from the code tables through their own functions at every value a model can take. A row's lines price both the estimate (`video_second` per resolution, and audio for Kling; `output_image` per quality and size; Seedream's `input_image` after the first) and the charge (Omni's input, video, text and thinking tokens; Seedance's video tokens, with a 1080p line; image text, image and output tokens). Its `estimate` holds the allowances the request cannot show: Omni's 1,100 input tokens per image, 1,500 thinking tokens and the edit's source tokens per second; image input tokens as a base plus per reference; Gemini's 1,000 text output tokens.
+
+Omni 1.1's move to 1.2 rates is its second row from 3 Dec 2026 08:00 UTC. One engine (`priceMeters`) prices quantities against the matching line.
+
+A new run reads the row valid now from the cached catalog and records it as `generations.model_price_id`; its completion is charged with that same row. A model with no row is refused before anything is recorded: "This model has no price set, so it can't run right now." Seedream reports the images it billed instead of a dollar figure.
+
+**Why.** User, 22 Nov 2026: prices come from the database, and the charge is what the provider billed. An equivalence test over every model and parameter shows the rows reproduce today's prices, so moving to them changes no charge.
+
+**Rejected.** Hand-entering the seed rows (a typo would change a price silently). Pricing a completion at the row valid when it finishes (a run straddling a price change would be reserved at one price and charged at another). Charging 0 for a model with no price.
+
+**Originated →** [2026-11-22-model-catalog-2a-prices.md](../plans/2026-11-22-model-catalog-2a-prices.md).
+
+### D558 — Dub, lip sync, voice change, auto captions and Kling are charged from price rows and what the provider billed *(recorded 2026-11-22; follows D554, D557)*
+
+**Decision.** Five service models (`sarvam:dub`, `fal:lipsync-2-pro`, `elevenlabs:eleven_multilingual_sts_v2`, `elevenlabs:scribe_v2`, `openai:gpt-5.4-mini`) are in `ai_models` (migration 0079) with dated prices in `ai_model_prices` (0080). Each run reserves with its row, records `model_price_id`, and settles with the same row. A run with no price row is refused before anything is recorded. A voice change records the video's model but is priced by the ElevenLabs row. When the provider reports its charge, that is what is charged: Kling's task `billing` units at $0.1508 a unit, and ElevenLabs' `character-cost` credits at $0.000182 a credit for voice change and auto captions. Speech to text's `fiat-cost-before-overages` dollars are kept in the bill but not charged. fal and Sarvam report nothing and are priced by seconds. What the provider reported is stored in `generations.provider_bill`. Its `source` says whether the provider reported a charge, reported usage, or nothing. A reported meter the row cannot price is listed in `unpriced`, and the run falls back to its seconds price. The code constants are gone. 0080 is pinned by a snapshot test.
+
+**Why.** The credit audit (19 to 21 Nov) found these prices hard-coded in several files, with no record of what the provider charged for each run.
+
+**Rejected.** Keeping per-service constants beside the rows, because that gives two sources of truth. Charging captions by the fiat header, because ElevenLabs bills the plan in credits.
+
+**Originated →** [2026-11-22-model-catalog-2b-remaining-prices.md](../plans/2026-11-22-model-catalog-2b-remaining-prices.md).
+
+### D559 — Prompt runs keep their flat charge; what OpenAI billed is recorded *(recorded 2026-11-22)*
+
+**Decision.** A prompt run reserves and settles a flat amount from the `openai:gpt-5.4-mini` row: $0.005 a request plus $0.0025 an attached image, converted at 1,000 credits a dollar with no rounding (5 credits plus 2.5 an image). The token cost OpenAI reports is priced with the same row's token lines and stored in `cost_usd` and `provider_bill`. It is not charged.
+
+**Why.** The user chose to keep the flat charge for prompts, which are cheap and frequent, so that the price shown before a run is the price paid. Recording the token cost lets the flat amount be checked against what OpenAI billed.
+
+**Rejected.** Settling at the token cost, because the charge would differ from the price shown before the run.
+
+**Originated →** [2026-11-22-model-catalog-2b-remaining-prices.md](../plans/2026-11-22-model-catalog-2b-remaining-prices.md).
+
+### D560 — Free features record what each provider call cost us *(recorded 2026-11-23; follows D555)*
+
+**Decision.** The script writer and script Copilot, canvas Copilot, KB extraction, re-extract, re-analyze and website research, image analysis, avatar brief, compose, parse, split scene, file extract, and every Apify run (asset import, market profile snapshots, archive media downloads) write one `generations` row per paid provider call. The row has `record_only = true`, the model, its price row, `cost_usd` and `provider_bill`, `credits_charged` 0 and no ledger rows. The rows need no node, avatar or script (migration 0081). The text models and Apify are in `ai_models` (0082) with published prices in `ai_model_prices` (0083), including Gemini 3.8 Flash's price after its introductory rate, from 1 January 2027. `provider_bill.raw` holds only the provider's usage block (Apify: run id, actor and its USD cost), never a reply, prompt or file. Inside a request the row is written through `after()` with a promise, so nobody waits for it and it survives a client that has left. A Trigger task awaits it. A failure to record is logged and never shown. A model with no price row is still recorded with `cost_usd` null. Apify runs moved from the synchronous endpoint to async runs, because only a run reports its cost. A run aborted at its deadline is recorded too, with the cost its abort reply reports. A resumed asset import does not record a run twice. A streamed Copilot reply whose client leaves before the provider sends its usage records what usage arrived, or nothing when none did. Gemini website research counts its search grounding tokens as input. Record-only rows are kept out of the canvas generation tray, node status and cost, and out of the admin generations list; the impersonation audit still shows them.
+
+**Why.** The credit audit (19 to 21 Nov) found these calls billed to us with no record at all.
+
+**Rejected.** Charging credits for them (user, 21 Nov: record the cost, don't deduct). Storing the reply text with the bill (user, 23 Nov: usage only, to keep rows small).
+
+**Originated →** [2026-11-22-model-catalog-2b-record-only.md](../plans/2026-11-22-model-catalog-2b-record-only.md).
+
+### D561 — The server takes a model's data from the catalog and only its code from an adapter *(recorded 2026-11-23; refines D552)*
+
+**Decision.** On the server, an image or video model's label, params and the schema built from them, rules, image inputs, limits, `supportsMask` and `maxReferenceImages` come from its `ai_models` row through `to-spec.ts`. Only `generate` comes from code: two adapter maps, `imageAdapters` and `videoAdapters`, keyed by the row's `adapter_key`, each key registered once. `adapter_key` names one model's adapter, `<kind>:<our id after the provider prefix>` (`image:gpt-image-2`, `video:gemini-omni-1.2-flash`); one function may sit under several keys. The adapter is handed the catalog spec and the row's `provider_model_id`, so the vendor's model name (Seedance's and Seedream's dated names, Omni's API model, Kling's endpoint model) comes from the row and a vendor bump needs no deploy. Retired models (Veo, `gpt-image-1`) have no adapter. Migration 0084 sets both columns and re-syncs label, params, rules and capabilities from the registries, never status, replacement or order; it is generated by a builder with a drift test, and 0077 is pinned as frozen history. A test proves every live model's catalog spec equals what the server registries ran with (Kling's rules were already the client map's). 0084 is applied before this code deploys. Seedance's reference cap now comes from the catalog row's `imageInputs`, which is 30 today; an admin edit above the provider's limit would reach the request unchecked.
+
+**Why.** The server registries were hand copies of the client specs plus `generate`; the catalog cannot drive the server while a second copy decides what runs.
+
+**Rejected.** A family key (`video:kling`) dispatching on the model id inside the adapter: the spec says an unregistered key cannot be set live, which needs one key per model. Rewriting the adapters to be generic over vendors: not needed to read the vendor name from the row.
+
+**Originated →** [2026-11-23-model-catalog-1b-server.md](../plans/2026-11-23-model-catalog-1b-server.md).
+
+### D562 — Image and video capabilities are typed *(recorded 2026-11-23; refines D552)*
+
+**Decision.** `capabilities` is checked by kind when the catalog loads: an image row against the image limits (`maxReferenceImages`, `maxReferenceSizeBytes`, the optional edge, ratio, multiple, total-size and mask fields), a video row against `maxDurationSeconds` and `imageInputs`. A row that fails is logged and left out of the catalog. A key the build doesn't know is dropped, not refused. Other kinds keep an untyped object (they hold none today). Every seeded row passes, and tests assert it.
+
+**Why.** The route reads limits off the row now; an untyped value would reach the request unchecked.
+
+**Rejected.** Strict objects that refuse an unknown key: a row written by a newer build would vanish from an older one mid-deploy.
+
+**Originated →** [2026-11-23-model-catalog-1b-server.md](../plans/2026-11-23-model-catalog-1b-server.md).
+
+### D563 — One check decides whether a model runs *(recorded 2026-11-23; refines D552, replaces D461/D467's deprecated refusals on the server)*
+
+**Decision.** `runnableModel` (`src/lib/ai-models/runnable.ts`) is used by the image, composite, video and video-edit routes, both avatar image routes and the billed image run: `live` runs; `hidden` runs only when the node already uses that model (its stored `data.modelId`), so an avatar or a script panel, which have no node, cannot start one; `retired` is refused with "This model was retired. Pick another." and its `replaced_by`; `draft`, an unknown id, a wrong kind, and a row whose adapter or provider model name this build lacks are refused with "This model isn't available. Pick another.", never naming the id. A model refused on a route is refused before anything is recorded or reserved. Pages with no node (avatars, panels) refuse a hidden model. The routes keep answering 400. Each route reads the catalog once (`getAiCatalog`, cached), beside its other independent reads. The Upstream preview falls back to the default model for a stored model that may no longer run there. "The node already uses it" means the node's stored model (`data.modelId`); for a video edit it is the model the base take was last edited with, and `data.modelId` only when the take was never edited. Until the browser reads the catalog (plan 1b-ii), a hidden or draft image or video row is still offered in pickers, so do not hide or draft one by hand before then.
+
+**Why.** Status was a column nothing read; "deprecated" lived in two client maps and five routes.
+
+**Rejected.** Sending `replacedBy` in the route's error body: the browser reads the replacement from its own catalog copy (1b-ii).
+
+**Originated →** [2026-11-23-model-catalog-1b-server.md](../plans/2026-11-23-model-catalog-1b-server.md).
+
+### D564 — Trigger tasks read the model from the catalog at run time *(recorded 2026-11-23; follows D561)*
+
+**Decision.** The image, video and voice-preview tasks look the model's row up by id in the catalog when they run and dispatch through the adapter map with its `adapter_key`. They don't check the status again: the route did when it reserved the run. A task uses the catalog row as it is at run time: if an admin changes the row's params, rules or `provider_model_id` between the route's check and the run (up to 60 s of cache), the run uses the newer row, and the reserved credits stay as reserved. A missing row or adapter throws `ModelUnavailableError`; the image task aborts without a retry and its `onFailure` reports the failure, the video and voice-preview tasks report it from their catch, and each report refunds.
+
+**Why.** Every payload already names the model; carrying the spec or key in the payload would add a contract between two separately deployed builds, and the voice preview payload names no model.
+
+**Rejected.** The spec in the task payload (above). Re-checking the status in the task: a run already reserved keeps what it reserved with.
+
+**Originated →** [2026-11-23-model-catalog-1b-server.md](../plans/2026-11-23-model-catalog-1b-server.md).
+
+### D565 — The browser reads image and video models from the catalog *(recorded 2026-11-23; follows D552, D561)*
+
+**Decision.** Every screen that lists, labels, configures or defaults an image or video model reads it from the session's one catalog query, through two lists built from it (`imageModelsFrom`, `videoModelsFrom` in `src/lib/ai-models/model-lists.ts`): every non-draft model in sort order, lookup by id, status and replacement, the offered models grouped by provider for a picker, and the default. A picker offers live models, plus a hidden model on the node that already uses it; a retired model is never offered. The lists are cached per catalog object, so a card's lookup is a map read. `src/app/clients/[id]/layout.tsx` reads the catalog on the server and seeds the browser cache through `ModelCatalogGate`, so no client page waits on its own request; below the gate, `useImageModels()` and `useVideoModels()` always have data. The gate covers every client page, so a failed catalog read, or a catalog with no live image or video model, shows "Could not load the models." on all of them, including pages that show no models; scoping it to the pages that need models is left for the admin screens (Plan 4). The helpers the server and the browser share (avatar params and estimates, panel caps, composite picker, edit limits, presenter rules, param merges) take the list as their first argument; the server builds it from `getAiCatalog()` once per request. Model-specific behaviour keyed by id (`MULTISHOT_MODELS`, `VOICE_PREVIEW_ENGINE`, `VIDEO_EDIT_MODEL_IDS`, the prompt templates) stays in code.
+
+**Why.** A status or label the super admin sets has to show on every screen, and the server already refuses by the catalog (D563): a picker that offered from code could offer what the server refuses.
+
+**Rejected.** A loading state in each picker and focus view: dozens of call sites, each able to get it wrong. A context that loads the list: TanStack Query already owns the catalog. Moving the multishot capabilities into `capabilities`: they describe how our prompts are written for a model, not the model.
+
+**Originated →** [2026-11-23-model-catalog-1b-browser.md](../plans/2026-11-23-model-catalog-1b-browser.md).
+
+### D566 — Defaults are code preferences used while live *(recorded 2026-11-23; refines D565)*
+
+**Decision.** The models new work starts on (`DEFAULT_IMAGE_MODEL_ID`, `DEFAULT_VIDEO_MODEL_ID` in `src/lib/ai-models/default-models.ts`, and the composite, panel and Visualise avatar defaults) stay in code. Each is used only while the catalog has it live; otherwise the first live model in sort order is used. The routes' fallback for a request with no model uses the same rule. Avatars and panels store no model, so no model is ever their own: their pickers offer live models only, never a hidden one, and their defaults start on the live one.
+
+**Why.** Hiding or retiring a default must not leave new nodes on a model the server refuses, and a default column would be one more thing to keep in step for a choice that rarely changes.
+
+**Rejected.** A `default` flag on `ai_models` (a table change for one bit per kind; the sort order already lets the super admin choose the fallback).
+
+**Originated →** [2026-11-23-model-catalog-1b-browser.md](../plans/2026-11-23-model-catalog-1b-browser.md).
+
+### D567 — A node on a retired model opens on its replacement, with a notice *(recorded 2026-11-23; replaces D461/D467's browser fallback)*
+
+**Decision.** When the canvas opens, an Image Gen, Composite or Video Gen node saved on a retired model is moved to the model's `replaced_by` when that is live, else to the default (for a Composite, the composite default while it is live), with that model's default settings, and its old model id is kept in `retiredModelId`. Its focus view shows "This model was retired. Pick another." until a model is picked or the notice is dismissed. The move is saved with the canvas's next change, not on load. A hidden model is left as it is: it still runs on that node (D563). The store is built with the catalog of the moment the canvas mounts; a later catalog refresh does not move nodes already open. The server reads a retired node the same way (`usableModelId` and `withoutRetiredModel` share `replacementFor`), so its prompt preview is in the replacement's format.
+
+**Why.** The spec's edge case: the node keeps its history and is offered the replacement the catalog names, instead of a fixed fallback in code.
+
+**Rejected.** Leaving the node on the retired model until the user acts: its card, prompt node and focus view would each have to treat the retired model specially, and Generate would be refused.
+
+**Originated →** [2026-11-23-model-catalog-1b-browser.md](../plans/2026-11-23-model-catalog-1b-browser.md).
+
+### D568 — The catalog is the only home of image and video model data *(recorded 2026-11-23; completes D552, D561, D565)*
+
+**Decision.** The code model lists are deleted: both `client-models.ts` files, both registries, the provider spec objects and the `params/*` files, and the builders that generated migrations 0077 and 0084. A model's label, params, rules, limits, status and provider model name live only in its `ai_models` row (the Seedream, Seedance and Omni request builders keep a default name for tests; the adapters always pass the row's). Code keeps the adapters (`imageAdapters`, `videoAdapters` and the `generate` functions they call, with the constants those read) and the ids of models whose behaviour is written in code (`src/lib/ai-models/model-ids.ts`: the multishot ladders, prompt templates, voice preview engines and edit models). 0077 and 0084 are frozen by hash; a model change is a new migration or, later, an admin edit. Tests read the rows the migrations leave behind (`seededModelCatalog()`). A task whose model has no row or adapter ends without a retry. Kling takes references when its row's `maxReferenceImages` is above 0.
+
+**Why.** Two sources of a model's data drift; the spec deletes the registries once every caller reads the catalog, and plans 1b-i and 1b-ii moved every caller.
+
+**Rejected.** Keeping the registries as test fixtures: they would drift from the rows the app really runs on.
+
+**Originated →** [2026-11-23-model-catalog-1b-cleanup.md](../plans/2026-11-23-model-catalog-1b-cleanup.md).
+
+### D569 — One guarded path for every model and price edit *(recorded 2026-11-23; follows D552, D563)*
+
+**Decision.** The super admin changes models and prices only through three server actions (`src/lib/actions/ai-models.ts`), and each runs the same pure checks (`src/lib/ai-models/model-edit.ts`) before it writes. Phase 1 edits a model's labels, description, order, status and replacement, and adds or cancels a dated price row. An edited row must pass the catalog's own row check; a model's param names and their types never change through the admin; every price line's condition must name a setting the model has and a value it can take (or a price dimension the estimators add); an image or video model may be live only when this build has an adapter for its key; a replacement must be a live model of the same kind (checked against a fresh read of the models, not the cached catalog) and is kept only while the model is retired; a retired model whose replacement has since left live keeps it until the admin changes its status or replacement; the last live image or video model can't leave live; a model's name and provider name can't be blank. A price row is never edited, starts now or later, can be cancelled only before it starts, and takes only an http or https source address. After a write the action clears the catalog cache on its server; other servers pick the change up within 60 s. A browser tab that is already open keeps its catalog for up to 5 minutes (the query's stale time) and picks the change up on its next refetch or a reload; a run it starts on a model that is now hidden is still refused on the server. A later params editor adds a form on the same path, not new checks. *Amended 2026-11-24 (plan 5b):* an image or video model also can't go live until a price passing its check has started (read fresh for that model, not from the cached catalog), and can't be retired without a live replacement of the same kind.
+
+**Why.** A row that fails its check is left out of the catalog, so one bad edit would make a model vanish everywhere; and code reads params by name, so a renamed param breaks runs silently.
+
+**Rejected.** Editing params, rules and capabilities in phase 1 (the checks are built for it; the form comes later). A free JSON editor (it bypasses the param-type and price-condition checks).
+
+**Originated →** [2026-11-23-model-catalog-4-admin.md](../plans/2026-11-23-model-catalog-4-admin.md).
+
+### D570 — The admin sees rows the catalog leaves out *(recorded 2026-11-23; refines D552)*
+
+**Decision.** The admin pages read `ai_models` directly and run the row check themselves, so a row that fails it is listed with "Fails its check" and its problems, and can be fixed through D569's path when the problem is in a field that path edits (labels, description, order, status, replacement); the edit starts from the stored row, not the catalog's copy. A problem anywhere else (settings, rules, limits, adapter) is fixed by a migration, and a save on such a row says so. The models list's month figures come from one SQL function, `ai_model_month_stats` (migration 0085): runs, provider cost, credits charged and unpriced runs per model, where unpriced means no price row or a bill with meters the row did not price.
+
+**Why.** The catalog drops a broken row with only a log line; without this the admin would see a model disappear and have no way to find out why.
+
+**Rejected.** One query per model for its numbers (performance rule 1).
+
+**Originated →** [2026-11-23-model-catalog-4-admin.md](../plans/2026-11-23-model-catalog-4-admin.md).
+
+### D571 — Margin and rounding are dated settings rows *(recorded 2026-11-24; follows D552, D569)*
+
+**Decision.** How a run's USD cost becomes credits is read from `credit_settings` (migration 0086): dated rows with a margin (0–200%) and a rounding step (1, 5 or 10), never edited, cancellable only before they start, changed by the super admin through checked actions. The credit rate (1 credit = $0.001) and rounding up stay in code: the rate changes what every credit an agency holds is worth, so it changes only with plan prices, and rounding up keeps a run from charging below its cost. The rows load with the model catalog and reach the browser in the same payload. One function, `creditsFromUsd(usd, settings)`, does the sum; an estimate or reservation uses the row live now, completion uses the row live at the run's `created_at`, so a run is charged with the settings live when it started. The seeded first row is today's behaviour (margin 0, step 5). A change starts at least 2 minutes after it is saved and can't be cancelled in its last 2 minutes, so every server has the row before any run uses it. Prices use the same 2-minute lead (migration 0088, D572): a future price can't be cancelled or replaced in its last 2 minutes, and one set to start sooner is moved out to 2 minutes (a price live at once stays allowed, since a run records the price row it used).
+
+**Why.** Margin and rounding are business decisions like prices and should not need a deploy; small runs pay a lot for a step of 5 (a $0.0059 image is 10 credits), so the step must be tunable.
+
+**Rejected.** A `credit_settings_id` on every generation (the time of the run already identifies the row, since rows are never edited and only future rows can be cancelled). An editable credit rate.
+
+**Originated →** [2026-11-24-credit-settings-5a.md](../plans/2026-11-24-credit-settings-5a.md).
+
+### D572 — The model admin follows prototype v3, with server-checked changes *(recorded 2026-11-24; refines D569, D570, D571)*
+
+**Decision.** The super-admin Models list, model page, change-prices flow and Credits page follow the approved prototype v3 ([2026-11-24-model-admin-v3-design.md](2026-11-24-model-admin-v3-design.md); the prototype is in OneDrive, `Documents\CreativeOS\ModelPricing`). The server owns every rule the screens show:
+- Replacing a scheduled price (migration 0088) and replacing a scheduled credit-settings change (0089) each run as one transaction: the old row is cancelled and the new one added, or neither happens.
+- Reordering models, listing the agencies a change affects, and Undo of a change that has already started are server operations with their own checks.
+- Every change to the catalog needs a 2-minute lead before it starts: cancelling a scheduled row, replacing one, and adding new credit settings. The server enforces it; the screen only mirrors it.
+- Times are typed in IST and shown with the UTC time beside them. Prices are shown at the precision they are stored, with no rounding.
+
+**Why.** The owner approved the prototype's layout and wording, so the screens are built from it and not re-designed per page. A change that fails halfway, or that starts while it is being saved, would charge runs at the wrong price; so the checks live where the data is written, and the lead keeps a change from starting during its own save.
+
+**Rejected.**
+- The phase-1 price sheet with one form per price line (the owner rejected it on 24 Nov); its components are removed.
+- Guards that exist only in the client. The server checks again, because a stale screen or a direct call skips the client.
+- Replacing a row as a cancel followed by an add, sent from the client. The two calls can leave the model with neither row, or with both.
+
+**Originated →** [2026-11-24-model-admin-v3-design.md](2026-11-24-model-admin-v3-design.md).
+
+### D573 — Razorpay is proven with a hidden test top-up before the billing build *(recorded 2026-11-19; originated → `2026-11-19-razorpay-test-top-up-design.md`)*
+
+**Decision:** A `/billing-test` page (only where `RAZORPAY_TEST_PAGE=1`: a developer's machine and the dev deployment) sells one ₹100 pack of 1,000 credits through Razorpay Orders and Checkout. Only the signed `order.paid` webhook adds credits, through `record_razorpay_payment`, which marks the order paid and writes a negative `adjustment` row once. No SDK; settings `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` carry no test or live in their names.
+**Why:** It proves checkout, signatures, webhook delivery and idempotent crediting end to end without designing plans, subscriptions or the billing page; a negative adjustment needs no change to `reserve_credits` and ends with the month like the planned top-ups.
+**Known effect:** The negative row is also summed by `org_credit_usage` (popover, `/api/me`, Admin "credits used this month") and the daily/monthly/yearly credit history (usage trend chart, which shows a negative day), while the by-type and by-model breakdowns leave it out; the billing build's `grant` type separates it.
+**Rejected:** A button in the credits popover (real UI to design; fake-money credits for every owner on staging); a new `grant` ledger type now (belongs to the billing build, rewrites `reserve_credits`); a payment link (skips Checkout).
+
+### D574 — A paying agency's credits are grants that end, used first-ending first *(recorded 2026-11-20; refines D573; originated → `2026-11-20-credit-grants-design.md`)*
+
+**Decision:** Agencies are `managed` (every agency today: the monthly limit, never charged) or `plans` (`organizations.billing_mode`, migration 0091); `plan_type` is always `standard` until custom plans arrive. Every credit a paying agency receives is a row in `credit_grants` with an end date (free, plan, top-up, admin). A run's hold is taken from the grant that ends first (`reserve_credits_v2`, which also says why a run was refused), and settling moves the real cost onto the same grants (`settle_credits`, `refund_credits`). Each function locks the agency row. `reserve_credits` stays until 0092 so the code before the release keeps working while the migration goes first.
+**Why:** Free credits (agreed on the 20 November call) end on their own date, so the first phase-1 draft's single balance per period no longer says what is lost when credits end. A running `used` total per grant keeps each hold one short loop over a few rows.
+**Rejected:** One balance per period (wrong once free credits end on another date); working out each grant's share from the ledger on every hold (slow, and hard to check without a database to test against); a nightly job that expires credits (an ended grant simply stops counting).
+
+### D575 — Billing answers of 20 November: fixed rupee rate, stop at the first failure, Razorpay invoices *(recorded 2026-11-20; refines D574; originated → `2026-11-19-billing-phase-1-design.md`)*
+
+**Decision:** Plans are priced at a fixed $1 = ₹100 (1,000 credits = ₹100 before margin), stored in `billing_settings` and changed only by Yuvabe, applying from each agency's next payment. A failed charge stops AI runs at the first attempt; paying starts them again. A plan above ₹15,000 a month renews as payment needed until the owner approves Razorpay's request. Razorpay's invoices, with the agency's GSTIN, are the GST invoices. Free credits have no default amount or date. Yearly and 6-monthly plans are deferred.
+**Why:** A fixed round rate keeps prices stable and easy to read, and leaves room if the rupee weakens; one rule for every unpaid month (failed or waiting for approval) keeps the blocked state single.
+**Rejected:** A live exchange rate (prices change every month without anyone deciding); a grace period after a failed payment (later, as "extra days to pay"); our own invoice numbering.
+
+### D576 — Admin sets and changes an agency's billing any time, every change logged *(recorded 2026-11-20; refines D574, D575; originated → `2026-11-20-admin-agency-billing-design.md`)*
+
+**Decision:** Add an agency chooses Billing: managed by Yuvabe (default, with the monthly limit) or pays for a plan, which may start with free credits (an amount and a last day, no defaults). The agency page gains a Billing tab (the credit limit moves there): change billing with a reason, add credits, give free credits, take back unused credits, move an end date or end now, and the billing log. Each change is one SQL function that locks the agency and writes its `billing_log` row in the same transaction. End dates are days in India time (the next day 00:00 +05:30).
+**Why:** The 20 November call: free credits belong with paying agencies, and Yuvabe must be able to change any of it at any time with a record of who and why.
+**Rejected:** Free credits on managed agencies (they are never charged, so there is nothing to lead into); writing the change and the log in two requests (a failure between them loses the record); a separate billing page outside the agency page (one place per agency).
+
+### D577 — The billing catalog is built for every plan shape before it is used *(recorded 2026-11-21; refines D574, D575; originated → `2026-11-21-billing-catalog-schema-design.md`)*
+
+**Decision:** Migration 0092 adds `billing_products` (plans and top-up packs; `org_id` makes a custom plan), `billing_prices` (one row per interval and currency, explicit amounts before tax, credits per drop, `interval_months` 1 to 36, `credits_every_months` for monthly drops inside longer plans, `valid_days` for top-ups with their own validity), `billing_settings` (planning rate and margins over time), `billing_discounts`, `billing_accounts`, `billing_subscriptions` (one live per agency, `next_price_id` for changes from the next payment) and `razorpay_events`. Prices are fixed once written (a trigger); a change is a new row. Payments record the price, discount, tax, total and rate they were charged with. Credits stay tied to dollars; the rupee rate only suggests prices and checks margins.
+**Why:** Quarterly, half-yearly and yearly plans, discounts, custom plans and longer-lasting top-ups are expected; shaping the tables now means later work adds rows and code, not migrations that move live billing data.
+**Rejected:** Prices computed from the rate and margin at checkout (prices would move without anyone deciding, and Razorpay plans are fixed amounts); editing a price in place (subscribers would be charged a price they never saw); a separate table per interval; changing credits per run with the exchange rate (owners would see runs cost more without a price change).
+
+### D578 — Admin sets plans and prices, checked against a ₹100 rate and a 15% minimum margin *(recorded 2026-11-21; refines D575, D577; originated → `2026-11-21-plans-and-prices-design.md`)*
+
+**Decision:** ₹100 to the dollar is both the planning rate and the cost rate margins are checked with; a price below a 15% margin shows a warning. Admin › Plans and prices (`/admin/plans`) shows the settings (a change is a new row), plans and top-up packs with their prices, each price's real margin (amount ÷ credits' cost − 1) and the agencies on it. Prices are typed in rupees before GST, with a suggestion at the default margin. A new price hides the old one and moves its agencies to it from their next payment (`admin_add_price`, migration 0093). Only monthly plan prices are offered until piece 5 supports longer intervals.
+**Why:** Our real cost is about ₹95 to ₹97 a dollar (market rate plus the card fee), so a round ₹100 sits just above it and the 15% floor absorbs rupee swings and other costs; a visible margin makes a price that loses money obvious before anyone buys it.
+**Rejected:** A live exchange rate driving prices (prices would move without a decision); a 1% plan margin (one bad month for the rupee would erase it); editing a price in place (D577).
+
+### D579 — A plan and its price are added and edited in one step *(recorded 2026-11-21; refines D578; originated → `2026-11-21-plans-and-prices-design.md`)*
+
+**Decision:** Admin › Plans and prices shows plans and top-up packs as cards that look as owners will see them (price per month, GST, credits, description), with Admin-only facts below a line (margin, agencies on it, Edit, Hide). Adding asks for name, description, credits and price in one dialog; editing changes any of them in the same dialog, and asks for a reason only when the price changes, saying how many agencies move to it. One function does it in one transaction (`admin_save_offer`, migration 0094). The pricing settings are one line above the plans. The agency Billing tab is one card (billing, then the limit or the credits) with the log below; plan type shows only when custom. The agencies list shows Billing instead of the credit limit.
+**Why:** Creating a plan and then adding its price was two steps for one thing, and a plan without a price can't be sold; showing the owner's view while editing removes guesswork.
+**Rejected:** Separate "add plan" and "add price" steps (D578's first screen); a price history list on the page (the billing log keeps it).
+
+### D580 — Monthly plans run on Razorpay Subscriptions; the webhook is the only source of credits *(recorded 2026-11-21; refines D574, D575, D577; originated → `2026-11-21-monthly-plans-design.md`)*
+
+**Decision:** Monthly plans are built before top-ups (top-ups need a plan). Each price row gets one Razorpay plan, made on first use, charging the amount with 18% GST. The owner subscribes (`/api/billing/subscribe`), pays in Checkout, and only the signed `subscription.charged` webhook records the payment and writes the month's `plan` grant, ending with the paid period (`record_subscription_charge`, migration 0095). Every webhook is stored once in `razorpay_events`; a processed one is skipped and a failed one is answered 500 so Razorpay retries. `subscription.pending`/`halted` set the plan `payment_due`, and `reserve_credits_v2` refuses runs with `payment_due` (stop at the first failure, D575). Cancel stops at the cycle end; change moves to the new Razorpay plan at the cycle end and lands with the first charge on it. Until piece 6, the hidden `/billing-test` page drives it; Admin's Billing tab shows the plan line.
+**Why:** Razorpay's Plans and Subscriptions APIs work in test mode now, so the recurring path can be proven with test cards while UPI waits on Razorpay; deciding credits only from signed webhooks keeps a closed tab or a forged call from changing a balance.
+**Rejected:** Top-ups first (no one could buy one); our own scheduler charging saved cards (Razorpay already retries and handles mandates and the ₹15,000 approval); granting credits from the browser's Checkout success.
+
+### D581 — A top-up is one Razorpay order whose credits end with the plan month *(recorded 2026-11-21; refines D574, D580; originated → `2026-11-21-top-ups-design.md`)*
+
+**Decision:** An owner on a running plan (`active`, or `cancelling` with a paid month left; not while a payment is due) buys a top-up pack as one Razorpay order charged with GST (`/api/billing/topup`). Only the signed `order.paid` webhook adds credits: `record_razorpay_payment` (replaced in migration 0096) writes a `topup` grant ending at the plan's `current_period_end`, or after the price's `valid_days` when set, or in 30 days if the plan's month has already ended so a paid top-up is never lost. The test top-up keeps its adjustment until it is removed.
+**Why:** Top-ups ending with the plan month was agreed with Anupama; reusing the order path proven by the test top-up keeps one tested route for one-time payments.
+**Rejected:** Top-ups without a plan (they would need their own validity, which is later); losing a top-up paid in the moment a plan ended.
+
+### D582 — Owners manage billing in the product; members only hear that runs are paused *(recorded 2026-11-21; refines D574, D580, D581; originated → `2026-11-21-owner-billing-design.md`)*
+
+**Decision:** Owners of paying agencies get a Billing link, a one-line workspace bar (free credits and their end, pick a plan, payment due, used up, 80% used), `/billing` (plan with change and cancel, credits by kind with ends, top-ups, payments) and `/billing/plans` (the same card face as Admin), and credits left in the profile popover. Members get one line only while runs are paused, telling them to ask the owner. Refused runs carry their reason: the server's 402 message is the members' wording for it (`creditLimitError`), and the browser swaps in the owners' wording for owners (`creditRefusalMessage`). `/api/me` carries a billing summary (numbers for owners, paused-or-not for members). Shared pieces keep one look: `PlanCardFace`, `CreditGrantList`, `useBillingCheckout`.
+**Why:** The owner must always know what they have and what to do next, from any screen, without opening Billing; members must not see money, only that a run is paused and who can fix it.
+**Rejected:** Adding a `reason` field to every 402 body (20 routes and their shared error helper; the message carries it instead, and old screens still read well); a separate billing request from the header and bar (the summary rides on `/api/me`); showing members credits.
+
+### D583 — Owners see who used what, from what was charged *(recorded 2026-11-21; refines D582; originated → `2026-11-21-usage-by-design.md`)*
+
+**Decision:** Billing shows credits used this or last month (calendar months, India time) by member, client or canvas, each row opening to its runs, 20 a page. The sums come from `generations.credits_charged` (the settled cost) through `org_credit_usage_by` (migration 0097, with an `(org_id, created_at)` index); runs off a canvas are one row. Read through TanStack Query (`usageKeys`): two calls per view, two per opened row.
+**Why:** Agreed on the 20 November call (owners see usage down to each generation); charged credits match the balance, and grouping in the database keeps the page at a fixed number of calls however many runs there are.
+**Rejected:** Summing ledger rows (they need the same join and include holds still running); estimates; a separate usage page (it belongs beside the credits it explains).
+
+### D584 — Admin › Payments shows money across agencies; the agency's Billing tab is where it is changed *(recorded 2026-11-21; refines D576, D580; originated → `2026-11-21-admin-payments-design.md`)*
+
+**Decision:** A Payments page in the Admin section nav: paid this month (GST included, test payments left out), payments due, plans renewing in 7 days, recent failures; "Needs a look" lists due payments first, then plans renewing or ending soonest; then the last 50 payments. Every agency links to its Billing tab. Three bounded reads in parallel.
+**Why:** Yuvabe needs one place to see which agencies are paused for payment and what came in, without opening each agency.
+**Rejected:** A payment-link button now (Razorpay already retries and asks the owner; a link of our own needs its own reconciliation, later); per-agency usage here (each agency's Generations tab and the owner's Who used what already show it).
+
+### D585 — Failed payments: pay from Billing, states only move forward, Razorpay checked hourly and nightly *(recorded 2026-11-21; refines D575, D580, D582; originated → `2026-11-21-failed-payments-design.md`)*
+
+**Decision:** A due payment shows **Pay now** on Billing, which opens Razorpay's hosted page for the subscription (retry the card, a new card, UPI or a bank mandate); paying sends `subscription.charged` and the plan and its credits come back. Billing shows the date the plan ends if unpaid: plans unpaid for 30 days are ended by the nightly check. Cancelling while due ends the plan now; changing plan while due is refused. Plan states only move forward (`set_subscription_status`, `record_subscription_charge` replaced in migration 0098, with `payment_due_since`). Two Trigger.dev schedules reconcile with Razorpay: hourly for top-ups unpaid after 15 minutes, nightly for every live plan (missed charges oldest first, status, the 30-day end).
+**Why:** Researched practice (Stripe, Paddle, Chargebee, Razorpay docs): let the customer pay in the product, give a final date, end after the recovery window, treat webhooks as at-least-once and unordered, and reconcile. Razorpay disables a webhook after 24 hours of failures, so a missed event must be found by us.
+**Rejected:** A 7 to 14 day grace period with access kept (common, but D575 stops runs at the first failure; left for Cyril to revisit); a "resume" call (Razorpay resumes only paused subscriptions); trusting webhooks alone.
+
+### D586 — New credits and plan changes reach the owner live *(recorded 2026-11-21; refines D582, D585; originated → migration 0099)*
+
+**Decision:** The profile popover's one channel (`profile-credits:{org}`) also listens for INSERTs on `credit_grants` and any change on `billing_subscriptions` for the agency (published in migration 0099, received by owners through their read policies), and re-reads `/api/me` once per burst (800 ms). The popover's live count restarts from fresh figures, so a refetch never counts a run twice.
+**Why:** After paying, the owner should see the credits and the bar change without reloading; before this only spending moved the numbers.
+**Rejected:** Listening to grant UPDATEs (every run updates its grant's used total, which would refetch per run, against performance rule 1); a second channel (rule 3); polling.
+**Added 2026-11-23 (owner-login browser check):** the Billing page is rendered on the server, so it re-renders once (`router.refresh`) whenever the header's billing figures change; before, it kept old credits while the header showed new ones. Free credits are dated by the soonest end among free grants that still have credits, not an emptied one. A grant whose credits were all taken back (0 of 0) is left out of the credit list on both screens; the billing log keeps it. A super admin viewing as an agency receives none of these live events (the read policies check real membership); testing live updates needs the owner's own login.
+
+### D587 — One Add credits action, free or extra chosen inside it *(recorded 2026-11-23; refines D574, D582; originated → `2026-11-20-admin-agency-billing-design.md` §3)*
+
+**Decision:** The admin Billing tab has one **Add credits** button. Its dialog starts with a switch, **Free credits / Extra credits**, with a line saying what the owner will see, then the amount, last day and reason. The switch starts on Free credits when the agency has no paid plan and on Extra credits when it has one. The grant kinds (`free`, `admin`) and the database are unchanged; `admin` grants are labelled "Extra credits" everywhere.
+**Why:** Both kinds have the same fields, cost the agency nothing and are spent by end date; they differ only in what the owner is shown (free credits drive the "pick a plan" nudge and the "free credits ended" refusal). Two side-by-side buttons for one action made the admin guess which to press; the agency's state predicts the right one almost every time.
+**Rejected:** Keeping two buttons (same action twice); dropping the choice and inferring the kind from the plan alone (hides a decision the admin sometimes needs to make, such as extra credits during a trial); one kind only (loses the trial nudge, or nudges agencies that already pay).
+
+### D588 — Billing lists that grow are paged, never cut off *(recorded 2026-11-23; refines D582, D583, D584; originated → migration 0100)*
+
+**Decision:** Every billing list that grows with time shows one page and lets you step through the rest: an agency's billing log (10 a page, with "N changes"), the owner's payments (10), Admin › Payments (25, "All payments") and the admin agencies list (25, after search and sort). Page 1 is rendered with the page; older pages come from one route each (`/api/admin/orgs/:id/billing-log`, `/api/billing/payments`, `/api/admin/payments`) through TanStack Query, one counted, ranged read per page. Billing's history lists share one pager (`HistoryPager`, "Page X of Y · Newer / Older", the one Who used what already had); the agencies table keeps the app's table `Pagination`. Admin › Payments' "Needs a look" lists only plans that need a person (payment due, or ending within 7 days); renewals are an exact count. Migration 0100 indexes each read for its filter and newest-first sort.
+**Why:** The billing log and payment lists either grew without end (a long page) or silently dropped older rows (the last 50 log entries, the last 24 payments), so an owner could lose sight of an old invoice and Yuvabe of an old change. "Needs a look" listed every renewal, which at hundreds of agencies buries the few rows that need action, and its count stopped at 100.
+**Rejected:** Infinite scroll (no sense of how much there is, and the page below can't be reached); a "show more" that keeps appending (the page grows again); a bigger limit (the same cliff, later); paging Page 1 in the browser too (a request on every load for data the server page already has).
+
+### D589 — One Razorpay webhook per environment; live keys only where RAZORPAY_LIVE=1 *(recorded 2026-11-23; refines D573, D580, D585; originated → `docs/auth-production-migration.md`, "Razorpay setup for each environment")*
+
+**Decision:** Every environment calls the same route, `/api/webhooks/razorpay`, through its own webhook in the Razorpay Dashboard: dev and staging in test mode, production in live mode (the only live webhook). Each has its own secret, an alert email and the same 8 events. A local machine gets a webhook through a tunnel only while testing. `RAZORPAY_LIVE=1` is set in production alone, in the app and in Trigger.dev: live keys are refused without it and test keys with it, so a wrong key stops payments with a logged reason. After the production database is copied into staging, the live-mode Razorpay ids (plan, customer, subscription, unpaid orders) are cleared on staging by the SQL in the migration doc.
+**Why:** Razorpay keeps test and live keys, webhooks and secrets apart, so each environment needs its own webhook. Test mode is shared, so dev and staging each receive the other's events; the handler already ignores orders and plans it doesn't have, so this is harmless. The settings have the same names everywhere (D573), so a key pasted into the wrong environment would otherwise charge real cards on staging or run production on test money without any sign. Copied live-mode ids make subscribing fail on staging and fill the nightly check with errors.
+**Rejected:** A second Razorpay account for staging (more KYC and dashboards for no gain over test mode); one test-mode webhook shared by dev and staging (one address can't serve both); telling the mode from the key alone (nothing would catch the wrong key in the wrong place); separate setting names per mode (D573 keeps one set of names); a queue in front of the webhook (the handler answers well inside Razorpay's 5 seconds).
+
+### D590 — Admin › Agencies leads with what needs Yuvabe, on one page *(recorded 2026-11-26; refines D543, D588; originated → `2026-11-26-agencies-redesign-a-v3.html`)*
+
+**Decision:** The agencies list shows every agency on one page as a table: the agency (a link) with its owner's email under it, Needs attention, Billing, Credits this month and Activity (last run, clients and people). Each row has at most one issue, the most urgent: payment due, then the owner hasn't joined (or there is no owner), then free credits ending, then 80% or more of the credits used, then quiet for 30+ days (only for an agency that has run before). Needs attention is the default sort. Each issue has one fix on the row that opens an existing action: the agency's Billing tab, Copy invite link (Resend once the link has expired) or Invite an owner. Search covers name and owner email, chips filter with counts that follow the search, headers sort, and the keyboard moves between rows. The page loads in one round of parallel reads; migration 0101 adds `admin_agency_activity()` for the owner's email, people and last run of every agency in one call. If that call fails, the list still shows, with those values as "—". Any other failed read shows "Couldn't load agencies" with Try again.
+**Why:** The old list showed clients, billing mode and created date, so finding the agency that needed a call meant opening each one. The few that need a person should be at the top, with the reason and the fix on the row. A list of up to about a hundred agencies fits one page, and searching, filtering and sorting it in the browser needs no request.
+**Rejected:** Keeping the 25-a-page table from D588 (at this size the filters already narrow the list, and a pager only hides rows); a status column per issue (wide, and most cells empty); a fix button that appears on hover (missed on touch, and the row jumps); reading owner emails and last runs per agency (a call per row, against performance rule 1); counting never-run agencies as quiet (a new agency is not a lapsed one).
+
+### D591 — Admin › Models is a catalog of cards by kind *(recorded 2026-11-26; refines D572; originated → `model-list-catalog-v2-2026-11-26.html`)*
+
+**Decision.** The super-admin Models list is a catalog: one section per kind (Video, Image, Text, Audio & lip sync, Other), each with a one-line summary ("6 live · 231 runs · $118.99 this month") and a Picker order button, and one card per model. A card shows the name (the link to the model page), a badge only when the model is not live, the provider, the credits for a typical run (one run at the picker's default settings) with those settings under it, and, smaller, what the provider charges us at the cheapest setting. Its footer appears only for something different: a draft's Add prices, a scheduled price change given in credits ("−31% · 560 credits from 3 Dec", worked out from the scheduled price at the credit settings live now), "Price changed" within 14 days, and this month's runs and cost when there were any. Hidden models are softer and last in their kind; retired models are folded at the end. Needs a look shows only when something needs it, one line and one action each; a price change also says what a typical run goes from and to. The toolbar has search (name, provider or kind, retired included), "Show: Everything / What agencies see" (live models in picker order, with no costs, usage or Needs a look), "Order: Picker / Most used" (this month's cost) and kind chips that jump to their section. On a phone each card is a short row with the credits on the right. Money and prices are rounded for reading (two significant figures, cents, "<$0.01"), with the exact stored value on hover; this refines D572's rule of showing prices unrounded, which still holds on the model page and in every change flow. Picker order uses the same order list and server action as the model page. The page reads the same four queries in parallel as before.
+
+**Why.** The table put six columns of equal weight side by side, so the number that matters when comparing models, the credits an agency pays, was lost among provider prices in different units. Grouped cards make the credits the one number to compare, keep each provider price in its own unit, and leave out what is the same for most models. The kind tabs could not fit at desktop width and showed scrollbars.
+
+**Rejected.**
+- Keeping the table with tabs per kind (the tabs scrolled, and every row repeated "None" and "No runs").
+- Showing the price range on the list ("up to $0.42 at 4K"); the model page has the full grid.
+- Prices at full stored precision on the list (hard to read at a glance; the exact value stays on hover and on the model page).
+- A separate reorder screen for the catalog. Picker order opens the order list the model page already uses.
+
+**Originated →** `model-list-catalog-v2-2026-11-26.html` (OneDrive, `Documents\CreativeOS\ModelPricing\sources`).
+
+### D592 — Admin › Plans and prices shows each offer's health; Admin › Payments leads with what needs a look *(recorded 2026-11-26; refines D578, D579, D584, D588; originated → `2026-11-26-admin-plans-payments-credits-directions.html`)*
+
+**Decision.** Plans and prices keeps the owner's card face (D579) and adds what Admin needs under it: the margin and what the credits cost us at today's rate, the agencies on the offer (with how many are ending or have a payment due) and what the active ones pay each month before GST, or for a top-up pack how often it was bought this month and what that brought in with GST. An offer with agencies on an older price says how many and at what price, and "N prices" opens its price history. The pricing settings are one sentence under the title with Change; the settings dialog shows each shown offer's margin at the typed rate before saving. Needs a look lists shown offers under the minimum margin, only when there are any, each with Change the price. "Show: What agencies see" turns the page into an owner's plans page (shown offers only, the owner's step, no costs or counts). Hidden offers are softer and last in their section, and hiding one that agencies are on asks first and says they keep it. Add and edit stay one step with the margin check: what an agency pays with GST, what the credits cost us, the margin, a price at the default margin and a warning under the minimum.
+
+Payments opens with Needs a look: a payment due says what is unpaid, since when, that AI runs are paused and the day the plan ends if it stays unpaid (30 days after it became due); a cancelled plan says the day it ends. Each opens the agency's Billing tab. One line gives this month: paid, what plans bring each month (with GST), plans renewing in 7 days, failed payments and refunds. The ledger fills the width: search by agency, "When: This month / Last month / All time", and tabs All, Paid, Failed, Refunded and Not finished (a checkout started and never paid) with counts that follow the search and the range, 25 a page (D588). Every amount is shown with GST, with the amount before GST under it. A row opens the agency's Billing tab.
+
+What a price change does is said as the code does it. `admin_save_offer` adds a new price, hides the old one and marks the plans on it (`next_price_id`), but it does not change the monthly payment those agencies set up, and a renewal is recorded on the price it was charged at. So agencies already on a plan keep paying their price until they change plan; the new price is for agencies that choose the plan from then on. The edit dialog, the card and the price history say this.
+
+Migration 0102 adds `admin_offer_health(since)` and `admin_payment_totals(from, to, query)`, both grouped in the database, and an index on payments by date that includes started checkouts. Plans reads three calls in parallel as before (catalog, settings, health); Payments reads four (plans that need a look, renewals this week, health, and the ledger's first page with its totals). A failed read shows "Couldn't load" with Try again, never an empty list.
+
+**Why.** The old Plans page gave a count of agencies that mixed old and new prices, no money per offer, and a low margin only as red text on one card. Nothing showed that agencies were still on an older price. The old Payments page gave "Payments due 1" with no amount or end date, no search or date range, never added up failed payments or refunds, and left out started checkouts.
+
+**Rejected.**
+- A price list table for Plans (it loses the owner's card, which is how a price is checked by eye).
+- A list and detail layout for Plans (an extra click to compare a handful of offers).
+- A money overview for Payments with plans each month by plan (the money per offer is on Plans; Payments is about what came in and what needs a person).
+- A Plans view inside Payments (agencies on a plan belong to Agencies and Plans).
+- A custom date range (this month, last month and all time cover what Admin asks).
+- Hiding "Not finished" checkouts until the hourly check gives up on them (they are their own tab, so they never mix with Paid).
+- An agency side sheet on Payments (no existing component shows an agency's billing in a sheet; the row opens the Billing tab).
+- Saying agencies move to a new price from their next payment (the monthly payment is not changed, so they don't).
+
+**Originated →** `2026-11-26-admin-plans-payments-credits-directions.html` (OneDrive, `Documents\CreativeOS\Credits\sources`), Plans B and Payments A.
+
+### D593 — A changed plan price moves the agencies on it, on Razorpay too *(recorded 2026-11-26; refines D579, D580, D592)*
+
+**Decision.** When Admin changes a plan's price, every agency on the old price moves to the new one from its next renewal, and Razorpay is told. `admin_save_offer` still adds the new price, hides the old one and marks the plans on it (`next_price_id`): created, active and payment due ones, never a cancelled plan (it ends at its period end) and never one whose owner already chose another plan. After the save, the action starts one `move-plan-price` Trigger.dev run (one run at a time); it reads each marked plan again, puts its Razorpay subscription on the new price's plan from the cycle end, and saves the answer once with `record_plan_move`, which logs `plan_move` on the agency's billing log. When Razorpay charges the new plan, `record_subscription_charge` moves `price_id` and clears `next_price_id` as before.
+
+Razorpay changes only a card-paid subscription that is authenticated or active (https://razorpay.com/docs/api/payments/subscriptions/update-subscription/, Subscriptions FAQs). So a plan paid by UPI or a bank mandate is refused for good: `next_price_refused` says why, the agency keeps its price until it changes plan, and Plans and prices lists it in Needs a look by name. A plan with a payment due, a checkout not yet paid, or a call that failed (Razorpay busy, unreachable or failing after two quick retries) is left "not set up yet"; the nightly `reconcile-billing-plans` sets it up once the plan is active. Nothing is sent when Razorpay already has the plan, and a change scheduled to another plan is cancelled first (the docs don't say whether a second change replaces the first), so a re-run, a second price change or the owner's own change always ends with Razorpay on the latest choice. The owner's change goes through the same code, and a move that finds the owner changed plan while it ran puts Razorpay back on the owner's choice.
+
+What people see is only what Razorpay agreed to. The owner's Billing line gives the new price and the day it starts only once the move is set up (`next_price_scheduled_at`), and nothing while it waits or was refused. Admin's Billing card says it moves, isn't set up yet, or stays and why. The card's older-price line, the edit dialog and the price history say agencies move at their next renewal (with the dates), and who can't. Owners get one email when their move is set up, with the new price with GST and the day.
+
+Migration 0103 adds the two columns, a trigger that clears them when `next_price_id` changes, `record_plan_move` and `admin_price_moves()` (grouped, one call on the Plans page).
+
+**Why.** The save marked plans but never told Razorpay, so every renewal was still charged on the old plan, `next_price_id` stayed set forever, and the owner's "Your new plan starts then" was false. D592 made the copy match by saying agencies keep their price; the decision now is that they move.
+
+**Rejected.**
+- Grandfathering agencies on the old price (D592's wording): the price change is meant to apply to everyone.
+- Calling Razorpay inside the admin's save (many calls; a failure halfway would leave the save half done).
+- A table of move attempts (one answer per plan is all Admin needs; the history is in `billing_log`).
+- Clearing `next_price_id` when Razorpay refuses (Admin would lose which agencies couldn't move and to what).
+- Moving a UPI or mandate plan by cancelling it and starting a new subscription (the owner has to authorise a new mandate; that is their choice to make).
+
+### D594 — Admin › Credits is one card: Now, Next and two disclosures *(recorded 2026-11-26; refines D571, D572; originated → `2026-11-26-admin-credits-simple.html`)*
+
+**Decision.** The Credits page is a title row ("Credits", one sentence, Change credit settings) and one card. **Now** gives the live margin and rounding and since when (or that the defaults are in use when no row has started). **Next** gives the first change that hasn't started: from when in IST with UTC, what changes, what it does to one typical run ("A typical Kling 3.0 Omni run goes from 560 to 620 credits") and how many more or fewer runs the credits agencies hold buy, with Cancel beside it; or "No change scheduled." The run named is the typical run of the model with the most runs this month, else the first live video model in picker order, skipping runs charged flat. Several changes can be scheduled at once (any start the clash check allows), so Next shows the first and says how many follow, and History lists them all. The footer says 1 credit is $0.001 of what we pay, always, and opens "How credits are worked out" (the sum, the worked example) or History in place under the card, one at a time. Cancel asks first in a short dialog, then the toast offers Undo, which saves the same row again at its start. The change flow is one dialog with the three steps of D572: Settings (margin, rounding and three example runs before and after: the first run of each kind that a change moves), When (unchanged: Now with its warning, or a date in IST with UTC and the 2-minute lead) and Review. Opening the flow while a change is scheduled fills that change in, so saving on its day replaces it (the existing same-day rule). Review shows the example runs, the agencies' month in one sentence, what held credits buy, the warnings (rises of 20% or more, typical runs that rounding pushes up 10 points more than the rest, changes before and after), and every typical run and agency behind "Every model and agency". The agencies' month and held credits are worked out from this month's runs of each model at its typical run, not from an overall ratio; with no runs this month, held credits use the typical runs. The page reads the same four queries in parallel as before. A failed read shows "Couldn't load the credit settings" with Try again.
+
+**Why.** The old page put the settings in a summary line, a full typical-runs table and a side column of history, so the two things an admin checks (what is live, what is coming) were spread across the page, and a scheduled change was only a line of settings with no sense of what it does to a run. One card with Now and Next answers both at a glance; the full table matters only while deciding a change, so it moved into the Review.
+
+**Rejected.**
+- Keeping the typical-runs table on the page (it repeats what the Review and each model page show).
+- Allowing only one scheduled change (the server has never enforced it; a new rule would need its own decision).
+- An overall ratio for the agencies' month (the per-model sums the Review already had are more accurate).
+- Warning when an agency would pass its monthly credit limit (it needs each agency's limit, one more read; left for later).
+- The Settings step on the page with an edit bar (one dialog keeps the page as it is while a change is being made).
+
+**Originated →** `2026-11-26-admin-credits-simple.html` (OneDrive, `Documents\CreativeOS\Credits\sources`).
+
+### D595 — A plan paid by UPI or bank mandate moves to a new price only when the owner approves it, or it ends *(recorded 2026-11-26; refines D580, D585, D593)*
+
+**Decision.** When a price change can't move a plan because Razorpay can't update a UPI or bank mandate subscription (D593's refusal), the owner is asked to approve the new price. The plan gets an end date: the first renewal at least 7 days after the ask, so a renewal sooner than that runs once more at the old price (`ends_unless_approved_at`, set by `record_plan_move`; a later price change can only move it later). Approving creates a second Razorpay subscription at the new price with `start_at` on that date; Checkout authorises it with a ₹5 check that Razorpay refunds. It is stored as a `billing_subscriptions` row with the new status `scheduled`, beside the live plan: the "one live plan" index leaves `scheduled` out and a second index allows one `scheduled` row per agency. `subscription.authenticated` (and the nightly check, for a missed webhook) records the approval once (`record_price_approval`: `approved_at`, the live plan's `next_price_id` cleared, `price_approved` logged). The old subscription is cancelled at cycle end only once its final cycle is running (Razorpay's cycle-end cancel covers only the current cycle), from the nightly check or straight after the refusal when the end date is this cycle's end, whether approved or not, and the end date follows the cycle Razorpay actually runs. On the start date the approval's first charge (`record_subscription_charge`, or `subscription.activated`) makes it the plan and ends the old row in the same transaction; a first charge that fails follows the normal payment-due rules on the new subscription. Not approved by then: the plan ends at that renewal, `price_not_approved` is logged and unfinished approvals end with it (trigger `billing_subscriptions_on_end`, for every way a plan ends). Owners get an email when asked and one reminder 3 days before (sent once, `approval_reminded_at`); Billing shows "Approve new price" until approved or ended, then "New price approved". Admin › Plans and prices names the agencies asked, the price and their end dates; the agency's Billing card says waiting, approved or ended without approval. Owner cancels or changes plan meanwhile: the approval subscription is cancelled at once (a created or authenticated subscription can't wait for cycle end) and the end date cleared. A newer price before approval: the unfinished approval is cancelled and the owner is asked again with the newest price; an approved one is kept and is itself moved (and, paid the same way, asked) from its own first renewal. Plans 0103 had already refused are asked again by the next run. Copy never names the payment service or promises UPI (Razorpay hides UPI above ₹15,000 a debit). Migration 0104.
+
+**Why.** D593 left UPI and mandate agencies on the old price for good, so a price rise never reached them. Razorpay can't change those subscriptions, and a new mandate needs the payer's own authorisation, so the only way to the new price is the owner approving it; a plan that keeps charging the old price indefinitely isn't an option. Seven days' notice is the least that's fair for a change the owner must act on.
+
+**Rejected.**
+- Keeping UPI and mandate agencies on the old price (D593's outcome): the price change is meant to apply to everyone.
+- Cancelling the old subscription and asking for a new one at once (an immediate charge and a gap if the owner is late; the paid month is lost).
+- Cancelling at cycle end as soon as the owner is asked (Razorpay's cycle-end cancel only covers the cycle running now, so an earlier call would end the plan too soon).
+- A separate approvals table (the approval is a subscription with its own lifecycle; it belongs in `billing_subscriptions`, linked to the agency by the one-scheduled index rather than a `replaces_subscription_id` column).
+- Letting the approval start the day of the change with less than 7 days' notice.
+
+
+### D596 — Owners are emailed when credits run low and 3 days before free credits end *(recorded 2026-11-27; refines D574, D582)*
+
+**Decision.** The hourly billing task (`reconcile-billing-orders`, after the top-ups) sends paying agencies' owners two emails. *Credits running low*: Billing's own "low" state (`summarizeBilling`, 80% or more of the open credits used, `LOW_CREDITS_SHARE`), with what is left, when the soonest credits end, and a top-up or a bigger plan when a plan is running (top-ups end with the plan month), otherwise "pick a plan". Sent once per credit period: `organizations.low_credits_warned_at` records the send, and credits that arrive after it (a renewal, a top-up, credits Yuvabe adds: an open grant whose `greatest(created_at, starts_at)` is later) let it warn again for the new total. *Free credits ending*: a free grant with credits left, ending within 3 days, on an agency with no live plan (no subscription active, cancelling, payment due or scheduled), once per grant (`credit_grants.ending_warned_at`); a grant given with less than 3 days left gets nothing (the welcome email told them). Managed agencies get neither. One read finds both for every agency (`billing_owner_emails_due`, with the open grants, the live plan and the owners' login emails); each send is claimed in SQL before it goes (`claim_low_credits_email` compares with the value read, `claim_free_ending_email` takes a null), a failed send gives the claim back for the next hour, and each email sent writes one `owner_email` row to `billing_log` ("Told the owner credits are running low (82% used)"). Migration 0105.
+
+**Why.** An owner should hear that runs are about to stop before they stop, and a free trial shouldn't end in silence. The scan is hourly and set-based so nothing is added to each run's charge, and one column per agency and one per grant are all the state needed: Admin's history of the sends is in `billing_log`.
+
+**Rejected.**
+- Checking after every run's charge (work per run, and a burst of runs would race to send).
+- A sent-emails table (the only questions are "told for this period?" and "told for this grant?", one value per row; history is in `billing_log`).
+- Storing the credit total the warning was for (the total also changes when a grant ends or credits are taken back, which isn't new credits; the arrival of new credits is the period boundary).
+- Warning agencies on free credits without a plan at 80% (Billing shows them "free", not "low"; their notice is the free-credits-ending email).
+
+### D597 — The owner's Usage page is an overview, and every number on it comes from the credit ledger's charges *(recorded 2026-11-27; refines D582, D583; originated → `UsagePage/sources/2026-11-27-usage-page-directions.html`, direction B)*
+
+**Decision.** `/billing` is the owner's **Usage** page for every agency (the top-bar link says Usage). Direction B, "Overview": the title with one period (This month / Last month, India calendar months); at most one notice with one action (a due payment with Pay now, a price to approve, no credits or free credits ending with See plans, credits used up or running low with Top up; a managed agency near or at its limit, with no action); four numbers (a paying agency: credits left, used in the period, daily pace, lasts until; payment due: runs paused, the amount due, used, credits waiting; managed with a limit: left this month, used, pace, lasts until; managed with no limit: used, last month, pace, runs); then daily use as a bar a day split into video, image, voice and sound, and writing (pick a kind to pick it out, pick a day for its numbers), spend by kind of work and by model side by side, and the top five members, clients and canvases. See all opens every row in a side panel; any row opens its runs there (who made each, on which canvas of which client), a page at a time. A side column holds the plan, the credits ending first, top-ups (only while a plan runs) and the newest payments with See all; a managed agency's side column is one note on how its credits work. Daily pace is the last 7 days' charges ÷ 7 and "lasts until" is credits left ÷ pace, against the renewal, the free credits' end or the 1st; both are computed on each render, nothing stored. Run types map to the four kinds in `src/lib/billing/usage-kinds.ts`. One read per period (`org_usage_overview`, migration 0106) and one per page of runs (`org_usage_runs`); this month comes with the page, in parallel with the agency, and a paying agency's billing follows in one `Promise.all` as before.
+
+Every number comes from the ledger's `consumption` rows (`credit_transactions`), joined to the run for its kind, model, member, client and canvas. A charge whose run was deleted later shows as **Deleted work** (it can't be opened). So the four numbers, the chart and every breakdown add up to the same total.
+
+**Why.** The old page showed what was left but not how fast it was going or what it went on, and buying was louder than knowing. The two sources it used disagreed: on dev the managed card's "used this month" (`org_credit_usage`) read 1,43,648 and Who used what (`org_credit_usage_by`) 1,41,985. The view sums every ledger row by UTC month, the breakdown summed `generations.credits_charged` by India month. Deleting a node, canvas, avatar or script deletes its generations (cascade) but the ledger keeps the charge with `generation_id` set null (0028), so the breakdown loses every deleted run's credits. The view also counts the holds of runs still running, and the two months start 5½ hours apart. Reading the ledger's settled charges for everything keeps deleted work in the total and leaves holds out, so the page always adds up.
+
+**Rejected.**
+- Directions A (answer first, one column) and C (tabs): B was chosen.
+- Plan-month periods for paying agencies: earlier plan months would have to be found from the plan grants' dates, and a calendar month is the same for both kinds of agency; plan dates show as "lasts until" against the renewal instead.
+- Summing `generations.credits_charged` (today's breakdown): misses deleted runs, so it never matches what was used.
+- `org_credit_usage` for a managed agency's "left": it includes holds and counts by UTC month; the limit check (`reserve_credits_v2`) still uses it, and the page can differ from it by the holds in flight and the hours around the 1st.
+- Storing the pace or a forecast: derived on read in a few lines.
+- A CSV export of runs: not for now.
+
+### D598 — Forgot password sends our own link, and invite sign-up confirms the password *(recorded 2026-11-27; refines the change-password flow and spec §6.3, §6.7)*
+
+**Decision.** Invite sign-up has a Confirm password field. Change password, invite sign-up and the reset link share one rule (`NewPasswordField`: 8 to 72 characters) and one match check ("Passwords don't match."), in `src/lib/auth/change-password-schema.ts`.
+
+"Forgot password?" on the sign-in page opens `/login/forgot` (with the email typed so far). One email field; the answer is always "If an account exists for that email, we've sent a link to set a new password. It works for 1 hour." The server makes a one-time recovery token with the admin API (`generateLink`, type `recovery`), builds our own link `${APP_URL}/login/reset?token_hash=…` and sends it with the app's own email sender in the invite emails' card layout. No account: nothing is sent. The link is made and sent in `after()`, once the answer has gone, so neither the words nor the time taken differ. The token is never logged.
+
+Opening `/login/reset` only shows New password and Confirm password. The token is checked and used up on submit (`verifyOtp` on the session client, so the person is signed in), after the password passes the rule, then the password is set through the same `setOwnPassword` as change password (which clears a pending must-change flag first), and the person goes to `/` like any sign-in, with the toast "Your password is set." (a one-minute flash cookie read by `FlashToast` in the root layout). A refused token: "This link has expired or was already used." with a button for a new one. If the token worked but the password was refused, the must-change flag is set and the change-password page takes over. Everything after sign-in applies as usual: a person waiting for access goes to onboarding, a removed login has no account for the token to belong to, and an earlier impersonation cookie and "Keep me signed in" choice in that browser are cleared. Both pages sit under `/login`, which the proxy already skips, so they work signed out and signed in.
+
+Limit: one reset email per address per minute, applied to every request whether or not an account exists, kept in the server's memory (each instance its own; loose with several running, accepted at our size). Inside the minute the page says "We've just sent a link. Check your inbox, or try again in a minute."
+
+**Why.** People locked out had to ask Yuvabe for an admin reset. A link from the sign-in service's own email would carry its domain and look, and its verify URL is used up the moment an email scanner opens it; our link opens a form and uses nothing until it is sent. The sign-in service's email limits don't apply because it never sends this email, so the app keeps its own wait. A minute per address in memory stops one inbox being flooded, which is the only harm the form allows: the link reaches only the account's owner.
+
+**Rejected.**
+- The sign-in service's `resetPasswordForEmail`: its own email template and domain, and its link is consumed on open.
+- Verifying the token when the page opens: link scanners would use it up.
+- A different answer for an unknown email, or sending the email before answering: both tell whether an account exists.
+- A counter table (`auth_throttle`) with per-email and per-network-address limits: a migration and an RPC for little risk in an invite-only tool, and the network address is unreliable behind a load balancer, where every caller would share one limit.
+
+### D599 — Admin's agency page leads with a summary, and its tabs reuse the owner's screens *(recorded 2026-11-28; refines spec §6.6 and D597)*
+
+**Decision.** Direction A of the agency page redesign (prototype `Admin/shared/2026-11-28-agency-page-all-tabs.html`). The header is the shared `PageHeader`: the agency's initials, its name, and one line with how it stands (Active, Payment due, Cancelled, No plan, Managed by Yuvabe), its owner, when it was added and when anyone last made something. Tabs: Overview, Usage, Billing, People, Clients, Support.
+
+- **Overview:** one notice when something is wrong (a due payment and when the plan ends, credits used up, a managed limit reached), written for Yuvabe; four tiles in the owner's `UsageTiles` (the first two from `usageTiles`, so the numbers match the owner's page, then people with invites waiting and clients with this month's runs); recent activity, the agency's AI runs and billing changes in one list (`recentActivity`, from the first page of generations and of the billing log the page already reads); the plan or managed limit with Add credits or Change limit; the owner.
+- **Usage** replaces Generations (an old `?tab=generations` opens it): the owner's `UsageDashboard` with `orgId`, read through `/api/admin/orgs/:id/usage` and `/usage/runs`, without the owner's heading, notice or side column. The old trend chart, breakdown lists and raw generations table are removed.
+- **Billing:** the same card (how it is billed, then the limit or the plan and credits), the owner's `PaymentsCard` for this agency (`/api/admin/orgs/:id/payments`), and the change log beside them. A managed limit is one field, empty for unlimited, like the Add an agency popup; the Unlimited / Set limit toggle is gone.
+- **People:** the owner's Team list with one more column, this month's credits per person, shown only where `creditsByUser` is passed (Admin).
+- **Clients:** a table of who can work on each client, its canvases, this month's credits and when a canvas was last worked on (one read of `canvases.client_id, updated_at` for the agency); Access opens the client's Members panel as before.
+- **Support:** visits grouped by day (India time); by default only visits that changed something, the rest folded into "N visits with no changes · Show". Switching to editing and quiet writes don't count as changes.
+
+**Why.** The Overview held three numbers, and every question Yuvabe asks of an agency (is it paying, did a payment fail, how much is left, who owns it, is anyone using it) needed another tab. Reusing the owner's Usage dashboard, tiles, payments card and Team list keeps one look and one set of numbers per concept.
+
+**Rejected.**
+- Direction B, a profile column beside every tab: narrows the People and Clients tables.
+- Direction C, a health strip with sections: the most at once, and the busiest.
+- A last-active column on People: needs a change to `list_agency_people`; left for later.
+- Keeping the raw generations table under Usage: model ids and two credit columns repeat what the dashboard says in plain words.
+
+### D600 — After Checkout, the server asks Razorpay at once, and a done dialog follows the payment *(recorded 2026-11-30; refines D580, D581, D586)*
+
+**Decision.** The confirm routes (`/api/billing/subscribe/confirm`, `/api/billing/topup/confirm`) still check Checkout's signature, then ask Razorpay about that one subscription or order and record what Razorpay says (`settleSubscriptionNow`, `settleOrderNow` in `reconcile.ts`), through the same once-only functions as the webhook and the hourly and nightly checks. Only the caller's own agency's subscription or order is looked up; a failure is "not yet", never an error. The answer says `settled`.
+
+The buying screens (Plans, Top up) then open a done dialog: "Confirming your payment" while the agency's billing is as it was before paying (re-read every 2 seconds through the one `/api/me` query, `refetchInterval` stopping once it changes), then what the owner has ("Growth is active", "10,000 credits added", "You have N credits to use"), or after a minute "Your payment went through … You don't need to pay again". Its buttons go back to the page that sent the owner to pay (`?from=`, carried by the credits bar and billing's own links, `safeReturnPath` keeps it inside the app) or to the clients list, and to Usage. The Plans page now re-renders on billing changes like Usage, and its back link reads "← Usage".
+
+**Why.** Credits arrived only with the webhook, a few seconds after Checkout closed, and the page re-read once, too early; if the live update in the header missed it, nothing showed until a manual reload, and the Plans page never re-read at all. Payment providers advise fulfilling from the webhook or a server-side fetch, both through one idempotent function, never from the browser's callback (Stripe "Fulfill orders", Razorpay "Webhooks and fetch APIs" best practices); the browser's word still changes nothing.
+
+**Rejected.**
+- Adding credits from the browser's success callback: anyone could call it.
+- Waiting only for the webhook or the live update: the reported bug.
+- Polling a new endpoint: `/api/me` already carries the billing figures the header shows.
+
+### D601 — Owners are emailed about every change to their credits, free credits included *(recorded 2026-12-01; refines D582, D587, D596)*
+
+**Decision.** The owners get one email per case, each with its own words (`src/lib/email/credit-templates.ts`):
+
+- **Free credits running low.** An agency on free credits alone gets "You've used N% of your free credits" at 80%, asking it to pick a plan. Before, the "free" state hid the low-credits email. Free and extra credits together get the plain low email, which also asks for a plan. It goes once per credit period, as D596.
+- **Free credits ended.** A free grant that ended with a credit or more unused, on an agency with no plan and no other credits left to use, gets one email from the hourly check (migration 0107, `ended_told_at`, a 3-day window so old grants are never emailed).
+- **Yuvabe's changes from Admin:**
+  - credits added (free or extra);
+  - a last day moved later or sooner, with both days;
+  - credits ended now, with what went unused;
+  - credits taken back, with what is left.
+  These go from the server action after the answer (`after()`), best effort, logged as `owner_email` in the billing log. Yuvabe's reason is never in an email.
+- **A moved end and the 3-day reminder.** Moving a free grant's end clears `ending_warned_at`, so the reminder comes again before the new day. When the new day is within 3 days and the change email went, that email counts as the reminder. End now marks the grant told, and the hourly check sends the ended email if that one failed.
+
+Every date is the last day the credits work. The emails with a date add "Credits work until the end of that day, India time."
+
+**Rules across the emails:**
+- **A free trial hears at most three things.** "80% used" goes only while the free credits have more than 3 days left; then "ending in 3 days"; then "ended".
+- **A plan started and not paid yet** (`created`: a closed Checkout, or a bank mandate waiting for its first charge) is never asked to pick a plan again. Every plan line becomes "If you've started paying for a plan, its credits are added as soon as the payment goes through", with Open Billing. The two cases can't be told apart, and "pick again" could make the owner pay twice. `planStateOf` in `credit-templates.ts` reads it.
+- **All free credits taken back**, before a paid plan, gets the plan line too.
+- **A managed agency** can't be given credits (the action refuses), and is never emailed about credits.
+
+**Also in this change:**
+- A run refused for too few credits on an agency with no plan says "Not enough credits for this … Pick a plan" (`short`, mapped from the database's `used_up` in `reserveCredits`), not "top up, or wait for your plan's next month".
+- A used-up grant reads "Used up", and its Admin actions are off (YUV-479).
+- The Usage page says "Credits left", not "Free credits left", when extra credits are among them.
+- Admin's Add credits uses "Expires at" with a 14-day default, as Add an agency (`DEFAULT_GRANT_DAYS`).
+
+**Why.** The staging test on 1 Dec 2026 found:
+- a free grant shortened to within 3 days was never announced, since the reminder skips grants given less than 3 days before their end;
+- free-trial agencies were never told they were running out;
+- credits ended or removed from Admin disappeared without a word to the owner.
+
+Billing tools send a notice when a trial's end date changes, with the old and new date. They also re-send the ending reminder for the new date, and show the exact end in the customer's timezone.
+
+**Rejected.**
+- One email that says "your credits changed": it can't state what changed, the old and new day, or what is left.
+- Sending the admin emails inside the request: a slow or failing email would hold up or fail a saved change.
+- A send-log table for the ended email: one time per grant fits a column, as `ending_warned_at` (0105), and the billing log already records each email sent.
+- An email when every free credit is used up: the refused run already says so in the app, and the 80% email came before it.
+
+### D602 — An action someone may not take shows disabled with whom to ask, not hidden *(recorded 2026-12-02; refines D538, D585)*
+**Decision.** On a screen a person already uses, an action their permissions don't allow stays in place, disabled, with a tooltip naming the permission and to ask their agency owner. It goes through `GatedButton`, which now takes `allowed` and `offReason` for permissions other than the canvas's Generate:
+- Mark final (Generate) and Reopen (Visualise) need Approve: "Approving is turned off for you. Ask your agency owner."
+- Share / Share again / Move to In review need Share: "Sharing is turned off for you. Ask your agency owner." Move to In review and the other stage moves also need Generate, and say so when that is what's missing.
+- The editor's Export menu shows Premiere Pro package disabled without Share, as MP4 already was without Generate.
+
+A cancelled plan works the same way: its Plan card keeps a disabled Pick a plan whose tooltip says nothing more is charged, a plan can be picked once this one ends (the last day it works), and top-ups work meanwhile. The cancel confirm says the same before it is pressed; with a payment due it says the plan ends now (D585).
+
+**Why.** A button that disappears reads as a broken page or a missing feature; people get stuck and don't know whom to ask.
+
+**Not changed.** What a person was never meant to reach stays hidden: Admin, Team and Usage in the header, managing clients, invites, and row menus for rename or delete. Copy link stays hidden without Share: there is no link that person could send.
+
+**Rejected.** Hiding (as D538 did for Mark final): the reason above. A toast on click: a disabled button with a tooltip says it before anyone tries.
+
+### D603 — Models is one screen of three columns; Credits puts History beside the settings *(recorded 2026-12-04; refines D591, D594)*
+**Decision.** Admin › Models follows the "Models – browse" design: the kinds down the left with their counts and Retired last, the open kind's models in picker order in the middle (a typical run in credits and this month's runs on each), and the open model's page on the right. The first two columns are the `/admin/models` layout, so they stay put while the page beside them changes model; `/admin/models` opens the first model of the first kind. The search covers every model. "Needs a look" is a "2 need a look" button at the foot of the kinds, opening the same list Plans and Payments show, and each model it names carries a dot ("Needs a look" or "Price change coming"). A kind's "Picker order" sits beside its count. The model page keeps its header, prices and Try a run, with Price history and This month below them.
+
+Admin › Credits shows the settings card with Change settings in its header, "How credits are worked out" as its own card, and History in a side column with the model page's Price history look (the same `ChangeTimeline`). The copy is cut to one line each.
+
+Admin › Plans and prices drops its "Show: Everything / What agencies see" switch (D592), so Models and Plans no longer carry a preview of the owner's page.
+
+**Why.** Moving between models was a round trip to the catalog and back. Side by side, the list stays in view while each model opens. On Credits, the two fold-out panels hid the history and the sum behind clicks.
+
+**Rejected.** Keeping the catalog of cards with a side sheet for the model: the sheet repeats the model page and the cards repeat the list. "What agencies see" and "Most used" in the catalog: the middle column is already in picker order, and the month's runs sit on each row.
+### D602 — Each canvas has its own copilot thread, keyed by `canvas_id` *(recorded 2026-11-27)*
+
+**Decision.** A canvas's copilot conversation is stored in `client_copilot_messages` (and its turns in `copilot_turn_traces`), in a new nullable `canvas_id` column with a foreign key to `canvases` that cascades on delete (migration 0108, not yet applied). The thread kind stays a small closed set, `onboarding` or `canvas`; a pairing check makes a canvas thread always carry a `canvas_id` and an onboarding thread never. The unique opening-message index is rebuilt on `(client_id, thread, coalesce(canvas_id, zero-uuid))`, so each canvas gets one opening and onboarding keeps its own. Everyone who can open the canvas sees its thread.
+
+**Why.** The id is a real foreign key, so deleting a canvas deletes its thread and no code parses a name to find a canvas. The same tables mean the script's thread and a canvas's can be combined later without moving rows.
+
+**Rejected.** A thread name per canvas (`canvas:<id>`): no foreign key, and the id has to be parsed back out. A separate table: it would block combining with the script's thread later.
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D603 — Canvas changes are instructions the editor applies and confirms; a card says "done" only from confirmed results *(recorded 2026-11-27; builds on D514)*
+
+**Decision.** The shared agent loop decides, and each canvas change is streamed to the browser as a small instruction (NDJSON, through one server-only `ndjsonTurn` helper that the KB route shares). The editor applies each instruction exactly once through the canvas store, and confirms the results to the server. A turn confirms only a stored card whose instructions equal its own, compared as canonical (sorted-key) JSON, so a retry or a second turn can't confirm the wrong card. Until then the card reads "Not confirmed on the canvas"; tool results given to the model say "Sent to the canvas", never "done". The copilot rewrites a field only if it was shown that field this turn.
+
+**Why.** The editor saves the whole canvas itself, so a second writer on the server would race it (the D31/D32 autosave bugs). The model must not claim a change the canvas never received, so "done" can come only from the browser's confirmation.
+
+**Rejected.** B: moving the old panel over (no streaming or traces, and a second copilot engine every later ability works around). C: the server writes the canvas in the database (races autosave).
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D604 — The copilot changes a shot's action and a generated prompt, with a once-only Undo; "image for a shot" is a guided run *(recorded 2026-11-27; refines D603)*
+
+**Decision.** The text it may change is a shot's action and a prompt node's generated text. Never the instruction box, and never a prompt that has not been generated yet. The open node's field is shown to the model up to 6000 characters (other nodes' fields up to 1500); a longer field is refused, not cut. A change applies at once and the thread line carries Undo, stored once in `card.undone` so it survives a reload and can't be used twice; Undo works only while the field still holds the copilot's text. "Image for a shot" is a guided run: its code steps write their own thread lines with no model call, worded on the server from the playbook (the browser sends only an exact step label), and each line says whose turn it is ("Your turn: …").
+
+**Why.** Editing shots and iterating on generated prompts is what the panel is for; the instruction box belongs to the person. A line the model never wrote can't claim something the run didn't do.
+
+**Rejected.** A before/after confirmation card for every change (slows the main use). Letting the browser send free text for a guided line (it would reach the thread unchecked). Refusing every prompt over 1500 characters (it would block iterating on a generated prompt).
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D605 — A picture attached in the canvas chat is uploaded under the canvas and used as a reference or looked at, never added on a guess *(recorded 2026-11-27)*
+
+**Decision.** An attached picture uploads under `clients/<id>/canvases/<id>/copilot/` (PNG, JPG or WebP, up to 10 MB; the extension and the content type are both checked and must agree). The agent model sees it as an OpenAI `input_image`. When the person asks for it as a reference, it becomes a File node connected into the target node; a picture with no clear ask gets a question back. Only pictures in the current message can be added.
+
+**Why.** The bucket is public, so a text file named `.png` or a mismatched type must never be stored under an image name. Adding a node the person didn't ask for is hard to notice and undo.
+
+**Rejected.** Refusing pictures for now (overruled by Cyril, 2026-11-26). Adding a File node for every attached picture.
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D606 — The copilot is docked left on the canvas editor; node detail panels open beside it, modal to the canvas only *(recorded 2026-11-27; refines D138)*
+
+**Decision.** The copilot is a panel docked on the left of the canvas editor, open by default; Ctrl+Space folds it, and the old floating copilot is retired. A node's detail panel opens beside the dock through one shared `NodeFocusSheet`, using Base UI `modal="trap-focus"`: it gets no internal backdrop and no scroll lock, Tab stays inside the panel, and a click into the composer keeps its focus (checked in `@base-ui/react` 1.5.0: `DialogPortal.js`, `DialogPopup.js`, `FloatingFocusManager.js`, `useDialogRoot.js`). The dim covers the whole window, and the dock is lifted above it only while a panel is open and drops back under the panel's own dialogs (CSS `:has` on `data-nested-dialog-open`). It keeps D138's z-50 blocker layering; the dock drops below a panel's own dialogs. The canvas area goes `inert` while a panel is open. Escape typed in the dock and presses in it don't close the panel; a node the copilot opens leaves focus in the composer.
+
+**Why.** "Modal to the canvas, not to the copilot": someone mid-sentence in the composer must be able to keep typing, and use Undo, while a panel is open. The full-window dim keeps the header's unsaved-changes confirm from being skipped.
+
+**Rejected.** `modal={true}` (its backdrop covers the dock). `modal={false}` (a click into the composer would close the panel). A dim that starts at the dock's edge (the header's breadcrumb would navigate away unconfirmed).
+
+**Known gap.** Trap-focus `aria-hidden`s everything outside the panel, so screen readers can't reach the dock while a panel is open. Left for QA.
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D607 — In the canvas copilot, "it" means the latest thing talked about, as in spoken language *(recorded 2026-12-01; refines D604)*
+
+**Decision.** Besides the open, selected and mentioned nodes, a turn also puts in play the node the conversation last talked about (`lastTalkedAbout`). To find it, walk back from the newest stored message to the first one that points at a node still on the canvas: a node named with an @handle or as "shot N" (by the person or in the copilot's own reply), or a node a change card touched. The model sees that node's fields, marked "talked about last", so "make it shorter" after "rewrite shot 1" can rewrite Shot 1. The prompt says "it" and "this" mean that node; with nothing talked about yet, they mean the open node, else the selected ones. If the open node is a different one and it is unclear, the model asks. The prompt also says the copilot may say it sent something only when a tool in that turn answered "Sent to the canvas".
+
+**Why.** In manual QA (2026-11-30), after one named rewrite, four follow-ups ("make it shorter", "do it in 10 words") called no tool and still replied "I've sent…". The shot was not in play, so the model could not see it, and the mini model copied its earlier replies. People refer back to things the way they do in speech (Cyril, 2026-12-01).
+
+**Rejected.** Keeping only the nodes the last change card touched (misses a node that was only talked about). Carrying forward everything ever named (an old shot would stay in play). A code check on the reply's wording (fragile; the change card stays the real check).
+
+**Originated →** [2026-11-26-copilot-canvas-design.md](2026-11-26-copilot-canvas-design.md).
+
+### D608 — The canvas copilot reads its earlier replies next to what actually happened *(recorded 2026-12-01; refines D607)*
+
+**Decision.** When a turn hands the model its recent history (`modelHistory`, the last 12 messages), every earlier reply of the copilot's own that has words, isn't the opening, and has no canvas change card right after it carries one more line: "(No change was sent to the canvas in this turn.)". It goes on every such reply, whatever the reply's wording says, and the reply's card is looked for in the whole history, not just the window. People see the chat unchanged; the turn's trace shows the line as sent.
+
+**Why.** In manual QA (2026-11-30), a save bug left four replies saying "I've sent…" with nothing sent. After the fix the model kept hedging ("I need to actually change Shot 1's action first", "paste the exact 10-word version"), because it read its own unchecked claims as history. It is the context-engineering rule "keep verified working memory": the change card is the check we already have, so history is replayed with it.
+
+**Rejected.** Reading the reply's wording for claims (fragile). Summarising older turns (compaction): not needed at a 12-message window, kept for when threads grow long. Relying on Clear chat alone (it asks a person to notice bad context and fix it by hand).
+
+**Originated →** [2026-12-01-canvas-copilot-clear-history-design.md](2026-12-01-canvas-copilot-clear-history-design.md).
+
+### D609 — "Clear chat" marks a canvas's thread cleared; it never deletes it *(recorded 2026-12-01; refines D602)*
+
+**Decision.** The canvas copilot's header has Clear chat. After a confirm ("It's cleared for everyone on this canvas, and Undo on earlier changes goes with it. Changes already on the canvas stay."), every message of the canvas's thread gets `cleared_at` (migration 0109). Every canvas-thread read and write skips cleared rows, so they are never shown, read by the copilot, confirmed or undone again, and the next turn stores a fresh opening (the one-opening index ignores cleared rows). The rows and the turn traces stay. Only the session holding the canvas can clear; the action is disabled during a turn, a guided run, or while a node's panel is open (its dialogs sit under the raised dock, D606).
+
+**Why.** A thread can hold context that misleads the copilot, and starting a new topic should be possible. Cyril first chose delete, then kept the rows once evals came up: a change card's outcome (landed, failed, undone) is the label an eval needs, and turn traces are swept after 30 days, so the messages are the only lasting record.
+
+**Rejected.** Deleting the rows (loses the outcomes for good). "Start fresh below a line" with older messages still visible (the thread is never actually cleared). Clearing the onboarding thread too (not asked for).
+
+**Originated →** [2026-12-01-canvas-copilot-clear-history-design.md](2026-12-01-canvas-copilot-clear-history-design.md).
+
+### D610 — The canvas copilot's past changes are replayed to the model as tool calls *(recorded 2026-12-01; refines D608)*
+
+**Decision.** `AgentMessage` gains a `tool` kind (`id`, `name`, `args`, `output`), which the OpenAI adapter sends as a `function_call` and its `function_call_output` (no item id, no reasoning item). `modelHistory` replays each canvas change card as the calls that made it (`replayedCalls`: the tool's name, its arguments with each node by its id (the one form every tool resolves), and "Sent to the canvas. <what the editor reported>." plus "The person undid it later." when undone), placed before the reply the card follows. A card's line never reaches the model as an assistant message. D608's "(No change was sent…)" stays on replies with no card. The Turns view shows a replayed call as a `tool:` line.
+
+**Why.** In manual QA (2026-12-01), "have the 50mm lens added to the shot" called no tool and the reply ended with "Changed Shot 1's action", the change card's own line, word for word. Earlier turns were flattened to text, so the history showed changes as sentences and never as calls, and a model copies the history it is shown. A probe on 2026-12-01 (made-up content) confirmed the API accepts a replayed call from an earlier turn without its reasoning item.
+
+**Rejected.** Keeping card lines as assistant text with a label (still words to copy). Storing the raw response items of every turn (a migration and a second copy of each turn; the card already holds what is needed).
+
+**Originated →** [2026-12-01-canvas-copilot-history-as-tool-calls-design.md](2026-12-01-canvas-copilot-history-as-tool-calls-design.md).
+
+### D611 — A canvas copilot reply that claims a change no tool made is sent back once *(recorded 2026-12-01; refines D603)*
+
+**Decision.** When a turn ends with no instruction emitted and its reply says a change was sent (`claimsSent`: "I've/I have/I sent…", "sent … to the canvas", the prompt's own phrasing, judged a sentence at a time and never on a sentence that negates, offers or sets a condition, so an honest "nothing was sent" reaches the person), `runCanvasTurn` does not pass it on. It records a `claim_check` choice in the trace, clears the streamed words, and asks the model once more with the draft and a note that nothing was sent. A change made on that second ask is emitted like any other. If the second reply still claims a change with no tool called, the reply is "I didn't change anything on the canvas. Tell me what to change and I'll send it."
+
+**Why.** The model chooses each turn whether to call a tool (`tool_choice: auto`), and nothing checked that choice: a false "I've sent…" reached the person with no card under it. D610 removes the cause but cannot be proven sufficient, so this is the net.
+
+**Rejected.** `tool_choice: required` (a question would change the canvas). A classifier call before every turn (a second call each time, and it can misjudge too). More than one retry (a model that claims twice is told what is true instead).
+
+**Originated →** [2026-12-01-canvas-copilot-history-as-tool-calls-design.md](2026-12-01-canvas-copilot-history-as-tool-calls-design.md).
+
+### D612 — After a draft, the script copilot's chips answer the open item its reply ends on *(recorded 2026-12-01; refines D361)*
+
+**Decision.** Once a script has a draft, the chips the model writes on the first-draft turn and on every edit turn are answers to the first item still open (the one the reply's "First: …" line asks), each a complete message that names what it answers. When nothing is open they are edits the person might ask for, as before. When that item is the post date, the model proposes two dates within the seven days after today ("Post date: Thu 3 Dec"), and code adds a chip, "I'll give a date", that puts "Post date: " in the message box without sending. The edit and draft calls are given today's date for this. Prompt version 13.
+
+**Why.** User, 1 Dec: the copilot asked "What's the post date for this reel?" and offered chips for the purpose, the setting and an on-screen text edit. The question is written by code from the open-items checklist; the chips were written by the model, asked only for "edits they might ask for next", so the two never met.
+
+**Rejected.** Chips written by code for every kind of open item (generic, not written for the brand; kept in reserve for kinds the model keeps missing). A second model call after the change is applied, only for chips (a call and a wait on every turn). Choosing several chips at once in this change (it alters the chip every copilot shares; designed separately).
+
+**Originated →** [2026-12-01-script-chips-answer-open-item-design.md](2026-12-01-script-chips-answer-open-item-design.md).
+
+### D613 — The script copilot offers answers grouped by open item, picked and sent together *(recorded 2026-12-01; refines D612, D361)*
+
+**Decision.** At Generate, once there is a draft, the first-draft call and every edit call return `answers`: up to three open items by name, each with two or three answers. Code keeps a group only for an item still open after the change is made (`cleanAnswerGroups`), never for a "To confirm" item, and the screen drops a group again if the person settles its item by hand. A chip in a group selects, one per group; a "Send N answers" button sends every pick as one message, a line each ("Post date: Sat 5 Dec"). The post date's group carries two proposed dates and "I'll give a date", which fills the message box. When groups are offered, the line under the reply points at them ("Pick what fits below, or type your own") and names no single item, and the model is told to ask nothing in its own words. While groups are showing, the copilot's one-tap edits ("Shorten the hook") are left out (user, 1 Dec: "both single and multiple options are coming together"); they come back when nothing is offered by item. A Confirm chip and the avatar chip, which only code offers, stay. Groups are stored with the reply's chips in the existing `client_script_messages.suggestions` column (`{ chips, answers }`; a plain list when there are none). A turn that ends on a before-and-after card offers no groups. Prompt version 14.
+
+**Why.** User, 1 Dec: "the chips should be multiselect so that multiple questions can be clubbed at once". With eight items open, one answer per message is eight round trips. After D612 the reply could still ask one thing in the model's words ("Next: where is this set?") while the line under it asked another ("First: what's the post date?"), and nothing checked that a chip answered an open item.
+
+**Rejected.** Flat chips grouped on screen by the words before the colon (breaks when the model words a chip differently). Groups written by code (generic: no real dates, no proposed purpose). Any chips ticked together with no groups (two dates could be picked). A new column or table for the groups (the chips column already holds a reply's offers). Groups in the brand KB and canvas copilots now (they share only the selected chip's look, `REPLY_CHIP_SELECTED_CLASS`, until they need it).
+
+**Originated →** [2026-12-01-script-chips-grouped-answers-design.md](2026-12-01-script-chips-grouped-answers-design.md).
 
 ### D615 — The multishot writers share one core: the shot text is the brief, a storyboard guides *(recorded 2026-12-02, revised 2026-12-03; refines D263, D262, D267, D286, D453, D455, D457, D458, D233)*
 
@@ -9023,3 +10064,68 @@ In the user turn the direction moves to directly above the shots (after the voic
 **Rejected.** Dropping the on-screen framing rule altogether (a speaking face turned away or covered still reads badly).
 
 **Originated →** this entry.
+### D618 — A model a feature switches to is registered and priced in the same change *(recorded 2026-12-07; refines D537, D559, D615)*
+
+**Decision.** Moving any feature onto a model is a model integration, not a constant change: the model gets its `ai_models` row and its `ai_model_prices` row in the same change, by migration, generated from a builder and pinned by a drift test. For the multishot writer's move to `gpt-6-luna` (D615): migration 0110 adds `openai:gpt-6-luna` (text, live) and 0111 its published price ($0.10 / $0.01 cached / $0.50 per million tokens). `runPromptGeneration` takes an optional `tokenPriceModelId`: credits stay the flat prompt price of `PROMPT_MODEL_ID` (D559), and the named model's token rates price the recorded cost. The multishot route names its writer's model. A model with no row records no cost rather than another model's. A test fails when `MULTISHOT_AUTHORING_MODEL` names a model with no catalog row or price.
+
+**Why.** D615 changed the writer to `gpt-6-luna` in code only; on staging and development every multishot run would have recorded its token cost at `gpt-5.4-mini`'s rates (about six times too high), and the catalog would not list the model that ran. Admin can add a price to a model that exists, but adding a model from Admin is not built yet (model catalog spec, phase 1), so a migration is the only way in.
+
+**Rejected.** Adding Luna to the 0082/0083 builders (those migrations are applied; the drift test would rewrite them). Pricing multishot runs' credits from Luna's token rates (D559 keeps prompt credits flat). Adding 0111 to the shared test price list (it shifts the counts the 0078 seed's tests pin; the new tests read the builder instead).
+
+**Originated →** this entry.
+### D614 — The market brand search runs as a background job *(recorded 2026-12-04; refines D530, D532)*
+
+**Decision.** `find_brands` no longer waits for the web search inside the copilot turn. It starts a third market job, `market-brands` (Trigger.dev task `trigger/market-brands.ts`, `maxDuration` 600, never retried), under the same per-client lock as `market-fetch` and `market-draft`, and the turn replies at once: "Searching the web for brands to look at. The list will come here in a minute or two…". The panel shows "Searching the web for brands…" as a live status line while the job runs (`marketLive`, read by `loadMarketContext` beside the other two jobs). When it finishes, `runMarketBrands` (`src/lib/journey/market-copilot/search.ts`) puts the intro line and the brands card in the onboarding thread and marks an older waiting list stale. No brand found is said in the thread; a failure is said once (`jobFailedLine`, D518), and the reconcile sweep settles a run that died. Research handed over from a script (D532) starts the same job (`from: "script"` only changes the words), so there is one search path. The search's cost is recorded from the job (D560). No migration: `background_jobs.kind` has no check constraint.
+
+**Why.** Staging, 4 Dec, client "nike": "Research the market" ended in "The copilot could not answer." after about two minutes, with Vercel's "Task timed out after 120 seconds" on `/copilot/kb/turn`. One gpt-5 + web_search call runs 1–3 minutes (the KB website research measured 60–120 s for one site; this one finds and checks up to ten brands' handles), and the turn route's 120 s limit was set when every slow step of a KB turn was already a job. The killed request also lost the paid call's cost record. Performance rule 12: long or paid work runs in the background.
+
+**Rejected.** Raising the route's `maxDuration` (only moves the limit; the search stays tied to the request, with no lock against a second paid search, and every KB turn could then hold a function for minutes). A separate route with a longer limit for the search (most of a job's wiring, with none of its lock, status line or survival of a closed tab). Lowering gpt-5's reasoning effort (a faster search is not a bounded one).
+
+**Originated →** this entry; flow in [2026-11-24-copilot-market-research-design.md](2026-11-24-copilot-market-research-design.md) §4 Step 1.
+### D619 — The multishot writer links each picture it names; every picture carries a card written once *(recorded 2026-12-08; refines D233, D232)*
+
+**Decision.** The multishot writer no longer leaves every picture for the operator to attach by hand. Each attached picture reaches it with a handle and a label: what the canvas knows (an avatar's name, a script product, location or storyboard), else a name the operator typed on the node, else the picture's card. A card (`kind`, `name`, `about`) is written once per picture, never asked of anyone: with the prompt where a writer already produces one (Image Gen from a Prompt node, storyboard panels), otherwise by one background call after a Composite or Image Gen output is generated or a file is uploaded, and at the first write that needs it for a picture that has none. A person on a card is always "unnamed person". Each beat returns `mentions: [{ ref, phrase }]`: `ref` is one of the attached handles, held to them by a schema `enum`; `phrase` is copied from the beat's own text. When several pictures show one thing, the beat lists the one that best fits it (angle, framing, setting). Code checks every mention (the phrase is in the beat, it is not a pronoun, an unnamed person is not linked to a personal name, the picture is not a storyboard or sketch), sends the problems back in one retry, drops what still fails with a line in the writer notes, and inserts `@[Label](id)` after each surviving phrase, one chip per person or product per beat. The beat text holds no token, handle or "reference image N"; numbering stays at the send boundary (D272, D308). Single-take motion prompts are out of scope for now. Spec: [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md).
+
+**Why.** D233 stopped the writer from writing tokens because a token it picks fails silently on a paid clip. The writer's identification was not the problem; its writing of positions was. Replayed on 20 real multishot writes from production (8 client accounts, 103 pictures) and on built hard cases, with a second model checking every link against the pictures and their canvas names. With bare `Reference image N`, a Madras Sarees canvas had two women's pictures swapped in both shots (4 wrong links), and two photos only a name tells apart were guessed silently in 4 of 6 writes. With canvas labels, none were wrong or guessed. Uploads and composites have no canvas label ("ChatGPT Image Nov 25….png", untitled composites); a card turns them into "product · Toyota Camry Sedan". Cards that described uploaded people by their clothes let the writer match names to them (3 of 7 writes, one wrong face), so people are never named on a card and code refuses the link. When several pictures showed one thing, canvas labels linked every shot to the same picture (2 of 8 best fit on an 8-shot cream-jar canvas) and cards alone made the writer link none; with the best-fit rule, 22 of 24 links on that canvas and 7 of 9 on a four-lineup car canvas were the best-fitting picture, and a "read the back" shot got the pouch's back picture in 3 of 3 writes. Linking adds about 2 s to a write (16.3 s against 14.5 s on average); a card takes about 2.7 s, written once, off the prompt's path.
+
+**Rejected.** Keeping `Reference image N` with a number as the pointer (the swapped faces above; an out-of-range number has to be caught rather than being impossible). Asking the operator to name every picture (an extra step on every upload, for something a card does). A description of every picture, canvas-known ones included (no better than canvas labels on real canvases, an extra call per picture, and one description called a person's profile sheet a product). Naming people on cards, or letting the writer match a name to an unnamed person. Sending raw node ids as the pointer (36-character ids the writer can slip a character of; the cutId `enum` exists for the same reason). Requiring every attached picture to be mentioned (a person attached but not in a B-roll shot must not be written into it). A fixed sentence added by code when a mention is missing (it reads awkwardly; the roles line, D443, already names every picture sent).
+
+**Refines D233,** whose rule that the writer never writes a token stands; what changes is that a chip it identified is placed by code instead of waiting for the operator. **Refines D232,** where `@`-mentions are the one binding surface: a placed chip is the same stored mention, and the operator can remove or move it.
+
+**Originated →** [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md); test pages in the design folder `CreativeOS/RefMentions/`.
+
+### D620 — A mention says whether it is a thing, a moment of the shot or the shot's whole look; a Composite is labelled from its own history *(recorded 2026-12-08; refines D619)*
+
+**Decision.** Each mention the multishot writer returns carries a `role`. A **thing** is a person, product or place the beat names, linked after its name as in D619. A **moment** is a picture that shows one moment of the shot (its people, product and setting together); its phrase is the beat's words for that moment, at most 12, the chip goes after them, and a shot that passes through several such pictures lists each in order. A **shot** is a picture of the whole shot not tied to one moment; it has no phrase and code opens the beat with "Using @[…] as the exact visual reference:", at most one per beat. A moment's words may contain a thing's name; both chips stay, the thing's first. A generated picture's label gains what code reads from the operator's own words: what it was made from (storyboard panel, avatars, products, locations, pictures) and what it was asked for, first instruction and later edits. A card names a person only when the operator's generation instruction names them, and a person picture made from exactly one avatar is that avatar's person. A card's `person` is one person on their own and `scene` is people doing something somewhere. The writer is told that a styled product or a person placed in a setting is a picture of a shot (the plain product picture is still the thing), that "the reference" or "the exact scene" in a shot's text means the scene picture that fits it, and that a sheet of several frames is listed only as a shot whose text asks to follow it. A scene picture that fits no beat is left out and noted. The generation-prompt lookup also reads a Composite's instruction, which it keeps in `inputs_used`, not `params_used`. A picture nobody named is shown by its card's name wherever the canvas names it (chips, `@` picker, reference strip, inputs, its node's title placeholder), loaded once per canvas and updated from each multishot write's response; a typed title always wins. An image upload is named right after it lands (one request; its title, when empty or made from the file name, becomes the card's name); Composites and Image Gen outputs stay named at their first prompt write, since an edit chain makes a new picture per edit. Spec: [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §10.
+
+**Why.** Operators link Composites by hand in 170 of 329 production multishot prompts (268 chips): as the look of the whole shot, as a moment in the action ("walks into the kitchen counter @C1 and cut to the scene where Kiran opens the pantry cabinet @C2", 26 nodes with two or more in one shot), as a person or product as seen in that scene, rarely as a character with no avatar or a frame sheet. D619's rules had no place for any of these: a scene is not one noun to hang a chip on. Replayed on 30 of those nodes (11 brands) with the operators' chips as the answer, D619 found 22 of 57 links; roles alone 37; roles with history, avatar names, the styled-shot and "the reference" rules 44 (39 of 54 on a second run). No link named the wrong person or product; the links the operator did not make were sibling pictures of the same scene or product, or a replaced Composite at the same moment. Describing a styled product as a scene on the card did worse (40 of 57 twice) and was not kept. Writes took about the same time (20.3 s against 19.9 s).
+
+**Rejected.** One "based on" picture per beat (operators use several in one shot, in order). A separate `moments` list with start, middle and end (the order already follows the beat's words, and operators place chips after those words). Reading only a Composite's latest instruction (edits like "recolor the background" say nothing about what it shows). Product-in-a-set cards as scenes (measured worse). Naming people on cards from a face (D619 stands).
+
+**Refines D619,** whose checks, retry, drop notes and one chip per thing per beat stand for things.
+
+**Originated →** [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §10; test page `CreativeOS/RefMentions/dist/composite-mentions.html`.
+
+### D621 — The multishot writer is told who a shot follows: the story around it and who is on screen *(recorded 2026-12-09; refines D619, D620)*
+
+**Decision.** When a Multishot node came from a script, the writer's user turn gains the reel's purpose and the two script shots before its first one (context to read, never to write), and under each shot whose saved script lists its people, "On screen (from the script): Papa (the lead), Vendor". They are read at write time from the canvas Script node (its parsed shots and `assets.scriptId`, checked to belong to the asking node's client) and the saved script (cast and on-screen lists only), so canvases already made from a saved script get them too. The writer's rule: the people on screen are the people in the shot, named and linked, no one else; an unnamed he/she/they is the person the story follows (on screen, the lead unless the text says otherwise, else the one the context names), never a person the shot names only by a role and never someone not in it; when the story does not tell, link no one and say so. The printed canvas script's Character line keeps the name before a description that names neither the person nor their role. Prompts: generate @21, kling @18, seedance @17. Spec: [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §11.
+
+**Why.** A shot is lifted out of a script on its own into multishot nodes, storyboard panels and prompts, and scripts name their person in one shot and say "he" in the next. On an ICICI reel on staging, S2 ("one vegetable stall, one vendor. He holds the phone…") went to the writer alone and the vendor was linked as the payer. The saved script had the answer (cast with Papa as lead; S2 on screen: Papa, Vendor) but the canvas copy is printed and parsed again, which drops it, and the printed Character line had lost the names. Measured on shots with an unnamed he/she and two or more people attached, the writer before this change linked the right person in 8 of 11 staging shots a judge could resolve, and 5 of 15 linked someone not in the shot; on the ICICI shot the story context and rule linked Papa and the vendor correctly.
+
+**Rejected.** Only telling the script writer to name the person in every shot (scripts already made, and pasted scripts, keep their "he"). Freezing the cast onto the canvas Script node when a script is added (would leave every canvas already made without it; reading the saved script by id covers both). Guessing the lead from the order pictures are attached (nothing ties it to the story).
+
+**Refines D619, D620,** whose mention roles, checks and labels stand.
+
+**Originated →** [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §11.
+
+### D622 — Every picture connected to a multishot node is used where it fits *(recorded 2026-12-10; refines D620, D621)*
+
+**Decision.** The writer treats every connected picture as connected on purpose: it lists each in every beat it fits. Only a storyboard sketch, a style picture and a brand mark are never listed. A generated picture of several frames is labelled "frame sheet" (not "storyboard") and is the look (`shot`) of the beat whose shot it was made for, matched by its "made from: storyboard S2" against the shot's new `Script shot: S2` line, or of a beat whose text asks to follow it. Prompts: generate @22, kling @19, seedance @18. Spec: [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §12.
+
+**Why.** D620 kept frame sheets out unless a shot asked to follow one, a rule set from production where operators linked a sheet 3 times in 268 chips. On an ICICI reel on staging it dropped a realistic four-panel Composite made from that very shot's storyboard with both its people: the card called it "storyboard", the writer was never told the shot was S2. The D620 test scored only the links operators had made, so a connected picture that fits but was left out was never counted.
+
+**Rejected.** Keeping exclusion by kind (it decides before asking whether the picture fits). Linking every connected picture in every beat (a person not in a shot must stay out, D619). A note naming each connected picture left unused (kept simple: not needed).
+
+**Refines D620** (frame sheets) **and D621** (the script label rides with the story).
+
+**Originated →** [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §12.

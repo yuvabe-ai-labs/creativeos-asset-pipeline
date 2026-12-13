@@ -1,5 +1,7 @@
 import "server-only";
-import { getNodeActiveKB, getNodeData, getUpstreamOutputs } from "@/lib/db/nodes";
+import { getNodeActiveKB, getNodeData, getScriptNodeShots, getUpstreamOutputs } from "@/lib/db/nodes";
+import { getScriptPeople } from "@/lib/db/scripts";
+import { EMPTY_STORY, onScreenLine, scriptShotLine, storyBlock, storyForCuts, type MultishotStory } from "@/lib/nodes/multishot-story";
 import { getImageGenUpstream, getPromptUpstream } from "@/lib/avatars/presenter-server";
 import { buildParseContext, normalizeSlices, type KBSliceKey } from "@/lib/kb/parse-context";
 import { getNodeOutput, renderShotForImage } from "@/lib/nodes/node-output";
@@ -10,6 +12,7 @@ import type { ReelScript, VoLine } from "@/lib/nodes/reel-script";
 import type { MultishotCut } from "@/lib/nodes/multishot-cuts";
 import { describeVoLineForWriter, multishotVoiceover } from "@/lib/nodes/voiceover";
 import { isGeneratedImageType } from "@/lib/nodes/image-node-types";
+import { scriptAssetTagOf } from "@/lib/scripts/asset-nodes";
 
 const TYPE_LABEL: Record<string, string> = {
   script: "Script",
@@ -47,6 +50,8 @@ export type UpstreamPreview = {
   useLlm?: boolean;
   /** BUG-010 — the image's own name (title or filename), used to label a stored citation. */
   name?: string;
+  /** D619 — what this picture is, for the multishot writer's labels. Set on picture rows only. */
+  picture?: { source: PictureSource; name: string | null };
 };
 
 export type ResolvedPromptInputs = {
@@ -135,6 +140,26 @@ export type RawUpstream = {
   activeOutput: unknown;
 };
 
+export type PictureSource =
+  | "avatar" | "avatar-sheet" | "product" | "product-angle" | "location"
+  | "storyboard" | "still" | "generated" | "sketch" | "upload";
+
+/** D619 — what the canvas knows about a picture row: its source, and its name when it has one. */
+export function pictureOf(u: RawUpstream): { source: PictureSource; name: string | null } {
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const title = text(u.data.title);
+  if (u.data.presenter === "sheet") return { source: "avatar-sheet", name: title };
+  if (u.data.presenter === true) return { source: "avatar", name: title };
+  const tag = scriptAssetTagOf(u.data);
+  if (tag?.kind === "product") return { source: tag.angle > 0 ? "product-angle" : "product", name: tag.name };
+  if (tag?.kind === "location") return { source: "location", name: tag.name };
+  if (tag?.kind === "storyboard") return { source: "storyboard", name: tag.name };
+  if (tag?.kind === "still") return { source: "still", name: tag.name };
+  if (isGeneratedImageType(u.type)) return { source: "generated", name: title };
+  if (u.type === "draw") return { source: "sketch", name: title };
+  return { source: "upload", name: title ?? text(u.data.filename) };
+}
+
 // Pure mapping of one upstream node into a video-prompt UpstreamPreview. Differs from the
 // image path in two ways: a Shot renders via renderShotForVideo (action/objective, not the
 // D23 image slice), and an Image Gen still travels as a VISION fileUrl with no text leak.
@@ -153,7 +178,10 @@ export function mapUpstreamForVideo(u: RawUpstream): UpstreamPreview {
   if (isGeneratedImageType(u.type)) {
     // The still's URL is the active output (a string). Feed it as vision, never as text.
     const url = typeof u.activeOutput === "string" ? u.activeOutput : undefined;
-    return { ...base, text: "", fileUrl: url, fileKind: "image", ...(name ? { name } : {}) };
+    return {
+      ...base, text: "", fileUrl: url, fileKind: "image", ...(name ? { name } : {}),
+      picture: pictureOf(u),
+    };
   }
   if (u.type === "shot") {
     // D229 — a Shot is always ONE continuous take now; there is no flag left to branch on. A
@@ -171,6 +199,7 @@ export function mapUpstreamForVideo(u: RawUpstream): UpstreamPreview {
       fileKind: u.data.fileKind as string | undefined,
       useLlm: u.type === "file" ? (u.data.useLlm as boolean | undefined) : undefined,
       ...(name ? { name } : {}),
+      picture: pictureOf(u),
     };
   }
   return { ...base, text: getNodeOutput({ type: u.type, data: u.data, activeOutput: u.activeOutput }) };
@@ -258,6 +287,8 @@ export type ResolvedMultishotInputs = {
    * written from stated direction, so this has to reach the writer. Empty when the script has none.
    */
   scriptNotes: string;
+  /** D621 — the story around these shots: the reel's purpose, the script shots before, who is on screen. */
+  story: MultishotStory;
   /** D286 — the upstream Multishot node's lines spanning every shot. */
   sequenceVoiceover?: VoLine[];
 };
@@ -293,6 +324,7 @@ export async function resolveMultishotPromptInputs(
   const script = source?.data.script as ReelScript | undefined;
   const notes = script?.visual_script?.execution_refinement;
   const scriptNotes = typeof notes === "string" ? notes : "";
+  const story = await loadMultishotStory(source?.data, cuts.map((c) => c.id), script, kbCtx.clientId);
 
   return {
     clientContext,
@@ -302,9 +334,35 @@ export async function resolveMultishotPromptInputs(
     cuts,
     targetModel,
     scriptNotes,
+    story,
     // D307 — the Multishot's one voiceover list, with any lines an older node left on its cuts.
     sequenceVoiceover: source ? multishotVoiceover(source.data) : undefined,
   };
+}
+
+/**
+ * D621 — who the shots follow: the script around them. Two reads, only when the Multishot node came
+ * from a script; a failed read leaves the writer without it, never fails the write.
+ */
+async function loadMultishotStory(
+  data: Record<string, unknown> | undefined,
+  cutIds: string[],
+  script: ReelScript | undefined,
+  clientId: string,
+): Promise<MultishotStory> {
+  const purpose = typeof script?.strategic_objective === "string" ? script.strategic_objective : "";
+  const seeded = data?.seededFrom as { scriptNodeId?: unknown; shotIndexes?: unknown } | undefined;
+  if (typeof seeded?.scriptNodeId !== "string") return { ...EMPTY_STORY, purpose: purpose.trim() };
+  try {
+    const node = await getScriptNodeShots(seeded.scriptNodeId, clientId);
+    if (!node) return { ...EMPTY_STORY, purpose: purpose.trim() };
+    const people = node.scriptId ? await getScriptPeople(clientId, node.scriptId) : null;
+    const shotIndexes = Array.isArray(seeded.shotIndexes) ? seeded.shotIndexes.filter((i): i is number => typeof i === "number") : [];
+    return storyForCuts({ cutIds, shotIndexes, scriptShots: node.shots, purpose, people });
+  } catch (e) {
+    console.error("[multishot-story]", e instanceof Error ? e.message : e);
+    return { ...EMPTY_STORY, purpose: purpose.trim() };
+  }
 }
 
 /**
@@ -331,6 +389,8 @@ export function buildMultishotUserTurn(args: {
   sequenceVoiceover?: VoLine[];
   /** D442 — the operator's "Rules for every shot" (the plan's `look`). The writer obeys them. */
   rules?: string;
+  /** D621 — who the shots follow. Optional so a caller with none need not pass it. */
+  story?: MultishotStory;
 }): string {
   const blocks: string[] = [];
 
@@ -367,6 +427,10 @@ export function buildMultishotUserTurn(args: {
         `Shot ${i + 1} — cutId: ${cut.id} — ${cut.seconds}s`,
         `  Shot text: ${cut.text.trim() || "(none — write it from the sequence context)"}`,
       ];
+      const scriptShot = args.story ? scriptShotLine(args.story, cut.id) : "";
+      if (scriptShot) lines.push(scriptShot);
+      const onScreen = args.story ? onScreenLine(args.story, cut.id) : "";
+      if (onScreen) lines.push(onScreen);
       const steer = (args.cutInstructions[cut.id] ?? "").trim();
       if (steer) lines.push(`  Operator's order for THIS shot (write it into this beat): ${steer}`);
 
@@ -394,6 +458,10 @@ export function buildMultishotUserTurn(args: {
       `The operator's direction. It outranks everything above and the shot text. These are orders: write each one into every beat it touches (FOLLOWING THE DIRECTION).\n${args.instruction.trim()}`,
     );
   }
+
+  // D621 — right before the shots, so the writer reads whose story it is as it reaches them.
+  const story = args.story ? storyBlock(args.story) : "";
+  if (story) blocks.push(story);
 
   blocks.push(`Shots (return exactly one beat per shot, echoing each cutId):\n${shots}`);
 

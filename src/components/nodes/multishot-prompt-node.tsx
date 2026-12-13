@@ -22,7 +22,9 @@ import type { MultishotPlan } from "@/lib/nodes/multishot-plan";
 import { PresenterFace } from "./presenter-face";
 import { useShotPresenter } from "@/hooks/use-shot-presenter";
 import { withAvatarAsSpeaker } from "@/lib/avatars/presenter";
-import { canvasNodeName, canvasPicture } from "@/lib/nodes/canvas-picture";
+import { canvasPicture, inputRowLabel } from "@/lib/nodes/canvas-picture";
+import { useCanvasId } from "@/components/canvas/canvas-id-context";
+import { usePictureName } from "@/hooks/queries/picture-names";
 
 const TYPE_LABEL: Record<string, string> = {
   script: "Script", text: "Note", prompt: "Prompt", kb: "Brand KB",
@@ -47,6 +49,8 @@ export function MultishotPromptNode({ id, data, selected, positionAbsoluteX, pos
     y: positionAbsoluteY ?? 0,
   });
   const nodes = useCanvasStore((s) => s.nodes);
+  // D620 — an unnamed picture is called by its card's name (read from the canvas's one load).
+  const cardOf = usePictureName(useCanvasId());
   const edges = useCanvasStore((s) => s.edges);
   const focusedNodeId = useCanvasStore((s) => s.focusedNodeId);
   const setFocusedNodeId = useCanvasStore((s) => s.setFocusedNodeId);
@@ -89,14 +93,14 @@ export function MultishotPromptNode({ id, data, selected, positionAbsoluteX, pos
       const typeLabel = TYPE_LABEL[n.type ?? ""] ?? String(n.type);
       return {
         id: n.id,
-        label: canvasNodeName(nd) || typeLabel,
+        label: inputRowLabel(n.type, nd, typeLabel, cardOf),
         type: n.type ?? "",
         ...canvasPicture(n.type, nd),
         useLlm: n.type === "file" ? (nd.useLlm as boolean | undefined) : undefined,
         avatarId: n.type === "avatar" && typeof nd.avatarId === "string" ? nd.avatarId : undefined,
       };
     });
-  }, [nodes, edges, id]);
+  }, [nodes, edges, id, cardOf]);
 
   const d = data as MultishotPromptNodeData;
   const title = d.title ?? "";

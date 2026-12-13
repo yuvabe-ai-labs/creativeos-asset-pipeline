@@ -11,6 +11,7 @@ import {
   permissionFor,
   toPermissionSet,
   type MembershipAccessRow,
+  ACTIVE_PERMISSIONS,
 } from "./model";
 
 const row = (over: Partial<MembershipAccessRow> = {}): MembershipAccessRow => ({
@@ -47,7 +48,12 @@ describe("the five permissions", () => {
   });
 
   it("drops anything that is not one of the five, including the old view and edit", () => {
-    expect([...toPermissionSet(["view", "edit", "scripts.approve", 7, null, "share", "invite"])]).toEqual(["share", "invite"]);
+    expect([...toPermissionSet(["view", "edit", "scripts.approve", 7, null, "share", "approve"])]).toEqual(["share", "approve"]);
+  });
+
+  it("ignores Invite while it is switched off (ACTIVE_PERMISSIONS)", () => {
+    expect(ACTIVE_PERMISSIONS).not.toContain("invite");
+    expect([...toPermissionSet(["share", "invite"])]).toEqual(["share"]);
     expect(toPermissionSet(null).size).toBe(0);
   });
 

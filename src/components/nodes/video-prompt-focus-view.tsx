@@ -14,17 +14,21 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { EditableField } from "./editable-field";
+import { CopilotTarget } from "@/components/journey/copilot-target";
+import { useCopilotMark } from "@/components/canvas/copilot/use-copilot-mark";
 import { MentionInstructionEditor } from "./mention-instruction-editor";
 import { Button } from "@/components/ui/button";
 import { FieldLabel } from "./field-label";
 import { SliceToggles } from "./slice-toggles";
 import { DEFAULT_MOTION_INSTRUCTION } from "@/lib/nodes/video-prompt";
-import { CREDIT_LIMIT_TOAST_MESSAGE } from "@/lib/credits/units";
+import { creditRefusalMessage } from "@/lib/billing/refusal-copy";
 import { GenerateFooter } from "./generate-footer";
 import { useConnectedInputsKey } from "@/hooks/use-connected-inputs-key";
 import { promptGenerateBlocker } from "@/lib/nodes/prompt-generate-blocker";
 import { imageGenerateDisabled } from "@/lib/image-gen/generate-blocker";
-import { estimatePromptCredits } from "@/lib/credits/prompt-estimate";
+import { useModelPrice, useVideoModels } from "@/hooks/queries/ai-models";
+import { PROMPT_MODEL_ID, priceUnavailableReason } from "@/lib/ai-models/service-models";
+import { promptFlatCredits } from "@/lib/ai-models/service-price";
 import { isVisionAttachment, visionAttachmentsOf } from "@/lib/nodes/compose-message";
 import type { KBSliceKey } from "@/lib/kb/parse-context";
 import { CameraSelect } from "./camera-select";
@@ -34,7 +38,6 @@ import { DEFAULT_VIDEO_CONTROLS, type VideoControls } from "@/lib/nodes/video-co
 import { useCanvasStore } from "@/components/canvas/canvas-store-provider";
 import { findDescendantsOfType } from "@/lib/canvas/graph";
 import { ReferenceImageStrip } from "./reference-image-strip";
-import { videoGenClientModelMap, DEFAULT_VIDEO_CLIENT_MODEL_ID } from "@/lib/video-gen/client-models";
 import type { VideoProvider } from "@/prompts/video-prompt-generate";
 import { type UpstreamNode, type ConnectedPreview } from "./connected-inputs-card";
 import type { VersionSummary } from "./prompt-version-history";
@@ -101,6 +104,7 @@ export function VideoPromptFocusView({
   onPatch,
   onSaveOutput,
 }: VideoPromptFocusViewProps) {
+  const videos = useVideoModels();
   // The @-mention list: the wired inputs plus the script's avatar while it is in this shot.
   const mentionUpstream = useMentionUpstream(nodeId, upstream);
   const params = useParams<{ id: string }>();
@@ -128,6 +132,7 @@ export function VideoPromptFocusView({
   const versionsQuery = useNodeVersions<VersionSummary>(nodeId, open);
   const refreshVersions = useRefreshNodeVersions<VersionSummary>(nodeId);
   const setActiveVersionOutput = useSetActiveVersionOutput(nodeId);
+  const copilotMark = useCopilotMark(nodeId);
   const setActiveVersionId = useSetActiveNodeVersion(nodeId);
   const versions = useMemo(() => versionsQuery.data?.versions ?? [], [versionsQuery.data]);
   const activeVersionId = versionsQuery.data?.activeVersionId ?? null;
@@ -196,9 +201,12 @@ export function VideoPromptFocusView({
     ? selectedInputPreview(preview.connected, upstream, selected)
     : null;
 
-  // Mirrors the image Prompt node's Generate button (prompt-focus-view.tsx) — same
-  // estimatePromptCredits heuristic, folded into the button label below.
-  const estimatedCredits = estimatePromptCredits(upstream.filter(isVisionAttachment).length);
+  // Mirrors the image Prompt node's Generate button (prompt-focus-view.tsx) — the
+  // flat price, folded into the button label below.
+  // D559 - the flat price comes from the catalog row; the button waits for it.
+  const { price: promptPrice, loading: promptPriceLoading, error: promptPriceError } = useModelPrice(PROMPT_MODEL_ID);
+  const estimatedCredits = promptPrice ? promptFlatCredits(promptPrice, upstream.filter(isVisionAttachment).length) : null;
+  const noPriceReason = priceUnavailableReason({ loading: promptPriceLoading, error: promptPriceError }, estimatedCredits !== null);
   // Held until the inputs are saved and resolved, and while one of them is still empty.
   const generateBlocker = promptGenerateBlocker({
     editable,
@@ -225,7 +233,7 @@ export function VideoPromptFocusView({
   // D216 — Omni gets its own motion-prompt variant (the timecode ladder), so it maps to
   // "gemini-omni" rather than folding into Veo as it did before that variant existed.
   const providerOf = (modelId?: string): VideoProvider => {
-    const provider = videoGenClientModelMap[modelId ?? DEFAULT_VIDEO_CLIENT_MODEL_ID]?.provider;
+    const provider = videos.get(modelId ?? videos.defaultId)?.provider;
     if (provider === "kling") return "kling";
     if (provider === "gemini") return "gemini-omni";
     if (provider === "seedance") return "seedance";
@@ -251,7 +259,7 @@ export function VideoPromptFocusView({
   const lockedLabel = mixed
     ? "Mixed downstream — writing provider-neutral"
     : locked
-      ? `${videoGenClientModelMap[(downstreamGen[0].data as { modelId?: string })?.modelId ?? DEFAULT_VIDEO_CLIENT_MODEL_ID]?.label ?? "Video model"} · set by connected video node`
+      ? `${videos.get((downstreamGen[0].data as { modelId?: string })?.modelId ?? videos.defaultId)?.label ?? "Video model"} · set by connected video node`
       : undefined;
 
   // Memoized on the id list rather than the array identity: `upstream` is rebuilt on every render,
@@ -469,7 +477,7 @@ export function VideoPromptFocusView({
       });
       const json = await res.json();
       if (!res.ok) {
-        throw new Error(res.status === 402 ? CREDIT_LIMIT_TOAST_MESSAGE : json.error ?? "Generation failed");
+        throw new Error(res.status === 402 ? creditRefusalMessage(json.error) : json.error ?? "Generation failed");
       }
       onPatch({ parsed: json.output });
       setActiveVersionId(json.versionId ?? null);
@@ -686,9 +694,10 @@ export function VideoPromptFocusView({
                     label={output ? "Re-generate" : "Generate motion prompt"}
                     busy={generating}
                     onClick={runGenerate}
-                    disabled={imageGenerateDisabled(generateBlocker, generating || isViewingOther, loadingPreview)}
-                    disabledReason={generateBlocker}
+                    disabled={imageGenerateDisabled(generateBlocker ?? noPriceReason, generating || isViewingOther, loadingPreview || promptPriceLoading)}
+                    disabledReason={generateBlocker ?? noPriceReason}
                     credits={estimatedCredits}
+                    estimating={promptPriceLoading}
                     notice={isViewingOther ? <ActiveOnlyNotice label={viewedLabel} /> : undefined}
                   />
                 </div>
@@ -748,6 +757,8 @@ export function VideoPromptFocusView({
                           <span>{missingRefsMessage(missingRefs)}</span>
                         </p>
                       )}
+                      {/* D520 / D606 — the copilot's change to this prompt shimmers in here. */}
+                      <CopilotTarget id={`${nodeId}:prompt.text`} state={copilotMark} className="flex flex-1 flex-col" contentClassName="flex flex-1 flex-col">
                       {omniRefs ? (
                         /* Omni: the SAME chip editor the Instruction uses, so a reference stays a
                            picture while it is being edited. A plain textarea turned every chip
@@ -778,6 +789,7 @@ export function VideoPromptFocusView({
                           className="min-h-[16rem] max-w-[65ch] flex-1 resize-none overflow-y-auto rounded-xl p-4 text-base leading-7 [field-sizing:fixed]"
                         />
                       )}
+                      </CopilotTarget>
                     </>
                   )}
                     </>

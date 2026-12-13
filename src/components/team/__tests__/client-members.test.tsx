@@ -115,8 +115,8 @@ describe("ClientMembersButton (spec §6.2)", () => {
     expect(html).toContain('href="/clients/chupps/members"');
   });
 
-  it("shows a member with Invite on c1 the button there, and not on c2", () => {
-    expect(text(button("c1", ["invite"]))).toContain("Members");
+  it("hides it from a member with Invite stored, while Invite is switched off", () => {
+    expect(button("c1", ["invite"])).toBe("");
     expect(button("c2", ["invite"])).toBe("");
   });
 

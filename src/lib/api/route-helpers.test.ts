@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
 vi.mock("server-only", () => ({}));
@@ -52,9 +52,25 @@ const { nodeOrgIdHolder, nodeQueryGate, selects } = vi.hoisted(() => ({
   // observe what withNode does WHILE that query is still in flight.
   nodeQueryGate: { wait: null as Promise<void> | null },
 }));
+// A canvas read's result, for the canvases table only while `use` is set (the failed-read test);
+// otherwise canvas-1 below.
+const { canvasRowHolder } = vi.hoisted(() => ({
+  canvasRowHolder: {
+    use: false,
+    row: null as null | { client_id: string; source_script_id: string | null; clients: { org_id: string } },
+    error: null as null | { message: string },
+  },
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createServerSupabase: vi.fn(() => ({
     from: (table: string) => {
+      if (table === "canvases" && canvasRowHolder.use) {
+        return {
+          select: () => ({
+            eq: () => ({ maybeSingle: async () => ({ data: canvasRowHolder.row, error: canvasRowHolder.error }) }),
+          }),
+        };
+      }
       // withCanvas and withMoodboard: canvas-1 / board-1 sit under client-1 in nodeOrgIdHolder's org.
       if (table === "canvases" || table === "moodboards") {
         const row = table === "canvases"
@@ -269,7 +285,7 @@ describe("withNode passes the resolved effectiveOrgId to its handler", () => {
   });
 });
 
-describe("withClient guard (D504)", () => {
+describe("withClient guard (D542)", () => {
   beforeEach(() => {
     callerHolder.access = null;
     resolveImpersonationStateMock.mockResolvedValue({ isImpersonating: false });
@@ -444,5 +460,31 @@ describe("withAccess", () => {
     callerHolder.access = testAccess({ permissions: [], clientIds: [] });
     const res = await withAccess(req("GET"), { need: "view" }, async () => NextResponse.json({}));
     expect(res.status).toBe(404);
+  });
+});
+
+// withCanvas must never read a failed canvas query as "no such canvas".
+describe("withCanvas when its canvas read fails", () => {
+  const ok = () => vi.fn(async () => NextResponse.json(null, { status: 200 }));
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    callerHolder.access = null;
+    canvasRowHolder.use = true;
+    resolveImpersonationStateMock.mockResolvedValue({ isImpersonating: false });
+  });
+  afterEach(() => {
+    canvasRowHolder.use = false;
+  });
+
+  it("answers a plain 500, and the handler never runs", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    canvasRowHolder.row = null;
+    canvasRowHolder.error = { message: "canceling statement due to statement timeout" };
+    const handler = ok();
+    const res = await withCanvas(req("GET"), Promise.resolve({ id: "canvas-1" }), { need: "view" }, handler);
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "We couldn't open this canvas. Please try again." });
+    expect(handler).not.toHaveBeenCalled();
   });
 });

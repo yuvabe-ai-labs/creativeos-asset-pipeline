@@ -285,6 +285,11 @@
   html {
     @apply font-sans;
   }
+  /* A client's screens (client-frame.tsx): the scrollbar's space is always kept, so switching from
+     a tab that scrolls to one that does not never moves the copilot panel sideways. */
+  html:has([data-client-frame]) {
+    scrollbar-gutter: stable;
+  }
   h1,
   h2,
   h3,
@@ -457,6 +462,28 @@
   }
 }
 
+/* The page shows the copilot's work (D520). A calm sweep while a target is being changed (not
+   the brand shimmer of the copilot's working line), and a highlight that holds, then fades, when the
+   change lands. Reduced motion: no sweep; the highlight stays still until it is removed. */
+@keyframes target-sweep {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+.animate-target-sweep {
+  animation: target-sweep 1500ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes target-land {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+.animate-target-land {
+  animation: target-land 500ms cubic-bezier(0.22, 1, 0.36, 1) 1000ms forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-target-sweep { display: none; }
+  .animate-target-land { animation: none; }
+}
+
 /* Thin, on-brand scrollbar — replaces the raw native scrollbar (arrow buttons, gray
    track) on overflowing panels (Post editor's layer list / inspector) with a subtle
    neutral thumb on a transparent track. Deliberately low-contrast: it should read as
@@ -474,6 +501,15 @@
 .scrollbar-thin::-webkit-scrollbar-thumb {
   background: var(--neutral-300);
   border-radius: 999px;
+}
+
+/* No scrollbar at all, still scrollable (wheel, trackpad, keyboard, code) — the editor's timeline,
+   which has its own ways to move (wheel, zoom, Fit, the playhead following). */
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* Marching-ant edges — flowing connection lines for the canvas loading state */
@@ -517,6 +553,20 @@
    blocker pairs the attribute with role="presentation". */
 [data-base-ui-inert][role="presentation"] {
   z-index: 50;
+}
+
+/* ─── The canvas copilot under a detail panel's own dialog (D606, R25) ─────────
+   While a node's detail panel is open, the docked copilot sits at z-60, above the
+   panel's full-window overlay (canvas-copilot.tsx), so it stays usable beside it.
+   A dialog the panel opens (the unsaved-changes confirm, any Dialog/AlertDialog
+   inside it) is viewport-centred at z-50 with its pointer blocker at z-50 (D138):
+   a z-60 dock would cover the confirm's left part on narrower windows and stay
+   typeable above its blocker. So while the panel has a nested dialog open (Base UI
+   puts data-nested-dialog-open on the panel's popup) the dock drops back to the
+   page's layer, under the dialog and its blocker. Unlayered, so it beats the
+   lg:z-[60] utility. */
+body:has([data-node-focus-sheet][data-nested-dialog-open]) [data-copilot-dock-section] {
+  z-index: auto;
 }
 
 /* ─── Sign-in page backdrop ──────────────────────────────────────────────────

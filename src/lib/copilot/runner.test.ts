@@ -1,18 +1,21 @@
 import { describe, it, expect } from "vitest";
 import {
   missingSlots,
-  applyInference,
-  resolveSlotReply,
   nextAction,
   normalizeSlots,
+  startRun,
+  advanceRun,
+  isLive,
+  runStepLabel,
   type PlaybookRun,
+  type RunEffects,
 } from "./runner";
 import { imageForShot } from "./playbooks";
-import { nodeHandle } from "@/lib/nodes/describe-node";
+import { resolveNodeTarget } from "@/lib/canvas-copilot/targets";
 import type { AppNode } from "@/lib/canvas-nodes";
 
-const n = (id: string, type: string): AppNode =>
-  ({ id, type, position: { x: 0, y: 0 }, data: {} }) as AppNode;
+const n = (id: string, type: string, data: Record<string, unknown> = {}): AppNode =>
+  ({ id, type, position: { x: 0, y: 0 }, data }) as AppNode;
 
 const baseRun = (over: Partial<PlaybookRun>): PlaybookRun => ({
   playbook: "image-for-shot",
@@ -25,6 +28,28 @@ const baseRun = (over: Partial<PlaybookRun>): PlaybookRun => ({
   ...over,
 });
 
+// Effects over an in-memory canvas: created nodes land in `nodes`, connects always wire.
+function fakeEffects(nodes: AppNode[]) {
+  let seq = 0;
+  const opened: string[] = [];
+  const effects: RunEffects = {
+    resolve: (h) => resolveNodeTarget(nodes, h),
+    node: (id) => nodes.find((x) => x.id === id) ?? null,
+    recipes: {
+      createNode: (type) => {
+        const id = `${String(seq++).padStart(4, "b")}0000-0000`;
+        nodes.push(n(id, type));
+        return id;
+      },
+      connect: (from) => ({ wired: from, rejected: [], unknown: [] }),
+      open: (id) => void opened.push(id),
+    },
+  };
+  return { effects, opened };
+}
+
+const SHOT = n("aaaa1111-0000-0000-0000-000000000000", "shot");
+
 describe("missingSlots", () => {
   it("lists required slots with no value, in playbook order", () => {
     expect(missingSlots(imageForShot, {}).map((s) => s.key)).toEqual(["shot", "refs"]);
@@ -35,51 +60,92 @@ describe("missingSlots", () => {
   });
 });
 
-describe("applyInference", () => {
-  const shot = n("aaaa1111-0000-0000-0000-000000000000", "shot");
-  it("fills an inferable slot (one shot on canvas → it's the shot)", () => {
-    const out = applyInference(imageForShot, {}, { nodes: [shot], edges: [] });
-    expect(out.shot).toBe(nodeHandle(shot));
+describe("startRun: the copilot hands over both slots, so nothing is asked", () => {
+  it("starts running at the first step", () => {
+    const started = startRun(imageForShot, { shot: "SHOT-AAAA", refs: [] });
+    expect(started).toEqual({
+      run: {
+        playbook: "image-for-shot",
+        title: "Image for SHOT-AAAA",
+        slots: { shot: "SHOT-AAAA", refs: [] },
+        created: {},
+        stepIndex: 0,
+        status: "running",
+        log: [],
+      },
+    });
   });
-  it("does not override a provided value and does not infer when ambiguous", () => {
-    const two = [shot, n("bbbb2222-0000-0000-0000-000000000000", "shot")];
-    expect(applyInference(imageForShot, { shot: "SHOT-BBBB" }, { nodes: two, edges: [] }).shot).toBe(
-      "SHOT-BBBB",
-    );
-    expect(applyInference(imageForShot, {}, { nodes: two, edges: [] }).shot).toBeUndefined();
+
+  it("refuses, naming what is missing, rather than asking for it", () => {
+    expect(startRun(imageForShot, { shot: "SHOT-AAAA" })).toEqual({ refusal: "The run needs refs." });
+    expect(startRun(imageForShot, {})).toEqual({ refusal: "The run needs shot and refs." });
+  });
+
+  it("has no eliciting status any more", () => {
+    const statuses: PlaybookRun["status"][] = ["running", "waiting-human", "done", "cancelled"];
+    expect(statuses.filter((status) => isLive(baseRun({ status })))).toEqual(["running", "waiting-human"]);
+    // @ts-expect-error "eliciting" is gone from the run's statuses
+    const gone: PlaybookRun["status"] = "eliciting";
+    expect(gone).toBe("eliciting");
   });
 });
 
-describe("resolveSlotReply", () => {
-  const shotSlot = imageForShot.slots[0];
-  const refsSlot = imageForShot.slots[1];
-  const shot = n("aaaa1111-0000-0000-0000-000000000000", "shot");
-  const file = n("cccc3333-0000-0000-0000-000000000000", "file");
-  const draw = n("dddd4444-0000-0000-0000-000000000000", "draw");
+describe("advanceRun: code carries out the copilot's steps up to the person's", () => {
+  it("goes straight from the start to the first human step", () => {
+    const nodes = [SHOT];
+    const { effects, opened } = fakeEffects(nodes);
+    const started = startRun(imageForShot, { shot: "SHOT-AAAA", refs: [] });
+    if (!("run" in started)) throw new Error("did not start");
+    const { run, failed } = advanceRun(imageForShot, started.run, effects);
+    expect(failed).toBeNull();
+    expect(run.status).toBe("waiting-human");
+    expect(run.stepIndex).toBe(3);
+    expect(imageForShot.steps[run.stepIndex].label).toBe("Prompt generated");
+    expect(run.created.promptNodeId).toBe(nodes[1].id);
+    expect(opened).toEqual([nodes[1].id]);
+    expect(run.log).toHaveLength(3);
+  });
 
-  it("resolves an @-mention client-side — zero model calls", () => {
-    const h = nodeHandle(shot);
-    expect(resolveSlotReply(`use @${h}`, shotSlot, [shot])).toEqual({ kind: "filled", value: h });
+  it("after the person's step, adds the image node and waits again", () => {
+    const prompt = n("bbbb0000-0000", "prompt", { parsed: "a prompt" });
+    const nodes = [SHOT, prompt];
+    const { effects } = fakeEffects(nodes);
+    const passed = baseRun({ slots: { shot: "SHOT-AAAA", refs: [] }, created: { promptNodeId: prompt.id }, stepIndex: 4 });
+    const { run, failed } = advanceRun(imageForShot, passed, effects);
+    expect(failed).toBeNull();
+    expect(run.status).toBe("waiting-human");
+    expect(run.stepIndex).toBe(5);
+    expect(run.created.imageNodeId).toBe(nodes[2].id);
   });
-  it("collects multiple mentions for a multi slot", () => {
-    const reply = `@${nodeHandle(file)} and @${nodeHandle(draw)}`;
-    expect(resolveSlotReply(reply, refsSlot, [file, draw])).toEqual({
-      kind: "filled",
-      value: [nodeHandle(file), nodeHandle(draw)],
+
+  it("is done past the last step", () => {
+    const { effects } = fakeEffects([SHOT]);
+    expect(advanceRun(imageForShot, baseRun({ stepIndex: 6 }), effects)).toEqual({
+      run: baseRun({ stepIndex: 6, status: "done" }),
+      failed: null,
     });
   });
-  it('"none"/"skip"/"nothing" fills a none-ok slot with []', () => {
-    for (const word of ["none", "None.", " skip ", "nothing"]) {
-      expect(resolveSlotReply(word, refsSlot, [])).toEqual({ kind: "filled", value: [] });
-    }
+
+  it("cancels at a step that cannot be carried out, keeping what it made", () => {
+    const { effects } = fakeEffects([]);
+    const { run, failed } = advanceRun(imageForShot, baseRun({ slots: { shot: "SHOT-AAAA", refs: [] } }), effects);
+    expect(run.status).toBe("cancelled");
+    expect(run.stepIndex).toBe(0);
+    expect(failed).toEqual({ label: "Add the prompt node", reason: "I can't find SHOT-AAAA anymore." });
   });
-  it('"none" on a NOT-none-ok slot falls through to the model', () => {
-    expect(resolveSlotReply("none", shotSlot, [])).toEqual({ kind: "model" });
+
+  it("does not change the run it was given", () => {
+    const { effects } = fakeEffects([SHOT]);
+    const start = baseRun({ slots: { shot: "SHOT-AAAA", refs: [] } });
+    advanceRun(imageForShot, start, effects);
+    expect(start).toEqual(baseRun({ slots: { shot: "SHOT-AAAA", refs: [] } }));
   });
-  it("free text falls through to the model", () => {
-    expect(resolveSlotReply("the one with the coffee cup", refsSlot, [file])).toEqual({
-      kind: "model",
-    });
+});
+
+describe("runStepLabel", () => {
+  it("is the step at the cursor, or the last step once past the end", () => {
+    expect(runStepLabel(imageForShot, baseRun({ stepIndex: 3 }))).toBe("Prompt generated");
+    expect(runStepLabel(imageForShot, baseRun({ stepIndex: 6 }))).toBe("Image generated");
   });
 });
 

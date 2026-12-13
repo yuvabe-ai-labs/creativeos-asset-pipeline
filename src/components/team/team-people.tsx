@@ -40,6 +40,7 @@ export function TeamPeople({
   clientHref = membersPage,
   title,
   breadcrumb,
+  creditsByUser,
 }: {
   orgId: string;
   /** The agency's clients (id, name, slug, logo), read once with the page. */
@@ -55,8 +56,11 @@ export function TeamPeople({
   title?: string;
   /** The page's trail, above the heading (shown while loading or on an error too). */
   breadcrumb?: ReactNode;
+  /** This month's credits by user id: Admin's People tab adds the column; the Team page doesn't. */
+  creditsByUser?: Map<string, number>;
 }) {
   const { data, error } = usePeople(orgId, initial);
+  const columns: PeopleColumns = creditsByUser ? { ...COLUMNS, credits: true } : COLUMNS;
   const [filter, setFilter] = useState<TeamFilter>({ query: "", clientId: null, tab: "all" });
   const [openId, setOpenId] = useState<string | null>(focusUserId);
   // The ?person target stays highlighted only until its panel is closed.
@@ -111,7 +115,7 @@ export function TeamPeople({
       <TeamToolbar filter={filter} onChange={setFilter} clients={clients} counts={counts} />
 
       <PeopleList
-        columns={COLUMNS}
+        columns={columns}
         empty={
           shown.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">{filtered ? "No one matches that search." : EMPTY[filter.tab]}</p>
@@ -124,7 +128,7 @@ export function TeamPeople({
               key={teamEntryKey(e)}
               orgId={orgId}
               invite={e.invite}
-              columns={COLUMNS}
+              columns={columns}
               canManage
               clientsCell={<ClientStack clients={clientsOf(e.invite.clientId ? [e.invite.clientId] : [])} href={clientHref} />}
             />
@@ -134,8 +138,9 @@ export function TeamPeople({
               orgId={orgId}
               person={e.person}
               viewer={viewer}
-              columns={COLUMNS}
+              columns={columns}
               clientsCell={<ClientStack clients={clientsOf(e.person.clientIds)} href={clientHref} everyClient={e.person.status === "owner"} />}
+              creditsCell={creditsByUser ? (creditsByUser.get(e.person.userId) ?? 0).toLocaleString("en-IN") : undefined}
               onOpen={() => setOpenId(e.person.userId)}
               extras={extras}
               focused={e.person.userId === focusId}

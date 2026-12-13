@@ -6,12 +6,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useCan } from "@/components/permissions/use-can";
 import { useClientId } from "@/components/canvas/client-id-context";
-import { GENERATE_OFF_REASON } from "@/components/permissions/gated-button";
+import { GENERATE_OFF_REASON, SHARE_OFF_REASON } from "@/components/permissions/gated-button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useStartExport } from "@/hooks/queries/editor";
 import { dubLanguageLabel } from "@/lib/dubbing/types";
 import { SaveFailure } from "@/lib/editor/autosave";
 import { fontCoversText } from "@/lib/editor/caption-fonts";
+import { captionLook } from "@/lib/editor/caption-style";
 import { ApiError } from "@/services/read-json";
 import { EditorExportDialog } from "./editor-export-dialog";
 import { EditorRenderDialog } from "./editor-render-dialog";
@@ -25,7 +26,7 @@ export function EditorExportButton({ canvasId, nodeId, title, flush }: { canvasI
   const [mp4Open, setMp4Open] = useState(false);
   const hasPieces = useEditorStore((s) => s.doc.pieces.length > 0);
   const captions = useEditorStore((s) => s.doc.captions);
-  const font = useEditorStore((s) => s.doc.captionStyle.font);
+  const captionStyle = useEditorStore((s) => s.doc.captionStyle);
   const dubLanguage = useEditorStore((s) => s.sources.find((x) => x.language && s.doc.pieces.some((p) => p.sourceNodeId === x.nodeId && p.sound === "dubbed"))?.language ?? null);
 
   // Spec §5: the MP4 is a render (Generate); the Premiere package is sharing the edit
@@ -36,7 +37,7 @@ export function EditorExportButton({ canvasId, nodeId, title, flush }: { canvasI
 
   const run = async () => {
     // D393 — a caption whose font lacks some of its letters arrives in a substitute font.
-    const uncovered = captions.filter((c) => !fontCoversText(font, c.text)).length;
+    const uncovered = captions.filter((c) => !fontCoversText(captionLook({ captionStyle }, c).font, c.text)).length;
     if (uncovered > 0) {
       toast.warning(`${uncovered} caption${uncovered === 1 ? " uses" : "s use"} letters the caption font doesn't have. Premiere will show those in another font.`);
     }
@@ -72,15 +73,13 @@ export function EditorExportButton({ canvasId, nodeId, title, flush }: { canvasI
               <span className="text-xs text-muted-foreground">{canRender ? "Ready to post or send" : GENERATE_OFF_REASON}</span>
             </span>
           </DropdownMenuItem>
-          {canPackage && (
-            <DropdownMenuItem onClick={() => void run()} className="items-start gap-3 py-2">
-              <Clapperboard className="mt-0.5 size-4" strokeWidth={1.5} />
-              <span className="flex flex-col gap-0.5">
-                <span className="font-medium">Premiere Pro package</span>
-                <span className="text-xs text-muted-foreground">An editable sequence for your editor</span>
-              </span>
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuItem disabled={!canPackage} onClick={() => void run()} className="items-start gap-3 py-2">
+            <Clapperboard className="mt-0.5 size-4" strokeWidth={1.5} />
+            <span className="flex flex-col gap-0.5">
+              <span className="font-medium">Premiere Pro package</span>
+              <span className="text-xs text-muted-foreground">{canPackage ? "An editable sequence for your editor" : SHARE_OFF_REASON}</span>
+            </span>
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <EditorRenderDialog canvasId={canvasId} nodeId={nodeId} open={mp4Open} onClose={() => setMp4Open(false)} flush={flush} />

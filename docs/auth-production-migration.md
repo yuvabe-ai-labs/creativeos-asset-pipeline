@@ -951,7 +951,7 @@ select count(*) from generations
 where type = 'transcribe' and status = 'running' and created_at < now() - interval '20 minutes';
 ```
 
-## Migration 0062 — five permissions, one owner, client members (D500–D509, 2026-11-13)
+## Migration 0062 — five permissions, one owner, client members (D538–D547, 2026-11-13)
 
 `supabase/migrations/0062_permission_based_access.sql`. Never applied before 13 Nov 2026, so it
 was rewritten in place; the 11 Nov presets version is not applied anywhere and never will be.
@@ -1065,7 +1065,7 @@ the capability, and someone invited has no account yet. The proxy also sets an `
 **Known limitation: Google Drive is one account for the whole platform.** The Drive picker returns
 that account's read-only access token, and the Drive file, folder and import routes use the same
 login. They need only Generate on any client, so anyone with Generate on one client, in any agency,
-can open every file that account can see, including folders other agencies use (D501).
+can open every file that account can see, including folders other agencies use (D539).
 
 **Old admin screens are gone with this code:** no temporary passwords, no role select. A new agency
 is "Add an agency" (name, owner email and monthly credit limit, Unlimited unless one is set); the
@@ -1145,7 +1145,7 @@ delete from org_memberships where org_id = '<agency>' and is_owner;
 rollback;
 ```
 
-## Migration 0063 — views off the public API, every invite send counted, foreign keys indexed (D501, D511, 2026-11-16)
+## Migration 0063 — views off the public API, every invite send counted, foreign keys indexed (D539, D549, 2026-11-16)
 
 `supabase/migrations/0063_close_views_and_count_resends.sql`. Apply after 0062, in the same window
 (staging before the staging deploy of this branch, production before the merge to `main`). Safe to
@@ -1288,7 +1288,7 @@ Staging's `0062_client_review_versions.sql` (client review versions, D495–D499
 different tables, so either can run first, and both are already applied on the development
 database. Neither is renamed, because both have been applied. On production, run both before 0063.
 
-## Migration 0065 — the browser's direct reads follow the client list (D512, 2026-11-18)
+## Migration 0065 — the browser's direct reads follow the client list (D550, 2026-11-18)
 
 Apply after 0064, in any order with the code: the app reads these tables through the service role,
 which policies don't affect, and the browser only uses them for Realtime.
@@ -1345,3 +1345,1118 @@ drop function if exists node_client_id(uuid);
 drop function if exists auth_client_ids();
 notify pgrst, 'reload schema';
 ```
+
+## Migration 0067 — the market agent's reading of a reference (D530, 2026-11-24)
+
+`0067_market_item_readings.sql` adds one nullable column, `moodboard_items.reading jsonb`: the market
+research agent's reading of a post (hook, format, pacing, on-screen text, setting, occasion), so a
+post is read once. Safe to re-run (`add column if not exists`) and safe in any order with the code:
+the code treats a missing reading as unread. No data to backfill, no policy change (the column is
+covered by the existing `moodboard_items` read policy from 0065).
+
+**Check:** `select column_name from information_schema.columns where table_name = 'moodboard_items' and column_name = 'reading';` returns one row.
+
+**Rollback:** `alter table public.moodboard_items drop column if exists reading;`
+
+## Owed: the copilot journey's migrations 0063–0066 (2026-11-24)
+
+These are on the staging database and have no entry here yet. Each needs its own section before
+production: `0063_client_market_status` (clients.market_status; existing clients start approved),
+`0064_client_copilot_messages` (the onboarding thread table), `0065_kb_review_writes` (two KB review
+functions, no table change), `0066_copilot_turn_traces` (turn traces, kept 30 days by a daily task).
+
+## Migrations 0076 + 0077 — AI model catalog (D552–D556, 2026-11-21)
+
+`supabase/migrations/0076_ai_model_catalog.sql` (the `ai_models` and `ai_model_prices` tables, the
+price guard, three `generations` columns) and `supabase/migrations/0077_ai_models_seed.sql` (today's
+image and video models as rows). Paste each into the Supabase SQL editor → Run, in order.
+
+Nothing reads the catalog yet (Plan 1b switches the readers), so no deploy order applies.
+
+**Safe to re-run:** 0076 uses `if not exists` / `create or replace` / `drop trigger if exists`;
+0077 inserts with `on conflict (id) do nothing`.
+
+**Verify after running:**
+
+```sql
+-- expect both true
+select relname, relrowsecurity from pg_class where relname in ('ai_models', 'ai_model_prices');
+-- expect the three new columns
+select column_name from information_schema.columns
+where table_name = 'generations' and column_name in ('model_price_id', 'provider_bill', 'record_only');
+-- expect two rows: live 16, retired 4 (20 models; retired are gpt-image-1 and the three Veo models)
+select status, count(*) from ai_models group by status;
+```
+
+## Migration 0078 — model prices (D557, 2026-11-22)
+
+`supabase/migrations/0078_ai_model_prices_seed.sql`: one price row per image and video model from
+1 Jan 2026, and a second row for Omni 1.1 at 1.2 rates from 3 Dec 2026 08:00 UTC. Paste into the
+Supabase SQL editor → Run.
+
+**Ordering:** 0076, 0077 and 0078 must all be on an environment **before** the Plan 2a code is
+deployed there. That code refuses to start a video or image run whose model has no price row, so
+deploying it first stops every video and image generation.
+
+**Safe to re-run:** `on conflict (model_id, effective_from) do nothing`.
+
+**Verify after running:**
+
+```sql
+-- expect 21
+select count(*) from ai_model_prices;
+-- expect two rows for Omni 1.1: 2026-01-01 and 2026-12-03 08:00
+select effective_from from ai_model_prices where model_id = 'gemini:gemini-omni-1.1-flash' order by 1;
+-- expect an error: "ai_model_prices rows are never edited"
+update ai_model_prices set note = note where model_id = 'gemini:gemini-omni-1.2-flash';
+```
+
+## Migrations 0079 + 0080 — service prices and provider bills (D558–D559, 2026-11-22)
+
+`supabase/migrations/0079_ai_service_models.sql` (five service models in `ai_models`) and
+`supabase/migrations/0080_ai_service_prices.sql` (their prices, plus a dated row per Kling model
+that adds the price per Kling unit). Paste each into the Supabase SQL editor → Run, in order,
+after 0076–0078.
+
+**Ordering:** apply both **before** the 2b code deploys to an environment. Without them every dub,
+lip sync, voice change, auto-captions run and prompt run is refused with "This model has no price
+set, so it can't run right now."
+
+**Safe to re-run:** both insert with `on conflict … do nothing`.
+
+**Verify after running:**
+
+```sql
+-- expect 5
+select count(*) from ai_models where kind in ('dub','lipsync','voice','transcribe','text');
+-- expect 8 (5 service rows + 3 Kling unit rows), counted by the note 0080 writes
+select count(*) from ai_model_prices where note in ('Seeded from the code prices (D558).', 'Adds the price per Kling unit (D558).');
+```
+
+## Migration 0081 — record-only generations need no owner (D560, 2026-11-23)
+
+`supabase/migrations/0081_generations_record_only_owner.sql`. Paste into the Supabase SQL editor → Run, after 0080.
+Apply **before** the 2b-ii code deploys; without it every record-only insert fails (logged, not shown, and the cost is lost).
+**Safe to re-run:** drops and re-adds the constraint.
+
+```sql
+-- expect: CHECK (((node_id IS NOT NULL) OR (avatar_id IS NOT NULL) OR (script_id IS NOT NULL) OR record_only))
+select pg_get_constraintdef(oid) from pg_constraint where conname = 'generations_owner_check';
+```
+
+## Migrations 0082 + 0083 — text and scrape models and prices (D560, 2026-11-23)
+
+`supabase/migrations/0082_ai_text_models.sql` (five text models and the Apify scrape model in `ai_models`) and
+`supabase/migrations/0083_ai_text_prices.sql` (their published prices). Paste each into the Supabase SQL editor → Run, in order, after 0081.
+Apply **before** the 2b-ii code deploys; without them the free features' provider calls are recorded with no cost.
+
+**Safe to re-run:** both insert with `on conflict … do nothing`.
+
+**Verify after running:**
+
+```sql
+-- expect 7 (6 here + the prompt model from 0079)
+select count(*) from ai_models where kind in ('text','scrape');
+-- expect 7
+select count(*) from ai_model_prices where note in ('Published rate (D560).', 'Published rate after the introductory price (D560).', 'Apify reports each run''s cost in USD (D560).');
+```
+
+## Migration 0084 — each image and video model names its own adapter (D561, 2026-11-23)
+
+`supabase/migrations/0084_ai_models_adapters.sql`. Paste into the Supabase SQL editor → Run, after 0083.
+Apply **before** the 1b-i code deploys to Vercel and Trigger.dev. Without it every image and video row still has a
+family key (`image:openai`, `video:kling`, …) and no provider model name, so no adapter resolves and every image
+and video run is refused with "This model isn't available. Pick another."
+**Deploy:** until 0084 is applied, every image and video run is refused, and a voice preview reserves credits and then fails and refunds.
+It sets `adapter_key` and `provider_model_id` and re-writes label, params, rules and capabilities from the code.
+It never touches `status`, `replaced_by` or `sort_order`.
+**Safe to re-run:** an `update … where id = …`; running it again writes the same values.
+
+```sql
+-- expect the two numbers to be equal: every image and video row has its own adapter key
+select count(*), count(distinct adapter_key) from ai_models where kind in ('image','video');
+-- expect 0: no family key and no missing provider model name left
+select count(*) from ai_models
+where kind in ('image','video')
+  and (adapter_key in ('image:openai','image:gemini','image:seedream','video:kling','video:seedance','video:gemini','video:veo')
+       or provider_model_id is null);
+-- expect video:gemini-omni-1.2-flash / gemini-omni-1.2-flash, video:seedance-2-5 / dreamina-seedance-2-5-260628
+select id, adapter_key, provider_model_id from ai_models
+where id in ('gemini:gemini-omni-1.2-flash', 'seedance:seedance-2-5');
+```
+
+## Migration 0085 — per-model month stats for the admin (D570, 2026-11-23)
+
+`supabase/migrations/0085_ai_model_month_stats.sql`. Paste into the Supabase SQL editor → Run, after 0084.
+Apply **before** Plan 4 deploys to Vercel. Both admin model pages (the models list and a model's page) error without the function; nothing else uses it.
+It adds one index (`generations_created_at_idx`) and one read-only function (`ai_model_month_stats`) that returns, per model, the runs, provider cost, credits and unpriced runs in a date range.
+It changes no data.
+The index is built without `concurrently`, so it locks writes to `generations` while it builds. On a large `generations` table apply it at a quiet time, or first run `create index concurrently if not exists generations_created_at_idx on generations (created_at);` by hand (the migration's `if not exists` then skips it).
+**Safe to re-run:** `create index if not exists` and `create or replace function`.
+
+```sql
+-- expect 1 row
+select count(*) from pg_proc where proname = 'ai_model_month_stats';
+-- expect rows for models used this month (or none on a fresh database), never an error
+select * from ai_model_month_stats(date_trunc('month', now()), now() + interval '1 day') limit 5;
+```
+
+## Migration 0086 — credit settings in the database (D571, 2026-11-24)
+
+`supabase/migrations/0086_credit_settings.sql`. Paste into the Supabase SQL editor → Run, after 0085.
+Apply **before** Plan 5a deploys to Vercel. Without the `credit_settings` table the model catalog read fails, and every paid run is refused.
+It adds the `credit_settings` table (the margin and the rounding step that turn a run's cost into credits, as dated rows), a guard so a row is never edited and one that has started is never deleted, and one starting row: no margin, round up to the next 5 credits, from 2026-01-01. That is exactly how credits work today, so nothing changes until an admin adds a row.
+**Safe to re-run:** `create table if not exists`, `create or replace function`, `drop trigger if exists`, and the starting row is skipped if it is there.
+
+**Ordering:** apply before deploying the app code **and** the Trigger.dev tasks. Without it every client page shows "Could not load the models.", paid runs are refused, and runs that finish can't be settled.
+
+```sql
+-- expect 1 row: margin 0, step 5, from 2026-01-01
+select effective_from, margin_percent, round_step from credit_settings order by effective_from;
+-- expect an error: rows are never edited
+update credit_settings set round_step = 1;
+```
+
+## Migration 0087 — credit settings can't be cancelled at the last minute (D571, 2026-11-24)
+
+`supabase/migrations/0087_credit_settings_lead.sql`. Paste into the Supabase SQL editor → Run, after 0086.
+Apply with Plan 5a, before the super admin adds or cancels a credit setting. It replaces the guard function so a row can't be deleted in the 2 minutes before it starts (other servers keep the old catalog for up to a minute). The app also refuses it, and says so; this is the database's own check.
+**Safe to re-run:** `create or replace function`; the trigger from 0086 is unchanged.
+**Ordering:** apply before deploying the app code. If it lands later, only the database's check is missing; the app's check still works.
+
+```sql
+-- expect 1 row: true
+select prosrc like '%interval ''2 minutes''%' as has_lead from pg_proc where proname = 'credit_settings_guard';
+```
+
+## Migration 0088 — replace, reorder and agencies affected for the model admin; a 2-minute lead for prices (D572, 2026-11-24)
+
+`supabase/migrations/0088_admin_price_ops.sql`. Paste into the Supabase SQL editor → Run, after 0087.
+Apply before the plan 5b code deploys. It does five things:
+- `ai_model_prices_guard` (the 0076 trigger function) now refuses to delete a price in the 2 minutes before it starts, as 0087 does for credit settings. Other servers keep the old catalog for up to a minute, so a run may already be using that row. The app refuses the same window, and a new price set to start within 2 minutes is moved out to 2 minutes; a price that starts now is still allowed.
+- `replace_ai_model_price` deletes a price that starts more than 2 minutes from now and adds its replacement in one transaction. A price that has started, starts within 2 minutes, or belongs to another model is refused and nothing changes; so is a replacement that starts in the past.
+- `reorder_ai_models` writes the order of one kind's models in one statement and records who changed each row (`updated_by`, `updated_at`). The list must name every model of that kind once.
+- `ai_model_month_runs_by_org` returns this month's runs, cost and credits per agency per model, in one grouped query.
+- Execute on the three new functions and on 0085's `ai_model_month_stats` is taken away from public, anon and authenticated and granted to the service role only.
+
+**Safe to re-run:** `create or replace function` throughout, `drop function if exists` for a two-argument `reorder_ai_models` that never shipped, and the revokes and grants repeat harmlessly. No table changes.
+**Ordering:** apply before deploying the 5b code. If it lands later, replacing a price and reordering models fail with "Could not save. Try again." until it is applied. The models list, a model's page and the Credits page still open, but their agencies-affected lists show no agencies (the failed read is logged as `modelRunsByAgency failed`). The price lead is then enforced by the app only.
+
+```sql
+-- expect 4 rows, each with service_role_can = true and anon_can = false and authenticated_can = false
+select p.proname,
+       has_function_privilege('service_role', p.oid, 'execute') as service_role_can,
+       has_function_privilege('anon', p.oid, 'execute') as anon_can,
+       has_function_privilege('authenticated', p.oid, 'execute') as authenticated_can
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in ('replace_ai_model_price', 'reorder_ai_models', 'ai_model_month_runs_by_org', 'ai_model_month_stats')
+order by p.proname;
+-- expect 1 row: true (the price guard has the 2-minute lead)
+select prosrc like '%interval ''2 minutes''%' as has_lead from pg_proc where proname = 'ai_model_prices_guard';
+-- expect 1 row: p_kind text, p_ids text[], p_updated_by uuid
+select pg_get_function_identity_arguments(oid) from pg_proc where proname = 'reorder_ai_models';
+-- expect 1 row: a number, no error (the grouped query runs)
+select count(*) from ai_model_month_runs_by_org(date_trunc('month', now()), now());
+```
+
+## Migration 0089 — replace a scheduled credit settings change (D572, 2026-11-24)
+
+`supabase/migrations/0089_replace_credit_settings.sql`. Paste into the Supabase SQL editor → Run, after 0088.
+Apply before the plan 5b code deploys. It does two things:
+- `replace_credit_settings` deletes a credit settings change that starts more than 2 minutes from now and adds the new settings in one transaction. The Credits page uses it when new settings start on the same IST day as a scheduled change. A change that has started, or starts within 2 minutes, is refused and nothing changes; so are new settings that start in the past. The table's own checks (margin 0 to 200, step 1, 5 or 10, one change per start) still apply.
+- Execute on it is taken away from public, anon and authenticated and granted to the service role only.
+
+**Safe to re-run:** `create or replace function`; the revoke and grant repeat harmlessly. No table changes.
+**Ordering:** apply before deploying the 5b code. If it lands later, saving new credit settings over a scheduled change fails with "Could not save. Try again." until it is applied, and so does the toast's Undo after such a replace (it puts the earlier change back with a second replace). Adding, cancelling and undoing other credit settings changes work.
+
+```sql
+-- expect 1 row: service_role_can = true, anon_can = false, authenticated_can = false
+select p.proname,
+       has_function_privilege('service_role', p.oid, 'execute') as service_role_can,
+       has_function_privilege('anon', p.oid, 'execute') as anon_can,
+       has_function_privilege('authenticated', p.oid, 'execute') as authenticated_can
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.proname = 'replace_credit_settings';
+-- expect 1 row: p_cancel_id uuid, p_effective_from timestamp with time zone, p_margin_percent numeric, p_round_step integer, p_note text, p_created_by uuid
+select pg_get_function_identity_arguments(oid) from pg_proc where proname = 'replace_credit_settings';
+-- expect 1 row: true (a row inside the 2-minute lead is refused)
+select prosrc like '%interval ''2 minutes''%' as has_lead from pg_proc where proname = 'replace_credit_settings';
+```
+
+## Migration 0090 — billing_payments (D573, 2026-11-19)
+
+Apply after 0089, in any order with the code: nothing reads the table until the test page is on.
+
+**Renumbered 2026-11-25.** The billing migrations were 0066–0076 on the Razorpay branch and became
+0090–0100 when it took in staging, whose copilot and model catalog migrations already use 0066, 0067
+and 0076. Each file's SQL is unchanged. A database that ran them under the old numbers (dev) needs
+nothing more; an environment that has not run them applies 0090–0100 in order, after 0089.
+
+- Adds the `billing_payments` table (one row per Razorpay order; owners of the agency can read their
+  own rows, only the server writes) and the `record_razorpay_payment` function, which the Razorpay
+  webhook calls to mark an order paid and add its credits once.
+- Safe to apply: a new table and a new function only. No existing table, column or row changes.
+- It can go to production even though the test page stays off there (`RAZORPAY_TEST_PAGE` is set
+  only on a developer's machine and the dev deployment): with no orders, the table stays empty.
+
+**Verify after running:**
+
+```sql
+-- expect one row: billing_payments, RLS on
+select relname, relrowsecurity from pg_class where relname = 'billing_payments';
+
+-- expect one row, security definer
+select proname, prosecdef from pg_proc where proname = 'record_razorpay_payment';
+```
+
+**Rollback:**
+
+```sql
+drop function if exists record_razorpay_payment(text, text);
+drop table if exists billing_payments;
+notify pgrst, 'reload schema';
+```
+
+Dropping the table and function leaves any `adjustment` rows already written in `credit_transactions`, so the credits stay granted. To remove them too, run this for the affected org(s):
+
+```sql
+delete from credit_transactions
+where type = 'adjustment' and generation_id is null and org_id = '<org id>';
+```
+
+## Migration 0091 — credit_grants (D574, 2026-11-20)
+
+Apply after 0090 and **before** the release that calls the new functions. The code before that
+release still calls `reserve_credits`, which 0091 leaves in place (0092 drops it).
+
+- Adds `billing_mode` (default `managed`) and `plan_type` (default `standard`) to `organizations`.
+  Every existing agency becomes managed and behaves as before.
+- Adds `credit_grants` (a paying agency's credits, each with an end date; owners can read their
+  own), `credit_grant_uses` and `billing_log` (server only).
+- Adds `reserve_credits_v2`, `settle_credits`, `refund_credits` and `credit_balance` (service role
+  only). From the release, every run's hold and settlement goes through them.
+- Adds Admin's billing changes (`admin_set_billing_mode`, `admin_grant_credits`,
+  `admin_take_back_credits`, `admin_set_grant_end`), each writing its `billing_log` row in the same
+  transaction. The agency page's Billing tab reads grants and the log, so the page needs 0091.
+- Safe to apply: new columns with defaults, new tables, new functions. No existing row changes.
+
+**Verify after running:**
+
+```sql
+-- expect three rows, RLS on
+select relname, relrowsecurity from pg_class
+ where relname in ('credit_grants', 'credit_grant_uses', 'billing_log');
+
+-- expect eight rows, security definer
+select proname, prosecdef from pg_proc
+ where proname in ('reserve_credits_v2', 'settle_credits', 'refund_credits', 'credit_balance',
+                   'admin_set_billing_mode', 'admin_grant_credits', 'admin_take_back_credits', 'admin_set_grant_end');
+
+-- expect every agency managed
+select billing_mode, count(*) from organizations group by 1;
+```
+
+**Check on staging after the release** (spec `2026-11-20-credit-grants-design.md`, "Checking the
+SQL"): set one test agency to `billing_mode = 'plans'`, write grants by hand, and run the seven
+cases there (no grants; one free grant; free plus plan; refund; repeated settle; free ended; a
+managed agency with a limit). Then set the test agency back to `managed` and delete its grants.
+
+Then in Admin (piece 2): add a paying agency with free credits (the invite email has the free
+credits line); on its Billing tab take some back, move the end date, end them now, add credits,
+switch to managed and back. The billing log shows each change with its reason.
+
+**Rollback** (only with the code from before the release deployed, since the release calls the
+new functions):
+
+```sql
+drop function if exists admin_set_grant_end(uuid, timestamptz, uuid, text);
+drop function if exists admin_take_back_credits(uuid, numeric, uuid, text);
+drop function if exists admin_grant_credits(uuid, text, numeric, timestamptz, uuid, text);
+drop function if exists admin_set_billing_mode(uuid, text, uuid, text);
+drop function if exists credit_balance(uuid);
+drop function if exists refund_credits(uuid, uuid);
+drop function if exists settle_credits(uuid, uuid, numeric);
+drop function if exists reserve_credits_v2(uuid, uuid, numeric);
+drop table if exists billing_log;
+drop table if exists credit_grant_uses;
+drop table if exists credit_grants;
+alter table organizations drop column if exists plan_type, drop column if exists billing_mode;
+notify pgrst, 'reload schema';
+```
+
+## Migration 0092 — billing catalog (D577, 2026-11-21)
+
+Apply after 0091, in any order with the code: nothing reads these tables until piece 3.
+
+- Adds the catalog and billing tables: `billing_products` (plans and top-up packs; a custom plan
+  has an agency), `billing_prices` (fixed once written, one per interval and currency),
+  `billing_settings` (planning rate and margins over time, seeded with one row),
+  `billing_discounts`, `billing_accounts` (GSTIN, Razorpay customer), `billing_subscriptions`
+  (one live per agency) and `razorpay_events` (each webhook once).
+- `billing_payments` gains what each payment was charged with (kind, price, subscription,
+  discount, currency, discount, tax, total, rate, invoice); existing rows become `kind = 'test'`.
+  Its status also allows `failed` and `refunded`.
+- `credit_grants` gains `price_id` and `subscription_id`.
+- Safe to apply: new tables, nullable columns or columns with defaults, a wider status check.
+
+**Verify after running:**
+
+```sql
+-- expect seven rows, RLS on
+select relname, relrowsecurity from pg_class
+ where relname in ('billing_products', 'billing_prices', 'billing_settings', 'billing_discounts',
+                   'billing_accounts', 'billing_subscriptions', 'razorpay_events');
+
+-- expect one row: 100
+select inr_per_usd from billing_settings;
+
+-- a price can't change: the update must fail
+insert into billing_products (kind, name) values ('plan', 'Check') returning id;
+insert into billing_prices (product_id, amount_minor, interval_months, credits, credits_every_months)
+values ('<product id>', 1000000, 1, 100000, 1) returning id;
+update billing_prices set amount_minor = 1 where id = '<price id>';
+delete from billing_products where name = 'Check';
+```
+
+**Rollback:**
+
+```sql
+drop index if exists credit_grants_subscription_id_idx;
+drop index if exists credit_grants_price_id_idx;
+alter table credit_grants drop column if exists subscription_id, drop column if exists price_id;
+alter table billing_payments drop constraint if exists billing_payments_status_check;
+alter table billing_payments add constraint billing_payments_status_check check (status in ('created', 'paid'));
+alter table billing_payments
+  drop column if exists razorpay_invoice_id, drop column if exists inr_per_usd,
+  drop column if exists total_minor, drop column if exists tax_minor,
+  drop column if exists discount_minor, drop column if exists currency,
+  drop column if exists discount_id, drop column if exists subscription_id,
+  drop column if exists price_id, drop column if exists kind;
+drop table if exists razorpay_events;
+drop table if exists billing_subscriptions;
+drop table if exists billing_accounts;
+drop table if exists billing_discounts;
+drop table if exists billing_settings;
+drop table if exists billing_prices;
+drop function if exists billing_prices_fixed();
+drop table if exists billing_products;
+notify pgrst, 'reload schema';
+```
+
+## Migration 0093 — Admin writes the catalog (D578, 2026-11-21)
+
+Apply after 0092 and **before** the release with Admin's Plans and prices page (the page calls
+`billing_price_subscriber_counts`).
+
+- `billing_log.org_id` becomes nullable: catalog and settings changes are logged with no agency.
+- Adds a `billing_settings` row: ₹100 to the dollar, plan margin 20%, top-up margin 25%, minimum
+  margin 15%. The margins are examples until the real prices are set.
+- Adds `admin_save_billing_settings`, `admin_save_product`, `admin_add_price`,
+  `admin_set_price_active` (each logs in the same transaction) and
+  `billing_price_subscriber_counts`. Service role only.
+- Safe to apply: one relaxed column, one inserted row, new functions.
+
+**Verify after running:**
+
+```sql
+-- expect 15
+select min_margin_pct from billing_settings order by effective_from desc limit 1;
+
+-- expect five rows, security definer
+select proname, prosecdef from pg_proc
+ where proname in ('admin_save_billing_settings', 'admin_save_product', 'admin_add_price',
+                   'admin_set_price_active', 'billing_price_subscriber_counts');
+```
+
+**Check in Admin after the release:** Plans and prices opens with the settings; add a plan and a
+monthly price (the margin shows; a price below 15% shows the warning); add a top-up pack and a
+price; give the plan a new price (the old one shows Hidden); hide and show a price.
+
+**Rollback:**
+
+```sql
+drop function if exists billing_price_subscriber_counts();
+drop function if exists admin_set_price_active(uuid, boolean, uuid);
+drop function if exists admin_add_price(uuid, bigint, bigint, integer, numeric, integer, integer, uuid, uuid, text);
+drop function if exists admin_save_product(uuid, text, text, text, integer, boolean, uuid);
+drop function if exists admin_save_billing_settings(numeric, numeric, numeric, numeric, uuid, text);
+delete from billing_settings where min_margin_pct = 15 and created_by is null;
+delete from billing_log where org_id is null;
+alter table billing_log alter column org_id set not null;
+notify pgrst, 'reload schema';
+```
+
+## Migration 0094 — one-step plan save (D579, 2026-11-21)
+
+Apply after 0093 and **before** the release with the redesigned Plans and prices page (adding or
+editing a plan calls `admin_save_offer`).
+
+- Adds `admin_save_offer`: adds a plan or top-up pack with its price, or edits it. A changed
+  amount or credits becomes a new price; the old one is hidden and its live subscriptions move to
+  the new one from their next payment. Logged in the same transaction. Service role only.
+- Safe to apply: one new function.
+
+**Verify after running:**
+
+```sql
+-- expect one row, security definer
+select proname, prosecdef from pg_proc where proname = 'admin_save_offer';
+```
+
+**Rollback:**
+
+```sql
+drop function if exists admin_save_offer(uuid, text, text, text, boolean, bigint, numeric, integer, uuid, text);
+notify pgrst, 'reload schema';
+```
+
+## Migration 0095 — monthly plans (D580, 2026-11-21)
+
+Apply after 0094, then release. It replaces `reserve_credits_v2` (same arguments) with one more
+refusal, `payment_due`. Code from before the release would treat that answer as unknown and fail
+the run, but no agency has a subscription before the release, so it can't occur.
+
+- Adds `record_subscription_charge` (Razorpay's `subscription.charged`: records the payment once,
+  sets the paid period and the plan charged, writes the month's plan grant) and
+  `set_subscription_status` (the other subscription events). Service role only.
+- `reserve_credits_v2` refuses a paying agency whose plan payment is due, before its credits.
+- Safe to apply: new functions and a replaced one with the same behaviour for every agency today.
+
+**Razorpay setup for this release:** in the Razorpay Dashboard (test mode), the webhook must send
+`subscription.activated`, `subscription.charged`, `subscription.pending`,
+`subscription.halted`, `subscription.cancelled`, `subscription.completed`,
+`subscription.resumed` and `order.paid`.
+
+**Verify after running:**
+
+```sql
+-- expect two rows, security definer
+select proname, prosecdef from pg_proc
+ where proname in ('record_subscription_charge', 'set_subscription_status');
+```
+
+**Check after the release (test mode):** on `/billing-test` as the owner of a paying agency,
+subscribe to a plan with a test card; after the webhook, Admin's Billing tab shows the plan as
+Active with its renewal date and a Plan grant. Cancel shows Cancelled and the end date.
+
+**Rollback:** re-run the `reserve_credits_v2` definition from 0091, then:
+
+```sql
+drop function if exists set_subscription_status(text, text, timestamptz, timestamptz);
+drop function if exists record_subscription_charge(text, text, text, text, bigint, timestamptz, timestamptz);
+notify pgrst, 'reload schema';
+```
+
+## Migration 0096 — top-ups (D581, 2026-11-21)
+
+Apply after 0095, in any order with the code: it replaces `record_razorpay_payment` (same
+arguments). A test payment behaves exactly as before; a top-up payment (only made by the new code)
+writes a top-up grant.
+
+- A paid top-up writes a `topup` grant ending when the plan's paid month ends (or after the
+  price's `valid_days`); if the plan has no paid month left, the credits last 30 days.
+- Safe to apply: one replaced function, unchanged for every payment that exists today.
+
+**Verify after running:**
+
+```sql
+-- expect the new body: it mentions 'topup'
+select position('topup' in prosrc) > 0 from pg_proc where proname = 'record_razorpay_payment';
+```
+
+**Check after the release (test mode):** with an active plan on `/billing-test`, buy a top-up
+pack; after the webhook, Admin's Billing tab lists a Top-up grant ending with the plan month.
+
+**Rollback:** re-run the `record_razorpay_payment` definition from 0090.
+
+## Migration 0097 — who used what (D583, 2026-11-21)
+
+Apply after 0096 and before the release with "Who used what" on Billing.
+
+- Adds the index `generations (org_id, created_at)` and `org_credit_usage_by` (credits charged in a
+  period per member, client or canvas; service role only, read-only).
+- Safe to apply: an index and a read-only function. On a large `generations` table the index build
+  locks writes to it briefly; apply at a quiet time, or build it with `create index concurrently`
+  by hand first (the migration's `if not exists` then skips it).
+
+**Verify after running:**
+
+```sql
+select indexname from pg_indexes where indexname = 'generations_org_id_created_at_idx';
+select proname, prosecdef from pg_proc where proname = 'org_credit_usage_by';
+```
+
+**Rollback:**
+
+```sql
+drop function if exists org_credit_usage_by(uuid, timestamptz, timestamptz, text);
+drop index if exists generations_org_id_created_at_idx;
+notify pgrst, 'reload schema';
+```
+
+## Migration 0098 — failed payment rules (D585, 2026-11-21)
+
+Apply after 0097, in any order with the code (the code before it never reads the new column).
+
+- Adds `billing_subscriptions.payment_due_since` (indexed where set).
+- Replaces `set_subscription_status` and `record_subscription_charge` (same arguments) with
+  forward-only rules: an ended plan stays ended; a late payment-due for a period already paid is
+  ignored; an older charge found late is recorded without moving the paid period back.
+- Safe to apply: a nullable column, a partial index, two replaced functions.
+
+**Trigger.dev:** the release adds two scheduled tasks, `reconcile-billing-orders` (hourly) and
+`reconcile-billing-plans` (nightly, 02:00 India time). They need `RAZORPAY_KEY_ID` and
+`RAZORPAY_KEY_SECRET` in the Trigger.dev environment, as the app has.
+
+**Verify after running:**
+
+```sql
+select column_name from information_schema.columns
+ where table_name = 'billing_subscriptions' and column_name = 'payment_due_since';
+```
+
+**Rollback:** re-run the two function definitions from 0095, then:
+
+```sql
+drop index if exists billing_subscriptions_payment_due_since_idx;
+alter table billing_subscriptions drop column if exists payment_due_since;
+notify pgrst, 'reload schema';
+```
+
+## Migration 0099 — live credits after a payment (D586, 2026-11-21)
+
+Apply after 0098, in any order with the code.
+
+- Adds `credit_grants` and `billing_subscriptions` to the `supabase_realtime` publication, so an
+  owner's popover and workspace bar update when credits arrive or the plan changes. Owners receive
+  the rows through the "owners read" policies; members receive nothing.
+- Safe to apply: re-runnable; no table or row changes.
+
+**Verify after running:**
+
+```sql
+-- expect two rows
+select tablename from pg_publication_tables
+ where pubname = 'supabase_realtime' and tablename in ('credit_grants', 'billing_subscriptions');
+```
+
+**Rollback:**
+
+```sql
+alter publication supabase_realtime drop table credit_grants, billing_subscriptions;
+```
+
+## Migration 0100 — billing history a page at a time (D588, 2026-11-23)
+
+Apply after 0099, before or with the code (the paged lists work without it, only slower).
+
+- Adds indexes for the paged billing lists: an agency's billing log and payments newest first,
+  Admin › Payments across agencies, and plans renewing or ending soon.
+- Drops `billing_log_org_id_idx` and `billing_payments_org_id_idx`; the new indexes lead with
+  `org_id` and serve the same lookups.
+- Safe to apply: re-runnable; no table or row changes.
+
+**Verify after running:**
+
+```sql
+-- expect four rows
+select indexname from pg_indexes
+ where indexname in ('billing_log_org_id_created_at_idx', 'billing_payments_org_id_created_at_idx',
+                     'billing_payments_listed_created_at_idx', 'billing_subscriptions_status_period_end_idx');
+```
+
+**Rollback:**
+
+```sql
+create index if not exists billing_log_org_id_idx on billing_log (org_id);
+create index if not exists billing_payments_org_id_idx on billing_payments (org_id);
+drop index if exists billing_log_org_id_created_at_idx, billing_payments_org_id_created_at_idx,
+  billing_payments_listed_created_at_idx, billing_subscriptions_status_period_end_idx;
+```
+
+## Migration 0101 — the admin agencies list (D590, 2026-11-26)
+
+Apply after 0100, before or with the code. The page works without it: owner emails, people counts
+and last activity show as "—" until it is applied, and the server log says
+`[admin] could not read agency activity`.
+
+- Adds `admin_agency_activity()`: for every agency, the owner's login email, how many people it has
+  and when it last ran anything. One read for the whole Admin › Agencies list. Service role only.
+- Safe to apply: re-runnable (`create or replace`); no table or row changes.
+
+**Verify after running:**
+
+```sql
+-- expect one row per agency; last_run_at null for an agency that never ran
+select * from admin_agency_activity() limit 5;
+-- expect false, false
+select has_function_privilege('anon', 'admin_agency_activity()', 'execute'),
+       has_function_privilege('authenticated', 'admin_agency_activity()', 'execute');
+```
+
+**Rollback:**
+
+```sql
+drop function if exists admin_agency_activity();
+notify pgrst, 'reload schema';
+```
+
+## Migration 0102 — Admin plans and payments (D592, 2026-11-26)
+
+Apply after 0101, **before** the code: Admin › Plans and prices and Admin › Payments call the two
+new functions on every load and show "Couldn't load" until they exist.
+
+- Adds `admin_offer_health(p_since)`: every price's running plans (active, cancelling, payment due),
+  what the active ones pay each month before GST, and the payments for it since `p_since`. One
+  grouped read for the Plans page and the Payments line "a month from plans". Service role only.
+- Adds `admin_payment_totals(p_from, p_to, p_query)`: payments by status for a date range and an
+  agency search, for the Payments tabs and totals. Service role only.
+- Adds `billing_payments_admin_created_at_idx` (`created_at desc` where kind <> test) and drops
+  0100's `billing_payments_listed_created_at_idx`, which left out started checkouts ("Not finished"
+  is now a tab).
+- Safe to apply: re-runnable (`create or replace`, `if not exists`, `if exists`); no table or row
+  changes.
+
+**Verify after running:**
+
+```sql
+-- expect one row per price with a running plan or a payment this month
+select * from admin_offer_health(date_trunc('month', now())) limit 5;
+-- expect one row per status that has payments this month
+select * from admin_payment_totals(date_trunc('month', now()), null, null);
+-- expect billing_payments_admin_created_at_idx only
+select indexname from pg_indexes
+ where indexname in ('billing_payments_admin_created_at_idx', 'billing_payments_listed_created_at_idx');
+-- expect false, false, false, false
+select has_function_privilege('anon', 'admin_offer_health(timestamptz)', 'execute'),
+       has_function_privilege('authenticated', 'admin_offer_health(timestamptz)', 'execute'),
+       has_function_privilege('anon', 'admin_payment_totals(timestamptz, timestamptz, text)', 'execute'),
+       has_function_privilege('authenticated', 'admin_payment_totals(timestamptz, timestamptz, text)', 'execute');
+```
+
+**Rollback:**
+
+```sql
+create index if not exists billing_payments_listed_created_at_idx on billing_payments (created_at desc)
+  where status <> 'created' and kind <> 'test';
+drop index if exists billing_payments_admin_created_at_idx;
+drop function if exists admin_offer_health(timestamptz);
+drop function if exists admin_payment_totals(timestamptz, timestamptz, text);
+notify pgrst, 'reload schema';
+```
+
+## Migration 0103 — plan price moves (D593, 2026-11-26)
+
+Apply after 0102, **before** the code: Admin › Plans and prices calls `admin_price_moves()` on every
+load, and Billing reads the two new columns.
+
+- Adds `billing_subscriptions.next_price_scheduled_at` (when Razorpay agreed to charge the next
+  price from the next renewal) and `next_price_refused` (upi / emandate / other: why it can't move),
+  with a check on the refusal and a partial index on the moves not set up yet.
+- Adds trigger `billing_subscriptions_next_price_reset`: a new `next_price_id` (or none, as a renewal
+  clears it) clears both unless the same update sets them.
+- Replaces `admin_save_offer`: a changed price moves plans that are created, active or payment due
+  (no longer cancelled ones), resets their answer, and counts only active and payment due in
+  `moved_count`. An owner's own choice is still left alone.
+- Adds `record_plan_move(subscription, price, refused)` (saves Razorpay's answer once, logs
+  `plan_move` on the agency) and `admin_price_moves()` (the moves grouped for Admin). Service role
+  only.
+- Safe to apply: re-runnable (`if not exists`, guarded constraint, `create or replace`, `drop trigger
+  if exists`). Existing rows get null in both columns, so every plan already marked by 0094 shows as
+  "not set up yet" until the nightly check (or the next price change) sets it up on Razorpay.
+
+**Then deploy the Trigger.dev tasks** (`npx trigger.dev deploy`, staging and production): the new
+`move-plan-price` task, and `reconcile-billing-plans`, which now also sets up moves left waiting. The
+task sends the owner email, so `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL` must be set in the
+Trigger.dev environment as well as Razorpay's keys.
+
+**Verify after running:**
+
+```sql
+-- expect two rows
+select column_name from information_schema.columns
+ where table_name = 'billing_subscriptions' and column_name in ('next_price_scheduled_at', 'next_price_refused');
+-- expect one row per (price, next price, state) with a running plan marked to move
+select * from admin_price_moves();
+-- expect the trigger
+select tgname from pg_trigger where tgname = 'billing_subscriptions_next_price_reset';
+-- expect false, false, false, false
+select has_function_privilege('anon', 'record_plan_move(uuid, uuid, text)', 'execute'),
+       has_function_privilege('authenticated', 'record_plan_move(uuid, uuid, text)', 'execute'),
+       has_function_privilege('anon', 'admin_price_moves()', 'execute'),
+       has_function_privilege('authenticated', 'admin_price_moves()', 'execute');
+```
+
+**Rollback** (then re-apply 0094 to restore its `admin_save_offer`):
+
+```sql
+drop function if exists admin_price_moves();
+drop function if exists record_plan_move(uuid, uuid, text);
+drop trigger if exists billing_subscriptions_next_price_reset on billing_subscriptions;
+drop function if exists billing_subscriptions_next_price_reset();
+drop index if exists billing_subscriptions_pending_move_idx;
+alter table billing_subscriptions drop constraint if exists billing_subscriptions_next_price_refused_check;
+alter table billing_subscriptions drop column if exists next_price_refused;
+alter table billing_subscriptions drop column if exists next_price_scheduled_at;
+notify pgrst, 'reload schema';
+```
+
+## Migration 0104 — price approvals (D595, 2026-11-26)
+
+Apply after 0103, **before** the code: Billing reads the four new columns, the approve route inserts
+a `scheduled` row (refused by the old status check), and Admin › Plans and prices reads
+`admin_price_moves()`'s new columns.
+
+- Adds `billing_subscriptions.ends_unless_approved_at`, `approval_reminded_at`, `approved_at` and
+  `starts_at`, and the `scheduled` status (an approval subscription at a new price, waiting beside
+  the live plan until it starts).
+- Replaces the "one live plan" unique index so it leaves out `scheduled`, and adds one allowing at
+  most one `scheduled` row per agency, plus a partial index on `ends_unless_approved_at`.
+- Replaces `record_plan_move` (a UPI or mandate refusal gets an end date: the first renewal at least
+  7 days away), `set_subscription_status` and `record_subscription_charge` (an approval that starts
+  becomes the plan and ends the one it replaces), `admin_save_offer` (also marks `scheduled` rows on a
+  replaced price) and the 0103 reset trigger function (also clears the reminder). Drops and recreates
+  `admin_price_moves()` (new return columns `first_end`, `last_end`).
+- Adds `record_price_approval(text)`, `billing_end_replaced_subscription(uuid, uuid)` and trigger
+  `billing_subscriptions_on_end` (logs `price_not_approved`, ends unfinished approvals).
+- Clears `next_price_refused` on plans 0103 refused as UPI or bank mandate, so the next run asks
+  their owners (with the email and a fair end date) instead of leaving them on the old price.
+- Safe to apply: re-runnable (`if not exists`, `drop … if exists`, `create or replace`). The index is
+  dropped and recreated inside the same migration; no existing row is `scheduled`, so it cannot fail.
+
+**Then deploy the Trigger.dev tasks** (`npx trigger.dev deploy`, staging and production):
+`move-plan-price` (asks for approval after a UPI or mandate refusal and stops a final cycle at once)
+and `reconcile-billing-plans` (stops old subscriptions in their final cycle, sends the 3-day
+reminder, and checks approval subscriptions against Razorpay).
+
+**And in each Razorpay webhook** (test mode for dev and staging, live mode for production), turn on
+`subscription.authenticated`, so the list in "Razorpay setup" below becomes 9 events. Without it an
+approval is only seen by the nightly check.
+
+**Verify after running:**
+
+```sql
+-- expect four rows
+select column_name from information_schema.columns
+ where table_name = 'billing_subscriptions'
+   and column_name in ('ends_unless_approved_at', 'approval_reminded_at', 'approved_at', 'starts_at');
+-- expect the two unique indexes with their new conditions
+select indexname, indexdef from pg_indexes
+ where indexname in ('billing_subscriptions_one_live_idx', 'billing_subscriptions_one_scheduled_idx');
+-- expect the trigger
+select tgname from pg_trigger where tgname = 'billing_subscriptions_on_end';
+-- expect zero: every 0103 UPI or mandate refusal is waiting to be asked again
+select count(*) from billing_subscriptions
+ where next_price_refused in ('upi', 'emandate') and ends_unless_approved_at is null and status in ('active', 'payment_due');
+-- expect false, false
+select has_function_privilege('anon', 'record_price_approval(text)', 'execute'),
+       has_function_privilege('authenticated', 'record_price_approval(text)', 'execute');
+select * from admin_price_moves();
+```
+
+**Rollback** (only while no row is `scheduled`; end them first. Then re-apply 0103 for
+`record_plan_move`, `admin_save_offer`, `admin_price_moves` and the reset trigger function, and 0098
+for `set_subscription_status` and `record_subscription_charge`):
+
+```sql
+update billing_subscriptions set status = 'ended', ended_at = coalesce(ended_at, now()) where status = 'scheduled';
+drop trigger if exists billing_subscriptions_on_end on billing_subscriptions;
+drop function if exists billing_subscriptions_on_end();
+drop function if exists record_price_approval(text);
+drop function if exists billing_end_replaced_subscription(uuid, uuid);
+drop function if exists admin_price_moves();
+drop index if exists billing_subscriptions_ends_unless_approved_idx;
+drop index if exists billing_subscriptions_one_scheduled_idx;
+drop index if exists billing_subscriptions_one_live_idx;
+create unique index billing_subscriptions_one_live_idx on billing_subscriptions (org_id) where status <> 'ended';
+alter table billing_subscriptions drop constraint if exists billing_subscriptions_status_check;
+alter table billing_subscriptions add constraint billing_subscriptions_status_check
+  check (status in ('created', 'active', 'payment_due', 'cancelling', 'ended'));
+alter table billing_subscriptions drop column if exists starts_at;
+alter table billing_subscriptions drop column if exists approved_at;
+alter table billing_subscriptions drop column if exists approval_reminded_at;
+alter table billing_subscriptions drop column if exists ends_unless_approved_at;
+notify pgrst, 'reload schema';
+```
+
+## Migration 0105 — owner credit emails (D596, 2026-11-27)
+
+Apply after 0104, **before** the code: the hourly task calls `billing_owner_emails_due` and the claim
+functions, which don't exist until then (each run would log a failure and send nothing).
+
+- Adds `organizations.low_credits_warned_at` (when the owners were last told credits are running low;
+  credits that arrive after it start a new credit period) and `credit_grants.ending_warned_at` (a free
+  grant told it ends in 3 days, once per grant), plus a partial index on free grants not yet told.
+- Adds `billing_owner_emails_due(numeric, interval, integer)`: everything due now for every paying
+  agency in one read, with the open grants, the live plan and the owners' login emails.
+- Adds `claim_low_credits_email(uuid, timestamptz)`, `release_low_credits_email(uuid, timestamptz,
+  timestamptz)`, `claim_free_ending_email(uuid)` and `release_free_ending_email(uuid, timestamptz)`:
+  each send is taken once before it goes and given back if it fails.
+- Safe to apply: re-runnable (`if not exists`, `create or replace`), new nullable columns only, no
+  existing row changes. Nothing is backfilled: on the first run, agencies already at 80% or more and
+  free grants already within 3 days of their end get their email once.
+
+**Then deploy the Trigger.dev tasks** (`npx trigger.dev deploy`, staging and production):
+`reconcile-billing-orders` (hourly) now sends the emails. It needs `RESEND_API_KEY`, `EMAIL_FROM` and
+`APP_URL` in each Trigger.dev environment (already required by the approval emails); without the
+email settings nothing is sent and each run tries again.
+
+**Verify after running:**
+
+```sql
+-- expect two rows
+select table_name, column_name from information_schema.columns
+ where (table_name, column_name) in (('organizations', 'low_credits_warned_at'), ('credit_grants', 'ending_warned_at'));
+-- expect the index
+select indexname from pg_indexes where indexname = 'credit_grants_free_ending_idx';
+-- expect false, false
+select has_function_privilege('anon', 'billing_owner_emails_due(numeric, interval, integer)', 'execute'),
+       has_function_privilege('authenticated', 'claim_low_credits_email(uuid, timestamptz)', 'execute');
+-- what the next hourly run would look at (read-only; the code still applies Billing's "low" rule)
+select kind, agency, owner_emails, grant_id from billing_owner_emails_due(0.8, '72 hours', 200);
+```
+
+**Rollback** (deploy the previous `reconcile-billing-orders` first):
+
+```sql
+drop function if exists release_free_ending_email(uuid, timestamptz);
+drop function if exists claim_free_ending_email(uuid);
+drop function if exists release_low_credits_email(uuid, timestamptz, timestamptz);
+drop function if exists claim_low_credits_email(uuid, timestamptz);
+drop function if exists billing_owner_emails_due(numeric, interval, integer);
+drop index if exists credit_grants_free_ending_idx;
+alter table credit_grants drop column if exists ending_warned_at;
+alter table organizations drop column if exists low_credits_warned_at;
+notify pgrst, 'reload schema';
+```
+
+## Migration 0106 — the owner's Usage page reads (D597, 2026-11-27)
+
+Apply after 0105, **before** the code: the Usage page (`/billing`) and its two routes
+(`/api/billing/usage`, `/api/billing/usage/runs`) call `org_usage_overview` and `org_usage_runs`,
+which don't exist until then (the page would show its error state).
+
+- Adds `org_usage_overview(uuid, timestamptz, timestamptz, timestamptz)`: everything the page shows
+  for a month in one read, from the ledger's `consumption` rows: credits by India day and run type,
+  by model, member, client and canvas (named), the month before in all, and the last 7 days and the
+  7 before for the pace. A charge whose run was deleted later comes back as `removed`.
+- Adds `org_usage_runs(uuid, timestamptz, timestamptz, text, text, text[], integer, integer)`: one
+  group's runs from the same rows, newest first, with who made each and on which canvas and client.
+- Both are read-only, `security definer`, service role only. No new index: they filter
+  `credit_transactions` by `(org_id, created_at)`, which 0019 indexed, and join by primary keys.
+- `org_credit_usage_by` (0097) stays but nothing in the app calls it after this release.
+- Safe to apply: `create or replace` only, nothing written.
+
+**Verify after running:**
+
+```sql
+-- expect two rows, both true
+select proname, prosecdef from pg_proc where proname in ('org_usage_overview', 'org_usage_runs');
+-- expect false, false
+select has_function_privilege('anon', 'org_usage_overview(uuid, timestamptz, timestamptz, timestamptz)', 'execute'),
+       has_function_privilege('authenticated', 'org_usage_runs(uuid, timestamptz, timestamptz, text, text, text[], integer, integer)', 'execute');
+-- one agency's month: the 'day' rows add up to the same total as the 'member' rows (read-only)
+select section, sum(credits) from org_usage_overview('<org id>', date_trunc('month', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata', now() + interval '1 day', now() - interval '2 months')
+ where section in ('day', 'member', 'model') group by section;
+```
+
+**Rollback** (deploy the previous page first):
+
+```sql
+drop function if exists org_usage_runs(uuid, timestamptz, timestamptz, text, text, text[], integer, integer);
+drop function if exists org_usage_overview(uuid, timestamptz, timestamptz, timestamptz);
+notify pgrst, 'reload schema';
+```
+
+## Migration 0107 — free credits ended email (D601, 2026-12-01)
+
+Apply after 0106, **before** the code and the Trigger.dev deploy: the hourly `reconcile-billing-orders`
+claims the new email with `claim_free_ended_email`, and Admin's End now writes `ended_told_at`.
+The code from before keeps working on 0107 (the due read's new argument has a default).
+
+- Adds `credit_grants.ended_told_at` (nullable) and a partial index on `ends_at` for free grants not
+  yet told.
+- Replaces `billing_owner_emails_due` (dropped and created again, one more argument
+  `p_ended_within interval default '3 days'`). It also finds `free_ended`: a free grant that ended in
+  the last 3 days with a credit or more unused, not told, on an agency with no live plan and no other
+  credits left to use.
+- Adds `claim_free_ended_email(uuid)` and `release_free_ended_email(uuid, timestamptz)`, as 0105's pair.
+- All three `security definer`, service role only.
+- Safe to apply: re-runnable, a new nullable column, no existing row changes. Nothing is backfilled:
+  on the first run, free grants that ended in the 3 days before get their email once.
+
+**Then deploy the Trigger.dev tasks** (`npx trigger.dev deploy`, staging and production). The emails
+need `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL` in each Trigger.dev environment. Staging's
+project had none of the first two until 1 Dec 2026 (every owner email failed with
+"not configured"); check production's before relying on them. Admin's credit-change emails go from
+the app, with the app's own email settings.
+
+**Verify after running:**
+
+```sql
+-- expect one row: ended_told_at
+select column_name from information_schema.columns where table_name = 'credit_grants' and column_name = 'ended_told_at';
+-- expect three rows, all true
+select proname, prosecdef from pg_proc where proname in ('billing_owner_emails_due', 'claim_free_ended_email', 'release_free_ended_email');
+-- expect false
+select has_function_privilege('anon', 'billing_owner_emails_due(numeric, interval, integer, interval)', 'execute');
+-- read-only: what the next hourly run would send
+select kind, agency, grant_id from billing_owner_emails_due(0.8, interval '72 hours', 200);
+```
+
+**Rollback** (deploy the previous code and tasks first, then re-run 0105 to restore its due read):
+
+```sql
+drop function if exists release_free_ended_email(uuid, timestamptz);
+drop function if exists claim_free_ended_email(uuid);
+drop function if exists billing_owner_emails_due(numeric, interval, integer, interval);
+drop index if exists credit_grants_free_ended_idx;
+alter table credit_grants drop column if exists ended_told_at;
+notify pgrst, 'reload schema';
+-- then run supabase/migrations/0105_owner_credit_emails.sql again
+```
+
+## Razorpay setup for each environment (D589, 2026-11-23) — no migration
+
+Razorpay keeps test mode and live mode apart: each has its own keys, webhooks and webhook secrets.
+Production uses live mode; dev and staging share test mode. Every environment calls the same route,
+`/api/webhooks/razorpay`.
+
+| Environment | Razorpay mode | Keys | `RAZORPAY_LIVE` | Webhook |
+|---|---|---|---|---|
+| Local | Test | `rzp_test_…` | not set | Only while testing, through a tunnel (Razorpay needs https, never localhost); delete it afterwards |
+| Dev | Test | `rzp_test_…` | not set | Dev address + `/api/webhooks/razorpay` |
+| Staging | Test | `rzp_test_…` | not set | Staging address + `/api/webhooks/razorpay` |
+| Production | Live | `rzp_live_…` | `1` | Production address + `/api/webhooks/razorpay` (the only live webhook) |
+
+**Settings in each environment:**
+
+- App (Vercel): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (that
+  environment's own webhook secret), and `RAZORPAY_LIVE=1` in production only. `RAZORPAY_TEST_PAGE=1`
+  stays on local and dev only.
+- Trigger.dev, the same environment: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and
+  `RAZORPAY_LIVE=1` in production only (the hourly and nightly checks call Razorpay).
+- A key that doesn't match `RAZORPAY_LIVE` is refused: top-ups, plans and the checks stop with a
+  plain error ("Could not start the payment.", "Could not start the plan.") and the log names the
+  setting. Fix the setting, not the code.
+
+**Each webhook in the Razorpay Dashboard** (Account & Settings › Webhooks, in the right mode):
+
+- The environment's address, its own secret (generated, not reused across environments), and an
+  alert email that reaches the team.
+- These 9 events: `order.paid`, `subscription.authenticated` (0104, D595), `subscription.activated`,
+  `subscription.charged`, `subscription.pending`, `subscription.halted`, `subscription.cancelled`,
+  `subscription.completed`, `subscription.resumed`.
+
+**Expected behaviour:**
+
+- Both test-mode webhooks receive every test-mode event, so dev gets staging's payments and the other
+  way round. Each answers 200 and ignores an order or plan it doesn't have; the only trace is a row in
+  `razorpay_events`.
+- Razorpay sends an event again until it gets a 2xx, for up to 24 hours, then turns the webhook off
+  and emails the alert address. After fixing the cause, turn the webhook back on in the Dashboard;
+  the hourly top-up check and the nightly plan check record the payments missed meanwhile.
+
+**Check before the first live payment:**
+
+- Vercel's deployment protection, if on for staging or production, must let
+  `/api/webhooks/razorpay` through, or every event is refused before it reaches the route.
+- Send a test event from the Dashboard's webhook page and confirm a new row in `razorpay_events`
+  with `processed_at` set.
+
+**After copying the production database into staging:** the copy holds live-mode Razorpay ids
+that test mode doesn't have, so subscribing fails and the nightly check errors on every plan.
+Run this on **staging only**, right after the copy:
+
+```sql
+-- staging only: drop the live-mode Razorpay ids copied from production
+update billing_prices set razorpay_plan_id = null where razorpay_plan_id is not null;
+update billing_accounts set razorpay_customer_id = null where razorpay_customer_id is not null;
+update billing_subscriptions
+   set status = 'ended', ended_at = coalesce(ended_at, now()), razorpay_subscription_id = null
+ where razorpay_subscription_id is not null;
+update billing_payments set status = 'failed' where status = 'created';
+```
+
+Copied agencies on a plan then show no plan on staging; their credit grants and payment history stay.
+Staging makes its own test-mode Razorpay plans the first time someone subscribes.
+
+**Verify:**
+
+```sql
+-- expect 0
+select count(*) from billing_prices where razorpay_plan_id is not null;
+select count(*) from billing_subscriptions where razorpay_subscription_id is not null;
+
+
+## Migration 0108 — a copilot thread for each canvas (D602, 2026-11-27)
+
+`supabase/migrations/0108_canvas_copilot_thread.sql`. Paste into the Supabase SQL editor → Run, after 0107.
+**Renumbered 2026-12-01:** this file was `0090_canvas_copilot_thread.sql` while the work was local, and was applied to the staging database under that name on 2026-11-28. Billing took 0090–0107 on the remote first. The SQL is unchanged, so a database that already has `canvas_id` on `client_copilot_messages` needs nothing more from this file (it is not safe to re-run).
+Apply before the canvas copilot code deploys. It does three things:
+- `client_copilot_messages` and `copilot_turn_traces` each gain a nullable `canvas_id` (a foreign key to `canvases`, deleted with the canvas). The `thread` check now allows `onboarding` and `canvas`, and a `*_canvas_pair_check` makes a canvas thread always carry a `canvas_id` and an onboarding thread never.
+- Two partial indexes read one canvas's thread and turns: `client_copilot_messages_canvas_idx` and `copilot_turn_traces_canvas_idx`.
+- The unique opening index on `client_copilot_messages` is dropped and recreated with the canvas in the key, so each canvas gets its own opening message.
+
+**Safe to re-run:** no. The `add column` and `add constraint` statements fail the second time. Run it once.
+**Ordering:** apply before deploying the canvas copilot code. Existing rows are all onboarding with a null `canvas_id`, so the new checks hold for them.
+
+```sql
+-- expect 2 rows (client_copilot_messages, copilot_turn_traces), both uuid, nullable
+select table_name, data_type, is_nullable from information_schema.columns
+where table_schema = 'public' and column_name = 'canvas_id'
+  and table_name in ('client_copilot_messages', 'copilot_turn_traces');
+-- expect 2 rows: the two canvas_pair_check constraints
+select conname from pg_constraint where conname like '%canvas_pair_check';
+-- expect 3 rows: the two canvas indexes and the recreated opening index
+select indexname from pg_indexes
+where indexname in ('client_copilot_messages_canvas_idx', 'copilot_turn_traces_canvas_idx', 'client_copilot_messages_opening_idx');
+```
+
+## Migration 0109 — clearing a canvas's copilot chat keeps the rows (D609, 2026-12-01)
+
+`supabase/migrations/0109_canvas_copilot_cleared.sql`. Paste into the Supabase SQL editor → Run, after 0108. (It was `0091_canvas_copilot_cleared.sql` while the work was local; the SQL is unchanged and safe to re-run.)
+**Apply before the code deploys:** every read of a canvas thread filters on the new column, so the copilot fails without it. It does two things:
+- `client_copilot_messages` gains a nullable `cleared_at`. "Clear chat" sets it on every message of a canvas's thread instead of deleting them: cleared messages are hidden from people and from the copilot, and kept for evals.
+- The unique opening index is recreated with `and cleared_at is null`, so a cleared opening never blocks the fresh one stored on the next turn.
+
+**Safe to re-run:** yes (`if not exists`, `drop … if exists`).
+**Ordering:** after 0108, before the code. Existing rows get `cleared_at` null, so nothing changes until someone clears a chat.
+**Rollback:** `drop index client_copilot_messages_opening_idx;` then recreate it as in 0108 (`where is_opening`), then `alter table client_copilot_messages drop column cleared_at;`. If any chat has been cleared, rollback first needs the cleared openings removed: the 0108 index would see two openings for that canvas.
+
+```sql
+-- expect 1 row: cleared_at, timestamp with time zone, nullable
+select column_name, data_type, is_nullable from information_schema.columns
+where table_schema = 'public' and table_name = 'client_copilot_messages' and column_name = 'cleared_at';
+-- expect the index definition to end in: WHERE (is_opening AND (cleared_at IS NULL))
+select indexdef from pg_indexes where indexname = 'client_copilot_messages_opening_idx';
+```
+
+## Migrations 0110–0111 — GPT-6 Luna in the model catalog (D618, 2026-12-07)
+
+`supabase/migrations/0110_ai_luna_model.sql`, then `supabase/migrations/0111_ai_luna_price.sql`. Paste each into the Supabase SQL editor → Run, after 0109. Both are generated from `src/lib/ai-models/text-models.ts` and `src/lib/ai-models/seeds/text-price-rows.ts`; a test fails if a file and its builder differ.
+- 0110 adds the `ai_models` row `openai:gpt-6-luna` (kind `text`, live), the model the multishot plan writer runs on since D615.
+- 0111 adds its price row: $0.10 input, $0.01 cached input, $0.50 output per million tokens, effective 2026-01-01.
+
+**Apply before the code deploys:** without them a multishot run still runs and is charged the flat prompt price, but records no token cost (the writer's model has no row).
+**Safe to re-run:** yes (`on conflict … do nothing`).
+**Ordering:** 0110 before 0111 (the price row references the model).
+**Rollback:** the price row cannot be deleted (its date has passed, and the 0088 guard refuses it), so retire the model instead: `update ai_models set status = 'retired' where id = 'openai:gpt-6-luna';`. Moving the writer off Luna is a code change (`MULTISHOT_AUTHORING_MODEL`).
+
+```sql
+-- expect 1 row: openai:gpt-6-luna, text, live
+select id, kind, status from ai_models where id = 'openai:gpt-6-luna';
+-- expect 1 row: lines input_token 1e-07, cached_input_token 1e-08, text_output_token 5e-07
+select effective_from, lines from ai_model_prices where model_id = 'openai:gpt-6-luna';
+```
+
+## Migration 0112 — picture names and descriptions (D619, 2026-12-08)
+
+`supabase/migrations/0112_media_cards.sql`. Paste into the Supabase SQL editor → Run, after 0111. Adds the `media_cards` cache table (one row per picture URL). Nothing reads it until the multishot writer change ships; an empty table is valid.
+
+**Apply before the code deploys:** without the table every multishot write pays a vision call for every uncached picture, every time. Reads and saves fail quietly, so nothing is ever cached.
+
+**Verify:** `select count(*) from media_cards;` returns 0 right after applying, and `select relrowsecurity from pg_class where relname = 'media_cards';` returns true.
+
+**Rollback:** `drop table if exists media_cards;` (the writer then writes a card for every picture again on first use).

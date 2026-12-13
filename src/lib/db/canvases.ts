@@ -155,3 +155,20 @@ export async function deleteCanvas(id: string): Promise<void> {
   const { error } = await supabase.from("canvases").delete().eq("id", id);
   if (error) throw error;
 }
+
+export type ClientCanvasActivity = { clientId: string; canvases: number; lastAt: string | null };
+
+/** Every client's canvas count and when one was last worked on, for Admin's agency Clients tab.
+ *  One read of two columns for the whole agency (indexed on org_id), counted here. */
+export async function listCanvasActivityByClient(orgId: string): Promise<ClientCanvasActivity[]> {
+  const { data, error } = await createServerSupabase().from("canvases").select("client_id, updated_at").eq("org_id", orgId);
+  if (error) throw error;
+  const byClient = new Map<string, ClientCanvasActivity>();
+  for (const row of (data ?? []) as { client_id: string; updated_at: string | null }[]) {
+    const c = byClient.get(row.client_id) ?? { clientId: row.client_id, canvases: 0, lastAt: null };
+    c.canvases += 1;
+    if (row.updated_at && (!c.lastAt || row.updated_at > c.lastAt)) c.lastAt = row.updated_at;
+    byClient.set(row.client_id, c);
+  }
+  return [...byClient.values()];
+}

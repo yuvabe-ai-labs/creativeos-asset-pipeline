@@ -31,7 +31,7 @@ const LABELS: Record<PersonActionId, string> = {
 };
 
 // A person on the Team page or a client's Members list. Permissions are set in the Team page's
-// person panel only (D509): there, Set and Edit open it (`onOpen`); on a Members list they link
+// person panel only (D547): there, Set and Edit open it (`onOpen`); on a Members list they link
 // to it (`teamHref`). Removals and Make owner ask first, in the existing dialogs.
 export function PersonEntryRow({
   orgId,
@@ -40,6 +40,7 @@ export function PersonEntryRow({
   columns,
   client,
   clientsCell,
+  creditsCell,
   onOpen,
   teamHref,
   extras = [],
@@ -52,6 +53,8 @@ export function PersonEntryRow({
   /** The client of a Members list (Remove from client). */
   client?: { id: string; name: string };
   clientsCell?: ReactNode;
+  /** This month's credits, when the list shows them (Admin). */
+  creditsCell?: ReactNode;
   onOpen?: () => void;
   teamHref?: (userId: string) => string;
   extras?: PersonExtra[];
@@ -127,6 +130,7 @@ export function PersonEntryRow({
       status={<StatusBadge status={person.status} />}
       permissions={<PermissionSummary permissions={person.permissions} owner={isOwner} waiting={person.status === "signed_up"} />}
       clients={clientsCell}
+      credits={creditsCell}
       actions={
         <>
           <RowActions primary={primaryButton || undefined} items={items} label={`More actions for ${person.name}`} />

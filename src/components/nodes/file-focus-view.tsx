@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { useNameUpload } from "@/hooks/queries/picture-names";
+import { useCanvasId } from "@/components/canvas/canvas-id-context";
 import { ArrowLeft, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SheetTitle } from "@/components/ui/sheet";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -71,6 +74,8 @@ export function FileFocusView({
   // View-only (no canvas edit right, or someone else holds the lock): the file can be looked at, never uploaded, replaced, removed or extracted.
   const canEdit = useCanvasEditable();
   const [loading, setLoading] = useState(false);
+  // D620 — a just-uploaded image gets its name and description at once.
+  const nameUpload = useNameUpload(useCanvasId());
   const [replacing, setReplacing] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [localPrompt, setLocalPrompt] = useState(llmPrompt ?? "");
@@ -98,6 +103,7 @@ export function FileFocusView({
         nextFilename: result.filename ?? file.name,
       });
       if (nextTitle !== null) onPatch({ title: nextTitle });
+      nameUpload(nodeId, { fileKind: result.fileKind, fileUrl: result.fileUrl, filename: result.filename ?? file.name });
       setReplacing(false);
       toast.success("File attached");
     } catch (e) {
@@ -204,10 +210,8 @@ export function FileFocusView({
 
   return (
     <TooltipProvider>
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent
-          side="bottom"
-          showCloseButton={false}
+      <NodeFocusSheet open={open} onOpenChange={onOpenChange}>
+        <NodeFocusSheetContent
           className="gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]"
         >
           <div className="shrink-0 border-b">
@@ -336,7 +340,7 @@ export function FileFocusView({
               )}
             </div>
           </div>
-        </SheetContent>
+        </NodeFocusSheetContent>
 
         <AlertDialog
           open={!!confirm}
@@ -366,7 +370,7 @@ export function FileFocusView({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </Sheet>
+      </NodeFocusSheet>
     </TooltipProvider>
   );
 }

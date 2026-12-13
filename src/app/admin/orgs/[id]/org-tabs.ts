@@ -1,19 +1,22 @@
 import type { Crumb } from "@/lib/people/nav";
 
 // The admin agency page's tabs, kept in the URL (?tab=) so a link can open one (Set permissions
-// opens People with ?person=). Anything else falls back to Overview.
-export const ORG_TABS = ["overview", "people", "clients", "generations", "support"] as const;
+// opens People with ?person=). Anything else falls back to Overview. Usage was Generations: an old
+// ?tab=generations link opens Usage.
+export const ORG_TABS = ["overview", "usage", "billing", "people", "clients", "support"] as const;
 export type OrgTab = (typeof ORG_TABS)[number];
 
 export const ORG_TAB_LABEL: Record<OrgTab, string> = {
   overview: "Overview",
+  usage: "Usage",
+  billing: "Billing",
   people: "People",
   clients: "Clients",
-  generations: "Generations",
-  support: "Support activity",
+  support: "Support",
 };
 
 export function orgTabFrom(value: string | null | undefined): OrgTab {
+  if (value === "generations") return "usage";
   return (ORG_TABS as readonly string[]).includes(value ?? "") ? (value as OrgTab) : "overview";
 }
 
@@ -31,13 +34,6 @@ export function orgTabUrl(
   if (next.client) params.set("client", next.client);
   if (next.person) params.set("person", next.person);
   return `${pathname}?${params.toString()}`;
-}
-
-// Agencies › {Agency}, then the tab when it isn't Overview (the agency crumb goes back to it).
-export function adminOrgCrumbs(org: { id: string; name: string }, tab: OrgTab): Crumb[] {
-  const agencies: Crumb = { label: "Agencies", href: "/admin" };
-  if (tab === "overview") return [agencies, { label: org.name }];
-  return [agencies, { label: org.name, href: `/admin/orgs/${org.id}?tab=overview` }, { label: ORG_TAB_LABEL[tab] }];
 }
 
 // The Clients tab with a client open: All clients › {Client}.

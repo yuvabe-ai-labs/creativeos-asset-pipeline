@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SheetTitle } from "@/components/ui/sheet";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCanvasEditable } from "@/components/canvas/canvas-editable-context";
@@ -87,8 +88,8 @@ export function DubbingFocusView({ open, onOpenChange, nodeId, title, language, 
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" showCloseButton={false} className="gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]">
+    <NodeFocusSheet open={open} onOpenChange={onOpenChange}>
+      <NodeFocusSheetContent className="gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]">
         <div className="shrink-0 border-b">
           <div className="mx-auto w-full max-w-7xl px-6 pb-5 pt-3">
             <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)} className="-ml-2.5 gap-1.5 font-medium text-muted-foreground hover:text-foreground">
@@ -191,7 +192,7 @@ export function DubbingFocusView({ open, onOpenChange, nodeId, title, language, 
             />
           </div>
         </div>
-      </SheetContent>
-    </Sheet>
+      </NodeFocusSheetContent>
+    </NodeFocusSheet>
   );
 }

@@ -5,7 +5,7 @@ import type { Edge } from "@xyflow/react";
 // the only graph algorithm we need: the human triggers each node, so no
 // topological sort (ADR D11). The existing graph is always acyclic, so we only
 // check the one new edge against it.
-export function wouldCreateCycle(edges: Edge[], source: string, target: string): boolean {
+export function wouldCreateCycle(edges: readonly Pick<Edge, "source" | "target">[], source: string, target: string): boolean {
   if (source === target) return true;
 
   // adjacency: node -> its direct upstream parents

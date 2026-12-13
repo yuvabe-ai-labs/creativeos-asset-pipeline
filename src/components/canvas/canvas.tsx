@@ -19,7 +19,8 @@ import {
 } from "@xyflow/react";
 import { useShallow } from "zustand/react/shallow";
 import { toast } from "sonner";
-import { canAcceptIncoming, canConnect, canDuplicateNode, flowToPersisted, type AppNode } from "@/lib/canvas-nodes";
+import { handDrawnRefusal } from "@/lib/canvas-copilot/connection-rules";
+import { canDuplicateNode, flowToPersisted, type AppNode } from "@/lib/canvas-nodes";
 import { addNodeRefusal } from "@/lib/editor/rules";
 import { saveCanvasNodesAction } from "@/lib/actions/nodes";
 import { readClipboardImage, clipboardHasImage } from "@/lib/nodes/clipboard-image";
@@ -63,12 +64,15 @@ import { useCanvasApprovalSync } from "./use-canvas-approval-sync";
 import { useCanvasCostLiveUpdates } from "@/hooks/queries/canvas-cost";
 import { usePrefetchNodeVersions, useNodeVersionsLiveSync } from "@/hooks/queries/node-versions";
 import { usePrefetchNodeUpstream } from "@/hooks/queries/node-upstream";
+import { useLoadPictureNames, useNameUpload } from "@/hooks/queries/picture-names";
 import { CanvasEditableProvider } from "./canvas-editable-context";
 import { AutosaveFlushProvider } from "./autosave-flush-context";
 import { CanvasIdProvider } from "./canvas-id-context";
 import { ClientIdProvider, ClientSlugProvider } from "./client-id-context";
 import { GenerationTray } from "./generation-tray";
-import { CopilotPanel } from "./copilot-panel";
+import { CanvasCopilot } from "./copilot/canvas-copilot";
+import { CopilotDockProvider, useCopilotFoldShortcut } from "./copilot/copilot-dock-context";
+import { askBlockedLine, isInsideCopilotDock } from "@/lib/canvas-copilot/panel";
 import { LockBanner } from "./lock-banner";
 import { DeleteConfirmDialog } from "./delete-confirm-dialog";
 import { useDeleteConfirmation } from "@/hooks/use-delete-confirmation";
@@ -179,12 +183,20 @@ export function Canvas({
 
   // Spec §5: without Generate (the edit action) the canvas is view only: no lock, no dragging or connecting, no add menu, fields render plain (everything below reads canEdit). The answers are worked out here once; nodes read them from ClientPermissionsProvider.
   const permissions = useClientPermissions(clientId);
-  const { canEdit, viewOnly, heldByName, canTakeOver, sessionId, takeOver, reportLockLost } =
+  const { canEdit, viewOnly, heldByName, lockRole, canTakeOver, sessionId, takeOver, reportLockLost } =
     useCanvasLock(canvasId, { acquire: permissions.edit });
+  // D606 — the docked copilot asks and acts only for a person with Generate, in the session that
+  // holds the canvas; anyone else reads its thread and is told why (spec §4.5). Ctrl+Space folds it.
+  const canAsk = permissions.generate && canEdit;
+  const whyNotAsk = askBlockedLine({ generate: permissions.generate, canEdit, viewOnly, heldByName, lock: lockRole });
+  useCopilotFoldShortcut(canvasId);
 
   // R8.3: keep every node's ApprovalBadge live while the canvas is open, so a reviewer's
   // decision made elsewhere lands here without a reload.
   useCanvasApprovalSync(canvasId);
+  // D620 — the card names of the canvas's unnamed pictures: one request for the whole canvas.
+  useLoadPictureNames(canvasId);
+  const nameUpload = useNameUpload(canvasId);
   // Every cost figure on the canvas reads one shared query; this is its one live refresh.
   useCanvasCostLiveUpdates(canvasId, (nodeId) =>
     storeApi.getState().nodes.some((n) => n.id === nodeId),
@@ -337,6 +349,7 @@ export function Canvas({
           imageWidth: result.imageWidth,
           imageHeight: result.imageHeight,
         });
+        nameUpload(newNodeId, { fileKind: result.fileKind, fileUrl: result.fileUrl, filename: result.filename });
         toast.success("Image pasted");
       } catch (e) {
         deleteNode(newNodeId);
@@ -365,6 +378,9 @@ export function Canvas({
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (!canEditRef.current) return; // read-only: no keyboard mutations
+      // Keys pressed in the docked copilot are its own (D606): typing, or Undo focused, never
+      // duplicates, adds or opens the palette. React Flow's Delete is kept off it by `nokey`.
+      if (isInsideCopilotDock(e.target)) return;
       // A focus view owns the keyboard while it's open — read the store here rather than
       // closing over it, so the listener never re-subscribes and never goes stale.
       if (storeApi.getState().openFocusViewIds.length > 0) return;
@@ -410,37 +426,7 @@ export function Canvas({
       const source = nodes.find((n) => n.id === connection.source);
       const target = nodes.find((n) => n.id === connection.target);
       if (!source || !target) return false;
-      if (!canConnect(source.type ?? "", target.type ?? "")) return false;
-      const incoming = edges.filter((e) => e.target === connection.target).length;
-      if (!canAcceptIncoming(target.type ?? "", incoming)) return false;
-      // script → prompt: one script can only wire to a single prompt
-      if (source.type === "script" && target.type === "prompt") {
-        const alreadyConnected = edges.some(
-          (e) =>
-            e.source === connection.source &&
-            nodes.find((n) => n.id === e.target)?.type === "prompt",
-        );
-        if (alreadyConnected) return false;
-      }
-      // shot → prompt: only one shot input per prompt
-      if (source.type === "shot" && target.type === "prompt") {
-        const alreadyShotConnected = edges.some(
-          (e) =>
-            e.target === connection.target &&
-            nodes.find((n) => n.id === e.source)?.type === "shot",
-        );
-        if (alreadyShotConnected) return false;
-      }
-      // file → prompt: max 5 file inputs per prompt node
-      if (source.type === "file" && target.type === "prompt") {
-        const fileInputCount = edges.filter(
-          (e) =>
-            e.target === connection.target &&
-            nodes.find((n) => n.id === e.source)?.type === "file",
-        ).length;
-        if (fileInputCount >= 5) return false;
-      }
-      return true;
+      return handDrawnRefusal(source, target, nodes, edges) === null;
     },
     [nodes, edges],
   );
@@ -499,7 +485,14 @@ export function Canvas({
     <CanvasEditableProvider value={canEdit}>
     <AutosaveFlushProvider>
     <ShotHiddenCountProvider value={collapse.hiddenCounts}>
-    <div className="absolute inset-0 bg-[var(--neutral-50)]">
+    <div className="absolute inset-0 flex bg-[var(--neutral-50)]">
+    <CopilotDockProvider>
+    <CanvasCopilot canvasId={canvasId} clientSlug={clientSlug} sessionId={sessionId} canAsk={canAsk} whyNot={whyNotAsk} />
+    {/* Inert while a node's detail panel is open (spec §6.1): the overlay already blocks the pointer,
+        and this stops Tab from the copilot (a trap-focus panel leaves it reachable) landing on the
+        canvas, where React Flow's arrow keys would move a node. Only this column: the dock stays
+        live, and the panel itself is portaled to <body>. */}
+    <div className="relative min-w-0 flex-1" inert={anyFocusViewOpen}>
       <CanvasAutosave
         canvasId={canvasId}
         sessionId={sessionId}
@@ -645,7 +638,8 @@ export function Canvas({
       </ReactFlow>
 
       <GenerationTray canvasId={canvasId} />
-      <CopilotPanel canvasId={canvasId} />
+    </div>
+    </CopilotDockProvider>
     </div>
     </ShotHiddenCountProvider>
     </AutosaveFlushProvider>

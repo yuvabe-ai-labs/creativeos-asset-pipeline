@@ -23,7 +23,7 @@ const POLL_MS = 10_000;
 // D33: acquires a per-tab lock on the canvas, heartbeats while editing, releases on
 // unload, and polls for take-over while read-only.
 //
-// D507: someone without Generate on the client opens the canvas WITHOUT the lock (`acquire: false`): view
+// D545: someone without Generate on the client opens the canvas WITHOUT the lock (`acquire: false`): view
 // only, no heartbeat, no take-over poll, and they never evict the person editing. D201 removed
 // D161's URL-dependent opt-out because nothing on screen said which mode you were in; this one
 // depends on a permission, and the banner says so. If the permission arrives mid-session the
@@ -49,7 +49,10 @@ export function useCanvasLock(canvasId: string, { acquire = true }: { acquire?: 
     void trackConnection(() =>
       acquireCanvasLockAction(canvasId, sessionId, nameRef.current),
     ).then((r) => {
-      if (cancelled || !r) return; // null = server unreachable; leave state, badge shows offline
+      if (cancelled) return;
+      // null = server unreachable: the badge shows offline, and the copilot says the canvas could
+      // not be opened rather than that someone else has it.
+      if (!r) return dispatch({ type: "unreachable" });
       dispatch(r.ok ? { type: "acquired" } : { type: "denied", heldByName: r.heldBy.name });
     });
     return () => {
@@ -130,6 +133,8 @@ export function useCanvasLock(canvasId: string, { acquire = true }: { acquire?: 
     canEdit: isEditor,
     viewOnly: !acquire,
     heldByName: state.heldByName,
+    /** Where the lock is: still being acquired, held here, held elsewhere, or never answered. */
+    lockRole: state.role,
     canTakeOver: state.canTakeOver,
     sessionId,
     takeOver,

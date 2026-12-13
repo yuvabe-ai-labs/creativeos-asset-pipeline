@@ -35,6 +35,7 @@ import {
   pathForAvatarVoiceSample,
   pathForAvatarNamedVoiceSample,
   pathForClientReviewCut,
+  pathForCanvasCopilotImage,
 } from "./paths";
 import type { BrandAssetCategory } from "@/lib/brand-kit/types";
 import type { AvatarImageSlot } from "@/lib/avatars/schema";
@@ -96,6 +97,17 @@ export async function signNodeFileUpload(args: {
     filename: args.filename,
   });
   return _sign(path, args.contentType);
+}
+
+/** D605 — a signed upload for a picture attached in a canvas copilot's chat. */
+export async function signCanvasCopilotImage(args: {
+  clientId: string;
+  canvasId: string;
+  id: string;
+  ext: string;
+  contentType: string;
+}): Promise<SignedUploadResult> {
+  return _sign(pathForCanvasCopilotImage(args), args.contentType);
 }
 
 export async function uploadImageGen(args: {

@@ -19,6 +19,8 @@ import {
   pathForAvatarGenerated,
   pathForScriptPanel,
   pathForDubbing,
+  canvasCopilotPrefix,
+  pathForCanvasCopilotImage,
 } from "./paths";
 
 describe("sanitizeSlug", () => {
@@ -256,6 +258,20 @@ describe("pathForClientReviewCut", () => {
   it("prefix is what the finalize route checks against", () => {
     const args = { clientId: "c", canvasId: "cv", nodeId: "n" };
     expect(pathForClientReviewCut({ ...args, ext: "mov" }).startsWith(clientReviewPrefix(args))).toBe(true);
+  });
+});
+
+describe("canvasCopilotPrefix", () => {
+  it("keeps a canvas copilot's pictures under that canvas", () => {
+    expect(canvasCopilotPrefix("c1", "cv1")).toBe("clients/c1/canvases/cv1/copilot/");
+  });
+});
+
+describe("pathForCanvasCopilotImage", () => {
+  it("is one file under the canvas's copilot folder, named by its id", () => {
+    const path = pathForCanvasCopilotImage({ clientId: "c1", canvasId: "cv1", id: "abc", ext: "png" });
+    expect(path).toBe("clients/c1/canvases/cv1/copilot/abc.png");
+    expect(path.startsWith(canvasCopilotPrefix("c1", "cv1"))).toBe(true);
   });
 });
 

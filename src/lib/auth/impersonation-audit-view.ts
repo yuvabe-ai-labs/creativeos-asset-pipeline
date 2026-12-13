@@ -245,3 +245,25 @@ export function groupIntoSessions(
 
   return sessions.reverse(); // newest first
 }
+
+/** A visit changed something when it made a generation or took an action; switching to editing
+ *  and quiet writes (autosaves, upload handshakes) don't count. */
+export function sessionChanged(s: Pick<ImpersonationSession, "entries">): boolean {
+  return s.entries.some((e) => e.kind !== "elevated");
+}
+
+export type SessionDay = { day: string; sessions: ImpersonationSession[]; hidden: number };
+
+/** The Support tab's visits by day (India time), newest first as given; with `changedOnly`, the
+ *  visits that changed nothing are left out and counted, so a day says how many it hides. */
+export function sessionsByDay(sessions: ImpersonationSession[], changedOnly: boolean): SessionDay[] {
+  const days: SessionDay[] = [];
+  for (const s of sessions) {
+    const day = new Date(s.startedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+    let d = days[days.length - 1];
+    if (!d || d.day !== day) days.push((d = { day, sessions: [], hidden: 0 }));
+    if (changedOnly && !sessionChanged(s)) d.hidden += 1;
+    else d.sessions.push(s);
+  }
+  return days;
+}

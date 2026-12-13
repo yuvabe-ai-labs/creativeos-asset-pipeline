@@ -164,3 +164,38 @@ export async function getVersionById(versionId: string): Promise<NodeVersionRow 
   if (error) throw error;
   return (data as NodeVersionRow | null) ?? null;
 }
+
+/**
+ * D619/D620 — each generated picture's instructions, oldest first, up to the version shown: what it
+ * was made from, then each edit. One query for all the pictures of a write. A Composite keeps the
+ * operator's instruction in `inputs_used` (its `params_used` holds only sizes); only that one field is
+ * read there, never the composed prompt or the picture list beside it. Keyed by node id.
+ */
+export async function listPictureInstructions(
+  pictures: Array<{ nodeId: string; versionId: string }>,
+): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  const nodeIds = [...new Set(pictures.map((p) => p.nodeId))];
+  if (nodeIds.length === 0) return out;
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase
+    .from("node_versions")
+    .select("id, node_id, created_at, p_instruction:params_used->>instruction, p_prompt:params_used->>prompt, i_instruction:inputs_used->>instruction")
+    .in("node_id", nodeIds)
+    .is("error", null)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  type Row = { id: string; node_id: string; created_at: string; p_instruction: string | null; p_prompt: string | null; i_instruction: string | null };
+  const rows = (data ?? []) as Row[];
+  for (const p of pictures) {
+    const own = rows.filter((r) => r.node_id === p.nodeId);
+    const shown = own.find((r) => r.id === p.versionId);
+    // A version restored from earlier must not carry edits made after it.
+    const upTo = shown ? own.filter((r) => r.created_at <= shown.created_at) : own;
+    const steps = upTo
+      .map((r) => [r.p_instruction, r.p_prompt, r.i_instruction].find((v) => typeof v === "string" && v.trim()))
+      .filter((v): v is string => typeof v === "string");
+    if (steps.length) out.set(p.nodeId, steps);
+  }
+  return out;
+}

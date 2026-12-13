@@ -15,6 +15,7 @@ export function PeopleList({ columns, children, empty }: { columns: PeopleColumn
             <span>Status</span>
             {columns.permissions && <span>Permissions</span>}
             {columns.clients && <span>Clients</span>}
+            {columns.credits && <span className="text-right">This month</span>}
             <span className="sr-only">Actions</span>
           </div>
           <ul className={cn("flex flex-col", PEOPLE_SUBGRID, peopleSpan(columns))}>{children}</ul>

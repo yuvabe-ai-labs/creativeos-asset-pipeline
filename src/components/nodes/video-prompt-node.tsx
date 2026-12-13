@@ -22,7 +22,9 @@ import type { ApprovalStatus } from "@/lib/approval";
 import { useNodeCost } from "@/hooks/use-node-cost";
 import { NodeCreditsFooter } from "./node-credits-footer";
 import { PresenterFace } from "./presenter-face";
-import { canvasNodeName, canvasPicture } from "@/lib/nodes/canvas-picture";
+import { canvasPicture, inputRowLabel } from "@/lib/nodes/canvas-picture";
+import { useCanvasId } from "@/components/canvas/canvas-id-context";
+import { usePictureName } from "@/hooks/queries/picture-names";
 
 const TYPE_LABEL: Record<string, string> = {
   script: "Script", text: "Note", prompt: "Prompt", kb: "Brand KB",
@@ -41,6 +43,8 @@ export function VideoPromptNode({ id, data, selected, positionAbsoluteX, positio
     y: positionAbsoluteY ?? 0,
   });
   const nodes = useCanvasStore((s) => s.nodes);
+  // D620 — an unnamed picture is called by its card's name (read from the canvas's one load).
+  const cardOf = usePictureName(useCanvasId());
   const edges = useCanvasStore((s) => s.edges);
   const focusedNodeId = useCanvasStore((s) => s.focusedNodeId);
   const setFocusedNodeId = useCanvasStore((s) => s.setFocusedNodeId);
@@ -52,14 +56,14 @@ export function VideoPromptNode({ id, data, selected, positionAbsoluteX, positio
       const typeLabel = TYPE_LABEL[n.type ?? ""] ?? String(n.type);
       return {
         id: n.id,
-        label: canvasNodeName(d) || typeLabel,
+        label: inputRowLabel(n.type, d, typeLabel, cardOf),
         type: n.type ?? "",
         ...canvasPicture(n.type, d),
         useLlm: n.type === "file" ? (d.useLlm as boolean | undefined) : undefined,
         avatarId: n.type === "avatar" && typeof d.avatarId === "string" ? d.avatarId : undefined,
       };
     });
-  }, [nodes, edges, id]);
+  }, [nodes, edges, id, cardOf]);
 
   const d = data as {
     title?: string;

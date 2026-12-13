@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { ACTIONS, isAction } from "@/lib/permissions/model";
 
-// D501/D504: the second argument is a guard — { need, on } or { custom: "<reason>" }.
+// D539/D542: the second argument is a guard — { need, on } or { custom: "<reason>" }.
 const GUARD_RE = /withAction\(\s*"[^"]+"\s*,\s*\{\s*(need:\s*"([a-z_.]+)"|custom:\s*")/;
 const LOCK_ACTIONS = ["getCanvasLockAction", "acquireCanvasLockAction", "heartbeatCanvasLockAction", "releaseCanvasLockAction"];
 
@@ -25,6 +25,8 @@ const ALLOWLIST: Record<string, string> = {
   loginAction: "runs before any session/impersonation state exists",
   acceptInviteAction: "runs before any account exists; the invite token is the capability (spec 6.3)",
   logoutAction: "runs after signOut(); also directly calls endImpersonation() itself",
+  requestPasswordResetAction: "runs signed out, like loginAction; throttled per email and address (D598)",
+  resetPasswordAction: "runs signed out; the reset link's one-time token is the capability, and it calls endImpersonation() itself (D598)",
   enterImpersonationAction: "impersonation session-control, not tenant data",
   enterElevatedModeAction: "impersonation session-control, not tenant data",
   exitImpersonationAction: "impersonation session-control, not tenant data",
@@ -52,6 +54,47 @@ const ALLOWLIST: Record<string, string> = {
     "admin.ts: same D85 platform-administration category and same revert rationale as " +
     "createAgencyAction — orgId is an explicit caller-supplied parameter, never correlated " +
     "with the impersonation session's target org.",
+  setBillingModeAction:
+    "billing-admin.ts: the agency page's Billing tab, the same D85 platform-administration category as " +
+    "admin.ts (requireSuperAdmin()-gated); orgId is an explicit caller-supplied parameter.",
+  grantCreditsAction:
+    "billing-admin.ts: the agency page's Billing tab, the same D85 platform-administration category as " +
+    "admin.ts (requireSuperAdmin()-gated); orgId is an explicit caller-supplied parameter.",
+  takeBackCreditsAction:
+    "billing-admin.ts: the agency page's Billing tab, the same D85 platform-administration category as " +
+    "admin.ts (requireSuperAdmin()-gated); orgId is an explicit caller-supplied parameter.",
+  saveBillingSettingsAction:
+    "billing-catalog.ts: Admin's Plans and prices, the same D85 platform-administration category as " +
+    "admin.ts (requireSuperAdmin()-gated); it changes the catalog, not any agency's data.",
+  saveOfferAction:
+    "billing-catalog.ts: Admin's Plans and prices, the same D85 platform-administration category as " +
+    "admin.ts (requireSuperAdmin()-gated); it changes the catalog, not any agency's data.",
+  setOfferShownAction:
+    "billing-catalog.ts: Admin's Plans and prices, the same D85 platform-administration category as " +
+    "admin.ts (requireSuperAdmin()-gated); it changes the catalog, not any agency's data.",
+  setGrantEndAction:
+    "billing-admin.ts: the agency page's Billing tab, the same D85 platform-administration category as " +
+    "admin.ts (requireSuperAdmin()-gated); orgId is an explicit caller-supplied parameter.",
+  updateAiModelAction:
+    "ai-models.ts: /admin platform-administration (requireSuperAdmin()-gated); the catalog is platform-wide, not an org's data (D85, D569).",
+  addAiModelPriceAction:
+    "ai-models.ts: /admin platform-administration (requireSuperAdmin()-gated); the catalog is platform-wide, not an org's data (D85, D569).",
+  cancelAiModelPriceAction:
+    "ai-models.ts: /admin platform-administration (requireSuperAdmin()-gated); the catalog is platform-wide, not an org's data (D85, D569).",
+  replaceAiModelPriceAction:
+    "ai-models.ts: /admin platform-administration (requireSuperAdmin()-gated); the catalog is platform-wide, not an org's data (D85, D569).",
+  reorderAiModelsAction:
+    "ai-models.ts: /admin platform-administration (requireSuperAdmin()-gated); the catalog is platform-wide, not an org's data (D85, D569).",
+  undoAiModelPriceAction:
+    "ai-models.ts: /admin platform-administration (requireSuperAdmin()-gated); the catalog is platform-wide, not an org's data (D85, D569).",
+  addCreditSettingsAction:
+    "credit-settings.ts: /admin platform-administration (requireSuperAdmin()-gated); the credit settings are platform-wide, not an org's data (D85, D569, D571).",
+  cancelCreditSettingsAction:
+    "credit-settings.ts: /admin platform-administration (requireSuperAdmin()-gated); the credit settings are platform-wide, not an org's data (D85, D569, D571).",
+  undoCreditSettingsAction:
+    "credit-settings.ts: /admin platform-administration (requireSuperAdmin()-gated); the credit settings are platform-wide, not an org's data (D85, D569, D571).",
+  replaceCreditSettingsAction:
+    "credit-settings.ts: /admin platform-administration (requireSuperAdmin()-gated); the credit settings are platform-wide, not an org's data (D85, D569, D571).",
 };
 
 function findActionFiles(dir: string): string[] {

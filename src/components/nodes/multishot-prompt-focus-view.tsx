@@ -24,10 +24,12 @@ import { dialectForCapability } from "@/lib/nodes/prompt-token-dialect";
 import { multishotPromptModels } from "@/lib/nodes/multishot-models";
 import { FieldLabel } from "./field-label";
 import { SliceToggles } from "./slice-toggles";
-import { CREDIT_LIMIT_TOAST_MESSAGE } from "@/lib/credits/units";
+import { creditRefusalMessage } from "@/lib/billing/refusal-copy";
 import { GenerateFooter } from "./generate-footer";
 import { useConnectedInputsKey } from "@/hooks/use-connected-inputs-key";
-import { estimatePromptCredits } from "@/lib/credits/prompt-estimate";
+import { useModelPrice } from "@/hooks/queries/ai-models";
+import { PROMPT_MODEL_ID, priceUnavailableReason } from "@/lib/ai-models/service-models";
+import { promptFlatCredits } from "@/lib/ai-models/service-price";
 import { visionAttachmentsOf, isVisionAttachment } from "@/lib/nodes/compose-message";
 import type { KBSliceKey } from "@/lib/kb/parse-context";
 import { ReferenceImageStrip } from "./reference-image-strip";
@@ -76,6 +78,8 @@ import { storedRefDialect, missingRefsMessage } from "@/lib/nodes/ref-binding";
 import type { VoLine } from "@/lib/nodes/reel-script";
 import type { RefineScope } from "@/lib/nodes/refine-suggestions";
 import { useMentionUpstream } from "@/hooks/use-mention-upstream";
+import { useMergePictureNames } from "@/hooks/queries/picture-names";
+import { useCanvasId } from "@/components/canvas/canvas-id-context";
 
 type MultishotPromptFocusViewProps = {
   open: boolean;
@@ -123,6 +127,7 @@ export function MultishotPromptFocusView({
 }: MultishotPromptFocusViewProps) {
   // The @-mention list: the wired inputs plus the script's avatar while it is in this shot.
   const mentionUpstream = useMentionUpstream(nodeId, upstream);
+  const mergePictureNames = useMergePictureNames(useCanvasId());
   const params = useParams<{ id: string }>();
   const setFocusedNodeId = useCanvasStore((s) => s.setFocusedNodeId);
   // The model the upstream Multishot node is currently SET to — what the next Generate will use.
@@ -296,7 +301,10 @@ export function MultishotPromptFocusView({
     [planDraft, cap, refIds],
   );
 
-  const estimatedCredits = estimatePromptCredits(upstream.filter(isVisionAttachment).length);
+  // D559 - the flat price comes from the catalog row; the button waits for it.
+  const { price: promptPrice, loading: promptPriceLoading, error: promptPriceError } = useModelPrice(PROMPT_MODEL_ID);
+  const estimatedCredits = promptPrice ? promptFlatCredits(promptPrice, upstream.filter(isVisionAttachment).length) : null;
+  const noPriceReason = priceUnavailableReason({ loading: promptPriceLoading, error: promptPriceError }, estimatedCredits !== null);
   const totalCutSeconds = cuts.reduce((sum, c) => sum + c.seconds, 0);
 
   const mode: "skeleton" | "result" | "empty" = generating
@@ -501,8 +509,9 @@ export function MultishotPromptFocusView({
     });
     const json = await res.json();
     if (!res.ok) {
-      throw new Error(res.status === 402 ? CREDIT_LIMIT_TOAST_MESSAGE : json.error ?? "Generation failed");
+      throw new Error(res.status === 402 ? creditRefusalMessage(json.error) : json.error ?? "Generation failed");
     }
+    mergePictureNames(json.pictureNames);
     return json as { plan: MultishotPlan; versionId: string | null };
   }
 
@@ -919,7 +928,7 @@ export function MultishotPromptFocusView({
                       label={planDraft ? "Re-generate" : "Generate multishot prompt"}
                       busy={generating}
                       onClick={runGenerate}
-                      disabled={generating || isReadOnly || cuts.length === 0 || !!refining || dirty || isViewingOther}
+                      disabled={generating || isReadOnly || cuts.length === 0 || !!refining || dirty || isViewingOther || promptPriceLoading || estimatedCredits === null}
                       disabledReason={
                         isReadOnly
                           ? "This canvas is read-only."
@@ -929,9 +938,10 @@ export function MultishotPromptFocusView({
                               ? "A rewrite is running."
                               : dirty
                                 ? "Save or discard your edits first."
-                                : null
+                                : noPriceReason
                       }
                       credits={estimatedCredits}
+                      estimating={promptPriceLoading}
                       notice={
                         <>
                           {isViewingOther && <ActiveOnlyNotice label={viewedLabel} />}

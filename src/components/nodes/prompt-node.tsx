@@ -21,7 +21,9 @@ import type { ApprovalStatus } from "@/lib/approval";
 import { useNodeCost } from "@/hooks/use-node-cost";
 import { NodeCreditsFooter } from "./node-credits-footer";
 import { PresenterFace } from "./presenter-face";
-import { canvasNodeName, canvasPicture } from "@/lib/nodes/canvas-picture";
+import { canvasPicture, inputRowLabel } from "@/lib/nodes/canvas-picture";
+import { useCanvasId } from "@/components/canvas/canvas-id-context";
+import { usePictureName } from "@/hooks/queries/picture-names";
 
 const TYPE_LABEL: Record<string, string> = { script: "Script", text: "Note", prompt: "Prompt", kb: "Brand KB", file: "File", shot: "Shot", draw: "Sketch", "image-gen": "Image", composite: "Composite" };
 
@@ -42,6 +44,8 @@ export function PromptNode({ id, data, selected, positionAbsoluteX, positionAbso
   // level deep, so the inner {id,label} objects never compare equal) → the
   // "getSnapshot should be cached" infinite-loop error once the list is non-empty.
   const nodes = useCanvasStore((s) => s.nodes);
+  // D620 — an unnamed picture is called by its card's name (read from the canvas's one load).
+  const cardOf = usePictureName(useCanvasId());
   const edges = useCanvasStore((s) => s.edges);
   const focusedNodeId = useCanvasStore((s) => s.focusedNodeId);
   const setFocusedNodeId = useCanvasStore((s) => s.setFocusedNodeId);
@@ -56,7 +60,7 @@ export function PromptNode({ id, data, selected, positionAbsoluteX, positionAbso
       const typeLabel = TYPE_LABEL[n.type ?? ""] ?? String(n.type);
       return {
         id: n.id,
-        label: canvasNodeName(d) || typeLabel,
+        label: inputRowLabel(n.type, d, typeLabel, cardOf),
         type: n.type ?? "",
         ...canvasPicture(n.type, d),
         useLlm: n.type === "file" ? (d.useLlm as boolean | undefined) : undefined,
@@ -64,7 +68,7 @@ export function PromptNode({ id, data, selected, positionAbsoluteX, positionAbso
         role: n.type === "shot" ? (d.role as string | undefined) : undefined,
       };
     });
-  }, [nodes, edges, id]);
+  }, [nodes, edges, id, cardOf]);
 
   const d = data as {
     title?: string;

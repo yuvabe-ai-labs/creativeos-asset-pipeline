@@ -19,6 +19,7 @@ export function PersonRow({
   status,
   permissions,
   clients,
+  credits,
   actions,
   below,
   focused = false,
@@ -35,6 +36,8 @@ export function PersonRow({
   status: ReactNode;
   permissions?: ReactNode;
   clients?: ReactNode;
+  /** This month's credits (Admin's People tab only). */
+  credits?: ReactNode;
   actions: ReactNode;
   /** Notices and links that span the row (an invite's link to copy). */
   below?: ReactNode;
@@ -92,6 +95,7 @@ export function PersonRow({
       <div className="max-sm:order-4 max-sm:ml-11">{status}</div>
       {columns.permissions && <div className="min-w-0 max-sm:order-5">{permissions}</div>}
       {columns.clients && <div className="max-sm:order-6">{clients}</div>}
+      {columns.credits && <div className="text-right text-muted-foreground tabular-nums max-sm:order-6 max-sm:ml-auto">{credits}</div>}
       <div className="max-sm:order-2">{actions}</div>
       {/* Phone only: ends the first line, so status and the rest start the second. */}
       <span aria-hidden className="h-0 basis-full max-sm:order-3 sm:hidden" />

@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { useNameUpload } from "@/hooks/queries/picture-names";
+import { useCanvasId } from "@/components/canvas/canvas-id-context";
 import { ArrowLeft, Eraser, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { SheetTitle } from "@/components/ui/sheet";
+import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -80,6 +83,8 @@ export function DrawFocusView({
     toBlob,
   } = useDrawingCanvas(canvasRef);
   const [saving, setSaving] = useState(false);
+  // D620 — a just-uploaded image gets its name and description at once.
+  const nameUpload = useNameUpload(useCanvasId());
   const [localInstr, setLocalInstr] = useState(instructions ?? "");
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
@@ -99,6 +104,7 @@ export function DrawFocusView({
         filename: result.filename,
         instructions: localInstr,
       });
+      nameUpload(nodeId, { fileKind: "image", fileUrl: result.fileUrl, filename: result.filename });
       toast.success("Sketch saved");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Save failed");
@@ -108,10 +114,8 @@ export function DrawFocusView({
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
+    <NodeFocusSheet open={open} onOpenChange={onOpenChange}>
+      <NodeFocusSheetContent
         className="gap-0 overflow-hidden rounded-t-2xl bg-background data-[side=bottom]:h-[92vh]"
       >
         <div className="shrink-0 border-b">
@@ -278,7 +282,7 @@ export function DrawFocusView({
             </aside>
           </div>
         </div>
-      </SheetContent>
+      </NodeFocusSheetContent>
 
       <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
         <AlertDialogContent>
@@ -324,6 +328,6 @@ export function DrawFocusView({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Sheet>
+    </NodeFocusSheet>
   );
 }

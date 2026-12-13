@@ -1,6 +1,6 @@
 # Database schema map
 
-Generated from migrations up to **0065** (`supabase/migrations/0001_init.sql` … `0065_client_scoped_reads.sql`). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied.
+Generated from migrations up to **0112** (`supabase/migrations/0001_init.sql` … `0112_media_cards.sql`; GPT-6 Luna's catalog and price rows 0110–0111 follow the canvas copilot's 0108–0109; the model catalog's 0076–0089 follow the copilot journey's 0067, billing's 0090–0100 follow the catalog, the admin agencies list's 0101 follows billing, and Admin's plans and payments reads 0102 follow it, then the plan price moves 0103, the price approvals 0104, the owner credit emails 0105, the owner's Usage page reads 0106, the free-credits-ended email 0107, and the multishot writer's picture cards 0112 (D619)). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied. 0063, 0064 and 0065 are pairs too: the permission work's `0063_close_views_and_count_resends`, `0064_lock_node_files_bucket`, `0065_client_scoped_reads`, and the copilot journey's `0063_client_market_status`, `0064_client_copilot_messages`, `0065_kb_review_writes` (then `0066_copilot_turn_traces`). A bare number below means the permission work's file; the copilot journey's are named in full.
 It shows the state after every migration has run: later `alter`/`drop`/`create or replace` are folded in.
 
 - **Access.** The code reads and writes through the service-role client (`createServerSupabase`, `src/lib/supabase/server.ts`), which bypasses RLS. The browser client is used only for Realtime on the tables marked *Realtime* below; their `org isolation` select policy is what lets it receive rows, and since 0065 it lets a person read only the rows of clients they may see (credit transactions: owners only).
@@ -19,6 +19,8 @@ Contents: [Agencies & people](#agencies--people) · [Clients & brand KB](#client
 An agency (tenant). *0012*
 - `id` uuid PK · `name` text · `slug` text unique · `monthly_credit_limit` numeric (null = unlimited; ×1000 in 0019)
 - `invite_window_start` timestamptz, `invite_window_count` int default 0: the 50-a-day invite send counter (0063, `take_invite_send`)
+- `billing_mode` text check managed/plans (default managed) · `plan_type` text check standard/custom (default standard) (0091, D574)
+- `low_credits_warned_at` timestamptz (0105, D596): when the owners were last emailed that credits are running low; credits arriving after it start a new credit period that can be warned again
 - RLS: service role only.
 
 ### profiles
@@ -29,9 +31,9 @@ Display name per login. *0012*
 ### org_memberships
 A login's membership in one agency, with agency-level permissions. *0012, 0062*
 - PK `(user_id, org_id)` · `user_id` → auth.users cascade · `org_id` → organizations cascade
-- `org_role` text check owner/senior/designer (legacy, kept in step until dropped, D510) · `joined_at`
+- `org_role` text check owner/senior/designer (legacy, kept in step until dropped, D548) · `joined_at`
 - `is_owner` bool · `permissions` text[] check ⊆ generate/approve/share/delete/invite · `access_given_at` (null = waiting) · `invited_by` → auth.users set null
-- Unique: `org_memberships_one_org_per_user (user_id)` (one agency per login, D508) · `org_memberships_one_owner (org_id) where is_owner`
+- Unique: `org_memberships_one_org_per_user (user_id)` (one agency per login, D546) · `org_memberships_one_owner (org_id) where is_owner`
 - Indexes: `org_id`, `invited_by`
 - RLS: select `own membership` (`user_id = auth.uid()`, 0018); used by `auth_org_ids()`.
 - Triggers: `org_memberships_last_owner` (0012, org_role based) · `org_memberships_cascade_permissions` (after update of permissions → every `membership_clients` row of the person) · `org_memberships_keep_owner` (constraint trigger, deferred: an agency can't lose its owner)
@@ -59,6 +61,7 @@ An invite link, sent from inside a client (owner invites have no client). *0062*
 ### clients
 A brand an agency works for. *0001* · org_id
 - `id` uuid PK · `slug` text unique · `name` text · `logo_url` text · `kb_status` text check pending/in_review/ready · `active_kb_version_id` → client_kb_versions set null · `archived_at` · `website_url` · `drive_root_folder_id` text · `org_id` → organizations (not null) · `brand_details` jsonb default `{}` (0027)
+- `market_status` text check pending/approved, default pending (clients that existed before it were set approved) (`0063_client_market_status`): market research approved unlocks Scripts
 - Unique: `slug`; `clients_id_org_unique (id, org_id)` (target of the composite FKs, 0062)
 - Indexes: `archived_at`, `org_id`
 - RLS: service role only.
@@ -72,7 +75,7 @@ Uploaded brand documents (pdf/docx/pptx/md/txt). *0002*
 Each extracted Brand KB (full JSON). *0002*
 - `id` uuid PK · `client_id` → clients cascade · `output` jsonb · `model_used` · `doc_ids_used` uuid[] · `fill_rate` float · `note`
 - Index: `client_id` · RLS: service role only.
-- Written field-by-field through `set_kb_field`, `set_kb_image_analysis`, `save_kb_output_keep_image_analysis`.
+- Written field-by-field through `set_kb_field`, `set_kb_image_analysis`, `save_kb_output_keep_image_analysis`, and in batches through `patch_kb_fields` (`0065_kb_review_writes`).
 
 ### client_kb_jobs
 A background KB build (research + extract). *0008* · org_id · *Realtime*
@@ -96,6 +99,16 @@ One AI analysis card per brand image. *0048, 0049*
 Brand kit files: logos, backgrounds, products. *0027_brand_kit*
 - `id` uuid PK · `client_id` → clients cascade · `category` check logo/background/product · `name` · `storage_url` · `position` int
 - Index: `(client_id, category)` · RLS: service role only.
+
+### client_copilot_messages
+The client-level copilot chat (the Brand KB / market research panel) and each canvas's copilot thread; `thread` is `onboarding` or `canvas`. *`0064_client_copilot_messages`, `0108_canvas_copilot_thread`, `0109_canvas_copilot_cleared`*
+- `id` uuid PK · `seq` bigint identity · `client_id` → clients cascade · `thread` check onboarding/canvas · `canvas_id` uuid null → canvases cascade (0108) · check `client_copilot_messages_canvas_pair_check`: `(thread = 'canvas') = (canvas_id is not null)` · `role` check user/assistant · `content` · `card` jsonb · `attachments` jsonb default `[]` · `suggestions` jsonb default `[]` · `is_opening` bool · `created_by` → auth.users set null · `cleared_at` timestamptz null (0109: set by "Clear chat" on a canvas thread; a cleared row is never shown or read by the copilot, but is kept for evals, D609)
+- Indexes: `(client_id, thread, seq)`; `(canvas_id, seq) where canvas_id is not null` (0108); unique `(client_id, thread, coalesce(canvas_id, zero-uuid)) where is_opening and cleared_at is null` (one live opening message per thread, per canvas; recreated in 0108 and 0109) · RLS: service role only.
+
+### copilot_turn_traces
+What each copilot turn sent, called and took, for debugging and evals; swept by age. *`0066_copilot_turn_traces`*
+- `id` uuid PK · `client_id` → clients cascade · `thread` check onboarding/canvas · `canvas_id` uuid null → canvases cascade (0108) · check `copilot_turn_traces_canvas_pair_check`: `(thread = 'canvas') = (canvas_id is not null)` · `message_id` → client_copilot_messages set null · `created_by` → auth.users set null · `sent_text` · `tools`, `marks` text[] · `duration_ms` int · `trace` jsonb
+- Indexes: `(client_id, created_at desc)`, `created_at`, `message_id`, `(canvas_id, created_at desc) where canvas_id is not null` (0108) · RLS: service role only.
 
 ---
 
@@ -147,7 +160,7 @@ A video script moving through generate → visualise → in_review → approved.
 
 ### client_script_messages
 The script chat (user and assistant turns). *0052, 0061*
-- `id` uuid PK · `seq` bigint identity · `script_id` → client_scripts cascade · `client_id` → clients cascade · `role` check user/assistant · `content` · `card` jsonb · `suggestions` jsonb · `created_by` → auth.users set null
+- `id` uuid PK · `seq` bigint identity · `script_id` → client_scripts cascade · `client_id` → clients cascade · `role` check user/assistant · `content` · `card` jsonb · `suggestions` jsonb (the reply's chips: a list of strings, or `{ chips, answers }` when it also offers answers by open item, D613; read by `rowToMessage`) · `created_by` → auth.users set null
 - Indexes: `(script_id, seq)`, `client_id` (0063) · RLS: service role only.
 
 ### script_panel_takes
@@ -170,14 +183,101 @@ One AI generation job (image/video/prompt/…), owned by a node, an avatar or a 
 - `type` · `status` (running/succeeded/failed) · `provider_job_id` · `model_used` · `params_snapshot`, `inputs_snapshot`, `tokens_used`, `meta` jsonb · `error`
 - `cost_usd` numeric (renamed from credits_consumed, 0019) · `credits_charged` numeric · `output_snapshot` text (0016)
 - `version_id` → node_versions (no on delete action) · `user_id` uuid (no FK) · `org_id` → organizations (not null) · `client_id` → clients (no on delete action, 0016)
-- Indexes: `node_id`, `status`, `version_id`, `org_id`, `client_id`, `avatar_id`, `script_id`
+- `model_price_id` → ai_model_prices (the price row the run used) · `provider_bill` jsonb (what the provider says it billed) · `record_only` bool: a free feature's provider call, cost recorded, no credits charged (0076). The owner check also passes for a record-only row with no node, avatar or script (0081).
+- Indexes: `node_id`, `status`, `version_id`, `org_id`, `client_id`, `avatar_id`, `script_id`, `model_price_id`, `(org_id, record_only, created_at)` (0076), `created_at` (0085), `(org_id, created_at)` (0097)
 - RLS: select `org isolation`, limited to the reader's clients (`auth_client_ids()`, 0065).
 
 ### credit_transactions
 The credit ledger: reservation, consumption, refund, adjustment. *0019* · org_id · *Realtime*
 - `id` uuid PK · `org_id` → organizations · `generation_id` → generations set null (nullable, 0028) · `amount` numeric · `type` check
 - Indexes: `org_id`, `generation_id`, `(org_id, created_at)`
-- RLS: select owners of the agency only (0065). Written by `reserve_credits` and the server.
+- RLS: select owners of the agency only (0065). Written by `reserve_credits_v2`, `settle_credits`, `refund_credits` (0091) and the server.
+
+### billing_payments
+One row per Razorpay payment: the test top-up (D573), then plans, renewals and top-ups (0092). *0090, 0092* · org_id
+- `id` uuid PK · `org_id` → organizations cascade · `razorpay_order_id` text unique · `razorpay_payment_id` text unique (set when paid) · `amount_paise` integer > 0 (before discount and tax) · `credits` integer > 0 · `status` check created/paid/failed/refunded (default created) · `created_by` → auth.users set null · `created_at` · `paid_at`
+- 0092: `kind` check test/plan/renewal/topup (default test) · `price_id` → billing_prices set null · `subscription_id` → billing_subscriptions set null · `discount_id` → billing_discounts set null · `currency` (default INR) · `discount_minor`, `tax_minor` (default 0) · `total_minor` · `inr_per_usd` (the rate in force) · `razorpay_invoice_id`
+- Indexes: `(org_id, created_at desc)` (0100), `created_at desc` where kind <> test (0102; replaces 0100's index that also left out status created), `price_id`, `subscription_id`, `discount_id`
+- RLS: select `owners read`, owners of the agency only. Written by the server (service role) and `record_razorpay_payment`.
+
+### credit_grants
+A paying agency’s credits: each grant ends (free credits, a plan month, a top-up, credits Yuvabe added). Used first-ending first (D574). *0091* · org_id · *Realtime* (0099)
+- `id` uuid PK · `org_id` → organizations cascade · `kind` check free/plan/topup/admin · `credits` numeric >= 0 · `used` numeric default 0 (running total of its `credit_grant_uses`) · `starts_at` default now() · `ends_at` (> starts_at) · `payment_id` → billing_payments set null · `price_id` → billing_prices set null, `subscription_id` → billing_subscriptions set null (0092) · `created_by` → auth.users set null · `reason` · `ending_warned_at` (0105, D596; on a free grant: when the owners were emailed it ends in 3 days, once per grant; cleared when Yuvabe moves the end, D601) · `ended_told_at` (0107, D601; on a free grant: when the owners were emailed it ended, by the hourly check or by Yuvabe's End now)
+- Indexes: `(org_id, ends_at)`, `payment_id`, `price_id`, `subscription_id`, `ends_at` where free and `ending_warned_at` is null (0105), `ends_at` where free and `ended_told_at` is null (0107)
+- RLS: select `owners read`, owners of the agency only. Written only by the server and the 0091 functions.
+
+### credit_grant_uses
+How much of each grant a run holds, then used once settled. *0091*
+- `generation_id` → generations cascade · `grant_id` → credit_grants cascade · `credits` numeric >= 0 · PK `(generation_id, grant_id)`
+- Indexes: `grant_id`
+- RLS: service role only.
+
+### billing_log
+Every billing change Yuvabe makes: to an agency, or to the catalog and settings (no agency, 0093). *0091, 0093* · org_id
+- `id` uuid PK · `org_id` → organizations cascade (nullable since 0093) · `actor_id` → auth.users set null · `action` text · `before`, `after` jsonb · `reason`
+- Indexes: `(org_id, created_at desc)` (0100)
+- RLS: service role only.
+
+### billing_products
+What is sold: a plan or a top-up pack. `org_id` set = a custom plan only that agency sees (D577). *0092*
+- `id` uuid PK · `kind` check plan/topup · `name` · `description` · `org_id` → organizations cascade (nullable) · `features` jsonb default {} · `sort` · `active`
+- Indexes: `(kind, active)`, `org_id`
+- RLS: service role only.
+
+### billing_prices
+How a product is paid for. Fixed once written (trigger `billing_prices_fixed`): a change is a new row. *0092*
+- `id` uuid PK · `product_id` → billing_products cascade · `currency` (default INR) · `amount_minor` bigint > 0 (before tax) · `list_amount_minor` (for "save X%", >= amount) · `interval_months` 1–36 (null: top-up) · `credits` numeric > 0 (per drop, or per pack) · `credits_every_months` (plans; divides the interval) · `valid_days` (top-ups; null: ends with the plan period) · `razorpay_plan_id` unique · `active`
+- Indexes: `(product_id, active)`
+- RLS: service role only.
+
+### billing_settings
+Pricing inputs over time; the latest row with `effective_from <= now()` is in force. Seeded with ₹100, 1%, 20%, 10% (0092), then ₹100, 20%, 25%, 15% (0093, D578). *0092*
+- `id` uuid PK · `inr_per_usd` > 0 · `plan_margin_pct` · `topup_margin_pct` · `min_margin_pct` · `effective_from` · `created_by` → auth.users set null · `note`
+- Indexes: `effective_from`
+- RLS: service role only.
+
+### billing_discounts
+Discount codes, and discounts Yuvabe applies to one agency (no code). *0092*
+- `id` uuid PK · `code` unique (nullable) · `percent_off` (0–100] or `amount_off_minor` (exactly one) · `currency` · `product_id` → billing_products cascade · `price_id` → billing_prices cascade · `org_id` → organizations cascade · `cycles` · `max_redemptions` · `redeemed_count` · `starts_at` · `ends_at` · `active` · `created_by` → auth.users set null
+- Indexes: `org_id`, `product_id`, `price_id`
+- RLS: service role only.
+
+### billing_accounts
+An agency’s billing details for Razorpay and GST invoices. *0092*
+- `org_id` uuid PK → organizations cascade · `razorpay_customer_id` unique · `legal_name` · `gstin` (15 characters) · `billing_email` · `address` jsonb
+- RLS: select `owners read`, owners of the agency only.
+
+### billing_subscriptions
+An agency’s plan. One live subscription per agency, and at most one `scheduled` beside it: a subscription at a new price the owner approved (or is approving), which becomes the plan on its first charge (0104, D595). *0092* · org_id · *Realtime* (0099)
+- `id` uuid PK · `org_id` → organizations cascade · `price_id` → billing_prices · `next_price_id` → billing_prices (change from the next payment) · `discount_id` → billing_discounts set null · `discount_cycles_left` · `status` check created/scheduled/active/payment_due/cancelling/ended (scheduled 0104) · `current_period_start`, `current_period_end` · `next_credit_at` (next credit drop) · `cancel_at_period_end` · `razorpay_subscription_id` unique · `ended_at` · `payment_due_since` (0098; set when a payment first becomes due, cleared when paid) · `next_price_scheduled_at` (0103; when Razorpay agreed to charge `next_price_id` from the next renewal; null: not set up yet) · `next_price_refused` (0103; check upi/emandate/other: why Razorpay can't move it, so it keeps its price). Both only mean something while `next_price_id` is set; trigger `billing_subscriptions_next_price_reset` clears them when `next_price_id` changes unless the same update sets them (D593) · `ends_unless_approved_at` (0104; on a plan refused as UPI or bank mandate: the renewal it ends at unless the new price is approved, the first at least 7 days after it was asked; kept after approval) · `approval_reminded_at` (0104; the 3-day reminder, once per ask; the reset trigger clears it too) · `approved_at` (0104; on a scheduled row: when the owner authorised it) · `starts_at` (0104; on a scheduled row: its first charge, null for at once). Trigger `billing_subscriptions_on_end` (after a plan with an end date ends): without an approved subscription, ends the unfinished ones and logs `price_not_approved` (D595)
+- Indexes: unique `org_id` where status not ended or scheduled (0104), unique `org_id` where scheduled (0104), `ends_unless_approved_at` where set and not ended (0104), `org_id`, `status`, `next_credit_at`, `price_id`, `next_price_id`, `discount_id`, `payment_due_since` where set (0098), `(status, current_period_end)` (0100), `updated_at` where a move is not set up yet (next_price_id set, not scheduled, not refused, not ended; 0103)
+- RLS: select `owners read`, owners of the agency only.
+
+### razorpay_events
+Every Razorpay webhook, stored once by its event id. *0092*
+- `event_id` text PK · `type` · `payload` jsonb · `received_at` · `processed_at` · `error`
+- Indexes: `received_at` where not processed
+- RLS: service role only.
+
+### ai_models
+Every AI model the app runs, one row per model: kind, label, status, its adapter and parameters. *0076* (seeded 0077, 0079, 0082, 0110; adapters 0084) · platform-wide
+- `id` text PK (`provider:model`) · `provider` · `kind` check image/video/edit/voice/dub/lipsync/transcribe/text/scrape · `label` · `picker_label` · `provider_label` · `description`
+- `status` check draft/live/hidden/retired · `replaced_by` → ai_models (not itself) · `sort_order` int · `adapter_key` · `provider_model_id` · `params`, `rules` jsonb arrays · `capabilities` jsonb object · `updated_by` → auth.users set null
+- Indexes: `replaced_by`
+- RLS: service role only.
+
+### ai_model_prices
+A model's price, as dated rows that are never edited; a run uses the row with the latest `effective_from` at or before its start. *0076* (seeded 0078, 0080, 0083, 0111) · platform-wide
+- `id` uuid PK · `model_id` → ai_models · `effective_from` timestamptz · `lines` jsonb (non-empty array) · `estimate` jsonb object · `source_url` · `note` · `created_by` → auth.users set null
+- Unique `(model_id, effective_from)` (also serves lookups by model)
+- Trigger `ai_model_prices_guard`: no update; a row may be deleted only before it starts, and not in its last 2 minutes (0088).
+- RLS: service role only.
+
+### credit_settings
+How a run's cost becomes credits (margin and rounding step), as dated rows that are never edited. *0086* · platform-wide
+- `id` uuid PK · `effective_from` timestamptz unique · `margin_percent` numeric(5,2) check 0–200 · `round_step` int check 1/5/10 · `note` · `created_by` → auth.users set null
+- Trigger `credit_settings_guard`: no update; a row may be deleted only before it starts, and not in its last 2 minutes (0087).
+- RLS: service role only. Seeded with one row from 2026-01-01 (no margin, round to 5).
 
 ### background_jobs
 Generic background job rows (kind + input/result), one live job per `lock_key`. *0044* · org_id
@@ -260,9 +360,10 @@ A client's board; `custom` boards plus one `direct` and one `adjacent` system bo
 - Index: `client_id`; unique `(client_id, board_type) where board_type <> 'custom'` · RLS: service role only.
 
 ### moodboard_items
-An image/video/link on a board, with its archived copy. *0026, 0034, 0039, 0040* · org_id · *Realtime*
+An image/video/link on a board, with its archived copy. *0026, 0034, 0039, 0040, 0067* · org_id · *Realtime*
 - `id` uuid PK · `moodboard_id` → moodboards cascade · `image_url` · `source_url` · `position` · `added_at` · `kind` check image/gif/video/youtube/instagram/tiktok/link/pinterest · `note` · `added_by` → auth.users set null · `thumbnail_url`
 - Archive: `media_url` · `media_bytes` · `media_type` · `archive_status` pending/downloading/ready/failed/skipped · `archive_error` · `archive_attempts` · `archive_started_at` · `archived_at`
+- `reading` jsonb, null until read: the market agent's reading of the post (hook, format, pacing, on-screen text, setting, occasion, summary, `from` media/thumbnail), so a post is read once (D530, 0067)
 - `org_id` → organizations (filled by trigger)
 - Indexes: `moodboard_id`, `org_id`, `archive_status` where pending/failed/downloading
 - RLS: select `org isolation`, limited to the reader's clients (`auth_client_ids()`, 0065). Trigger `moodboard_items_set_org_id`.
@@ -317,6 +418,11 @@ Word-level transcript of a media URL (Auto captions). *0060*
 - `url` text PK · `language` · `words` jsonb · `engine` · `model` · `duration_seconds`
 - RLS: service role only.
 
+### media_cards
+A picture's kind, short name and one-line description, written once by a model looking at it, for the multishot writer's picture labels (D619). *0112*
+- `url` text PK · `kind` check person/product/place/storyboard/logo/style/scene · `name` · `about` · `model`
+- RLS: service role only.
+
 ---
 
 ## Views
@@ -332,6 +438,7 @@ Active image/video versions with their client, canvas and approval fields. *0031
 ### org_credit_usage
 Credits used this UTC month per agency (`sum(amount)` of credit_transactions). *0019*
 - Read by `getOrgCreditUsage` (`src/lib/db/organizations.ts`).
+- Every ledger row, so it includes the holds of runs still running, by UTC month; the managed limit check in `reserve_credits_v2` sums the same way. The owner's Usage page counts settled charges by India month instead (`org_usage_overview`, D597), so the two can differ by the holds in flight and the 5½ hours either side of the 1st.
 
 ### stuck_reservations
 Reservations older than 50 minutes with no consumption or refund. *0021, redefined 0028, 0055*
@@ -347,7 +454,7 @@ Reservations older than 50 minutes with no consumption or refund. *0021, redefin
 | Function | Args → returns | Rights | Migration |
 |---|---|---|---|
 | `acquire_canvas_lock` | canvas_id, session_id, name, stale_seconds → bool | invoker | 0010 |
-| `reserve_credits` | org_id, generation_id, amount → bool (locks the org row, checks the monthly limit, inserts a reservation) | invoker | 0020 |
+| `reserve_credits` | org_id, generation_id, amount → bool (locks the org row, checks the monthly limit, inserts a reservation); replaced by `reserve_credits_v2`, dropped in 0092 | invoker | 0020 |
 | `org_monthly_credit_history` | org_id, months=6 → (month, credits_used), zero-filled | invoker | 0023, 0024 |
 | `org_daily_credit_history` | org_id, days=30 → (day, credits_used) | invoker | 0025 |
 | `org_yearly_credit_history` | org_id, years=5 → (year, credits_used) | invoker | 0025 |
@@ -357,6 +464,8 @@ Reservations older than 50 minutes with no consumption or refund. *0021, redefin
 | `set_kb_image_analysis` | version_id, value → void | invoker | 0048 |
 | `save_kb_output_keep_image_analysis` | version_id, output → void | invoker | 0050 |
 | `set_kb_field` | version_id, path text[], value → void | invoker | 0050 |
+| `patch_kb_fields` | version_id, patches jsonb `[{path, patch}]`, only_unreviewed=false → int applied (locks the version row; merges each patch into its field) | invoker | `0065_kb_review_writes` |
+| `kb_unreviewed_fields` | version_id → text[] (`section.field` still `needs_review`, in review order) | invoker | `0065_kb_review_writes` |
 | `script_review_move` | script_id, client_id, from, to, kind, actor_name → bool | invoker | 0054 |
 | `script_review_share` | review_id, expected_latest, scope, doc, visuals, changes, shared_by, actor_name → jsonb | invoker | 0054 |
 | `script_review_approve` | review_id, version_number, actor_name → text (any scope since 0058) | invoker | 0054, 0058 |
@@ -369,6 +478,42 @@ Reservations older than 50 minutes with no consumption or refund. *0021, redefin
 | `list_agency_people` | org_id → people rows (name, email, status, permissions, invited client, client_ids) | definer, service role | 0062 |
 | `find_user_by_email` | email → (user_id, org_id) | definer, service role | 0062 |
 | `take_invite_send` | org_id, limit → bool | definer, service role | 0063 |
+| `ai_model_month_stats` | from, to → (model_id, runs, cost_usd, credits, unpriced) | invoker; service role only (0088) | 0085 |
+| `replace_ai_model_price` | cancel_id, model_id, effective_from, lines, estimate, source_url, note, created_by → uuid (deletes a future price row and inserts its replacement, or neither) | invoker; service role only | 0088 |
+| `reorder_ai_models` | kind, ids text[], updated_by → void (writes `sort_order` for every model of the kind) | invoker; service role only | 0088 |
+| `ai_model_month_runs_by_org` | from, to → (model_id, org_id, org_name, runs, cost_usd, credits) | invoker; service role only | 0088 |
+| `replace_credit_settings` | cancel_id, effective_from, margin_percent, round_step, note, created_by → uuid (as `replace_ai_model_price`, for credit settings) | invoker; service role only | 0089 |
+| `record_razorpay_payment` | order_id, payment_id → bool (locks the order, marks it paid once; a top-up writes a `topup` grant ending with the plan month, a test payment a negative `adjustment`; false when missing or already paid) | definer, service role | 0090, 0096 |
+| `reserve_credits_v2` | org_id, generation_id, amount → text (`ok`/`limit`/`used_up`/`free_ended`/`no_credits`/`payment_due`; managed: monthly limit; paying: refused while a plan payment is due (0095), else holds from grants, first-ending first) | definer, service role | 0091, 0095 |
+| `record_subscription_charge` | razorpay subscription, plan, payment, order, total, period start, end → bool (records the payment once and writes its month's `plan` grant; only the latest period's charge moves the plan forward and clears a due payment) (0104: an approval's first charge makes it the plan, ending the one it replaces, and marks it approved) | definer, service role | 0095, 0098, 0104 |
+| `set_subscription_status` | razorpay subscription, status, period start, end → bool (forward only: an ended plan stays ended, a late payment-due for a paid period is ignored; keeps `payment_due_since`; 0104: a scheduled row only starts, active or payment due, ending the plan it replaces, or ends) | definer, service role | 0095, 0098, 0104 |
+| `settle_credits` | org_id, generation_id, actual → bool (refund + consumption rows; moves the cost onto the held grants; false when already settled) | definer, service role | 0091 |
+| `refund_credits` | org_id, generation_id → bool (refund row; gives held credits back to their grants; false when already settled) | definer, service role | 0091 |
+| `credit_balance` | org_id → (grant_id, kind, credits, used, left_credits, ends_at) for open grants | definer, service role | 0091 |
+| `org_credit_usage_by` | org_id, from, to, by (member/client/canvas) → (key, credits, runs): credits charged in the period per group, runs off a canvas under a null key. Sums `generations.credits_charged`, so it misses charges whose run was deleted; the Usage page reads `org_usage_overview` instead (D597) and nothing in the app calls it now | definer, service role | 0097 |
+| `org_usage_overview` | org_id, from, to, prev_from → (section, key, name, detail, removed, credits, runs): everything the owner's Usage page shows for a period in one read, from the ledger's `consumption` rows (credit_transactions, joined to generations, nodes, profiles, clients, canvases): `day` (India day × run type), `model`, `member`, `client`, `canvas` (with its client), `previous` (prev_from to from, in all) and `pace` (`last7`/`prev7` from now). A charge whose generation was deleted (0028) comes back `removed` with a null key, so every section adds up to the same total (D597) | definer, service role | 0106 |
+| `org_usage_runs` | org_id, from, to, by (member/client/canvas/model/kind), key, types[], offset, limit → (id, type, model, credits, created_at, member_name, client_name, canvas_name, total): one group's charged runs from the same ledger rows, newest first, at most 100 a page, with the group's count on every row; `kind` filters by `types` | definer, service role | 0106 |
+| `admin_set_billing_mode` | org_id, mode, actor, reason → bool (false when missing or unchanged; logs) | definer, service role | 0091 |
+| `admin_grant_credits` | org_id, kind (free/admin), credits, ends_at, actor, reason → grant id (null when the agency is missing; logs) | definer, service role | 0091 |
+| `admin_take_back_credits` | grant_id, credits, actor, reason → text (`ok`/`not_found`/`too_many`; never more than is left; logs) | definer, service role | 0091 |
+| `admin_save_billing_settings` | inr_per_usd, plan/topup/min margin, actor, note → uuid (a new settings row; logs) | definer, service role | 0093 |
+| `admin_save_product` | id (null adds), kind, name, description, sort, active, actor → uuid (logs) | definer, service role | 0093 |
+| `admin_add_price` | product_id, amount, list amount, interval, credits, cadence, valid_days, replaces, actor, reason → (new_price_id, moved_count) (replacing hides the old price and moves live subscriptions to the new one from the next payment; logs) | definer, service role | 0093 |
+| `admin_set_price_active` | price_id, active, actor → bool (logs) | definer, service role | 0093 |
+| `admin_save_offer` | product_id (null adds), kind, name, description, active, amount, credits, interval, actor, reason → (product_id, price_changed, moved_count) (a plan or pack and its price in one step; a changed price is a new row replacing the old: plans on the old price that are created, scheduled (0104), active or payment due move to it from their next renewal, a cancelled one or an owner's own choice is left; moved_count counts active and payment due; logs) | definer, service role | 0094, 0103, 0104 |
+| `billing_price_subscriber_counts` | → (price_id, subscribers) live subscriptions per price | definer, service role | 0093 |
+| `admin_set_grant_end` | grant_id, ends_at, actor, reason → text (`ok`/`not_found`; kept after the start; logs) | definer, service role | 0091 |
+| `admin_agency_activity` | → (org_id, owner_email, member_count, last_run_at) for every agency: the owner's login email, its memberships, its newest generation (null: never ran). Admin › Agencies (D590) | definer, service role | 0101 |
+| `record_plan_move` | subscription, price, refused (null: scheduled) → bool: saves Razorpay's answer for a plan's move to that price once, only while it still moves there, and logs `plan_move` on the agency (D593); a UPI or mandate refusal sets `ends_unless_approved_at` (D595) | definer, service role | 0103, 0104 |
+| `record_price_approval` | razorpay subscription → bool: an approval subscription was authorised; once: sets `approved_at`, clears the live plan's `next_price_id`, logs `price_approved` (D595) | definer, service role | 0104 |
+| `billing_owner_emails_due` | low share, notice interval, limit, ended-within interval (default 3 days, 0107) → (kind low_credits/free_ending/free_ended, org_id, agency, owner_emails, grant_id, grants, subscription_status, current_period_end, warned_at): every owner credit email due now for paying agencies in one read: low share or more of the open credits used and not told since the newest open credits arrived, or a free grant with credits left ending within the notice (given at least that long before), not told, with no live plan; or (0107) a free grant that ended within the interval with a credit or more unused, not told, with no live plan and no other credits left to use (its `grants` is that grant); with the open grants, the live plan and the owners' login emails (no owner: left out). Hourly check (D596, D601) | definer, service role | 0105, 0107 |
+| `claim_low_credits_email` / `release_low_credits_email` | org, seen (→ timestamptz claimed or null) / org, claimed, previous → void: takes the low-credits email once (sets `low_credits_warned_at` only while it is as read); gives it back after a failed send | definer, service role | 0105 |
+| `claim_free_ending_email` / `release_free_ending_email` | grant (→ timestamptz claimed or null) / grant, claimed → void: the same for a free grant's `ending_warned_at` | definer, service role | 0105 |
+| `claim_free_ended_email` / `release_free_ended_email` | grant (→ timestamptz claimed or null) / grant, claimed → void: the same for a free grant's `ended_told_at` | definer, service role | 0107 |
+| `billing_end_replaced_subscription` | org, subscription to keep → void: ends the agency's live plan when its approved subscription starts | definer, service role | 0104 |
+| `admin_price_moves` | → (price_id, next_price_id, state scheduled/waiting/refused, refused, agencies, first_renewal, last_renewal, first_end, last_end, orgs) running plans (active, payment due, and cancelling ones still asked to approve) marked to move, grouped; orgs names the refused ones with their end date. Admin › Plans and prices (D593, D595) | definer, service role | 0103, 0104 |
+| `admin_offer_health` | since → (price_id, agencies, active, ending, due, monthly_minor, paid_count, paid_minor) per price: running plans (active, cancelling, payment due; never created or ended), what the active ones pay a month before GST, and paid payments since then with GST. Admin › Plans and prices and Payments (D592) | definer, service role | 0102 |
+| `admin_payment_totals` | from, to, query → (status, payments, total_minor) payments by status started in [from, to) (null: no bound), for agencies whose name contains the query (caller escapes it); test top-ups left out. Admin › Payments tabs (D592) | definer, service role | 0102 |
 
 ### Used by RLS
 - `auth_org_ids()` → setof uuid: the caller's agencies. Definer; executable by `authenticated` and `service_role` (0062).
@@ -390,6 +535,10 @@ Reservations older than 50 minutes with no consumption or refund. *0021, redefin
 | `prepare_membership_client` (definer) | `membership_clients_prepare` | 0062 |
 | `keep_node_on_its_canvas` | `nodes_keep_canvas` | 0062 |
 | `keep_edge_on_its_canvas` (definer) | `edges_keep_canvas` | 0062 |
+| `ai_model_prices_guard` | `ai_model_prices_guard` | 0076, 0088 |
+| `credit_settings_guard` | `credit_settings_guard` | 0086, 0087 |
+| `billing_subscriptions_next_price_reset` | `billing_subscriptions_next_price_reset` (before update of next_price_id; also clears `approval_reminded_at` from 0104) | 0103, 0104 |
+| `billing_subscriptions_on_end` | `billing_subscriptions_on_end` (after update of status to ended, D595) | 0104 |
 
 Dropped: `org_review_counts_for_types` (created 0062, dropped 0063).
 
@@ -398,14 +547,14 @@ Dropped: `org_review_counts_for_types` (created 0062, dropped 0063).
 ## Types, Realtime, storage
 
 - **Enum** `client_kb_job_status`: queued, researching, extracting, finalizing, succeeded, failed (0008).
-- **Realtime publication** `supabase_realtime`: `client_kb_jobs` (0008), `generations` (0014), `credit_transactions` (0022), `node_versions` (0030), `moodboard_items` (0040). One channel per screen, filtered client-side (performance rule 3).
+- **Realtime publication** `supabase_realtime`: `client_kb_jobs` (0008), `generations` (0014), `credit_transactions` (0022), `node_versions` (0030), `moodboard_items` (0040), `credit_grants` and `billing_subscriptions` (0099; owners only, through their `owners read` policies). One channel per screen, filtered client-side (performance rule 3).
 - **Storage bucket** `node-files` (public, 0004), legacy: nothing in the app uploads to it any more. Its `storage.objects` policies: `Public read node-files` (select, checks only `bucket_id`) stays, because old rows can still hold its public URLs. The insert and delete policies checked only `bucket_id` with no role, so the anon key could upload and delete; 0064 drops both, so writes are service role only (the one left is `removeObject` deleting an old supabase.co URL, `src/lib/storage/index.ts`). Every other file lives in Google Cloud Storage (`src/lib/storage/gcs.ts`), outside the migrations.
 
 ## Known leftovers
 
 Kept on purpose for now; don't build on them.
 
-- Legacy columns: `node_versions.approved_by` (never read), `node_versions.operator` (still the fallback maker name) and `decision` (read by eval), `node_version_annotations.frame_path` (always null since D249), `org_memberships.org_role` with its `org_memberships_last_owner` trigger (until the drop in D510).
+- Legacy columns: `node_versions.approved_by` (never read), `node_versions.operator` (still the fallback maker name) and `decision` (read by eval), `node_version_annotations.frame_path` (always null since D249), `org_memberships.org_role` with its `org_memberships_last_owner` trigger (until the drop in D548).
 - `generations.version_id` → node_versions and `generations.client_id` → clients have no `on delete` action (the default, no action); left as they are. `generations.user_id` and `canvas_reviews.created_by` have no FK.
 - `node_versions.org_id` and `moodboard_items.org_id` are nullable and filled by trigger.
 - `NODE_FILE_BUCKET` (`src/lib/nodes/file-constants.ts`) names the legacy bucket and has no reader.
