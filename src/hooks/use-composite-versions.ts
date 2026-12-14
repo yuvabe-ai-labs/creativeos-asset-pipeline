@@ -61,6 +61,8 @@ export function useCompositeVersions(nodeId: string, open: boolean, onPatch: Pat
       baseVersionId: string;
       intent: string;
       extraIds: string[];
+      /** D626 — Make real: the drawn-from pictures kept ticked. */
+      drawnFrom?: string[];
       prompt?: string;
       maskBase64?: string;
       maskMime?: string;

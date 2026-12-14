@@ -67,6 +67,16 @@ export function sheetsUnusable(imageIds: readonly string[], reason: string): Map
   return sheets.length > 0 ? new Map(sheets.map((id) => [id, reason])) : undefined;
 }
 
+/** The references never sent, with why: the profile sheets on Seedance. D633 — a storyboard panel
+ *  is sent like any picture; whether to wire it in is the operator's call. The focus view and the
+ *  route use this one rule. */
+export function unusableReferences(
+  imageIds: readonly string[],
+  opts: { provider: string | undefined },
+): Map<string, string> | undefined {
+  return opts.provider === "seedance" ? sheetsUnusable(imageIds, "Seedance can't use the profile sheet") : undefined;
+}
+
 export function selectReferences(input: SelectReferencesInput): SelectedReferences {
   const { images, roles, cap, modelLabel } = input;
   const reasons = new Map<string, string>();

@@ -170,7 +170,7 @@ export const SEQUENCE_VO_PREFIX = "Spoken over the whole sequence, in order: ";
  * at 2.7s and was cut off at the end (CaratLane Reel 02). The window is the ladder's, in seconds.
  */
 export function sequenceVoPrefix(totalSeconds: number): string {
-  return `Spoken over the whole sequence (0-${totalSeconds}s), starting in the first second and finished before ${totalSeconds}s, in order: `;
+  return `Spoken over the whole sequence (0-${totalSeconds}s), starting at once and finished before ${totalSeconds}s, in order: `;
 }
 
 /** D484 — whether a prompt paragraph is the sequence voiceover `sequenceVoPrefix` introduces. */
@@ -184,13 +184,13 @@ export function isSequenceVoParagraph(paragraph: string): boolean {
  * separate SPEECH_TIMING sentence on top.
  */
 export function shortSequenceVoPrefix(totalSeconds: number): string {
-  return `Spoken in order over the whole clip (0-${totalSeconds}s), starting in the first second, done by ${totalSeconds}s: `;
+  return `Spoken in order over the whole clip (0-${totalSeconds}s), starting at once, done by ${totalSeconds}s: `;
 }
 
 /** `sequenceVoPrefix` on a voiceover paragraph swapped for `shortSequenceVoPrefix`. */
 export function withShortSequenceVoPrefix(paragraph: string): string {
   return paragraph.replace(
-    /^Spoken over the whole sequence \(0-(\d+)s\), starting in the first second and finished before \d+s, in order: /,
+    /^Spoken over the whole sequence \(0-(\d+)s\), starting at once and finished before \d+s, in order: /,
     (_, total: string) => shortSequenceVoPrefix(Number(total)),
   );
 }

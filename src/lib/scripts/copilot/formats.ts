@@ -4,8 +4,11 @@
 // D464 — no format holds a review beat: reviews were one client's requirement. A reel gets one
 // only when the person asks for it.
 
+import type { ScriptType } from "../script-types";
+
 export type FormatBeat = { label: string; does: string };
-export type ScriptFormat = { name: string; beats: FormatBeat[]; realPersonLead: boolean };
+/** `scriptType` (D623): the type a script written in this format has. */
+export type ScriptFormat = { name: string; beats: FormatBeat[]; realPersonLead: boolean; scriptType: ScriptType | null };
 
 const HOOK: FormatBeat = { label: "HOOK", does: "the lead's moment, a line to camera" };
 const INTRO: FormatBeat = { label: "INTRO", does: "the situation or the problem" };
@@ -24,8 +27,8 @@ const UGC_END: FormatBeat[] = [
 const TOPIC = (n: number): FormatBeat => ({ label: `TOPIC ${n}`, does: "a point about this reel's topic, labelled for it" });
 
 export const SCRIPT_FORMATS: readonly ScriptFormat[] = [
-  { name: "UGC", beats: [HOOK, INTRO, ...UGC_MIDDLE, ...UGC_END], realPersonLead: false },
-  { name: "Founder-led", beats: [HOOK, INTRO, TOPIC(1), TOPIC(2), TOPIC(3), TOPIC(4), TOPIC(5), PROOF, OUTRO], realPersonLead: true },
+  { name: "UGC", beats: [HOOK, INTRO, ...UGC_MIDDLE, ...UGC_END], realPersonLead: false, scriptType: null },
+  { name: "Founder-led", beats: [HOOK, INTRO, TOPIC(1), TOPIC(2), TOPIC(3), TOPIC(4), TOPIC(5), PROOF, OUTRO], realPersonLead: true, scriptType: "founder-led" },
 ];
 
 /** The menu format named inside a free-typed answer ("like a UGC"); the longest name wins, so a

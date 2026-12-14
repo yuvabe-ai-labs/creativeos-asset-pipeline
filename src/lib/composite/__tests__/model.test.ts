@@ -13,8 +13,8 @@ import {
 } from "../model";
 
 describe("composite model (D312)", () => {
-  it("defaults to the model Seedance takes faces from", () => {
-    expect(COMPOSITE_DEFAULT_MODEL_ID).toBe(SEEDANCE_FACE_MODEL_ID);
+  it("defaults to Nano Banana 3 (D631)", () => {
+    expect(COMPOSITE_DEFAULT_MODEL_ID).toBe("gemini:gemini-nano-banana-3");
   });
 
   it("the operator's choice wins, avatar or not; nothing stored means the default", () => {

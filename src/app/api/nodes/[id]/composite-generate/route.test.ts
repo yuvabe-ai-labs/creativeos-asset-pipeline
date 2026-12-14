@@ -146,9 +146,9 @@ describe("POST composite-generate (D312)", () => {
     expect(sent().modelId).toBe("gemini:gemini-3-pro-image");
   });
 
-  it("defaults to Seedream when the request names no model", async () => {
+  it("defaults to Nano Banana 3 when the request names no model (D631)", async () => {
     await post({ instruction: "x" });
-    expect(sent().modelId).toBe(SEEDANCE_FACE_MODEL_ID);
+    expect(sent().modelId).toBe("gemini:gemini-nano-banana-3");
   });
 
   it("allows any model when no avatar is wired", async () => {
@@ -324,5 +324,41 @@ describe("POST composite-generate on a storyboard Composite (D454)", () => {
     delete stored.storyboardPanel;
     await post({ instruction: PANEL_PROMPT, modelId: "gemini:gemini-3-pro-image" });
     expect(getStoryboardVersionInputs).not.toHaveBeenCalled();
+  });
+});
+
+// D626 — Make real: the sketch redrawn as a real photograph from the pictures it was drawn from.
+describe("POST composite-generate: Make real (D626)", () => {
+  beforeEach(() => {
+    stored.storyboardPanel = "S1";
+    getVersionById.mockResolvedValue({ id: "v-sketch", node_id: "node-1", output: "https://cdn/sketch.png" });
+    getStoryboardVersionInputs.mockResolvedValue({
+      source: "storyboard", prompt: "Draw a sketch.",
+      referenceImageUrls: ["https://cdn/maya-front.png", "https://cdn/maya-left.png", "https://cdn/pack.png", "https://cdn/clients/c/scripts/s/assets/house-style-v1.jpg"],
+    });
+    loadCompositeInputs.mockResolvedValue({ ok: true, refs: [FILE_REF], avatarIds: [], contexts: [] });
+  });
+  const real = (drawnFrom?: string[]) =>
+    post({ instruction: "the same framing", modelId: "gemini:gemini-3-pro-image", edit: { baseVersionId: "v-sketch", intent: "real", ...(drawnFrom ? { drawnFrom } : {}) } });
+
+  it("sends the sketch, then every picture it was drawn from without the house style, with the real-photo template and the person rule", async () => {
+    const res = await real();
+    expect(res.status).toBe(202);
+    expect(sent().referenceUrls).toEqual(["https://cdn/sketch.png", "https://cdn/maya-front.png", "https://cdn/maya-left.png", "https://cdn/pack.png"]);
+    expect(sent().prompt).toMatch(/^Image 1 is a storyboard sketch\. Use it only for its framing/);
+    expect(sent().prompt).toMatch(/never a drawing/);
+    expect(sent().prompt).toMatch(/same face/);
+    expect(sent().inputsUsed).toMatchObject({ mode: "edit", intent: "real" });
+  });
+
+  it("sends only the drawn-from pictures the operator kept, and never one the sketch was not drawn from", async () => {
+    await real(["https://cdn/pack.png", "https://evil/other.png"]);
+    expect(sent().referenceUrls).toEqual(["https://cdn/sketch.png", "https://cdn/pack.png"]);
+  });
+
+  it("refuses when nothing is left to make it real from, before reserving", async () => {
+    const res = await real([]);
+    expect(res.status).toBe(400);
+    expect(start).not.toHaveBeenCalled();
   });
 });

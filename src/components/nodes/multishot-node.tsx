@@ -16,7 +16,7 @@ import { MultishotFocusView } from "./multishot-focus-view";
 import { GuidedNextButton } from "@/components/canvas/guided-next-button";
 import { totalOf, type MultishotCut } from "@/lib/nodes/multishot-cuts";
 import { commitDraft } from "@/lib/nodes/multishot-draft";
-import { foldMultishotVoiceover } from "@/lib/nodes/voiceover";
+import { foldMultishotVoiceover, linesTooLong, secondsToSay } from "@/lib/nodes/voiceover";
 import { multishotCapabilityFor, checkLadder } from "@/lib/nodes/multishot-models";
 import type { MultishotNodeData } from "@/lib/canvas-nodes";
 
@@ -133,6 +133,13 @@ export function MultishotNode({ id, data, selected }: NodeProps) {
             ))}
           </div>
 
+          {/* D642 — on the card, not only in the focus view: a clip too short for its lines cuts them off. */}
+          {linesTooLong(folded.sequenceVoiceover, total) && (
+            <p className="mt-1.5 flex items-center gap-1 px-1.5 text-[0.6rem] text-destructive">
+              <TriangleAlert className="size-3 shrink-0" strokeWidth={1.5} />
+              The lines need about {secondsToSay(folded.sequenceVoiceover)}s; this clip is {total}s.
+            </p>
+          )}
           {!ladder.ok && (
             <p className="mt-1.5 flex items-center gap-1 px-1.5 text-[0.6rem] text-destructive">
               <TriangleAlert className="size-3 shrink-0" strokeWidth={1.5} />

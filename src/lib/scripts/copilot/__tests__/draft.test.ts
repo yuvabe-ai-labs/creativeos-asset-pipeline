@@ -5,14 +5,14 @@ import type { DraftOutput, ShotFields } from "../output";
 
 const AVATAR = "7a2d3c4e-0000-4000-8000-000000000002";
 const shot = (beat: string, vo: string, card: string, onScreen: string[] = ["sara"], lengthSeconds = 4): ShotFields =>
-  ({ beat, lengthSeconds, visual: `${beat} visual`, vo, onScreenText: card, onScreen, products: [], location: "" });
+  ({ beat, lengthSeconds, visual: `${beat} visual`, vo, onScreenText: card, onScreen, voSpeaker: "", products: [], location: "" });
 
 const draft = (over: Partial<DraftOutput> = {}): DraftOutput => ({
   header: { title: "Kerala Piravi at our table", format: "UGC", region: "South", postDate: "Sun 1 Nov (Kerala Piravi)", theme: "Kerala Piravi", aspect: "9:16", targetLength: "45 to 55 sec", production: "AI-generated" },
-  context: { purpose: "p", settingAndCamera: "s", disclaimers: "D1, D2, D4.", watchOuts: ["Keep it Kerala only."] },
+  context: { purpose: "p", settingAndCamera: "s", disclaimers: "D1, D2, D4.", watchOuts: ["Keep it Kerala only."], howItsMade: "" },
   cast: [
-    { key: "sara", name: "Saraswathi", description: "55, Thrissur.", avatarId: AVATAR, isLead: true },
-    { key: "rajan", name: "Rajan", description: "58, mundu.", avatarId: null, isLead: false },
+    { key: "sara", name: "Saraswathi", description: "55, Thrissur.", manner: "", avatarId: AVATAR, isLead: true },
+    { key: "rajan", name: "Rajan", description: "58, mundu.", manner: "", avatarId: null, isLead: false },
   ],
   shots: [
     shot("HOOK", "Happy Kerala Piravi.", "Kerala Piravi"),

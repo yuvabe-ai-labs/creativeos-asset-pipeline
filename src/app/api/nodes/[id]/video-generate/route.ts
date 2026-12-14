@@ -27,6 +27,7 @@ import {
   resolveVideoGenPrompt,
   roleDialectOfResolved,
 } from "@/lib/video-gen/resolve-prompt";
+import { withFoodNegative } from "@/lib/video-gen/food-negative";
 import { referenceRolesLine } from "@/lib/nodes/ref-roles";
 import { withRequestLines } from "@/lib/video-gen/request-prompt";
 import { NO_ON_SCREEN_TEXT_LINE, soundDesignClause } from "@/lib/video-gen/compose-omni-prompt";
@@ -36,7 +37,7 @@ import { totalOf } from "@/lib/nodes/multishot-cuts";
 import { mapUpstreamForVideo } from "@/lib/nodes/resolve-inputs";
 import { getPromptUpstream, presenterVoiceForSeedance, withAvatarImages } from "@/lib/avatars/presenter-server";
 import { scriptAssetIds, withScriptAssetImages } from "@/lib/scripts/asset-nodes";
-import { referenceCapFor, selectReferences, sheetsUnusable } from "@/lib/video-gen/select-references";
+import { referenceCapFor, selectReferences, unusableReferences } from "@/lib/video-gen/select-references";
 import {
   missingRefsMessage,
   refEntriesOf,
@@ -106,6 +107,7 @@ export async function POST(
       upstream,
       getPromptUpstream,
       singleTakeTargetFor(config),
+      clientId,
     );
     if (!resolved.ok) return apiError(resolved.reason, 400);
     // BUG-010 — a citation whose image is gone would ship as plain text where a token belongs.
@@ -265,6 +267,7 @@ export async function POST(
     const avatarFrontId = promptUpstream.find((u) => u.data.presenter === true)?.nodeId ?? null;
     const avatarSheet = promptUpstream.find((u) => u.data.presenter === "sheet")?.nodeId ?? null;
     const assetIds = scriptAssetIds(allUpstream);
+    const roleLabels = refRoleLabels(resolved, allUpstream);
     // D428 — on Omni each frame takes one of the reference slots.
     const refCap = referenceCapFor(config.imageInputs, {
       hasStartFrame: Boolean(startFrameUrl),
@@ -283,9 +286,8 @@ export async function POST(
       assetAngleIds: new Set(assetIds.angles),
       storyboardIds: new Set(assetIds.storyboard),
       framesExcludeReferences: areFramesAndRefsExclusive(config.rules),
-      unusable: config.provider === "seedance"
-        ? sheetsUnusable(orderedImages.map((img) => img.nodeId), "Seedance can't use the profile sheet")
-        : undefined,
+      // D633 — only Seedance's profile sheets are held back; a storyboard panel is sent like any picture.
+      unusable: unusableReferences(orderedImages.map((img) => img.nodeId), { provider: config.provider }),
     });
     if (selection.overCap > 0) {
       return apiError(
@@ -302,7 +304,7 @@ export async function POST(
     // is sent so it agrees with the prompt's own tokens; D445 — and no on-screen text on every model.
     const rolesLine = referenceRolesLine(
       selection.sent,
-      refRoleLabels(resolved, allUpstream),
+      roleLabels,
       roleDialectOfResolved(resolved, selection.sent, singleTake),
     );
     // The plan was measured against the model's whole-prompt ceiling (Kling: 3072) BEFORE these
@@ -313,6 +315,10 @@ export async function POST(
       withRequestLines(prompt, { provider: config.provider, rolesLine }),
       withRequestLines(prompt, { provider: config.provider, rolesLine: "" }),
     ].find(fits) ?? prompt;
+    // D634 — a clip that handles food gets the food avoid words, where the model takes an avoid list.
+    if ("negative_prompt" in resolvedParams) {
+      resolvedParams.negative_prompt = withFoodNegative(String(resolvedParams.negative_prompt ?? ""), prompt);
+    }
     // If model doesn't support end frame, clear it
     if (!config.imageInputs.endFrame) endFrameUrl = undefined;
 

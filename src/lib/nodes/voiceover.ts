@@ -1,6 +1,7 @@
 // D267 — script voiceover: the mapping check, and (Task 3) the per-model renderer.
 // Pure and browser-safe: the Script node, the renderers and the API routes all import it.
 import type { ReelScript, ReelShot, VoLine } from "./reel-script";
+import { neededSeconds } from "@/lib/scripts/copilot/speaking-length";
 
 export const VO_MAPPING_ISSUE =
   "VO mapping dropped or changed a line — re-parse or edit the shot lines.";
@@ -265,7 +266,10 @@ export function renderVoiceover(lines: VoLine[] | undefined): string {
       const delivery = l.delivery?.trim();
       const language = l.language?.trim();
       // D472 — where the voice comes from is said on every line, so the model never has to guess.
-      const who = !speaker || speaker === "narrator" ? "Voiceover, off-screen" : `${speaker} says on camera`;
+      // D629 — a named speaker the script keeps out of every shot is heard, not seen.
+      const who = !speaker || speaker === "narrator"
+        ? "Voiceover, off-screen"
+        : l.offScreen ? `${speaker}'s voice, off-screen` : `${speaker} says on camera`;
       const deliveryPart = delivery ? ` (${delivery})` : "";
       const languagePart = language && language.toLowerCase() !== "english" ? ` in ${language}` : "";
       return `${who}${deliveryPart}${languagePart}: "${l.text}"`;
@@ -274,16 +278,20 @@ export function renderVoiceover(lines: VoLine[] | undefined): string {
 }
 
 /**
- * D474 — about how many seconds the lines take to say, at an unhurried read (2.5 words a second),
- * rounded up. Words are counted by spaces, so it holds for any language written with them.
+ * D474, D642 — the seconds a clip needs for its lines: the script's own speaking-length rule (0.4 s a
+ * word plus 1.5 s to start and finish, at least 5 s, a number counted a word per digit). The old
+ * 2.5-words-a-second count let Reel 45's "Jackfruit365 Green Jackfruit Flour. Available on Amazon."
+ * pass in 4 s; it needs 6. 0 for no words.
  */
 export function secondsToSay(lines: VoLine[] | undefined): number {
-  const words = (lines ?? []).reduce((n, l) => n + (l.text.trim() ? l.text.trim().split(/\s+/).length : 0), 0);
-  return Math.ceil(words / 2.5);
+  return neededSeconds((lines ?? []).map((l) => l.text.trim()).filter(Boolean).join(" "));
 }
 
-/** D474 — a clip needs about a second beyond the words: a moment before the first and after the last. */
-export const SPEECH_ROOM_SECONDS = 1;
+/** D642 — the clip is too short for its lines: they would be cut off at its end. */
+export function linesTooLong(lines: VoLine[] | undefined, clipSeconds: number): boolean {
+  const needed = secondsToSay(lines);
+  return needed > 0 && needed > clipSeconds;
+}
 
 /**
  * D267 (Task 5) — how the WRITER is told a line exists, without handing it the words to place: a
@@ -305,7 +313,8 @@ export function describeVoLineForWriter(line: VoLine): string {
   const delivery = line.delivery?.trim();
   const onScreen = isOnScreenLine(line);
   const who = onScreen ? speaker : "narrator";
-  const where = onScreen ? "on-screen" : "off-screen";
+  // D629 — a named speaker who is in none of these shots is heard over them, never shown.
+  const where = onScreen && !line.offScreen ? "on-screen" : onScreen ? "off-screen, a voice over these shots; never show them" : "off-screen";
   const deliveryPart = delivery ? `, ${delivery}` : "";
   return `${who} (${where}${deliveryPart}): "${line.text}"`;
 }

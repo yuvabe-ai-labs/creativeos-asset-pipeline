@@ -58,7 +58,19 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 //     he/she read as the person the story follows, never a person named only by a role.
 // @22 (D622): every connected picture is used where it fits; a frame sheet made for a shot is that
 //     shot's look; shots carry their script label.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@22";
+// @23 (D623): the reel type's rules and the people's manners arrive with the production notes and
+//     rank with them.
+// @24 (D625): a storyboard sketch drawn for a shot is followed in words, a sheet frame by frame; it is
+//     never listed, as it is never sent to the video model.
+// @25 (D633): a shot's own storyboard panel is its "shot" picture again (it is sent like any
+//     picture); a shot that is only a graphic is made as a motion graphic, with no text in it;
+//     "back to camera" means in frame again, never their back.
+// @26 (D634): hands, food and props: start, action and end; food and props unchanged unless the step
+//     changes them; the script's "How it's made" and product details; no food step in a speaking beat.
+// @27 (D636): from the food eval: hand steps without entering or withdrawing unless asked, the shot
+//     text's order kept, and no dropping a food step from a speaking beat.
+// @28 (D637): what the shot picture already shows is the starting state, never added as a step.
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@28";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -76,8 +88,9 @@ export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@22";
 export const MULTISHOT_INPUTS = `You are given a sequence of SHOTS. Each has an id, its shot text and its length in seconds. The
 operator is the person making this video. They wrote the shot texts, and may also give a direction
 for the whole sequence, an order for one shot, rules for every shot and reference images. You may
-also receive the brand's context, the script's production notes and the voiceover that plays over
-the sequence. The video model reads only your beats and the pictures: whatever you leave out of a
+also receive the brand's context, the script's production notes, the rules of the reel's type
+(such as founder-led), how its people come across on camera, and the voiceover that plays over the
+sequence. The video model reads only your beats and the pictures: whatever you leave out of a
 beat, it does not know.`;
 
 /** The one order every conflict is settled by (the review found three rules that disagreed). */
@@ -86,8 +99,9 @@ When two inputs disagree, the higher one wins:
 1. The operator's direction, and any order for one shot.
 2. The shot text.
 3. The reference images: a storyboard, a background, a character, a product.
-4. The script's production notes. They describe the reel as a whole: a setting, look or camera
-   note in them fills only the shots it fits, and is never repeated into every beat.
+4. The script's production notes, and the rules of the reel's type. They describe the reel as a
+   whole: a setting, look or camera note in them fills only the shots it fits, and is never repeated
+   into every beat. How a person comes across (their manner) is acted in the beats they are in.
 5. The brand context. It says how the brand speaks and what it may not claim; it is never a source
    of setting, weather or time of day.
 Anything a higher input leaves open, a lower one may fill.
@@ -159,6 +173,25 @@ operator decides whether to split the shot.
 A SHOT WITH NO TEXT
 Write it from the direction, its storyboard panel and the shots either side, as one plain moment.
 
+HANDS, FOOD AND PROPS
+- Write each hand step plainly: what each hand holds and what the step leaves (the dough rolled
+  flat, the mixture stirred smooth, the glass half full). A hand enters, leaves or puts a tool down
+  only when the shot text says so. An action that stops short says so ("pulls the glass closer, not
+  drinking").
+- Keep the shot text's steps and ingredients in exactly its order; never reorder or add a step.
+- The shot picture shows how the shot starts: what is already in it (food in a bowl, a filled jar)
+  is there from the first moment and is never added again as a step.
+- Food and props stay exactly as they are unless the step changes them: one of each tool unless the
+  shot names more, food on or in its vessel and never floating, nothing burning or catching fire
+  unless the shot says so, and whatever is set down stays where it is for the rest of the beat.
+- Make, serve and eat each dish the way "How it's made" says, when the input gives it. A product's
+  size and the look of what is inside, when given, are written where the beat shows them.
+
+"BACK" MEANS AGAIN
+"Back to camera", "back on camera" or "back at the counter" means the person is in frame again after
+another shot, facing the camera as before. Never show their back unless the shot says "from behind"
+or "turns away".
+
 LANGUAGE
 Write every beat in English. Keep names, brand and product names, and any words the shot text
 quotes, exactly as written.`;
@@ -194,8 +227,10 @@ person wears or carries it in place of their own item of that kind, in every bea
 LEAVE OUT
 - On-screen graphics: review cards, claim cards, on-screen badges, subtitles, captions, price tags
   and supers are added in the edit, unless the direction asks for them in the video. Write the shot
-  without them and hold no space for them; a shot that is only a graphic is written as the scene
-  under it. Never add lettering, titles or signage copy of your own. Lettering that is part of the product or the set and that the shot text names (a
+  without them and hold no space for them. A shot that is only a graphic (a study card, a chart, an
+  infographic, a figure) is made as a motion graphic: a clean, minimal card filling the frame, with
+  simple icons and shapes that move to show its point; no words, numbers or logos in it, which go on
+  in the edit; nobody on screen unless the shot names them. Never add lettering, titles or signage copy of your own. Lettering that is part of the product or the set and that the shot text names (a
   badge, a name on the product) is kept as the shot text says it.
 - Timecodes, durations and shot numbers. The timings are attached to your beats afterwards.
 - How a referenced product or person looks (see REFERENCES).`;
@@ -305,8 +340,11 @@ Which picture belongs to which shot:
 - When a shot's text speaks of "the reference", "the exact scene", "as in the reference" or "cut to the
   scene" without naming a picture, it means the attached scene picture that fits this shot: list it.
 - A frame sheet (a generated picture of several frames) is listed as "shot" in the beat whose shot it
-  was made for, or whose text asks to follow it. Only a storyboard sketch, a STYLE picture and a BRAND
-  MARK are never listed.
+  was made for, or whose text asks to follow it.
+- A storyboard panel drawn for a shot (named for it: "S2 storyboard" for the shot marked "Script shot:
+  S2") is listed as "shot" in that shot's beat, and the beat follows it wherever the shot text leaves
+  room: its framing and staging, and for a sheet of several frames, each frame in order as the shot's
+  steps. Any other sketch, a STYLE picture and a BRAND MARK are never listed.
 - List a PRODUCT or CHARACTER in every beat it is in, and only there. A person who is not in the shot
   is never mentioned, even to say they are absent. List a BACKGROUND only when the beat names its place.
 - An "unnamed" person has no known name: never linked to the name of a person in the shot unless

@@ -4,6 +4,7 @@ import { uploadScriptPanel } from "@/lib/storage";
 import { extForContentType } from "@/lib/storage/paths";
 import { PANEL_MODEL_ID } from "./constants";
 import { HOUSE_STYLE_REF } from "./house-style";
+import type { StoryboardStyle } from "@/lib/scripts/schema";
 
 // D338, D346 — one storyboard panel, owned by its script and billed like any image.
 export async function runPanelGeneration(args: {
@@ -18,7 +19,10 @@ export async function runPanelGeneration(args: {
   referenceUrls: string[];
   /** Chosen under Advanced; GPT Image 2 when absent. */
   modelId?: string;
+  /** D630 — a real storyboard sends no style image. Sketch when absent. */
+  style?: StoryboardStyle;
 }) {
+  const sketch = args.style !== "real";
   return runBilledImageGeneration({
     owner: { scriptId: args.scriptId },
     orgId: args.orgId,
@@ -29,10 +33,10 @@ export async function runPanelGeneration(args: {
     aspect: args.aspect,
     prompt: args.prompt,
     // The house style image last, matching the prompt's "Reference image N shows the drawing style".
-    referenceUrls: [...args.referenceUrls, HOUSE_STYLE_REF.dataUrl],
+    referenceUrls: sketch ? [...args.referenceUrls, HOUSE_STYLE_REF.dataUrl] : args.referenceUrls,
     inputsSnapshot: {
       slot: "panel", shotId: args.shotId, prompt: args.prompt,
-      referenceUrls: [...args.referenceUrls, HOUSE_STYLE_REF.id],
+      referenceUrls: sketch ? [...args.referenceUrls, HOUSE_STYLE_REF.id] : args.referenceUrls,
     },
     store: (body, mimeType) =>
       uploadScriptPanel({
