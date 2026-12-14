@@ -11,7 +11,7 @@ import { useScriptEdit } from "./script-edit-context";
 import { ScriptText } from "./script-text";
 import { ScriptHeaderFields } from "./script-header-fields";
 import { SCRIPT_CONTEXT_ANCHOR } from "@/lib/scripts/anchors";
-import { SCRIPT_TYPE_LABEL } from "@/lib/scripts/script-types";
+import { liveScriptType, SCRIPT_TYPE_LABEL } from "@/lib/scripts/script-types";
 
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -41,7 +41,7 @@ export function ScriptContextCard({ doc, stage, after, side, audience = "team" }
   // Spec 2: in the Generate workspace every section shows, empty or not, so it can be filled.
   const editing = useScriptEdit() !== null;
   const [addingWatchOut, setAddingWatchOut] = useState(false);
-  const facts = [headerLine(header), doc.scriptType ? SCRIPT_TYPE_LABEL[doc.scriptType] : "", header.theme, [header.aspect, header.targetLength].filter(Boolean).join(", "), header.production]
+  const facts = [headerLine(header), liveScriptType(doc.scriptType) ? SCRIPT_TYPE_LABEL[doc.scriptType!] : "", header.theme, [header.aspect, header.targetLength].filter(Boolean).join(", "), header.production]
     .filter(Boolean)
     .join(" · ");
   return (

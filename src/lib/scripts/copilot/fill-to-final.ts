@@ -2,6 +2,7 @@ import type { ScriptDoc } from "../schema";
 import { totalSeconds } from "../timeline";
 import { groupByBeat, timeShots } from "../timeline";
 import { HEADER_LABEL } from "./fields";
+import { liveScriptType } from "../script-types";
 import type { OpenItem, ScriptNotes } from "./schema";
 
 // Spec 2 §8 — "Final means ready for the client to read." Everything still standing between the
@@ -70,7 +71,7 @@ export function fillToFinal(doc: ScriptDoc | null, notes: ScriptNotes): OpenItem
 
   // D623 — a Founder-led lead's manner is what the writer acts in every speaking shot; the copilot
   // writes it only from a source, so an empty one is asked for rather than guessed.
-  const founderLead = doc.scriptType === "founder-led" ? doc.cast.find((c) => c.isLead) : undefined;
+  const founderLead = liveScriptType(doc.scriptType) === "founder-led" ? doc.cast.find((c) => c.isLead) : undefined;
   if (founderLead && !founderLead.manner?.trim()) {
     add(`cast.${founderLead.id}.manner`, `Character: ${founderLead.name}`, `How does ${founderLead.name} come across on camera: sitting or standing, their gestures, how they speak?`);
   }

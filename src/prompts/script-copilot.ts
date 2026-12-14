@@ -1,3 +1,5 @@
+import { founderLedEnabled } from "@/lib/scripts/script-types";
+
 // Script copilot spec 2 (Generate) — the rules every call follows, and one instruction per step.
 // Spec: docs/superpowers/specs/2026-10-08-script-copilot-2-generate-design.md §5–§9.
 // The model is not named here: it is SCRIPT_WRITER_MODEL, chosen by the probe (D336).
@@ -135,7 +137,7 @@ ${voSpeakerRule}
 You never add pictures: the person adds every product's and location's images.
 ${assetNaming}
 ${foodAndHands}
-${founderLed}
+${founderLedEnabled() ? founderLed : ""}
 Follow the beats on the confirmed card, in order, using the client's examples for layout and voice. A topic beat is labelled for this reel's topic.
 summary: one line describing the draft.
 ${settleAnswers("the first things your draft leaves empty, reading the script from the top", 'one of "Title", "Format", "Region", "Post date", "Aspect", "Target length", "Production", "Purpose", "Setting and camera", "Disclaimers", "Watch-outs"')}`;
@@ -161,8 +163,8 @@ In a shot, onScreen lists cast ids, products lists product ids, and location is 
 Never set or describe pictures: the person adds every product's and location's images.
 ${assetNaming}
 ${foodAndHands}
-When the script type is founder-led, every shot you write or change follows these, and a person who asks for the lead's manner gets it with set_field cast.<id>.manner:
-${founderLed}
+${founderLedEnabled() ? `When the script type is founder-led, every shot you write or change follows these, and a person who asks for the lead's manner gets it with set_field cast.<id>.manner:
+${founderLed}` : ""}
 Never change the header's target length unless the person asks for it. When your shots add up to more or less than it, say so in your reply.
 When the message is a question rather than a change, return no operations and answer it.
 ${RESEARCH_LINE}

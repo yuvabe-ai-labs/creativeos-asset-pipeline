@@ -10493,3 +10493,17 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 **Why.** Reel 45 (13 Dec 2026): the saved script had James as its only speaker and who is on screen in every shot, but every line reached the canvas as the narrator, so the operator set all nine by hand. Its outro, "Jackfruit365 Green Jackfruit Flour. Available on Amazon.", came as 3 s; the canvas counted 6 words and passed 4 s with no warning, and the clip was cut off. The operator lengthened S1, S3, S4, S6 and S9 by hand to the lengths this rule gives.
 
 **Rejected.** Deciding the speaker on the canvas from the script's on-screen lists alone (D640): it never ran, because the lines arrived as the narrator. Keeping a pasted script's timings as written: they cut lines off, so they are lengthened and listed for the person to check.
+
+### D643 — Founder-led reels are switched off in code until they are ready *(recorded 2026-12-14; refines D623)*
+
+**Decision.** `FOUNDER_LED_ENABLED` in `src/lib/scripts/script-types.ts` is `false`. While it is off:
+- no script becomes founder-led: a draft's format type and an import's reading are dropped (`liveScriptType`), and `set_field scriptType` is refused;
+- the Script type field is hidden, and a script already typed shows and acts as untyped;
+- the copilot's draft and edit instructions leave out the founder-led rules, and no lead's manner is asked for;
+- the multishot writer gets no reel-type rules and no manners.
+
+Everything else on the branch stays on: Real storyboards, Make real, a frame per step, graphic shots, the food rules, speakers decided by the script, and the speaking-length rule for every script. Tests run with it on (vitest.setup.ts mocks `founderLedEnabled`); `founder-led-switch.test.ts` checks the real value.
+
+**Why.** The storyboard and video fixes save the creative team time now; the founder-led script type needs more testing before it changes how real scripts are written.
+
+**Rejected.** An environment setting per deployment: a constant in code is enough until founder-led ships.

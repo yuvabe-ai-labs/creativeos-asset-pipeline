@@ -1,5 +1,5 @@
 import { scriptDocSchema, type ScriptDoc } from "../schema";
-import { parseScriptType, SCRIPT_TYPE_LABEL } from "../script-types";
+import { founderLedEnabled, liveScriptType, parseScriptType, SCRIPT_TYPE_LABEL } from "../script-types";
 import type { GenerateState, ScriptNotes } from "./schema";
 
 // Spec 2 §9 — one addressable text field of a script or its notes. Typing, inline AI edits, undo
@@ -68,7 +68,7 @@ export function readField(doc: ScriptDoc | null, notes: ScriptNotes, t: FieldTar
   switch (t.kind) {
     case "header": return doc.header[t.field];
     case "reelNumber": return doc.header.reelNumber === null ? "" : String(doc.header.reelNumber);
-    case "scriptType": return doc.scriptType ? SCRIPT_TYPE_LABEL[doc.scriptType] : "";
+    case "scriptType": { const type = liveScriptType(doc.scriptType); return type ? SCRIPT_TYPE_LABEL[type] : ""; }
     case "context": return doc.context[t.field] ?? "";
     case "watchOut": return doc.context.watchOuts[t.index] ?? null;
     case "cast": {
@@ -108,6 +108,8 @@ export function writeField(doc: ScriptDoc | null, notes: ScriptNotes, t: FieldTa
       // D623 — a type by its label or id; empty clears it. Anything else is refused, not dropped.
       const type = parseScriptType(value);
       if (type === null && value.trim() !== "") return { error: `"${value.trim()}" isn't a script type.` };
+      // D643 — no type can be set while founder-led is switched off.
+      if (type !== null && !founderLedEnabled()) return { error: "Script types aren't available yet." };
       next = { ...doc, scriptType: type };
       break;
     }

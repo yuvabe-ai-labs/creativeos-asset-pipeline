@@ -1,7 +1,7 @@
 "use client";
 
 import type { ScriptHeader } from "@/lib/scripts/schema";
-import type { ScriptType } from "@/lib/scripts/script-types";
+import { founderLedEnabled, liveScriptType, type ScriptType } from "@/lib/scripts/script-types";
 import { HEADER_LABEL } from "@/lib/scripts/copilot/fields";
 import { ScriptText } from "./script-text";
 import { ScriptTypeField } from "./script-type-field";
@@ -16,10 +16,13 @@ export function ScriptHeaderFields({ header, scriptType }: { header: ScriptHeade
         <dt className="w-28 shrink-0 text-muted-foreground">Reel number</dt>
         <dd><ScriptText path="header.reelNumber" value={header.reelNumber === null ? "" : String(header.reelNumber)} multiline={false} /></dd>
       </div>
-      <div className="flex items-center gap-2">
-        <dt className="w-28 shrink-0 text-muted-foreground">Script type</dt>
-        <dd><ScriptTypeField value={scriptType} /></dd>
-      </div>
+      {/* D643 — hidden while founder-led, the only type, is switched off. */}
+      {founderLedEnabled() && (
+        <div className="flex items-center gap-2">
+          <dt className="w-28 shrink-0 text-muted-foreground">Script type</dt>
+          <dd><ScriptTypeField value={liveScriptType(scriptType)} /></dd>
+        </div>
+      )}
       {FIELDS.map((f) => (
         <div key={f} className="flex gap-2">
           <dt className="w-28 shrink-0 text-muted-foreground">{HEADER_LABEL[f]}</dt>

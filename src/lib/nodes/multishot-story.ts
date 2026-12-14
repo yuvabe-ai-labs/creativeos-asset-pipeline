@@ -3,7 +3,7 @@
 // writer took "he" for the vendor the shot names. It gets the reel's purpose, the script shots just
 // before, and, when the script says it, who is on screen in each shot and who the lead is.
 import { shotLabel } from "@/lib/scripts/storyboard";
-import { SCRIPT_TYPE_LABEL, type ScriptType } from "@/lib/scripts/script-types";
+import { founderLedEnabled, liveScriptType, SCRIPT_TYPE_LABEL, type ScriptType } from "@/lib/scripts/script-types";
 import { REEL_TYPE_LAYERS } from "@/prompts/reel-type-layers";
 import type { ScriptPeople } from "@/lib/db/scripts";
 import type { VoLine } from "./reel-script";
@@ -76,8 +76,9 @@ export function storyForCuts(args: {
   }
   return {
     purpose: args.purpose.trim(), before, onScreen, labels,
-    scriptType: args.people?.scriptType ?? null,
-    manners: mannersFor(args.people, shownIds),
+    // D643 — the type's rules and the manners only while founder-led is switched on.
+    scriptType: liveScriptType(args.people?.scriptType),
+    manners: founderLedEnabled() ? mannersFor(args.people, shownIds) : [],
     castNames: args.people?.cast.map((c) => c.name) ?? [],
     howItsMade: args.people?.howItsMade ?? "",
     productDetails: (args.people?.products ?? []).filter((p) => p.size || p.looks),

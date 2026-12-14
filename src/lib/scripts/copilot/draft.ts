@@ -2,7 +2,7 @@ import {
   scriptDocSchema, MAX_LOCATIONS, MAX_PRODUCTS,
   type CastMember, type Product, type ScriptDoc, type ScriptLocation, type Shot,
 } from "../schema";
-import type { ScriptType } from "../script-types";
+import { liveScriptType, type ScriptType } from "../script-types";
 import type { DraftOutput, ShotFields } from "./output";
 import { fitSpeakingLengths } from "./speaking-length";
 
@@ -174,7 +174,8 @@ export function toScriptDoc(
     shots: raw.map((_, i) => carryShot(raw, i)),
     products,
     locations,
-    scriptType: opts.scriptType ?? null,
+    // D643 — none while founder-led is switched off.
+    scriptType: liveScriptType(opts.scriptType),
   });
   // D623 — a written draft's speaking shots fit their words. A pasted script keeps its own timings.
   return opts.fitLengths ? fitSpeakingLengths(doc) : doc;
