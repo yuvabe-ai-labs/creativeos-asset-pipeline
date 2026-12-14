@@ -641,11 +641,11 @@ export function VideoPromptFocusView({
                     omni={effectiveProvider === "gemini-omni"}
                   />
 
-                  {/* Target model + Speed share one row so the column stays short enough
-                      not to scroll. Both hug their own chips and sit left — stretching
-                      Speed across the leftover width is what wrapped its third chip. */}
-                  <div className="flex items-start gap-6">
-                    <div className="shrink-0">
+                  {/* Target model + Speed share one row while they fit, both hugging their chips
+                      on the left. With more models live, Speed drops to the next line and the
+                      model chips wrap inside the column, so the row never scrolls sideways. */}
+                  <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+                    <div className="min-w-0 max-w-full">
                       <TargetProviderSelect
                         value={effectiveProvider}
                         onChange={(p) => onPatch({ targetProvider: p })}
