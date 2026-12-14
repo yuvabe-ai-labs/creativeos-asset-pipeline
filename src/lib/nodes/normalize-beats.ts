@@ -1,6 +1,6 @@
 // D286 — the server's clean-up of a model's scene split. The model is asked to make beat lengths
 // add up; this makes it true whatever it returned, so every consumer downstream can rely on it.
-import type { ReelScript, ReelShot, SceneBeat } from "./reel-script";
+import type { ReelScript, ReelShot, SceneBeat, VoLine } from "./reel-script";
 import { shotSeconds } from "./group-shots";
 import { MIN_CUT_SECONDS } from "./multishot-cuts";
 import { sceneFingerprint } from "./scene-beats";
@@ -47,6 +47,20 @@ export function normalizeBeats(row: ReelShot, raw: SceneBeat[] | undefined): Sce
   }));
 }
 
+/** D642 — a parsed line's off-screen flag: a named person's voice off-screen is kept, and marked as
+ *  decided by the script (`placed`), so nothing on the canvas works it out again; a "false" or a
+ *  narrator's flag is dropped. */
+export function normalizeParsedLines(lines: unknown): VoLine[] | undefined {
+  if (!Array.isArray(lines)) return undefined;
+  return lines.flatMap((raw) => {
+    if (!raw || typeof raw !== "object") return [];
+    const { offScreen, ...l } = raw as VoLine & { offScreen?: unknown };
+    if (typeof l.text !== "string" || typeof l.speaker !== "string") return [];
+    const named = l.speaker.trim() && l.speaker.trim() !== "narrator";
+    return [offScreen === true && named ? { ...l, offScreen: true as const, placed: true as const } : l];
+  });
+}
+
 /** Normalise every row's beats and stamp the fingerprint of the row as the parse returned it. */
 export function stampSceneBeats(script: ReelScript): ReelScript {
   const shots = script.visual_script?.shots;
@@ -57,6 +71,7 @@ export function stampSceneBeats(script: ReelScript): ReelScript {
       ...script.visual_script,
       shots: shots.map((s) => ({
         ...s,
+        ...(s.voiceover !== undefined ? { voiceover: normalizeParsedLines(s.voiceover) } : {}),
         beats: normalizeBeats(s, s.beats),
         beatsFor: sceneFingerprint(s),
       })),

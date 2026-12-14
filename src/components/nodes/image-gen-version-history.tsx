@@ -35,6 +35,9 @@ export type ImageGenVersionSummary = {
     baseVersionId?: string | null;
     instruction?: string;
     intent?: string;
+    /** D454 — "storyboard" on a storyboard Composite's v1; D626 reads its pictures back. */
+    source?: string;
+    referenceImageUrls?: string[];
   };
   // Real settled credits — null for legacy versions predating the credit system.
   creditsCharged?: number | null;

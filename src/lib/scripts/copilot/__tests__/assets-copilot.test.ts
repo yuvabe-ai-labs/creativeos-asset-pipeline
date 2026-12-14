@@ -16,19 +16,19 @@ const op = (o: Partial<EditOp> & Pick<EditOp, "op">): EditOp => ({
   itemId: null, product: null, location: null, ...o,
 });
 const fields = (o: Partial<ShotFields> = {}): ShotFields => ({
-  beat: "HOOK", lengthSeconds: 4, visual: "v", vo: "", onScreenText: "", onScreen: [], products: [], location: "", ...o,
+  beat: "HOOK", lengthSeconds: 4, visual: "v", vo: "", onScreenText: "", onScreen: [], voSpeaker: "", products: [], location: "", ...o,
 });
 
 const draft = (over: Partial<DraftOutput> = {}): DraftOutput => ({
   header: { title: "T", format: "UGC", region: "South", postDate: "", theme: "", aspect: "9:16", targetLength: "", production: "" },
-  context: { purpose: "", settingAndCamera: "", disclaimers: "None apply.", watchOuts: ["w"] },
-  cast: [{ key: "james", name: "James", description: "", avatarId: null, isLead: true }],
+  context: { purpose: "", settingAndCamera: "", disclaimers: "None apply.", watchOuts: ["w"], howItsMade: "" },
+  cast: [{ key: "james", name: "James", description: "", manner: "", avatarId: null, isLead: true }],
   shots: [
     fields({ onScreen: ["james"], products: ["pouch"], location: "studio" }),
     fields({ beat: "OUTRO", products: ["pouch", "Jar", "nothing-like-this"], location: "Podcast Set" }),
     fields({ beat: "OUTRO", location: "nowhere" }),
   ],
-  products: [{ key: "pouch", name: "Jackfruit365 pouch" }, { key: "jar", name: "Jar" }],
+  products: [{ key: "pouch", name: "Jackfruit365 pouch", size: "", looks: "" }, { key: "jar", name: "Jar", size: "", looks: "" }],
   locations: [{ key: "studio", name: "Podcast set", description: "A warm studio desk, microphone arm." }],
   summary: "",
   suggestions: [], answers: [],
@@ -73,14 +73,14 @@ describe("copilot edit ops on products and locations", () => {
   it("adds, renames and removes a product, removal reaching the shots", () => {
     const shotId = base.shots[0].id;
     const withJar = ok([
-      op({ op: "add_product", product: { productId: null, name: "Jar" } }),
+      op({ op: "add_product", product: { productId: null, name: "Jar", size: "", looks: "" } }),
       op({ op: "update_shot", shotId, shot: fields({ products: ["pouch", "jar"], location: "kitchen" }) }),
-      op({ op: "update_product", product: { productId: "pouch", name: "Green pouch" } }),
+      op({ op: "update_product", product: { productId: "pouch", name: "Green pouch", size: "", looks: "" } }),
     ]).doc;
     expect(withJar.products.map((p) => [p.id, p.name])).toEqual([["pouch", "Green pouch"], ["jar", "Jar"]]);
     expect(withJar.shots[0]).toMatchObject({ products: ["pouch", "jar"], location: "kitchen" });
 
-    const r = applyOps(withJar, notes, [op({ op: "remove_product", product: { productId: "pouch", name: "" } })], gen);
+    const r = applyOps(withJar, notes, [op({ op: "remove_product", product: { productId: "pouch", name: "", size: "", looks: "" } })], gen);
     expect(r.ok && r.doc.shots[0].products).toEqual(["jar"]);
     expect(r.ok && r.touchedShotIds).toContain(shotId);
   });
@@ -95,7 +95,7 @@ describe("copilot edit ops on products and locations", () => {
   });
 
   it("names the change that failed", () => {
-    const r = applyOps(base, notes, [op({ op: "update_product", product: { productId: "ghost", name: "x" } })], gen);
+    const r = applyOps(base, notes, [op({ op: "update_product", product: { productId: "ghost", name: "x", size: "", looks: "" } })], gen);
     expect(r).toEqual({ ok: false, error: 'Change 1 (update_product): There is no product "ghost".' });
   });
 });
@@ -103,7 +103,7 @@ describe("copilot edit ops on products and locations", () => {
 describe("import reads products and locations from the paste", () => {
   const raw = {
     ...REEL_07_IMPORT,
-    products: [{ key: "flour", name: "Jackfruit365 flour pack" }],
+    products: [{ key: "flour", name: "Jackfruit365 flour pack", size: "", looks: "" }],
     locations: [{ key: "kitchen", name: "Rhea's kitchen", description: "A small city kitchen." }],
     shots: REEL_07_IMPORT.shots.map((s, i) => (i === 3 ? { ...s, products: ["flour"], location: "kitchen" } : s)),
   };
@@ -120,5 +120,29 @@ describe("import reads products and locations from the paste", () => {
     expect(r.notes.confirmations.map((c) => c.text)).toContain(
       "The products and locations were read from the paste: Jackfruit365 flour pack, Rhea's kitchen. Check them, and add their pictures.",
     );
+  });
+});
+
+describe("food and product details (D634)", () => {
+  it("keeps the draft's size, looks and how-it's-made, and leaves blanks out", () => {
+    const doc = toScriptDoc(draft({
+      context: { purpose: "", settingAndCamera: "", disclaimers: "None apply.", watchOuts: ["w"], howItsMade: "Flatbread: rolled thin, cooked on a flat pan." },
+      products: [{ key: "pouch", name: "Pouch", size: "200 g pouch", looks: "fine beige flour" }, { key: "jar", name: "Jar", size: "", looks: "" }],
+    }), { reelNumber: 1, avatarIds: new Set() });
+    expect(doc.context.howItsMade).toBe("Flatbread: rolled thin, cooked on a flat pan.");
+    expect(doc.products).toEqual([
+      { id: "pouch", name: "Pouch", images: [], size: "200 g pouch", looks: "fine beige flour" },
+      { id: "jar", name: "Jar", images: [] },
+    ]);
+  });
+
+  it("adds and updates a product's size and looks through the copilot's ops", () => {
+    const base = toScriptDoc(draft(), { reelNumber: 1, avatarIds: new Set() });
+    const r = applyOps(base, { brief: "", confirmations: [] }, [
+      op({ op: "add_product", product: { productId: null, name: "Bottle", size: "500 ml bottle", looks: "" } }),
+      op({ op: "update_product", product: { productId: "jar", name: "Jar", size: "small glass jar", looks: "thick white curd" } }),
+    ], gen);
+    expect(r.ok && r.doc.products.find((p) => p.id === "bottle")).toMatchObject({ size: "500 ml bottle" });
+    expect(r.ok && r.doc.products.find((p) => p.id === "jar")).toMatchObject({ size: "small glass jar", looks: "thick white curd" });
   });
 });

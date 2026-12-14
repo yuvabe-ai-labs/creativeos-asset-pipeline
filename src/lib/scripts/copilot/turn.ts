@@ -17,7 +17,7 @@ import type { PartialDraft } from "./partial-draft";
 import { applyOps, beforeAfter, staleTargets, type OpsGen } from "./ops";
 import { anglesOutputSchema, cardOutputSchema, detectOutputSchema, draftOutputSchema, editTurnSchema, extractionSchema, inlineOutputSchema } from "./output";
 import { nextReelNumber, renderAvatars, renderLibrary, renderSignalBrief } from "./prompt-context";
-import { renderFormatMenu, SCRIPT_FORMATS } from "./formats";
+import { formatFor, renderFormatMenu, SCRIPT_FORMATS } from "./formats";
 import { cleanSuggestions } from "./suggestions";
 import type { AnswerGroup, Brief, GenerateScript, MessageCard, OfferCard, ProposalCard, ScriptMessage, ScriptNotes } from "./schema";
 import { visualiseTurnSchema, type EditOp } from "./output";
@@ -211,7 +211,9 @@ async function prepareBrief(input: TurnInput, deps: TurnDeps, base: CopilotBase)
       const builtFrom = renderSignalBrief(builtFromSignals(ctx.signals.all, brief.signalIds));
       const draftArgs = { name: "script_draft", ...draftPrompt(base, { brief, card, conversation, builtFrom }), schema: draftOutputSchema };
       const out = await streamDraftCall(deps, draftArgs);
-      doc = toScriptDoc(out, { reelNumber: card.reelNumber, avatarIds, leadAvatarId: lead?.avatarId ?? null });
+      // D623 — the format the person chose decides the type; the draft's own format word is the fallback.
+      const scriptType = (formatFor(brief.format.value) ?? formatFor(out.header.format))?.scriptType ?? null;
+      doc = toScriptDoc(out, { reelNumber: card.reelNumber, avatarIds, leadAvatarId: lead?.avatarId ?? null, scriptType, fitLengths: true });
       notes = cardToNotes(card);
       brief = { ...brief, phase: "written" };
       const open = fillToFinal(doc, notes);

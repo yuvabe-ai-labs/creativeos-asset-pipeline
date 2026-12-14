@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { visualiseService } from "@/services/visualise.service";
-import type { Script } from "@/lib/scripts/schema";
+import type { Script, StoryboardStyle } from "@/lib/scripts/schema";
 import type { VisualiseBoard } from "@/lib/scripts/visualise/schema";
 import { hasLiveDraw } from "@/lib/scripts/visualise/state";
 import { parseFieldPath, writeField } from "@/lib/scripts/copilot/fields";
@@ -80,6 +80,24 @@ export function useSetVisualiseField(clientId: string, scriptId: string) {
       queryClient.invalidateQueries({ queryKey: key }),
       queryClient.invalidateQueries({ queryKey: scriptKeys.all(clientId) }),
     ]),
+  });
+}
+
+/** D630 — the storyboard style shows at once; a refused write puts the old one back. */
+export function useSetStoryboardStyle(clientId: string, scriptId: string) {
+  const queryClient = useQueryClient();
+  const key = visualiseKeys.board(clientId, scriptId);
+  return useMutation({
+    mutationFn: (style: StoryboardStyle) => visualiseService.setStyle(clientId, scriptId, style),
+    onMutate: async (style) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const prev = queryClient.getQueryData<BoardData>(key);
+      if (prev) queryClient.setQueryData<BoardData>(key, { ...prev, script: { ...prev.script, doc: { ...prev.script.doc, storyboardStyle: style } } });
+      return { prev };
+    },
+    onError: (_e, _v, context) => { if (context?.prev) queryClient.setQueryData(key, context.prev); },
+    onSuccess: (script) => queryClient.setQueryData<BoardData>(key, (prev: BoardData | undefined) => (prev ? { ...prev, script } : prev)),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
 }
 

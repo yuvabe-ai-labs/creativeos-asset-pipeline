@@ -4,6 +4,7 @@ import { rowToScript, type ScriptRow } from "@/lib/scripts/rows";
 import type { Script } from "@/lib/scripts/schema";
 import { SCRIPT_DELETE_BLOCKS, type ScriptDeleteBlock, type ScriptStage } from "@/lib/scripts/constants";
 import { isUuid } from "@/lib/avatars/utils";
+import { parseScriptType, type ScriptType } from "@/lib/scripts/script-types";
 
 // Every query filters on client_id as well as the script id. withClient authorises the CLIENT in
 // the URL, not the script id beside it (the same reasoning as src/lib/db/avatars.ts).
@@ -78,10 +79,15 @@ export async function listScriptDeleteBlocks(clientId: string): Promise<Record<s
   }
 }
 
-/** D621 — a script's cast and who is on screen in each shot, by shot order. Null when not found. */
+/** D621 — a script's cast and who is on screen in each shot, by shot order. Null when not found.
+ *  D623 — with each person's manner ("" when none) and the script's type. */
 export type ScriptPeople = {
-  cast: Array<{ id: string; name: string; isLead: boolean }>;
+  cast: Array<{ id: string; name: string; isLead: boolean; manner: string }>;
   onScreen: string[][];
+  scriptType: ScriptType | null;
+  /** D634 — how the reel's food is made, and each product's size and look ("" when not given). */
+  howItsMade?: string;
+  products?: Array<{ name: string; size: string; looks: string }>;
 };
 
 export async function getScriptPeople(clientId: string, scriptId: string): Promise<ScriptPeople | null> {
@@ -91,18 +97,26 @@ export async function getScriptPeople(clientId: string, scriptId: string): Promi
   // says who is in the shots of a canvas that was made from it.
   const { data, error } = await supabase
     .from("client_scripts")
-    .select("cast:doc->cast, shots:doc->shots")
+    .select("cast:doc->cast, shots:doc->shots, scriptType:doc->scriptType, howItsMade:doc->context->howItsMade, products:doc->products")
     .eq("id", scriptId)
     .eq("client_id", clientId)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  const row = data as { cast: unknown; shots: unknown };
+  const row = data as { cast: unknown; shots: unknown; scriptType: unknown; howItsMade?: unknown; products?: unknown };
   const cast = (Array.isArray(row.cast) ? row.cast : []).flatMap((c: any) =>
-    typeof c?.id === "string" && typeof c?.name === "string" ? [{ id: c.id, name: c.name, isLead: c.isLead === true }] : [],
+    typeof c?.id === "string" && typeof c?.name === "string" ? [{ id: c.id, name: c.name, isLead: c.isLead === true, manner: typeof c.manner === "string" ? c.manner.trim() : "" }] : [],
   );
   const onScreen = (Array.isArray(row.shots) ? row.shots : []).map((s: any) =>
     Array.isArray(s?.onScreen) ? s.onScreen.filter((id: unknown): id is string => typeof id === "string") : [],
   );
-  return { cast, onScreen };
+  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  // D634 — only the words: never a product's pictures.
+  const products = (Array.isArray(row.products) ? (row.products as Array<{ name?: unknown; size?: unknown; looks?: unknown } | null>) : []).flatMap((p) =>
+    typeof p?.name === "string" ? [{ name: p.name, size: text(p.size), looks: text(p.looks) }] : [],
+  );
+  return {
+    cast, onScreen, scriptType: typeof row.scriptType === "string" ? parseScriptType(row.scriptType) : null,
+    howItsMade: text(row.howItsMade), products,
+  };
 }

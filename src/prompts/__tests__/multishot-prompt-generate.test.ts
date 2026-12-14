@@ -379,7 +379,7 @@ describe("voiceover (D615)", () => {
 // D617 — "Cinematic … transitioning into a dark tech studio" was written into every interior beat.
 describe("production notes fill only the shots they fit (D617)", () => {
   it.each(writers)("%s: a setting or look in the notes is never repeated into every beat", (_, system) => {
-    expect(system).toMatch(/4\. The script's production notes\. They describe the reel as a whole: a setting, look or camera\s+note in them fills only the shots it fits, and is never repeated into every beat\./);
+    expect(system).toMatch(/4\. The script's production notes, and the rules of the reel's type\. They describe the reel as a\s+whole: a setting, look or camera note in them fills only the shots it fits, and is never repeated\s+into every beat\./);
   });
 });
 
@@ -462,9 +462,9 @@ describe("each model's own rules (D615)", () => {
   });
 
   it("bumps every prompt id", () => {
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@22");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@19");
-    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@18");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@28");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@25");
+    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@24");
   });
 });
 
@@ -478,7 +478,7 @@ describe("D619 mentions", () => {
       expect(s).toContain("never linked to the name of a person in the shot");
     }
     expect(referenceIdentificationBlock("timecode")).toContain("never a pronoun");
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@22");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@28");
   });
 
   it("holds each mention to the attached handles, after the text", () => {

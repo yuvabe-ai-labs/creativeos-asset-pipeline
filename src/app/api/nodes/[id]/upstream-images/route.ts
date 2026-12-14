@@ -4,7 +4,9 @@ import { imageRefDialect } from "@/lib/nodes/prompt-token-dialect";
 import { multishotVoiceover } from "@/lib/nodes/voiceover";
 import { multishotCapabilityFor } from "@/lib/nodes/multishot-models";
 import type { MultishotCut } from "@/lib/nodes/multishot-cuts";
-import { mapUpstreamForVideo } from "@/lib/nodes/resolve-inputs";
+import { loadMultishotStory, mapUpstreamForVideo } from "@/lib/nodes/resolve-inputs";
+import { placeSequenceVoiceover } from "@/lib/nodes/multishot-story";
+import type { ReelScript } from "@/lib/nodes/reel-script";
 import {
   citedRefIds,
   refEntriesOf,
@@ -22,7 +24,7 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  return withNode(req, params, { need: "view" }, async (nodeId, node) => {
+  return withNode(req, params, { need: "view" }, async (nodeId, node, _caller, clientId) => {
     try {
       // The catalog read doesn't depend on the graph: side by side.
       const [{ direct, promptNodes, promptUpstreamBatches, images }, catalog] = await Promise.all([
@@ -77,13 +79,13 @@ export async function GET(
           // whichever format the Select happens to say right now rather than the one the money
           // path will actually build. An unstamped plan is Gemini Omni's, which is what every plan
           // predating the stamp already is.
-          promptText = renderPlan(
-            plan,
-            cuts,
-            multishotCapabilityFor(plan.targetModel),
-            refIds,
-            multishotNode ? multishotVoiceover(multishotNode.data) : undefined,
-          );
+          // D629 — the lines placed as the send path places them (resolve-prompt.ts).
+          const stored = multishotNode ? multishotVoiceover(multishotNode.data) : undefined;
+          const cutIds = cuts.map((c) => c.id);
+          const lines = multishotNode && stored?.length
+            ? placeSequenceVoiceover(stored, await loadMultishotStory(multishotNode.data, cutIds, multishotNode.data.script as ReelScript | undefined, clientId), cutIds)
+            : stored;
+          promptText = renderPlan(plan, cuts, multishotCapabilityFor(plan.targetModel), refIds, lines);
           citedIds = [...planCitedRefIds(plan, multishotCapabilityFor(plan.targetModel), refIds)];
         }
       }

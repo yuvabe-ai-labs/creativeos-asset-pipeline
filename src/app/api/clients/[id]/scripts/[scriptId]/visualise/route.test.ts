@@ -9,14 +9,14 @@ vi.mock("@/lib/db/impersonation-audit", () => ({ logImpersonationEvent: vi.fn() 
 vi.mock("@/lib/db/clients", () => ({ getClientById: vi.fn() }));
 vi.mock("@/lib/db/scripts", () => ({ getScript: vi.fn() }));
 vi.mock("@/lib/scripts/visualise/board-server", () => ({ loadVisualiseBoard: vi.fn() }));
-vi.mock("@/lib/db/script-visualise", () => ({ setVisualiseField: vi.fn() }));
+vi.mock("@/lib/db/script-visualise", () => ({ setVisualiseField: vi.fn(), setStoryboardStyle: vi.fn() }));
 
 import { resolveCallerContext, resolveOrgId } from "@/lib/dal";
 import { resolveImpersonationState } from "@/lib/auth/impersonation";
 import { getClientById } from "@/lib/db/clients";
 import { getScript } from "@/lib/db/scripts";
 import { loadVisualiseBoard } from "@/lib/scripts/visualise/board-server";
-import { setVisualiseField } from "@/lib/db/script-visualise";
+import { setStoryboardStyle, setVisualiseField } from "@/lib/db/script-visualise";
 
 const ctx = { params: Promise.resolve({ id: "c1", scriptId: SCRIPT_ID }) };
 const get = () => new NextRequest(`http://localhost/api/clients/c1/scripts/${SCRIPT_ID}/visualise`);
@@ -71,5 +71,14 @@ describe("PATCH …/scripts/:scriptId/visualise", () => {
     const { PATCH } = await import("./route");
     const res = await PATCH(patch({ path: "header.title", value: "T" }), ctx);
     expect(res.status).toBe(409);
+  });
+
+  it("sets the storyboard style, and refuses one it does not know (D630)", async () => {
+    vi.mocked(setStoryboardStyle).mockResolvedValue({ ok: true, script: makeScript() });
+    const { PATCH } = await import("./route");
+    expect((await PATCH(patch({ storyboardStyle: "real" }), ctx)).status).toBe(200);
+    expect(setStoryboardStyle).toHaveBeenCalledWith("c1", SCRIPT_ID, "real");
+    expect((await PATCH(patch({ storyboardStyle: "watercolour" }), ctx)).status).toBe(400);
+    expect(setVisualiseField).not.toHaveBeenCalled();
   });
 });

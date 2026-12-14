@@ -8,7 +8,9 @@ import type { ImageModels } from "@/lib/ai-models/model-lists";
 // is going to Gemini Omni, Kling or Veo — so the picker says where each choice can go, using the
 // avatar's own rule (imageModelWorksWith), never a restated list.
 
-export const COMPOSITE_DEFAULT_MODEL_ID = SEEDANCE_FACE_MODEL_ID;
+// D631 (11 Dec 2026, user): Nano Banana 3 by default. Seedream stays on offer, with its hint, for a
+// composite that goes into Seedance.
+export const COMPOSITE_DEFAULT_MODEL_ID = "gemini:gemini-nano-banana-3";
 
 /** The (i) on a model chip, on hover. Seedream's composites are the ones Seedance accepts (D290). */
 export const COMPOSITE_MODEL_HINTS: Readonly<Record<string, string>> = {

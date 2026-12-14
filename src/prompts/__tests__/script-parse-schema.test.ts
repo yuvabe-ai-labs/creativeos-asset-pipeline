@@ -28,15 +28,16 @@ describe("script-parse schema", () => {
   });
 
   it("is version 13", () => {
-    expect(scriptParsePrompt.version).toBe(13);
+    expect(scriptParsePrompt.version).toBe(14);
   });
 
   // D472 — staging: "selfie-style… speaking to camera" came back as the narrator, so the model
   // spoke it from the person anyway; "Voiceover, son:" lost whose voice it was.
   it("decides who speaks: a person's label on camera, a named voiceover off-screen in their voice, a talking shot its person", () => {
     const sys = scriptParsePrompt.system;
-    expect(sys).toMatch(/A person's label on the line \("Hemant:", "Amma \(to camera\):", "Dialogue — Children:"/);
-    expect(sys).toMatch(/"Voiceover, son:"[^\n]*is that person's voice heard off-screen: speaker "narrator", and delivery starts with "<name>'s voice"/);
+    expect(sys).toMatch(/A person's label on the line \("Hemant:", "Amma \(to camera\):", "James \(to camera\):", "Dialogue — Children:"/);
+    // D642 — a named off-screen voice keeps the person's name, with offScreen true.
+    expect(sys).toMatch(/"Voiceover, son:"[^\n]*is that person's voice heard off-screen: speaker is their name and offScreen is true/);
     expect(sys).toMatch(/unless the shot's visual has a person speaking \("speaks to the camera"/);
     expect(sys).toMatch(/A person only looking at, turning to or holding something up to the camera is not speaking\./);
     expect(sys).toMatch(/"One customer wrote on Amazon:", "Mummy's rule:"\) is not a label: keep it in the text\./);
@@ -133,10 +134,11 @@ describe("script-parse schema", () => {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["text", "speaker", "delivery", "language"],
+        required: ["text", "speaker", "offScreen", "delivery", "language"],
         properties: {
           text: { type: "string" },
           speaker: { type: "string" },
+          offScreen: { type: "boolean" },
           delivery: { type: "string" },
           language: { type: "string" },
         },
