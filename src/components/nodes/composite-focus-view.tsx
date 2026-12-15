@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Settings2, Type } from "lucide-react";
 import { SheetTitle } from "@/components/ui/sheet";
 import { NodeFocusSheet, NodeFocusSheetContent } from "./node-focus-sheet";
@@ -47,6 +47,10 @@ import { versionLabelsById } from "@/lib/generations/version-labels";
 import { ImageGenUsagePopover } from "./image-gen-usage-popover";
 import { CompositeOutputPane } from "./composite-output-pane";
 import { parseAspectRatio } from "@/lib/canvas/media-fit";
+import { useCanvasStore } from "@/components/canvas/canvas-store-provider";
+import { useClientId } from "@/components/canvas/client-id-context";
+import { useAvatars } from "@/hooks/queries/avatars";
+import { drawnFromItems, drawnFromUrls, stillTitle } from "@/lib/scripts/make-real";
 
 type Props = {
   open: boolean;
@@ -80,7 +84,7 @@ export function CompositeFocusView({ open, onOpenChange, nodeId, title, imageUrl
   const [draft, setDraft] = useState(instruction);
   const [selected, setSelected] = useState<CompositeRailSelection>("compose");
   // A wired input picked in the rail: its read-only preview takes the middle column.
-  const previewItem = upstream.find((u) => u.id === selected);
+
   // D312 — Edit acts on the current picture, so it exists only once there is one.
   const [editMode, setEditMode] = useState(false);
   const values = useMemo(
@@ -89,6 +93,25 @@ export function CompositeFocusView({ open, onOpenChange, nodeId, title, imageUrl
   );
   const { versions, activeVersionId, loading, generating, restoring, lastError, generate, restore } =
     useCompositeVersions(nodeId, open, onPatch, modelId);
+  // D626 — a storyboard Composite's own pictures: what its first version was drawn from, named
+  // from the client's avatars and the canvas's script pictures. Nothing has to be wired.
+  const canvasNodes = useCanvasStore((s) => s.nodes);
+  const { data: avatars } = useAvatars(useClientId());
+  // The oldest storyboard version: the panel as the script drew it.
+  const sketchVersion = storyboardPanel
+    ? [...versions].sort((x, y) => x.createdAt.localeCompare(y.createdAt)).find((v) => v.inputsUsed?.source === "storyboard")
+    : undefined;
+  const drawnFrom = useMemo(
+    () => drawnFromItems(drawnFromUrls(sketchVersion?.inputsUsed ?? null), { avatars: avatars ?? [], nodes: canvasNodes }),
+    [sketchVersion, avatars, canvasNodes],
+  );
+  // The sketch is showing while the active picture is the one the storyboard drew.
+  const showingSketch = Boolean(sketchVersion && activeVersionId === sketchVersion.id);
+  const previewItem = upstream.find((u) => u.id === selected)
+    ?? (() => {
+      const d = drawnFrom.find((x) => x.id === selected);
+      return d ? { id: d.id, type: d.kind, label: d.label, fileUrl: d.url, fileKind: "image" } : undefined;
+    })();
   // D383 — the version on screen. Leaving the active one ends Edit, which acts on it.
   const viewing = useVersionViewing(versions, activeVersionId, open, () => setEditMode(false));
   const labelById = versionLabelsById(versions);
@@ -113,7 +136,17 @@ export function CompositeFocusView({ open, onOpenChange, nodeId, title, imageUrl
   const refValidation = validateReferenceImages(referenceUrls.map((url) => ({ url })), model);
   const canEditPicture = Boolean(imageUrl && activeVersionId) && !viewing.isViewingOther;
   const editing = editMode && canEditPicture;
-  const edit = useCompositeEdit({ model, values, activeVersionId, items: mentionUpstream, hasAvatar, generate });
+  const edit = useCompositeEdit({
+    model, values, activeVersionId, items: mentionUpstream, hasAvatar, generate,
+    drawnFrom: showingSketch ? drawnFrom : [],
+    onMadeReal: () => setEditMode(false),
+  });
+  // D626 — once the active picture is a Make real result, the storyboard's title says it is the
+  // shot's still. Read from the version, so a run that fails never renames anything.
+  const activeIntent = versions.find((v) => v.id === activeVersionId)?.inputsUsed?.intent;
+  useEffect(() => {
+    if (activeIntent === "real" && title !== stillTitle(title)) onPatch({ title: stillTitle(title) });
+  }, [activeIntent, title, onPatch]);
   // An edit sends the current picture plus the references it uses.
   const editUsd = modelPrice
     ? imageEstimateUsd(modelPrice, {
@@ -165,6 +198,7 @@ export function CompositeFocusView({ open, onOpenChange, nodeId, title, imageUrl
             selected={selected}
             onSelect={setSelected}
             versionCount={versions.length}
+            drawnFrom={drawnFrom}
           />
 
           <div className="flex min-h-0 flex-1">
@@ -189,6 +223,7 @@ export function CompositeFocusView({ open, onOpenChange, nodeId, title, imageUrl
                       onToggleRef={edit.toggleRef}
                       finalPrompt={edit.finalPrompt}
                       onFinalPromptChange={edit.setPromptOverride}
+                      drawnFrom={showingSketch ? drawnFrom : []}
                     />
                   ) : (
                   <div className="flex flex-col gap-2">
@@ -200,12 +235,13 @@ export function CompositeFocusView({ open, onOpenChange, nodeId, title, imageUrl
                       upstream={mentionUpstream}
                       mentionables={compositeMentionables(mentionUpstream, upstream)}
                       disabled={!editable || generating}
-                      className="min-h-24"
+                      // Fixed height: a storyboard's long instruction scrolls inside, not the page.
+                      className="h-40 flex-none"
                     />
                     <p className="text-[0.65rem] text-muted-foreground">Type @ to use a connected input. Nothing has to be connected — a background can be words alone.</p>
                     {storyboardPanel && (
                       <p className="text-[0.65rem] text-muted-foreground">
-                        This is the {storyboardPanel} storyboard. While the instruction starts with the drawing style, Generate redraws it as a sketch from the same pictures. To make it real, connect an avatar or a product and use Edit, or delete that first paragraph.
+                        The {storyboardPanel} storyboard&apos;s instruction. While it starts with the drawing style, Re-generate draws a new sketch.
                       </p>
                     )}
                   </div>
@@ -229,9 +265,9 @@ export function CompositeFocusView({ open, onOpenChange, nodeId, title, imageUrl
                       from it too. */}
                   <GenerateFooter
                     className="-mx-6 -mb-5"
-                    label={editing ? "Edit image" : imageUrl ? "Re-generate" : "Generate composite"}
+                    label={editing ? (edit.real ? "Make real" : "Edit image") : imageUrl ? "Re-generate" : "Generate composite"}
                     busy={generating}
-                    busyLabel={editing ? "Editing…" : "Generating…"}
+                    busyLabel={editing ? (edit.real ? "Making it real…" : "Editing…") : "Generating…"}
                     onClick={() =>
                       void (editing ? edit.runEdit() : generate({ instruction: draft, modelId: model.id, params: values }))
                     }

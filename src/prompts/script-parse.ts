@@ -13,10 +13,12 @@
 export const voLineSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["text", "speaker", "delivery", "language"],
+  required: ["text", "speaker", "offScreen", "delivery", "language"],
   properties: {
     text: { type: "string" },
     speaker: { type: "string" },
+    // D642 — a named person's voice heard over the picture, not said on camera.
+    offScreen: { type: "boolean" },
     delivery: { type: "string" },
     language: { type: "string" },
   },
@@ -166,11 +168,12 @@ Fields:
     - Assign every line of the script's voiceover to exactly one shot: by the script's timecodes when it gives them, otherwise in script order across the shots. Never repeat a line on two shots, never drop one, never invent one.
     - text: the line VERBATIM — the spoken words only, without timecodes, "VO:" labels or quotation marks.
     - speaker: who says it ON CAMERA, or "narrator" for a voice heard off-screen. Decide it in this order:
-      1. A person's label on the line ("Hemant:", "Amma (to camera):", "Dialogue — Children:", "Creator:", "Host:") puts it in that person's mouth on camera: use the name as the script gives it ("Children" for a group).
-      2. A voiceover label that names a person ("Voiceover, son:", "VO (mother):", "V.O. — Asha:") is that person's voice heard off-screen: speaker "narrator", and delivery starts with "<name>'s voice" (for example "son's voice", or "mother's voice, warm"). When the shot's visual has that same person talking on screen (on the phone, to camera, to someone), it is on camera instead: use their name.
+      1. A person's label on the line ("Hemant:", "Amma (to camera):", "James (to camera):", "Dialogue — Children:", "Creator:", "Host:") puts it in that person's mouth on camera: use the name as the script gives it ("Children" for a group).
+      2. A voiceover label that names a person ("Voiceover, son:", "VO (mother):", "V.O. — Asha:", "James (voice, off-screen):") is that person's voice heard off-screen: speaker is their name and offScreen is true. When the shot's visual has that same person talking on screen (on the phone, to camera, to someone), it is on camera instead: offScreen false.
       3. An unlabelled line, or "VO:", "Voiceover:", "Narrator:": "narrator", unless the shot's visual has a person speaking ("speaks to the camera", "talking to camera", "says", "tells her", "asks", "on the phone", a selfie-style or piece-to-camera shot where they talk). Then it is theirs: use their name. A person only looking at, turning to or holding something up to the camera is not speaking.
       A phrase before a colon that is part of what is said ("One customer wrote on Amazon:", "Mummy's rule:") is not a label: keep it in the text.
-    - delivery: how it is said ("warm, unhurried") only when the script states it, after any "<name>'s voice" from rule 2; otherwise "".
+    - offScreen: true only for a named person's voice heard off-screen (rule 2); false otherwise, and always false for "narrator".
+    - delivery: how it is said ("warm, unhurried") only when the script states it; otherwise "".
     - language: the line's language ("English", "Tamil") only when the script states it or the line is plainly not English; otherwise "".
     - A shot with no line gets []. When the script's voiceover is "None" / "No voiceover", every shot gets [].
   - beats: that scene's suggested cuts, per the splitting rules below. The row's own voiceover still lists EVERY line of the scene; beats carry none.
@@ -271,7 +274,10 @@ export const scriptParsePrompt = {
   // v13 (D472): who speaks, in order: a person's label is on camera; "Voiceover, <name>" is that
   // voice off-screen (delivery "<name>'s voice"); an unlabelled line is the narrator's unless the
   // shot has the person talking. A phrase that is part of the line is not a label.
-  version: 13,
+  // v14 (D642): a named person's off-screen voice keeps their name, with offScreen true, instead of
+  //   becoming the narrator; "Name (to camera):" and "Name (voice, off-screen):" are the labels the
+  //   app's own scripts are printed with.
+  version: 14,
   model: "gpt-5.4-mini",
   system,
   clientContextHeading,

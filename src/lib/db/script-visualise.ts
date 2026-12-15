@@ -3,7 +3,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/avatars/utils";
 import { reelLabel } from "@/lib/scripts/utils";
 import { rowToScript, type ScriptRow } from "@/lib/scripts/rows";
-import { scriptDocSchema, type Script } from "@/lib/scripts/schema";
+import { scriptDocSchema, type Script, type StoryboardStyle } from "@/lib/scripts/schema";
 import { isScriptStage } from "@/lib/scripts/constants";
 import { writeField, type FieldTarget } from "@/lib/scripts/copilot/fields";
 import { EMPTY_NOTES } from "@/lib/scripts/copilot/schema";
@@ -103,6 +103,23 @@ export function setVisualiseField(
     const written = writeField(doc.data, EMPTY_NOTES, target, value);
     if ("error" in written) return { ok: false, error: written.error, status: 422 };
     return { ok: true, doc: written.doc };
+  });
+}
+
+/** D630 — the storyboard's style, for every panel drawn from now on. At Visualise or In review,
+ *  where panels are drawn. Panels already drawn stay as they are and show as out of date. */
+export function setStoryboardStyle(
+  clientId: string,
+  scriptId: string,
+  style: StoryboardStyle,
+): Promise<{ ok: true; script: Script } | Failure> {
+  return changeVisualiseDoc(clientId, scriptId, (stored) => {
+    if (!isScriptStage(stored.stage) || !isVisualiseStage(stored.stage)) {
+      return { ok: false, error: "The storyboard style can be changed only while the script is in Visualise or In review.", status: 409 };
+    }
+    const doc = scriptDocSchema.safeParse(stored.doc);
+    if (!doc.success) return { ok: false, error: "This script could not be read.", status: 422 };
+    return { ok: true, doc: { ...doc.data, storyboardStyle: style } };
   });
 }
 

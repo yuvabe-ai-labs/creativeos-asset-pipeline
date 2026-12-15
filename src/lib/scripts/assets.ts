@@ -21,6 +21,8 @@ import { castIdFor } from "./copilot/draft";
 export type AssetOp =
   | { op: "add_product"; name: string }
   | { op: "rename_product"; productId: string; name: string }
+  /** D634 — the product's real size and how its contents look; an omitted field is left as it is. */
+  | { op: "set_product_details"; productId: string; size?: string; looks?: string }
   | { op: "remove_product"; productId: string }
   | { op: "set_product_images"; productId: string; images: ScriptImage[] }
   | { op: "add_location"; name: string; description: string }
@@ -33,6 +35,7 @@ export type AssetOp =
 export const assetOpSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("add_product"), name: z.string() }),
   z.object({ op: z.literal("rename_product"), productId: z.string(), name: z.string() }),
+  z.object({ op: z.literal("set_product_details"), productId: z.string(), size: z.string().max(200).optional(), looks: z.string().max(300).optional() }),
   z.object({ op: z.literal("remove_product"), productId: z.string() }),
   z.object({ op: z.literal("set_product_images"), productId: z.string(), images: z.array(scriptImageSchema) }),
   z.object({ op: z.literal("add_location"), name: z.string(), description: z.string() }),
@@ -127,6 +130,14 @@ function apply(doc: ScriptDoc, op: AssetOp, touched: Set<string>): ScriptDoc {
       productOf(op.productId);
       const name = named(op.name);
       return { ...doc, products: doc.products.map((p) => (p.id === op.productId ? { ...p, name } : p)) };
+    }
+    case "set_product_details": {
+      productOf(op.productId);
+      const details = {
+        ...(op.size !== undefined ? { size: op.size.trim() } : {}),
+        ...(op.looks !== undefined ? { looks: op.looks.trim() } : {}),
+      };
+      return { ...doc, products: doc.products.map((p) => (p.id === op.productId ? { ...p, ...details } : p)) };
     }
     case "remove_product": {
       productOf(op.productId);

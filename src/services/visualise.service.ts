@@ -1,4 +1,4 @@
-import type { Script } from "@/lib/scripts/schema";
+import type { Script, StoryboardStyle } from "@/lib/scripts/schema";
 import type { DrawBody, PanelTake, VisualiseBoard } from "@/lib/scripts/visualise/schema";
 import type { FrontInput } from "@/lib/scripts/visualise/maker";
 import { readJson } from "./read-json";
@@ -35,6 +35,14 @@ class VisualiseService {
       method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ path, value }),
     });
     return (await readJson<{ script: Script }>(res, "Could not save that change.")).script;
+  }
+
+  /** D630 — the storyboard's drawing style, for the whole script. */
+  async setStyle(clientId: string, scriptId: string, storyboardStyle: StoryboardStyle): Promise<Script> {
+    const res = await fetch(`${base(clientId, scriptId)}/visualise`, {
+      method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ storyboardStyle }),
+    });
+    return (await readJson<{ script: Script }>(res, "Could not change the storyboard style.")).script;
   }
 
   async reopen(clientId: string, scriptId: string): Promise<Script> {

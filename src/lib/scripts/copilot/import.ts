@@ -1,9 +1,12 @@
 import type { Script, ScriptDoc } from "../schema";
 import { formatSeconds, totalSeconds } from "../timeline";
 import { reelLabel, shotSummary } from "../utils";
+import { SCRIPT_TYPE_LABEL } from "../script-types";
 import { openItemsLine } from "./brief";
 import { IMPORT_REPLY_PREFIX, MAX_MESSAGE_CHARS, NARRATOR } from "./constants";
 import { toScriptDoc } from "./draft";
+import { fitSpeakingLengthsReport, speakingSeconds } from "./speaking-length";
+import { formatFor } from "./formats";
 import { fillToFinal } from "./fill-to-final";
 import { stripFormatting, unmatchedShots } from "./import-check";
 import type { ImportOutput } from "./output";
@@ -20,12 +23,11 @@ export function mightBeScript(text: string): boolean {
   return text.length > MAX_MESSAGE_CHARS || (text.length >= 400 && text.split("\n").filter((l) => l.trim()).length >= 6);
 }
 
-/** A shot the paste gives no timing for: its VO read aloud at about 2.5 words a second, 2 to 10
- *  seconds; 3 for a shot with no VO. */
+/** A shot the paste gives no timing for: as long as its VO takes to say (D642), up to 10 seconds; 3
+ *  for a shot with no VO. */
 export function estimateLength(vo: string): number {
-  const words = vo.trim().split(/\s+/).filter(Boolean).length;
-  if (words === 0) return 3;
-  return Math.min(10, Math.max(2, Math.round(words * 0.4)));
+  // D642 — the same rule a timed shot is held to, so an estimate is never lengthened again.
+  return vo.trim() ? speakingSeconds(vo) : 3;
 }
 
 /** §5.3 — the pasted number, unless another of the client's scripts has it; then the next free one.
@@ -61,6 +63,7 @@ function clean(out: ImportOutput): ImportOutput {
     context: {
       purpose: c(out.context.purpose), settingAndCamera: c(out.context.settingAndCamera),
       disclaimers: c(out.context.disclaimers), watchOuts: out.context.watchOuts.map(c).filter(Boolean),
+      howItsMade: c(out.context.howItsMade ?? ""),
     },
     cast: out.cast.map((m) => ({ ...m, name: c(m.name), description: c(m.description) })),
     shots: out.shots.map((s) => ({ ...s, beat: c(s.beat), visual: c(s.visual), vo: c(s.vo), onScreenText: c(s.onScreenText) })),
@@ -130,7 +133,7 @@ export function buildImport(
     // No avatar ids are passed: an import never links an avatar (§4.3, §6).
     doc = toScriptDoc(
       { header: out.header, context: out.context, cast, shots, products: out.products, locations: out.locations, summary: out.summary },
-      { reelNumber: opts.reelNumber, avatarIds: new Set() },
+      { reelNumber: opts.reelNumber, avatarIds: new Set(), scriptType: out.scriptType === "none" ? null : out.scriptType },
     );
   } catch (e) {
     return { error: e instanceof Error ? e.message : "The script didn't hold together." };
@@ -139,6 +142,12 @@ export function buildImport(
   const shotName = (i: number) => `S${i + 1}`;
   const guesses: Guess[] = [];
   const questions: string[] = [];
+  // D642 — a pasted timing too short to say its line is lengthened, and said so: Reel 45's outro
+  // came pasted as 3 s for a 10-word line and was cut off.
+  const fitted = fitSpeakingLengthsReport(doc);
+  doc = fitted.doc;
+  const tooShort = fitted.raised.filter((id) => !untimed.includes(doc.shots.findIndex((s) => s.id === id)));
+
   if (untimed.length > 0) {
     const paths = untimed.map((i) => `shots.${doc.shots[i].id}.lengthSeconds`);
     if (untimed.length === doc.shots.length) {
@@ -155,6 +164,18 @@ export function buildImport(
     const beats = [...new Set(doc.shots.map((s) => s.beat).filter(Boolean))];
     guesses.push({ text: "The beat labels were added by the copilot.", paths: doc.shots.map((s) => `shots.${s.id}.beat`) });
     questions.push(`Are the beat labels right? The paste had none, so I labelled the shots ${listOf(beats)}.`);
+  }
+  // D623 — a type read from how the reel is made, not named by the paste, is used and asked about.
+  if (doc.scriptType && out.guessed.scriptType) {
+    const label = SCRIPT_TYPE_LABEL[doc.scriptType];
+    guesses.push({ text: `This reads as a ${label.toLowerCase()} reel, so its shots will be written that way. Is that right?`, paths: ["scriptType"] });
+    // The paste's own format word is kept as written; when it names another format, say why it was set anyway.
+    const named = formatFor(doc.header.format);
+    const lead = doc.cast.find((c) => c.isLead)?.name ?? "one person";
+    const why = named && named.scriptType !== doc.scriptType
+      ? `The paste calls it "${doc.header.format}", but ${lead} speaks to camera for the brand in most shots, so I've set it as ${label}.`
+      : `It reads like one, so I've set it as ${label}.`;
+    questions.push(`Is this a ${label.toLowerCase()} reel? ${why} If it isn't, say so and I'll clear it.`);
   }
   const lead = doc.cast.find((c) => c.isLead)!;
   if (leadGuessed) {
@@ -196,6 +217,11 @@ export function buildImport(
   const keptText = keptTexts.length > 0 ? `From the pasted script:\n\n${keptTexts.join("\n\n")}` : "";
   const keptCut = keptText.length > NOTES_BRIEF_MAX;
   if (keptCut) guesses.push({ text: "Some of the kept text didn't fit in the notes. Copy the rest from the paste.", paths: [] });
+  // D642 — after the paste's own checks: the shots made longer so their lines can be said.
+  if (tooShort.length > 0) {
+    const names = listOf(tooShort.map((id) => shotName(doc.shots.findIndex((s) => s.id === id))));
+    guesses.push({ text: `${names} ${tooShort.length === 1 ? "was" : "were"} too short to say ${tooShort.length === 1 ? "its line" : "their lines"}, so ${tooShort.length === 1 ? "it was" : "they were"} lengthened.`, paths: tooShort.map((id) => `shots.${id}.lengthSeconds`) });
+  }
 
   const notes: ScriptNotes = {
     brief: keptText.slice(0, NOTES_BRIEF_MAX),

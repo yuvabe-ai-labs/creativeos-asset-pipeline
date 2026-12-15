@@ -37,7 +37,7 @@ type Props = {
   shotMarker?: ReactNode;
 };
 
-const STALE_COPY = { shot: "The shot changed", avatar: "An avatar changed" } as const;
+const STALE_COPY = { shot: "The shot changed", style: "The storyboard style changed", avatar: "An avatar changed" } as const;
 
 // On the frame, shown on hover or keyboard focus; always shown where there is no hover (touch).
 // The wrapper carries the visibility, so a disabled pill's own opacity never keeps it on screen.

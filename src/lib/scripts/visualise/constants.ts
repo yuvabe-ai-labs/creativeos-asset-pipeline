@@ -3,8 +3,8 @@ import type { ImageModels } from "@/lib/ai-models/model-lists";
 // D346, amended by D424 (28 Oct 2026, user): panels are drawn with Nano Banana 2.1 by default, and
 // the model can be changed under Advanced. Only OpenAI and Gemini models are offered: their
 // providers fetch every reference themselves, so the inline house style image reaches them
-// (Seedream hands URLs to the vendor).
-export const PANEL_MODEL_ID = "gemini:gemini-nano-banana-2.1";
+// (Seedream hands URLs to the vendor). D631 (11 Dec 2026, user): Nano Banana 3 by default.
+export const PANEL_MODEL_ID = "gemini:gemini-nano-banana-3";
 /** The panel models on offer (D424): OpenAI and Gemini, live, plus a hidden one a panel already uses. */
 export function panelModelIds(images: ImageModels, ownModelId?: string | null): string[] {
   return images.all

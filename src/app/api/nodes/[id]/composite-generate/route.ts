@@ -3,6 +3,7 @@ import { nodeModelId, INVALID_PARAMS_MESSAGE, CATALOG_LOAD_FAILED_MESSAGE } from
 import { imageRun } from "@/lib/image-gen/image-run";
 import { getStoryboardVersionInputs, getVersionById } from "@/lib/db/versions";
 import { STORYBOARD_PROMPT_ID, drawsAsSketch } from "@/lib/scripts/script-composites";
+import { drawnFromId, drawnFromUrls, keptDrawnFrom } from "@/lib/scripts/make-real";
 import type { EditIntent } from "@/lib/image-gen/edit-prompt";
 import { apiError, withNode } from "@/lib/api/route-helpers";
 import { loadCompositeInputs } from "@/lib/composite/load-inputs";
@@ -26,13 +27,15 @@ import {
   COMPOSITE_EDIT_PROMPT_ID,
 } from "@/prompts/composite-generate";
 
-const EDIT_INTENTS: readonly EditIntent[] = ["remove", "replace", "add", "modify", "freeform"];
+const EDIT_INTENTS: readonly EditIntent[] = ["remove", "replace", "add", "modify", "freeform", "real"];
 
 type EditBody = {
   baseVersionId?: unknown;
   intent?: unknown;
   prompt?: unknown;
   extraIds?: unknown;
+  /** D626 — Make real: the pictures the sketch was drawn from that the operator kept ticked. */
+  drawnFrom?: unknown;
   maskBase64?: unknown;
   maskMime?: unknown;
 };
@@ -107,18 +110,30 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (!base || base.node_id !== nodeId || typeof base.output !== "string") {
         return apiError("No picture to edit — generate one first.", 400);
       }
+      const intent = EDIT_INTENTS.find((i) => i === edit.intent) ?? "freeform";
+      // D626 — Make real reads back the pictures the sketch was drawn from; nothing has to be wired.
+      // Only those the sketch recorded are sent, whatever the request names.
+      const drawn = intent === "real"
+        ? keptDrawnFrom(drawnFromUrls(await getStoryboardVersionInputs(nodeId)), edit.drawnFrom)
+        : [];
+      if (intent === "real" && drawn.length === 0) {
+        return apiError("This picture has no storyboard pictures to make it real from.", 400);
+      }
       const wanted = new Set([
         ...(Array.isArray(edit.extraIds) ? edit.extraIds.filter((id): id is string => typeof id === "string") : []),
         ...mentionIds(rawInstruction),
       ]);
-      const extras: CompositeRef[] = refs
-        .filter((r) => wanted.has(r.nodeId))
-        .map((r, i) => ({ ...r, position: i + 2 }));
+      const drawnRefs: CompositeRef[] = drawn.map((url, i) => ({
+        nodeId: drawnFromId(i), name: "a picture this frame was drawn from", role: "image", image: { url }, position: i + 2,
+      }));
+      const extras: CompositeRef[] = [
+        ...drawnRefs,
+        ...refs.filter((r) => wanted.has(r.nodeId)).map((r, i) => ({ ...r, position: drawnRefs.length + i + 2 })),
+      ];
       const images = [{ url: base.output }, ...referenceImagesOf(extras)];
       const problem = referenceProblem(images, config);
       if (problem) return apiError(problem.message, problem.status);
 
-      const intent = EDIT_INTENTS.find((i) => i === edit.intent) ?? "freeform";
       const handEdited = typeof edit.prompt === "string" ? edit.prompt.trim() : "";
       // The operator sees and may edit the brief; the rules are always appended here, out of sight.
       const brief =
@@ -129,7 +144,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           extras,
           masked: Boolean(mask),
         });
-      const prompt = withCompositeEditRules(brief, refs.some((r) => r.role === "avatar"));
+      // A sketch drawn from an avatar keeps that person exactly; the drawn pictures may hold one.
+      const prompt = withCompositeEditRules(brief, refs.some((r) => r.role === "avatar") || drawn.length > 0);
       const referenceUrls = images.map((i) => i.url);
       return runCompositeGeneration({
         ...compositeRun,

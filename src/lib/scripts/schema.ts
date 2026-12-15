@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ScriptStage } from "./constants";
+import { SCRIPT_TYPES } from "./script-types";
 
 // Spec 1 §2 — a script is a header, a context card, a cast and an ordered list of shots.
 // Stored whole as one JSON document (client_scripts.doc) and validated here on every read.
@@ -24,6 +25,10 @@ export const contextCardSchema = z.object({
   settingAndCamera: z.string().trim().max(2000),
   disclaimers: z.string().trim().max(2000),
   watchOuts: z.array(z.string().trim().min(1).max(1000)),
+  /** D634 — for each dish or drink the shots show: how it is made, served and eaten in the reel's
+   *  region (vessel, tool, heat, visible stages). Absent on every doc stored before it; "" when the
+   *  reel shows no food. */
+  howItsMade: z.string().trim().max(2000).optional(),
 });
 
 export const castMemberSchema = z.object({
@@ -31,6 +36,9 @@ export const castMemberSchema = z.object({
   name: z.string().trim().min(1).max(80),
   /** The person in words: age, place, clothing, identity markers, voice. */
   description: z.string().trim().max(2000),
+  /** D623 — how they come across on camera: how they sit or stand, gesture, look and speak. Never
+   *  their looks (a picture carries those). Optional: absent on every doc stored before it. */
+  manner: z.string().trim().max(500).optional(),
   /** The client Avatar this person is, once one exists (spec 3 makes or picks it). */
   avatarId: z.uuid().nullable(),
   isLead: z.boolean(),
@@ -55,6 +63,10 @@ export const productSchema = z.object({
   name: z.string().trim().min(1).max(80),
   /** Empty until the operator adds one; the copilot never sets images. */
   images: z.array(scriptImageSchema).max(MAX_PRODUCT_IMAGES),
+  /** D634 — its real size in words ("100 g pouch, about the size of a hand"); absent or "" when unknown. */
+  size: z.string().trim().max(200).optional(),
+  /** D634 — how what is inside looks ("fine flour, warm beige, not white"); absent or "" when unknown. */
+  looks: z.string().trim().max(300).optional(),
 });
 
 /** D489 — how many past plates a location keeps (the doc is written whole on every edit). */
@@ -92,11 +104,18 @@ export const shotSchema = z.object({
   onScreenText: z.string().trim().max(500),
   /** Cast member ids on screen; empty means nobody (B-roll). */
   onScreen: z.array(z.string().min(1)),
+  /** D642 — whose voice says this shot's vo: a cast member's id, or "narrator" for a voice that is
+   *  no one in the cast. On or off screen follows from `onScreen`. Absent on docs stored before it. */
+  voSpeaker: z.string().min(1).max(64).optional(),
   /** D446 — product ids this shot shows; empty means none. Defaulted so stored docs still parse. */
   products: z.array(z.string().min(1)).default([]),
   /** D446 — the location id this shot is set in, or null. */
   location: z.string().min(1).nullable().default(null),
 });
+
+/** D630 — the storyboard's drawing style, chosen once for the whole script. */
+export const STORYBOARD_STYLES = ["sketch", "real"] as const;
+export type StoryboardStyle = (typeof STORYBOARD_STYLES)[number];
 
 export const scriptDocSchema = z
   .object({
@@ -108,6 +127,11 @@ export const scriptDocSchema = z
     // so every script stored before these existed must still read as "none yet".
     products: z.array(productSchema).max(MAX_PRODUCTS).default([]),
     locations: z.array(locationSchema).max(MAX_LOCATIONS).default([]),
+    /** D623 — the kind of reel, when it changes how shots are written and made; null when none. */
+    scriptType: z.enum(SCRIPT_TYPES).nullable().default(null),
+    /** D630 — how the storyboard's panels are drawn: marker sketches (the default) or real
+     *  pictures. Absent on every script saved before it existed, which reads as "sketch". */
+    storyboardStyle: z.enum(STORYBOARD_STYLES).optional(),
   })
   .superRefine((doc, ctx) => {
     const leads = doc.cast.filter((c) => c.isLead).length;

@@ -1,6 +1,7 @@
 import { resolveMentionTokens, type MentionUpstream } from "@/lib/nodes/resolve-mention-tokens";
 
-export type EditIntent = "remove" | "replace" | "add" | "modify" | "freeform";
+/** "real" (D626): a storyboard sketch redrawn as a real photograph (the Composite's Make real). */
+export type EditIntent = "remove" | "replace" | "add" | "modify" | "freeform" | "real";
 
 const MASK_CLAUSE =
   " Apply the change only within the selected (masked) region and blend it seamlessly; " +
@@ -39,6 +40,14 @@ export function buildEditPrompt(input: {
         `Using the provided image as the base scene, add ${instruction} using the product shown ` +
         `in the additional reference image(s). Integrate it naturally with realistic scale, ` +
         `perspective, lighting, and shadows, and keep everything else in the scene exactly the same.`;
+      break;
+    case "real":
+      // D626 — image 1 is a drawing used only for its layout; the drawn look must not come through.
+      base =
+        `Image 1 is a storyboard sketch. Use it only for its framing, camera angle, poses, staging ` +
+        `and moment, and make it a real photograph: ${instruction}. The people, products and place ` +
+        `come from the other reference images: keep each exactly as pictured. Photoreal live action ` +
+        `with natural light and real materials; never a drawing, illustration, line art, marker or wash.`;
       break;
     case "modify":
     case "freeform":

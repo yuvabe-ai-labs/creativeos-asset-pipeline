@@ -39,7 +39,13 @@ import { MULTISHOT_AUTHORING_MODEL } from "./video-prompt-generate";
 // @16 (D620): mention roles (thing, moment, shot) via the shared core.
 // @17 (D621): who a shot follows, via the shared core.
 // @18 (D622): connected pictures used where they fit, via the shared core.
-export const MULTISHOT_SEEDANCE_PROMPT_ID = "multishot-prompt-seedance@18";
+// @19 (D623): reel type rules and manners, via the shared core.
+// @20 (D625): a shot's own storyboard sketch is its "shot" picture, via the shared core.
+// @21 (D633): storyboard panels cited again, graphics as motion graphics, "back to camera", via the shared core.
+// @22 (D634): hands, food and props, via the shared core.
+// @23 (D636): the food eval's fixes, via the shared core.
+// @24 (D637): the shot picture is the starting state, via the shared core.
+export const MULTISHOT_SEEDANCE_PROMPT_ID = "multishot-prompt-seedance@24";
 
 /** Seedance's own rules: no per-beat limit, the order it reads a beat in, and its sound marks. */
 const SEEDANCE_RULES = `LENGTH

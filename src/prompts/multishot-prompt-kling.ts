@@ -35,7 +35,13 @@ import { MULTISHOT_AUTHORING_MODEL } from "./video-prompt-generate";
 // @17 (D620): mention roles (thing, moment, shot) via the shared core.
 // @18 (D621): who a shot follows, via the shared core.
 // @19 (D622): connected pictures used where they fit, via the shared core.
-export const MULTISHOT_KLING_PROMPT_ID = "multishot-prompt-kling@19";
+// @20 (D623): reel type rules and manners, via the shared core.
+// @21 (D625): a shot's own storyboard sketch is its "shot" picture, via the shared core.
+// @22 (D633): storyboard panels cited again, graphics as motion graphics, "back to camera", via the shared core.
+// @23 (D634): hands, food and props, via the shared core.
+// @24 (D636): the food eval's fixes, via the shared core.
+// @25 (D637): the shot picture is the starting state, via the shared core.
+export const MULTISHOT_KLING_PROMPT_ID = "multishot-prompt-kling@25";
 
 /** Kling's own rules: its hard per-shot limit, and the merging it does with look-alike subjects. */
 const KLING_RULES = `LENGTH

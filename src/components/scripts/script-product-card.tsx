@@ -37,6 +37,26 @@ export function ScriptProductCard({ product }: { product: Product }) {
         )}
       </div>
 
+      {/* D634 — its real size and how what is inside looks, so panels and clips get both right. */}
+      {(assets || product.size || product.looks) && (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs">
+          <dt className="text-muted-foreground">Size</dt>
+          <dd className="min-w-0">
+            {assets ? (
+              <EditableField value={product.size ?? ""} singleLine placeholder="e.g. 200 g pouch, fits in one hand"
+                onCommit={(size) => assets.op({ op: "set_product_details", productId: product.id, size })} />
+            ) : product.size}
+          </dd>
+          <dt className="text-muted-foreground">Inside</dt>
+          <dd className="min-w-0">
+            {assets ? (
+              <EditableField value={product.looks ?? ""} singleLine placeholder="e.g. fine flour, warm beige"
+                onCommit={(looks) => assets.op({ op: "set_product_details", productId: product.id, looks })} />
+            ) : product.looks}
+          </dd>
+        </dl>
+      )}
+
       {product.images.length === 0 ? (
         <span className="text-xs text-muted-foreground">Needs a picture</span>
       ) : (

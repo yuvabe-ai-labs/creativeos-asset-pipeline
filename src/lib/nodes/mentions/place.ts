@@ -13,6 +13,7 @@ const TYPE: Record<PictureSource, string> = {
 export const SHOT_LEAD = "Using ";
 export const SHOT_TAIL = " as the exact visual reference: ";
 
+
 const chipOf = (e: RosterEntry) => `@[${`${TYPE[e.source]}: ${e.displayName}`.replace(/[\]\n]/g, " ")}](${e.id})`;
 
 export function placeMentions(beat: MentionBeat, roster: RosterEntry[], dropped: Set<string>): string {

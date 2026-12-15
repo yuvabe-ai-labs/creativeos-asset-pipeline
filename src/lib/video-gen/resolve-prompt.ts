@@ -2,9 +2,10 @@ import type { UpstreamOutput } from "@/lib/db/nodes";
 import { renderPlan, planCitedRefIds, planMissingRefs, type MultishotPlan } from "@/lib/nodes/multishot-plan";
 import { multishotCapabilityFor } from "@/lib/nodes/multishot-models";
 import type { MultishotCut } from "@/lib/nodes/multishot-cuts";
-import { mapUpstreamForVideo } from "@/lib/nodes/resolve-inputs";
+import { loadMultishotStory, mapUpstreamForVideo } from "@/lib/nodes/resolve-inputs";
+import { placeSequenceVoiceover } from "@/lib/nodes/multishot-story";
 import { multishotVoiceover } from "@/lib/nodes/voiceover";
-import type { VoLine } from "@/lib/nodes/reel-script";
+import type { ReelScript, VoLine } from "@/lib/nodes/reel-script";
 import {
   citedRefIds,
   refEntriesOf,
@@ -98,6 +99,9 @@ export async function resolveVideoGenPrompt(
    * Derived by the route from the Video Gen model's provider.
    */
   singleTakeTarget?: string,
+  /** D629 — the canvas's client, to read who the script puts on screen. Without it the lines go as
+   *  stored. */
+  clientId?: string,
 ): Promise<ResolvedPrompt> {
   const promptNode = upstream.find(
     (u) => u.type === "video-prompt" || u.type === "multishot-prompt",
@@ -158,7 +162,12 @@ export async function resolveVideoGenPrompt(
   const cap = multishotCapabilityFor(targetModel);
   const refIds = refIdsOf(promptUpstream);
   // D307 — one list for the sequence, with any lines an older node left on its cuts.
-  const sequenceVoiceover = multishotVoiceover(multishotNode.data);
+  // D629 — a named speaker the script puts in none of these shots is heard over them, not shown.
+  const stored = multishotVoiceover(multishotNode.data);
+  const cutIds = cuts.map((c) => c.id);
+  const sequenceVoiceover = clientId && stored?.length
+    ? placeSequenceVoiceover(stored, await loadMultishotStory(multishotNode.data, cutIds, multishotNode.data.script as ReelScript | undefined, clientId), cutIds)
+    : stored;
 
   return {
     ok: true,
