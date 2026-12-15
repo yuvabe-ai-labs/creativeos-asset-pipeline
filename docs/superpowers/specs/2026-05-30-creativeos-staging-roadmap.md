@@ -10567,3 +10567,13 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 **Rejected.** Scaffolds and concepts in a code file (each change needs a developer; clips need storage anyway).
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §9.
+
+### D650 — A concept is drafted from one video, checked by a person; every variable it uses can change *(recorded 2026-12-15; refines D646, D649)*
+
+**Decision.** A concept is made from one example video. In the Templates admin the platform team uploads the video; a video model watches it in the background and drafts the whole concept: name, one-line idea, length, who is on screen, voice or music only, each beat with its place in the video, kind of shot and the variables it draws on, and each of the category's variables the video uses with the value it shows. A person corrects and saves the draft; nothing is saved before that, and a failed reading leaves the form to fill by hand. The video becomes the concept's example clip. A concept lists only the variables it uses; ideas change every one of them to the product's own values, and none is held to the video's value. Gemini watches the video first (the app already holds its key for Veo; Google documents structured output for video input); Twelve Labs (Pegasus) is the fallback provider.
+
+**Why.** Writing a concept from a blank page (beats, shots, which details vary) is the step the platform team would find hardest; checking a draft is quick. With every variable free to change, one video is enough: the judgement a single video cannot show (which values define the format) is no longer needed.
+
+**Rejected.** A shot-and-label detector such as Google Video Intelligence (shots, objects, speech and text, but no format, moment or audience). Concepts written by hand only (the original D646; kept as the fallback). Several videos per concept so the app infers which values stay fixed (unnecessary once every variable can change). Locking a variable to its video's value (may come later if ideas drift).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9.
