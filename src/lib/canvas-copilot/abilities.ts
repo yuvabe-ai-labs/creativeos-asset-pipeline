@@ -7,7 +7,7 @@ import { ADD_NODE_OPTIONS } from "@/lib/canvas-node-options";
 import { soleClientReviewId } from "@/lib/client-review/rules";
 import { addNodeRefusal } from "@/lib/editor/rules";
 import { nodeHandle } from "@/lib/nodes/describe-node";
-import { ADDABLE_NODE_TYPES, CANVAS_OPEN_FIELD_MAX_CHARS, CANVAS_SCRIPT_FILE_MAX_CHARS } from "./constants";
+import { ADDABLE_NODE_TYPES, CANVAS_MANUAL_ONLY_REFUSAL, CANVAS_MANUAL_ONLY_TYPES, CANVAS_OPEN_FIELD_MAX_CHARS, CANVAS_SCRIPT_FILE_MAX_CHARS } from "./constants";
 import { connectionRefusal } from "./connection-rules";
 import { cardName, flowNode, SHOT_NAME, visibleFieldChars, type CanvasSnapshot } from "./context";
 import { fieldOf, promptText, shotAction, shotActionPatch } from "./fields";
@@ -93,6 +93,8 @@ function findIn(nodes: AppNode[], ref: string): AppNode | null {
 const find = (d: AbilityDeps, ref: string) => findIn(nodesOf(d), ref);
 const called = (n: AppNode) => `${cardName(n)} (${nodeHandle(n)})`;
 const nowhere = (ref: string) => fail(`there is no node called ${ref} on this canvas.`);
+/** A Multishot node, which the copilot cannot change yet (D644). */
+const manualOnly = (n: AppNode) => CANVAS_MANUAL_ONLY_TYPES.includes(n.type ?? "");
 
 /** A node this turn added, as the rest of the turn sees it. */
 function remember(d: AbilityDeps, id: string, type: string, data: Record<string, unknown>) {
@@ -232,6 +234,7 @@ export const ABILITIES: readonly Ability[] = [
         const { node, text } = args as { node: string; text: string };
         const target = find(d, node);
         if (!target) return nowhere(node);
+        if (manualOnly(target)) return fail(CANVAS_MANUAL_ONLY_REFUSAL);
         if (fieldOf(target.type) !== "shot.action") return fail(`${called(target)} is not a Shot node.`);
         const row = rowOf(d, target.id)!;
         const before = shotAction(row.data ?? {});
@@ -255,6 +258,7 @@ export const ABILITIES: readonly Ability[] = [
         const { node, text } = args as { node: string; text: string };
         const target = find(d, node);
         if (!target) return nowhere(node);
+        if (manualOnly(target)) return fail(CANVAS_MANUAL_ONLY_REFUSAL);
         if (fieldOf(target.type) !== "prompt.text") return fail(`${called(target)} is not a Prompt or Motion Prompt node.`);
         const row = rowOf(d, target.id)!;
         const before = promptText(row.active?.output);

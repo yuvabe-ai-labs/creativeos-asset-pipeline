@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
 import type { ThreadAttachments } from "@/hooks/use-thread-attachments";
 import { cn } from "@/lib/utils";
+import { ComposerBadges, type ComposerBadgeSpan } from "./composer-badges";
 import { ThreadAttachmentChip } from "./thread-attachment-chip";
 
 /** The message box of a copilot thread, the same in every stage. Files are picked, dropped on the
@@ -13,7 +14,7 @@ import { ThreadAttachmentChip } from "./thread-attachment-chip";
  *  text and the attachments are held by the stage's panel, which clears them once a message is
  *  really sent and puts them back if it was not. */
 export function ThreadComposer({
-  busy, placeholder, accept, maxChars, text, onTextChange, attachments, onSend, context, extraReady = false, textareaRef, onKeyDown,
+  busy, placeholder, accept, maxChars, text, onTextChange, attachments, onSend, context, extraReady = false, textareaRef, onKeyDown, badges,
 }: {
   busy: boolean;
   placeholder: string;
@@ -31,8 +32,12 @@ export function ThreadComposer({
   textareaRef?: Ref<HTMLTextAreaElement>;
   /** Runs before the box's own keys; a key it prevents is not handled here (a picker owns it). */
   onKeyDown?: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
+  /** Stretches of the text drawn as badges (the canvas's @-referenced nodes, D645). */
+  badges?: ComposerBadgeSpan[];
 }) {
   const picker = useRef<HTMLInputElement>(null);
+  const mirror = useRef<HTMLDivElement>(null);
+  const withBadges = !!badges && badges.length > 0;
   const [over, setOver] = useState(false);
   const tooLong = text.length > maxChars;
   const canSend = !busy && !attachments.busy && !tooLong && (text.trim().length > 0 || attachments.ready.length > 0 || extraReady);
@@ -78,12 +83,20 @@ export function ThreadComposer({
       )}
       <InputGroup className={cn(over && "border-primary/50 bg-primary/5")}>
         {context && <InputGroupAddon align="block-start" className="flex-wrap">{context}</InputGroupAddon>}
+        <div className="relative w-full">
+        {withBadges && <ComposerBadges text={text} spans={badges} mirrorRef={mirror} />}
         <InputGroupTextarea
           ref={textareaRef}
           rows={2}
           value={text}
           placeholder={placeholder}
-          className="max-h-36 overflow-y-auto"
+          // With badges, the copy underneath shows the text; this one keeps the caret and the editing.
+          className={cn("relative max-h-36 overflow-y-auto", withBadges && "text-transparent caret-foreground selection:bg-primary/20")}
+          // The spell checker draws its underline on this transparent text, so it lands on the badges
+          // ("MSPR-F957" is not a word). A textarea cannot exempt part of its text, so it is off while
+          // the message has a badge.
+          spellCheck={!withBadges}
+          onScroll={(e) => { if (mirror.current) mirror.current.scrollTop = e.currentTarget.scrollTop; }}
           onChange={(e) => onTextChange(e.target.value)}
           onPaste={onPaste}
           onKeyDown={(e) => {
@@ -92,6 +105,7 @@ export function ThreadComposer({
             if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
           }}
         />
+        </div>
         <InputGroupAddon align="block-end">
           <InputGroupButton size="icon-xs" aria-label="Attach files" onClick={() => picker.current?.click()}>
             <Paperclip strokeWidth={1.5} />

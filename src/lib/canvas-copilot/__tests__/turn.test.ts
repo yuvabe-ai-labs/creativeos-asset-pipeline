@@ -69,6 +69,19 @@ describe("runCanvasTurn", () => {
     expect(seen[0].messages[1].role).toBe("tool");
     expect(imagesOf(seen[0].messages[2])).toBeUndefined();
   });
+
+  // D643: the selection rides on the message it was sent with, so a history about another shot
+  // cannot outweigh it (manual QA, 2026-12-14).
+  it("puts what the person is pointing at on their message, for the model only", async () => {
+    const snap = snapOf([row(PROMPT, "prompt", {}, "a")]);
+    const { model, seen } = scripted([{ text: "Which one?", calls: [] }]);
+    await runCanvasTurn({
+      context: "", history: [msg(0)], text: "make it long", images: [], pointing: "(From the canvas, not the person.) Selected: Shot 2",
+      deps: { snap, labels: {}, images: [], scriptFile: null, messageText: "make it long", shownIds: [], newId: () => "x" },
+      model,
+    });
+    expect(messageText(seen[0].messages[1])).toBe("make it long\n(From the canvas, not the person.) Selected: Shot 2");
+  });
 });
 
 // D608: the model reads its earlier replies next to what actually happened, so a reply that claimed a

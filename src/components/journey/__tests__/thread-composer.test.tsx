@@ -19,6 +19,15 @@ describe("the thread's message box", () => {
     expect(group).toMatch(/data-align="block-start"[^>]*>[\s\S]*<span data-chip="true">Shot 3<\/span>[\s\S]*<textarea/);
   });
 
+  it("draws a referenced node as a badge under a transparent textarea, and nothing extra without one (D645)", () => {
+    const out = html({ text: "make @SHOT-AAAA Shot 1 dynamic", badges: [{ start: 5, end: 22 }] });
+    expect(out).toMatch(/<span class="[^"]*bg-primary\/10[^"]*">@SHOT-AAAA Shot 1<\/span>/);
+    expect(out).toMatch(/<textarea[^>]*class="[^"]*text-transparent/);
+    expect(out).toMatch(/<textarea[^>]*spellCheck="false"/);
+    expect(html({ text: "make it dynamic" })).not.toContain("text-transparent");
+    expect(html({ text: "make it dynamic" })).toMatch(/<textarea[^>]*spellCheck="true"/);
+  });
+
   it("has no context row without one", () => {
     expect(html()).not.toContain('data-align="block-start"');
   });
