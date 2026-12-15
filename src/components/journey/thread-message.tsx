@@ -12,6 +12,7 @@ import { ThreadSignalDraftCard } from "./thread-signal-draft-card";
 import type { SignalDraftDecision } from "@/lib/journey/thread/schema";
 import type { UndoState } from "@/lib/canvas-copilot/instructions";
 import { ThreadCanvasCard } from "@/components/canvas/copilot/thread-canvas-card";
+import { ContextNodeChips } from "@/components/canvas/copilot/context-node-chips";
 
 /** One message of a copilot thread, the same in every stage: the words, what was attached, and
  *  the card. A later part adds the change card here. */
@@ -69,6 +70,14 @@ export function ThreadMessageItem({ message, change, market, canvas, footer }: {
       )}
       {/* Which field a question is about, above the question itself. */}
       {message.card?.kind === "question" && <p className="text-eyebrow px-0.5 text-muted-foreground">{message.card.label}</p>}
+      {/* The node a person's message on the canvas was about (D647), as the message box showed it. */}
+      {message.card?.kind === "pointed" && (
+        <ContextNodeChips
+          nodes={message.card.nodes}
+          label={message.card.open ? "Sent with the open node" : "Sent with the selected nodes"}
+          className="max-w-[92%] justify-end"
+        />
+      )}
       {message.content && (mine ? <PersonText content={message.content} /> : <CopilotText content={message.content} />)}
       {message.attachments.length > 0 && (
         <div className={cn("flex max-w-[92%] flex-wrap gap-1.5", mine && "justify-end")}>

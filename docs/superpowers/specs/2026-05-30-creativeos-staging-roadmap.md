@@ -10481,7 +10481,67 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 
 **Originated →** this entry.
 
-### D642 — Who says each line is decided when the script is written; every line gets the time it needs, and the canvas says when it does not *(recorded 2026-12-13; refines D267, D472, D474, D623, D640)*
+### D642 — In the canvas copilot, the node pointed at now wins over the one talked about before *(recorded 2026-12-14; refines D607)*
+
+**Decision.** A turn puts the talked-about node (`lastTalkedAbout`, D607) in play only when the person points at no node on this canvas: nothing open, nothing selected and nothing named in the message (`turnInPlay`). When they do point at one, the talked-about node is left out, so the model neither sees its fields nor can rewrite it. The prompt now says "it" and "this" mean the open node, else the selected ones, else one the message names, and fall back to the latest thing talked about only when none of those is there.
+
+**Why.** In manual QA (2026-12-14), after changing one shot, selecting another shot and asking for a change still changed the first one. D607 put "talked about last" ahead of the selection, and kept the earlier shot in play, so the model followed it. Selecting a shot is the plainest way to say "this one".
+
+**Rejected.** A prompt-only change (both shots would stay in play, so the model could still rewrite the wrong one). Clearing the talked-about node after each change (a follow-up with nothing selected, D607's case, would lose its "it").
+
+**Originated →** this entry.
+
+### D643 — The canvas copilot's model reads the selection on the person's own message *(recorded 2026-12-14; refines D642)*
+
+**Decision.** When the person sends a message with a node open or selected, the message the model reads carries one more line (`pointingNote`): "(From the canvas, not the person.) With this message the person has selected: Shot 2 (SHOT-9AAB). "It" and "this" mean that node, not one talked about earlier." It names the open node, else the selected ones, only those on this canvas. It goes to the model only: the stored thread keeps the person's words, and the turn's trace shows the line as sent.
+
+**Why.** In manual QA (2026-12-14), after D642, with Shot 2 selected, "make it long" still got "Do you want Shot 1's action made longer…?". Shot 1 was no longer in play, but the selection was stated only in the canvas block at the top of the system prompt, while the last dozen messages were all about Shot 1. The model followed the conversation. The note puts the selection next to the words it belongs to.
+
+**Rejected.** A stronger prompt rule alone (the canvas block already said "selected"; distance from the message was the problem). Storing the note in the thread (the person would see words they did not write).
+
+**Originated →** this entry.
+
+### D644 — The canvas copilot says it cannot change Multishot nodes yet, and points the person to do it by hand *(recorded 2026-12-14)*
+
+**Decision.** Multishot and Multishot Prompt nodes (`CANVAS_MANUAL_ONLY_TYPES`) are off limits to the canvas copilot's edits for now. Asked to change one, it says plainly that right now it can't make changes to Multishot nodes and that the person can make the change by hand on the node, and offers nothing else (an earlier wording that let it "talk through the change" made it offer to word a change for a shot inside the Multishot, which reads as a half-promise). This holds in three places: the prompt has a rule, the in-play block for such a node says "You cannot change this node yet", and `set_shot_action` and `set_prompt` refuse such a node with `CANVAS_MANUAL_ONLY_REFUSAL` before any other check, so nothing is sent whatever the model does.
+
+**Why.** With a Multishot node selected, an edit request got a confusing answer ("is not a Prompt or Motion Prompt node"), or a guess at a nearby node. A Multishot's prompts are per cut, and no ability edits them yet. Saying so, and naming the manual route, is clearer than a type error.
+
+**Rejected.** Teaching the copilot to edit Multishot cuts now (a new field and instruction kind; later work). A prompt-only rule (the tools must refuse too: the prompt asks, the tools refuse).
+
+**Originated →** this entry.
+
+### D645 — In the canvas copilot's message box, an @-referenced node is a badge, and one Backspace removes it *(recorded 2026-12-14)*
+
+**Decision.** A node picked from the @ menu shows in the message box as a badge (`bg-primary/10 text-primary`, the look of the mention chips in the node editors), and Backspace right after it, or after the space behind it, removes the whole reference at once. The message stays plain text (`@SHOT-D0BA Shot 1`), so what is sent, stored and resolved (`resolveMentions`) is unchanged. The box is still the shared textarea: `ThreadComposer` takes optional `badges` and draws the text again underneath (`ComposerBadges`) with those stretches as badges, while the textarea above keeps the caret and shows its own text transparent. `mentionSpans` finds the references (a handle of a node on this canvas, with the name the picker wrote after it while that name is whole); `mentionBackspace` decides what one Backspace removes. While the message has a badge, the textarea's spell checker is off: it underlines the transparent text, so its red line lands on the badges (a handle is never a word), and a textarea cannot exempt part of its text.
+
+**Why.** Manual QA (2026-12-14): a reference read as ordinary text, and taking one out meant deleting it a character at a time, which could leave half a handle that points at nothing.
+
+**Rejected.** Swapping the textarea for the contenteditable `MentionInstructionEditor` (it would move every copilot's box off the shared textarea, with its Enter-to-send, paste and file handling, for one visual change). A badge with its own × (it would need a real element in the text, which only a contenteditable gives).
+
+**Originated →** this entry.
+
+### D646 — The canvas copilot's @ picker lists every matching node, not the first eight *(recorded 2026-12-14)*
+
+**Decision.** `mentionOptions` no longer cuts its list at eight (`MENTION_MAX_OPTIONS` is gone). Every node that matches what was typed after "@" is listed, in the same order as before (shots found by card name first, in shot order, then canvas order); the picker scrolls inside its own height and keeps the row the arrows highlight in view.
+
+**Why.** Manual QA (2026-12-14): a bare "@" filled all eight rows with shots, so on a canvas with eight or more shots the Script, Brand KB, Multishot and Prompt nodes never showed until part of their name was typed, which read as those nodes being missing.
+
+**Rejected.** A higher cap (the same problem on a bigger canvas). Mixing other node types into the first rows of a bare "@" (keeps a hidden limit, and makes the order harder to predict).
+
+**Originated →** this entry.
+
+### D647 — A message sent with a node open or selected keeps that node, and the thread shows it *(recorded 2026-12-14; refines D643)*
+
+**Decision.** When a person sends a canvas copilot message with a node open, or nodes selected, the stored message carries a `pointed` card naming them (`{ kind: "pointed", open, nodes: [{ id, handle, label }] }`, built by `pointedCard` from the same nodes as D643's `pointingNote`, labelled with `chipLabel` as the message box's chips are). The thread draws it above the person's words with the message box's own chips (`ContextNodeChips`, now shared by `ComposerContextChips` and `ThreadMessageItem`), at once while the turn runs (from the box's chips) and from the stored card after a reload. A chip taken off with × is not sent and is not kept. A node only @-mentioned is not a `pointed` node: the mention is already in the words. The card is for the thread only; the model still reads the person's words and D643's note, never the card.
+
+**Why.** Manual QA (2026-12-14): after sending, only the words showed, so "make it dynamic" read as if it were about nothing, and later nobody could tell which node it had been about.
+
+**Rejected.** A new column (the message's `card` jsonb already carries structured parts, and a user message had none). Storing D643's note as words (the person would see text they did not write). Naming the nodes as the thread reads them now (a renamed or deleted node would change an old message): the labels are kept as they were sent.
+
+**Originated →** this entry.
+
+### D648 — Who says each line is decided when the script is written; every line gets the time it needs, and the canvas says when it does not *(recorded 2026-12-13; refines D267, D472, D474, D623, D640)*
 
 **Decision.**
 - **Who says it.** Each shot with a vo records whose voice says it (`voSpeaker`: a cast id, or "narrator"). The script copilot (v17) fills it in the draft, the edits and the import; in a reel where one person does the talking (an avatar, a presenter, a founder, a creator), every unlabelled line is theirs. A doc saved before it, with a one-person cast, reads that person.
@@ -10494,7 +10554,7 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 
 **Rejected.** Deciding the speaker on the canvas from the script's on-screen lists alone (D640): it never ran, because the lines arrived as the narrator. Keeping a pasted script's timings as written: they cut lines off, so they are lengthened and listed for the person to check.
 
-### D643 — Founder-led reels are switched off in code until they are ready *(recorded 2026-12-14; refines D623)*
+### D649 — Founder-led reels are switched off in code until they are ready *(recorded 2026-12-14; refines D623)*
 
 **Decision.** `FOUNDER_LED_ENABLED` in `src/lib/scripts/script-types.ts` is `false`. While it is off:
 - no script becomes founder-led: a draft's format type and an import's reading are dropped (`liveScriptType`), and `set_field scriptType` is refused;

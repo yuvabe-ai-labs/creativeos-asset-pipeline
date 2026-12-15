@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { NodeMention } from "./use-node-mention";
@@ -8,11 +9,18 @@ import type { NodeMention } from "./use-node-mention";
  *  types "@", listing the canvas's nodes by handle, card name (a shot's "Shot 1") and what they show. The person drives it; the copilot never
  *  volunteers nodes here. */
 export function MentionPicker({ mention }: { mention: NodeMention }) {
+  const list = useRef<HTMLUListElement>(null);
+  // Every matching node is listed (D646), so the arrows can move past what fits: keep the
+  // highlighted row in view.
+  useEffect(() => {
+    if (!mention.open) return;
+    list.current?.children[mention.index]?.scrollIntoView?.({ block: "nearest" });
+  }, [mention.open, mention.index]);
   if (!mention.open) return null;
   return (
     <div className="absolute bottom-full left-0 right-0 z-10 mb-2 cursor-default overflow-hidden rounded-xl border border-border bg-background shadow-lg">
       <div className="text-eyebrow px-3 py-1.5 text-[10px] text-muted-foreground">Reference a node</div>
-      <ul className="max-h-56 overflow-y-auto pb-1">
+      <ul ref={list} className="max-h-56 overflow-y-auto overscroll-contain pb-1">
         {mention.options.map((o, i) => (
           <li key={o.id}>
             <Button

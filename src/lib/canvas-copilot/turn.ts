@@ -11,7 +11,8 @@ import { guidedNoteLine, instructionLine, type CanvasCard, type CanvasInstructio
 /** A stored message's words for the model. A guided-run note has no words of its own, so the model
  *  reads its line. A canvas card has none here: it is replayed as tool calls (replayedCalls). */
 function storedWords(m: ThreadMessage): string {
-  if (m.content || !m.card) return withAttachments(m.content, m.attachments);
+  // A person's message is their words whatever its card: a `pointed` card is for the thread (D647).
+  if (m.content || !m.card || m.card.kind === "pointed") return withAttachments(m.content, m.attachments);
   if (m.card.kind === "guided") return guidedNoteLine(m.card);
   return "";
 }
@@ -122,6 +123,8 @@ export function claimsSent(text: string): boolean {
 
 export async function runCanvasTurn(input: {
   context: string; history: ThreadMessage[]; text: string; images: Attachment[];
+  /** What the person has open or selected, put on their message for the model only (D643). */
+  pointing?: string | null;
   deps: Omit<AbilityDeps, "emit">; model: AgentModel;
   on?: AgentEvents & { instruction?: (i: CanvasInstruction) => void };
   /** Where the turn reports what it did, for its trace (D521). */
@@ -142,7 +145,7 @@ export async function runCanvasTurn(input: {
   const images = input.images.flatMap((a) => (a.url ? [a.url] : []));
   const messages: AgentMessage[] = [
     ...modelHistory(input.history, CANVAS_CONVERSATION_WINDOW),
-    { role: "user", content: withAttachments(input.text, input.images, input.deps.scriptFile), ...(images.length ? { images } : {}) },
+    { role: "user", content: [withAttachments(input.text, input.images, input.deps.scriptFile), input.pointing].filter(Boolean).join("\n"), ...(images.length ? { images } : {}) },
   ];
 
   const ask = (asked: AgentMessage[]) => runAgent({
