@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { voiceoverMappingIssue, renderVoiceover, joinVoLines, multishotVoiceover, foldMultishotVoiceover, secondsToSay } from "../voiceover";
+import { voiceoverMappingIssue, renderVoiceover, joinVoLines, multishotVoiceover, foldMultishotVoiceover, secondsToSay, describeVoLineForWriter, linesTooLong } from "../voiceover";
+import { soundDesignClause } from "@/lib/video-gen/compose-omni-prompt";
 import type { ReelScript } from "../reel-script";
 
 const script = (voiceover: string, lines: string[][] | null): ReelScript => ({
@@ -303,13 +304,31 @@ describe("multishotVoiceover / foldMultishotVoiceover, off-screen (D307)", () =>
 
 // D474 — a line longer than the clip is cut off at its end; the card warns from this estimate.
 describe("secondsToSay", () => {
-  it("counts words at 2.5 a second, rounded up", () => {
-    expect(secondsToSay([{ text: "A touch of glow for my everyday", speaker: "narrator" }])).toBe(3);
-    expect(secondsToSay([{ text: "One two", speaker: "narrator" }, { text: "three four five", speaker: "Riya" }])).toBe(2);
+  it("takes what the lines need to say by the script's speaking rule (D642)", () => {
+    expect(secondsToSay([{ text: "A touch of glow for my everyday", speaker: "narrator" }])).toBe(5);
+    // Reel 45's outro: "Jackfruit365" is said as four words, so the line needs 6 s, not 4.
+    expect(secondsToSay([{ text: "Jackfruit365 Green Jackfruit Flour. Available on Amazon.", speaker: "James" }])).toBe(6);
+    expect(linesTooLong([{ text: "Jackfruit365 Green Jackfruit Flour. Available on Amazon.", speaker: "James" }], 4)).toBe(true);
+    expect(linesTooLong([{ text: "Jackfruit365 Green Jackfruit Flour. Available on Amazon.", speaker: "James" }], 6)).toBe(false);
   });
 
   it("is zero with no words", () => {
     expect(secondsToSay(undefined)).toBe(0);
     expect(secondsToSay([{ text: "  ", speaker: "narrator" }])).toBe(0);
+  });
+});
+
+describe("off-screen named speaker (D629)", () => {
+  const line = { text: "It isn't easy.", speaker: "James", offScreen: true as const };
+  it("renders the line as their voice, off-screen", () => {
+    expect(renderVoiceover([line])).toBe(`James's voice, off-screen: "It isn't easy."`);
+  });
+  it("tells the writer they are heard, never shown", () => {
+    expect(describeVoLineForWriter(line)).toBe(`James (off-screen, a voice over these shots; never show them): "It isn't easy."`);
+  });
+  it("gets the voiceover sound rule, so nobody on screen speaks", () => {
+    const clause = soundDesignClause(`Spoken over the whole sequence: ${renderVoiceover([line])}`);
+    expect(clause).toContain("Nobody on screen speaks");
+    expect(clause).not.toContain("on camera");
   });
 });

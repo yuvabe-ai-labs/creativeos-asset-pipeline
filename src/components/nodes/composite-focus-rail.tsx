@@ -3,6 +3,7 @@
 import { Combine, History } from "lucide-react";
 import { useCanvasEditable } from "@/components/canvas/canvas-editable-context";
 import type { CompositeUpstreamItem } from "@/lib/composite/upstream-items";
+import type { DrawnFromItem } from "@/lib/scripts/make-real";
 import { NodeIcon } from "./connected-inputs-card";
 import { AddConnection } from "./add-connection";
 import { RailItem } from "./focus-rail-item";
@@ -17,11 +18,13 @@ type Props = {
   selected: CompositeRailSelection;
   onSelect: (next: CompositeRailSelection) => void;
   versionCount: number;
+  /** D626 — a storyboard sketch's own pictures: what it was drawn from. Never removable. */
+  drawnFrom?: DrawnFromItem[];
 };
 
 // D312 — the Composite focus view's left rail: compose, the wired inputs, History. A wired input
 // opens its read-only preview, as every other focus view's rail does.
-export function CompositeFocusRail({ nodeId, upstream, selected, onSelect, versionCount }: Props) {
+export function CompositeFocusRail({ nodeId, upstream, selected, onSelect, versionCount, drawnFrom = [] }: Props) {
   const editable = useCanvasEditable();
   const { removeFor } = useRailDisconnect(nodeId, (removedId) => {
     if (selected === removedId) onSelect("compose");
@@ -42,6 +45,21 @@ export function CompositeFocusRail({ nodeId, upstream, selected, onSelect, versi
               <RailItem key={u.id} icon={<NodeIcon type={u.type} />} label={u.label} active={selected === u.id} onClick={() => onSelect(u.id)} onRemove={remove?.onClick} removeLabel={remove?.label} removeKind={remove?.kind} />
             );
           })
+        )}
+        {drawnFrom.length > 0 && (
+          <>
+            <div className="px-2.5 pb-1 pt-3"><span className="text-eyebrow">Drawn from · {drawnFrom.length}</span></div>
+            {drawnFrom.map((d) => (
+              <RailItem
+                key={d.id}
+                // eslint-disable-next-line @next/next/no-img-element
+                icon={<img src={d.url} alt="" className="size-5 rounded object-cover" />}
+                label={d.label}
+                active={selected === d.id}
+                onClick={() => onSelect(d.id)}
+              />
+            ))}
+          </>
         )}
         <div className="mx-2.5 my-2 h-px bg-border" />
         <RailItem icon={<History className="size-4 text-primary" strokeWidth={1.5} />} label="History" active={selected === "history"} onClick={() => onSelect("history")} badge={versionCount ? <span className="text-xs text-muted-foreground">{versionCount}</span> : undefined} />

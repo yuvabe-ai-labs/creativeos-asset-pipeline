@@ -3,7 +3,8 @@
 import type { EditIntent } from "@/lib/image-gen/edit-prompt";
 import type { CompositeUpstreamItem } from "@/lib/composite/upstream-items";
 import { ImageGenEditReferences } from "./image-gen-edit-references";
-import { ImageGenEditPanel } from "./image-gen-edit-panel";
+import { ImageGenEditPanel, type EditLeadChip } from "./image-gen-edit-panel";
+import type { DrawnFromItem } from "@/lib/scripts/make-real";
 
 type Props = {
   imageUrl: string;
@@ -19,7 +20,11 @@ type Props = {
   onToggleRef: (id: string) => void;
   finalPrompt: string;
   onFinalPromptChange: (v: string) => void;
+  /** D626 — on a storyboard sketch: the pictures it was drawn from. Offers Make real. */
+  drawnFrom?: DrawnFromItem[];
 };
+
+const MAKE_REAL_CHIP: EditLeadChip = { intent: "real", label: "Make real", starter: "" };
 
 const BASE_ID = "__composite_base__";
 
@@ -28,8 +33,12 @@ const BASE_ID = "__composite_base__";
 // page keeps the same order in both modes. Typed for Seedream and Nano Banana; with GPT Image the
 // region can also be painted on the image, as in Image Gen.
 export function CompositeEditSection(props: Props) {
+  const drawnFrom = props.drawnFrom ?? [];
+  const real = props.intent === "real";
   const references = [
     { id: BASE_ID, label: "Current picture", url: props.imageUrl, isBase: true },
+    // D626 — shown while Make real is picked, as wired pictures are: ticked, and untickable.
+    ...(real ? drawnFrom.map((d) => ({ id: d.id, label: d.label, url: d.url, isBase: false })) : []),
     ...props.items
       .filter((i) => i.fileUrl)
       .map((i) => ({ id: i.id, label: i.label, url: i.fileUrl as string, isBase: false })),
@@ -56,6 +65,7 @@ export function CompositeEditSection(props: Props) {
         editing={props.editing}
         canEdit={props.canEdit}
         referenceWarning={(props.intent === "replace" || props.intent === "add") && props.selectedIds.length === 0}
+        leadChips={drawnFrom.length > 0 ? [MAKE_REAL_CHIP] : []}
         suggestGemini={false}
         onPickChip={props.onPickChip}
         onInstructionChange={props.onInstructionChange}

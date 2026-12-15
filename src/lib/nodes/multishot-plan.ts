@@ -170,7 +170,7 @@ export const SEQUENCE_VO_PREFIX = "Spoken over the whole sequence, in order: ";
  * at 2.7s and was cut off at the end (CaratLane Reel 02). The window is the ladder's, in seconds.
  */
 export function sequenceVoPrefix(totalSeconds: number): string {
-  return `Spoken over the whole sequence (0-${totalSeconds}s), starting in the first second and finished before ${totalSeconds}s, in order: `;
+  return `Spoken over the whole sequence (0-${totalSeconds}s), starting at once and finished before ${totalSeconds}s, in order: `;
 }
 
 /** D484 — whether a prompt paragraph is the sequence voiceover `sequenceVoPrefix` introduces. */
@@ -184,13 +184,13 @@ export function isSequenceVoParagraph(paragraph: string): boolean {
  * separate SPEECH_TIMING sentence on top.
  */
 export function shortSequenceVoPrefix(totalSeconds: number): string {
-  return `Spoken in order over the whole clip (0-${totalSeconds}s), starting in the first second, done by ${totalSeconds}s: `;
+  return `Spoken in order over the whole clip (0-${totalSeconds}s), starting at once, done by ${totalSeconds}s: `;
 }
 
 /** `sequenceVoPrefix` on a voiceover paragraph swapped for `shortSequenceVoPrefix`. */
 export function withShortSequenceVoPrefix(paragraph: string): string {
   return paragraph.replace(
-    /^Spoken over the whole sequence \(0-(\d+)s\), starting in the first second and finished before \d+s, in order: /,
+    /^Spoken over the whole sequence \(0-(\d+)s\), starting at once and finished before \d+s, in order: /,
     (_, total: string) => shortSequenceVoPrefix(Number(total)),
   );
 }
@@ -305,6 +305,38 @@ export function renderPlan(
     return withLook(plan.look, withSequenceVoiceover(sequenceVoiceover, ladder, total));
   }
 
+  if (cap.shotFormat === "wan-shot") {
+    // D639 — Alibaba's multi-shot formula, "Overall description + Shot number + Timestamp + Shot
+    // content", in its own form "Shot 1 [0–3 s] xxxx, Shot 2 [3–6 s] xxx" (Model Studio video
+    // prompt guide, Wan 3.0/2.7/2.6). The look is the overall description. Ranges touch, as in the
+    // formula, and come from the cuts, so the last one ends at the request's duration.
+    let at = 0;
+    const ladder = cuts
+      .map((cut, i) => {
+        const from = at;
+        at += cut.seconds;
+        return `Shot ${i + 1} [${from}–${at} s] ${(byId.get(cut.id) ?? "").trim()}`;
+      })
+      .join("\n");
+    return withLook(plan.look, withSequenceVoiceover(sequenceVoiceover, ladder, total));
+  }
+
+  if (cap.shotFormat === "h3-shot") {
+    // D639 — MiniMax's H3 guide: "[Shot 1] marks the opening shot and has no timestamp. Later shots
+    // use [Shot N] At MM:SS.mmm, ... to mark cut times", each a cut instant, not a range. The
+    // writer opens each later beat with "the camera cuts to …" (MiniMax's wording for a cut).
+    let at = 0;
+    const ladder = cuts
+      .map((cut, i) => {
+        const text = (byId.get(cut.id) ?? "").trim();
+        const marker = i === 0 ? "[Shot 1]" : `[Shot ${i + 1}] At ${h3CutTime(at)},`;
+        at += cut.seconds;
+        return `${marker} ${text}`;
+      })
+      .join("\n");
+    return withLook(plan.look, withSequenceVoiceover(sequenceVoiceover, ladder, total));
+  }
+
   let at = 0;
   const ladder = cuts
     .map((cut) => {
@@ -315,6 +347,14 @@ export function renderPlan(
     .join("\n");
 
   return withLook(plan.look, withSequenceVoiceover(sequenceVoiceover, ladder, total));
+}
+
+/** D639 — a cut time in MiniMax's MM:SS.mmm form: 3 → "00:03.000", 75.5 → "01:15.500". */
+export function h3CutTime(seconds: number): string {
+  const ms = Math.round(seconds * 1000);
+  const mm = String(Math.floor(ms / 60000)).padStart(2, "0");
+  const ss = String(Math.floor((ms % 60000) / 1000)).padStart(2, "0");
+  return `${mm}:${ss}.${String(ms % 1000).padStart(3, "0")}`;
 }
 
 /**

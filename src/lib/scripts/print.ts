@@ -17,13 +17,46 @@ function cell(text: string): string {
 
 const bold = (text: string) => (text.trim() ? `**${cell(text)}**` : "");
 
+// D621 — a description that names neither the person nor their role ("A retired man has always
+// paid in cash.") is printed after the name, so the canvas parse still knows who it is.
+const mentions = (text: string, word: string) =>
+  !!word && new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "iu").test(text);
+
 function character(doc: ScriptDoc): string {
   return doc.cast
-    .map((c) => (c.description.trim() ? c.description.trim() : `${c.name}.`))
+    .map((c) => {
+      const description = c.description.trim();
+      if (!description) return `${c.name}.`;
+      const name = c.name.trim();
+      const role = name.split(/\s+/).pop() ?? "";
+      return mentions(description, name) || mentions(description, role) ? description : `${name}: ${description}`;
+    })
     .join(" ");
 }
 
-export function printScript(doc: ScriptDoc): string {
+/** D642 — who says a shot's line: its own voSpeaker, else the only person in a one-person cast. */
+export function voSpeakerOf(doc: ScriptDoc, shot: ScriptDoc["shots"][number]): string | null {
+  if (shot.voSpeaker) return shot.voSpeaker;
+  return doc.cast.length === 1 ? doc.cast[0].id : null;
+}
+
+/** D642 — the VO cell with its speaker named, as the canvas parse reads labels: "Name (to camera):"
+ *  where the speaker is on screen in the shot, "Name (voice, off-screen):" where they are not,
+ *  "Narrator:" for the narrator. A line nobody is set for prints as written. */
+function voCell(doc: ScriptDoc, shot: ScriptDoc["shots"][number]): string {
+  const vo = shot.vo.trim();
+  if (!vo) return "";
+  const who = voSpeakerOf(doc, shot);
+  if (!who) return cell(vo);
+  if (who === "narrator") return cell(`Narrator: ${vo}`);
+  const person = doc.cast.find((c) => c.id === who);
+  if (!person) return cell(vo);
+  return cell(`${person.name} (${shot.onScreen.includes(person.id) ? "to camera" : "voice, off-screen"}): ${vo}`);
+}
+
+/** `speakers` (D642): name who says each line, for the canvas. Off for the copilot's own examples,
+ *  whose lines it would otherwise copy with their labels. */
+export function printScript(doc: ScriptDoc, opts: { speakers?: boolean } = {}): string {
   const { header, context } = doc;
   const label = reelLabel(header.reelNumber);
   const lines: string[] = [];
@@ -41,7 +74,7 @@ export function printScript(doc: ScriptDoc): string {
   lines.push("| Shot | Beat | Visual | VO | On-screen text |", "| :---- | :---- | :---- | :---- | :---- |");
   timeShots(doc.shots).forEach((t, i) => {
     const beat = `${t.shot.beat.trim().toUpperCase()} ${formatRange(t.start, t.end)}`.trim();
-    lines.push(`| ${shotLabel(i)} | **${cell(beat)}** | ${cell(t.shot.visual)} | ${cell(t.shot.vo)} | ${bold(t.shot.onScreenText)} |`);
+    lines.push(`| ${shotLabel(i)} | **${cell(beat)}** | ${cell(t.shot.visual)} | ${opts.speakers ? voCell(doc, t.shot) : cell(t.shot.vo)} | ${bold(t.shot.onScreenText)} |`);
   });
   lines.push("");
 

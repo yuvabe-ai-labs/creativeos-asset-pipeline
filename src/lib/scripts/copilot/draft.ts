@@ -2,7 +2,9 @@ import {
   scriptDocSchema, MAX_LOCATIONS, MAX_PRODUCTS,
   type CastMember, type Product, type ScriptDoc, type ScriptLocation, type Shot,
 } from "../schema";
+import { liveScriptType, type ScriptType } from "../script-types";
 import type { DraftOutput, ShotFields } from "./output";
+import { fitSpeakingLengths } from "./speaking-length";
 
 // Spec 2 §7 — the model's first draft becomes a valid spec 1 script. The model never writes ids
 // (D331); a slightly-off draft is repaired here rather than rejected (Review Focus 3).
@@ -55,9 +57,12 @@ const NO_ASSETS: AssetResolver = { product: () => null, location: () => null };
 
 /** Keys and names of the doc's own products and locations, for edits that name them. */
 export function assetResolverFor(doc: Pick<ScriptDoc, "products" | "locations">): AssetResolver {
+  // By id or name; or by the id a name makes ("Bright studio" is bright-studio), which is how an
+  // edit names a location it adds in the same reply (D623).
+  const slug = (s: string) => castIdFor(s, new Set());
   const find = (list: Array<{ id: string; name: string }>) => (ref: string) => {
     const r = ref.trim().toLowerCase();
-    return list.find((x) => x.id === r || x.name.toLowerCase() === r)?.id ?? null;
+    return list.find((x) => x.id === r || x.name.toLowerCase() === r)?.id ?? list.find((x) => x.id === slug(r))?.id ?? null;
   };
   return { product: find(doc.products), location: find(doc.locations) };
 }
@@ -67,6 +72,9 @@ export function toShot(id: string, f: ShotFields, resolve: (ref: string) => stri
   // An unknown product or place is dropped, not rejected: a slightly-off draft is repaired (as cast).
   const products = [...new Set(f.products.map(assets.product).filter((x): x is string => x !== null))];
   const location = f.location.trim() ? assets.location(f.location) : null;
+  // D642 — whose voice says the line: a cast member, or the narrator; an unknown name is dropped.
+  const said = (f.voSpeaker ?? "").trim();
+  const voSpeaker = !f.vo.trim() || !said ? null : said.toLowerCase() === "narrator" ? "narrator" : resolve(said);
   return {
     id,
     beat: cut(f.beat, 40),
@@ -77,11 +85,19 @@ export function toShot(id: string, f: ShotFields, resolve: (ref: string) => stri
     onScreen,
     products,
     location,
+    ...(voSpeaker ? { voSpeaker } : {}),
   };
 }
 
-/** `leadAvatarId`, when the person picked the lead's avatar, is linked on the lead (D362). */
-export function toScriptDoc(draft: Omit<DraftOutput, "suggestions" | "answers">, opts: { reelNumber: number | null; avatarIds: ReadonlySet<string>; leadAvatarId?: string | null }): ScriptDoc {
+/** A draft's cast; `manner` is absent from a pasted script's reading, which never writes one. */
+type DraftCast = Omit<DraftOutput["cast"][number], "manner"> & { manner?: string };
+
+/** `leadAvatarId`, when the person picked the lead's avatar, is linked on the lead (D362).
+ *  `scriptType` (D623): the format's type for a written draft, the paste's for an import. */
+export function toScriptDoc(
+  draft: Omit<DraftOutput, "suggestions" | "answers" | "cast"> & { cast: DraftCast[] },
+  opts: { reelNumber: number | null; avatarIds: ReadonlySet<string>; leadAvatarId?: string | null; scriptType?: ScriptType | null; fitLengths?: boolean },
+): ScriptDoc {
   if (draft.cast.length === 0) throw new Error("The draft came back with no cast.");
   if (draft.shots.length === 0) throw new Error("The draft came back with no shots.");
 
@@ -94,10 +110,12 @@ export function toScriptDoc(draft: Omit<DraftOutput, "suggestions" | "answers">,
     const id = castIdFor(name, taken);
     byRef.set(c.key.trim().toLowerCase(), id);
     byRef.set(name.toLowerCase(), id);
+    const manner = cut(c.manner ?? "", 500);
     return {
       id,
       name,
       description: cut(c.description, 2000),
+      ...(manner ? { manner } : {}),
       avatarId: i === leadIndex && opts.leadAvatarId ? opts.leadAvatarId : c.avatarId && opts.avatarIds.has(c.avatarId) ? c.avatarId : null,
       isLead: i === leadIndex,
     };
@@ -112,7 +130,10 @@ export function toScriptDoc(draft: Omit<DraftOutput, "suggestions" | "answers">,
     if (!name || productIds.size >= MAX_PRODUCTS) return [];
     const id = castIdFor(name, productIds);
     productRefs.set(p.key.trim().toLowerCase(), id).set(name.toLowerCase(), id);
-    return [{ id, name, images: [] }];
+    // D634 — size and look when the model gave them; left out when blank, as on a hand-made product.
+    const size = cut(p.size ?? "", 200);
+    const looks = cut(p.looks ?? "", 300);
+    return [{ id, name, images: [], ...(size ? { size } : {}), ...(looks ? { looks } : {}) }];
   });
   const locationRefs = new Map<string, string>();
   const locationIds = new Set<string>();
@@ -130,7 +151,7 @@ export function toScriptDoc(draft: Omit<DraftOutput, "suggestions" | "answers">,
   const raw = draft.shots.map((s, i) => toShot(`s${String(i + 1).padStart(2, "0")}`, s, resolve, assets));
 
   const h = draft.header;
-  return scriptDocSchema.parse({
+  const doc = scriptDocSchema.parse({
     header: {
       reelNumber: opts.reelNumber,
       title: cut(h.title, 120) || "Untitled reel",
@@ -147,10 +168,15 @@ export function toScriptDoc(draft: Omit<DraftOutput, "suggestions" | "answers">,
       settingAndCamera: cut(draft.context.settingAndCamera, 2000),
       disclaimers: cut(draft.context.disclaimers, 2000),
       watchOuts: draft.context.watchOuts.map((w) => cut(w, 1000)).filter(Boolean),
+      ...(draft.context.howItsMade?.trim() ? { howItsMade: cut(draft.context.howItsMade, 2000) } : {}),
     },
     cast,
     shots: raw.map((_, i) => carryShot(raw, i)),
     products,
     locations,
+    // D643 — none while founder-led is switched off.
+    scriptType: liveScriptType(opts.scriptType),
   });
+  // D623 — a written draft's speaking shots fit their words. A pasted script keeps its own timings.
+  return opts.fitLengths ? fitSpeakingLengths(doc) : doc;
 }

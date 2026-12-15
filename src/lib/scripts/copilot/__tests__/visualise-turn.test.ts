@@ -70,7 +70,7 @@ describe("the copilot's turn at Visualise", () => {
   });
 
   it("puts an added shot on a card", async () => {
-    const shot = { beat: "CLOSE", lengthSeconds: 3, visual: "The bottle on the counter.", vo: "", onScreenText: "", onScreen: [], products: [], location: "" };
+    const shot = { beat: "CLOSE", lengthSeconds: 3, visual: "The bottle on the counter.", vo: "", onScreenText: "", onScreen: [], voSpeaker: "", products: [], location: "" };
     const m = fakeModel({ script_visualise_edit: [out({ ops: [op({ op: "insert_shot", afterShotId: "s14", shot })], reply: "Added a closing shot." })] });
     const r = await run("add a closing shot", m.call);
     expect(r.patch).toBeNull();
@@ -112,7 +112,7 @@ describe("the copilot's turn at Visualise", () => {
   });
 
   it("says only what it applied when a card is accepted at Visualise (no open items: the script is final)", async () => {
-    const shot = { beat: "CLOSE", lengthSeconds: 3, visual: "The bottle.", vo: "", onScreenText: "", onScreen: [], products: [], location: "" };
+    const shot = { beat: "CLOSE", lengthSeconds: 3, visual: "The bottle.", vo: "", onScreenText: "", onScreen: [], voSpeaker: "", products: [], location: "" };
     const m = fakeModel({ script_visualise_edit: [out({ ops: [op({ op: "insert_shot", afterShotId: "s14", shot })], reply: "Added a closing shot." })] });
     const card = (await run("add a closing shot", m.call)).result[0].card;
     if (card?.kind !== "proposal") throw new Error("no card");

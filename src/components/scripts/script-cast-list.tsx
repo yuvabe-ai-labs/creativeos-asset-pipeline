@@ -41,6 +41,12 @@ export function ScriptCastList({
                   {c.isLead && <Badge variant="outline">Lead</Badge>}
                 </div>
                 <p className="text-sm text-muted-foreground"><ScriptText path={`cast.${c.id}.description`} value={c.description} /></p>
+                {(c.manner || edit) && (
+                  <p className="text-sm text-muted-foreground">
+                    <span className="text-foreground">On camera: </span>
+                    <ScriptText path={`cast.${c.id}.manner`} value={c.manner ?? ""} placeholder="How they sit, move and speak…" />
+                  </p>
+                )}
                 {edit?.castControl ? edit.castControl(c) : !c.avatarId && <span className="text-xs text-muted-foreground">No avatar yet</span>}
               </div>
               {extra ? <div className="basis-full">{extra}</div> : null}

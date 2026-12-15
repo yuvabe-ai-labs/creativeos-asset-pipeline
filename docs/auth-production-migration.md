@@ -2460,3 +2460,68 @@ select effective_from, lines from ai_model_prices where model_id = 'openai:gpt-6
 **Verify:** `select count(*) from media_cards;` returns 0 right after applying, and `select relrowsecurity from pg_class where relname = 'media_cards';` returns true.
 
 **Rollback:** `drop table if exists media_cards;` (the writer then writes a card for every picture again on first use).
+
+## Migrations 0113–0114 — Nano Banana 3 in the model catalog (D628, 2026-12-11)
+
+`supabase/migrations/0113_ai_nano_banana_3_model.sql`, then `supabase/migrations/0114_ai_nano_banana_3_price.sql`. Paste each into the Supabase SQL editor → Run, after 0112. Both are generated from `src/lib/ai-models/seeds/nano-banana-3.ts`; a test fails if a file and its builder differ.
+- 0113 adds the `ai_models` row `gemini:gemini-nano-banana-3` (kind `image`, live, adapter `image:gemini-nano-banana-3`, provider model `gemini-nano-banana-3`), with 14 aspect ratios at 1K/2K/4K. It lands last in the image picker (sort order 11); reorder it from Admin if wanted.
+- 0114 adds its price row: $0.0336 / $0.0504 / $0.113 per 1K / 2K / 4K image, $1.50 per million input tokens, $30 per million image output tokens, $7.50 per million text and thinking tokens, effective 2026-12-08.
+
+**Apply after the code deploys:** the row names the adapter `image:gemini-nano-banana-3`, which only the new build has. Applied first, the model shows in the picker but its runs fail until the deploy lands.
+**Safe to re-run:** yes (`on conflict … do nothing`).
+**Ordering:** 0113 before 0114 (the price row references the model).
+**Rollback:** the price row cannot be deleted (its date has passed, and the 0088 guard refuses it), so retire the model instead: `update ai_models set status = 'retired' where id = 'gemini:gemini-nano-banana-3';`.
+
+```sql
+-- expect 1 row: gemini:gemini-nano-banana-3, image, live, image:gemini-nano-banana-3, gemini-nano-banana-3
+select id, kind, status, adapter_key, provider_model_id from ai_models where id = 'gemini:gemini-nano-banana-3';
+-- expect 1 row: effective 2026-12-08, 8 lines (3 output_image by size, 5 token meters)
+select effective_from, jsonb_array_length(lines) from ai_model_prices where model_id = 'gemini:gemini-nano-banana-3';
+```
+
+## Migrations 0115–0116 — Kling 4.0, HappyWan, HappyWan Prime and H3 Max in the model catalog (D635, 2026-12-12)
+
+`supabase/migrations/0115_ai_fal_video_models.sql`, then `supabase/migrations/0116_ai_fal_video_prices.sql`. Paste each into the Supabase SQL editor → Run, after 0114. Both are generated from `src/lib/ai-models/seeds/fal-video-models.ts`; a test fails if a file and its builder differ.
+- 0115 adds four live `video` rows, all run on fal (`FAL_KEY` must be set, as for Kling):
+  - `kling:kling-4-0`: adapter `video:kling-4-0`, provider model `kling/v4/reference-to-video`, sort order 9.
+  - `alibaba:happy-wan`: adapter `video:happy-wan`, provider model `alibaba/happy-wan/reference-to-video`, sort order 10.
+  - `alibaba:happy-wan-prime`: adapter `video:happy-wan-prime`, provider model `alibaba/happy-wan/prime/reference-to-video`, sort order 11.
+  - `minimax:h3-max`: adapter `video:h3-max`, provider model `minimax/h3-max/reference-to-video`, sort order 12.
+  They land last in the video picker; reorder or hide them from Admin if wanted.
+- 0116 adds their fal list prices, effective 2026-12-12, per second by resolution:
+  - Kling 4.0: $0.157 / $0.235 / $0.549 at 720p / 1080p / 4k.
+  - HappyWan: $0.05 / $0.10 / $0.20 at 480p / 720p / 1080p.
+  - HappyWan Prime: $0.068 / $0.14 / $0.28 at 480p / 720p / 1080p.
+  - H3 Max: $0.05 / $0.08 / $0.16 at 480p / 768p / 1080p, plus $0.02 per 1,000 reference tokens past the 4,096 each request includes.
+
+**Apply after the code deploys:** the rows name adapters only the new build has. Applied first, the models show in the picker but their runs fail until the deploy lands.
+**Safe to re-run:** yes (`on conflict … do nothing`).
+**Ordering:** 0115 before 0116 (the price rows reference the models).
+**Rollback:** the price rows cannot be deleted once their date has passed (the 0088 guard refuses it), so retire the models instead: `update ai_models set status = 'retired' where id in ('kling:kling-4-0', 'alibaba:happy-wan', 'alibaba:happy-wan-prime', 'minimax:h3-max');`.
+
+```sql
+-- expect 4 rows, all video and live, with the adapters and provider models above
+select id, kind, status, adapter_key, provider_model_id from ai_models
+where id in ('kling:kling-4-0', 'alibaba:happy-wan', 'alibaba:happy-wan-prime', 'minimax:h3-max') order by sort_order;
+-- expect 4 rows effective 2026-12-12: 3 lines each, 4 for minimax:h3-max
+select model_id, effective_from, jsonb_array_length(lines) from ai_model_prices
+where model_id in ('kling:kling-4-0', 'alibaba:happy-wan', 'alibaba:happy-wan-prime', 'minimax:h3-max');
+```
+
+## Migrations 0117–0118 — GPT Image 2.6 Sunburst and Flare in the model catalog (D641, 2026-12-13)
+
+`supabase/migrations/0117_ai_gpt_image_2_6_models.sql`, then `supabase/migrations/0118_ai_gpt_image_2_6_prices.sql`. Paste each into the Supabase SQL editor → Run, after 0116. Both are generated from `src/lib/ai-models/seeds/gpt-image-2-6.ts`; a test fails if a file and its builder differ.
+- 0117 adds the `ai_models` rows `openai:gpt-image-2.6-sunburst` and `openai:gpt-image-2.6-flare` (kind `image`, live, adapters `image:gpt-image-2.6-sunburst` / `image:gpt-image-2.6-flare`). Same settings as GPT Image 2.5, plus a Complexity option (low / medium / high, default high). They land last in the image picker (sort order 12 and 13); reorder them from Admin if wanted.
+- 0118 adds their price rows, effective 2026-11-04: $5 text input, $8 image input, $30 image output per million tokens, and a per-image price for each quality and size from OpenAI's calculator (for example $0.0247 low, $0.0435 medium, $0.0527 high at 1024×1024).
+
+**Apply after the code deploys:** the rows name adapters only the new build has. Applied first, the models show in the picker but their runs fail until the deploy lands.
+**Safe to re-run:** yes (`on conflict … do nothing`).
+**Ordering:** 0117 before 0118 (the price rows reference the models).
+**Rollback:** the price rows cannot be deleted (their date has passed, and the 0088 guard refuses it), so retire the models instead: `update ai_models set status = 'retired' where id in ('openai:gpt-image-2.6-sunburst', 'openai:gpt-image-2.6-flare');`.
+
+```sql
+-- expect 2 rows: both image, live, with their own adapter and provider model
+select id, kind, status, adapter_key, provider_model_id from ai_models where id like 'openai:gpt-image-2.6-%';
+-- expect 2 rows: effective 2026-11-04, 18 lines each (15 output_image by quality and size, 3 token meters)
+select model_id, effective_from, jsonb_array_length(lines) from ai_model_prices where model_id like 'openai:gpt-image-2.6-%';
+```

@@ -254,7 +254,7 @@ describe("Multishot on fal → multi_prompt", () => {
     const shots = req.body.multi_prompt as Array<{ prompt: string }>;
     expect(shots[0].prompt).toContain("Made for mornings.");
     // The short introduction carries the timing, so the separate timing sentence is not repeated.
-    expect(shots[0].prompt).toContain("Spoken in order over the whole clip (0-10s), starting in the first second, done by 10s:");
+    expect(shots[0].prompt).toContain("Spoken in order over the whole clip (0-10s), starting at once, done by 10s:");
     expect(shots[0].prompt).not.toContain("Spoken over the whole sequence");
     expect(shots.some((s) => s.prompt.includes(SPEECH_TIMING))).toBe(false);
     expect(shots[1].prompt).not.toContain("Made for mornings.");
@@ -268,7 +268,7 @@ describe("Multishot on fal → multi_prompt", () => {
   it("fits the real two-shot voiceover prompt that fal rejected", () => {
     const prompt = withRequestLines(
       [
-        'Spoken over the whole sequence (0-4s), starting in the first second and finished before 4s, in order: Voiceover, off-screen: "I know who likes it less salty, who skips breakfast, who wants the roti softer."',
+        'Spoken over the whole sequence (0-4s), starting at once and finished before 4s, in order: Voiceover, off-screen: "I know who likes it less salty, who skips breakfast, who wants the roti softer."',
         "shot 1, 2, Sunita stirs dal in the warm home kitchen, standing at the stove beside a pot, with Aman helping nearby as written, in a steady medium shot from the storyboard;\nshot 2, 2, Sunita checks a grocery list in the home kitchen, holding the list at the counter in a closer shot from the storyboard, while Aman helps as written.;",
       ].join("\n\n"),
       { provider: "kling", rolesLine: "" },

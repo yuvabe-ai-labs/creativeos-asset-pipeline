@@ -396,6 +396,26 @@ export async function generateWithKling(
   return pollKlingTask(taskId);
 }
 
+/**
+ * D635 — Kling 4.0 runs on fal only (there is no native transport for it). The images are fitted
+ * to Kling's limits first: fal's v4 page states the same 300px floor and 0.4–2.5 ratio for its
+ * reference images as Kling's own table (see kling-images.ts).
+ */
+export async function generateKling4(input: VideoGenInput): Promise<VideoGenResult> {
+  const fitted = await fitKlingImages({
+    startFrameUrl: input.startFrameUrl,
+    endFrameUrl: input.endFrameUrl,
+    referenceUrls: input.referenceUrls ?? [],
+  });
+  return generateKlingOnFal("kling-4-0", {
+    prompt: input.prompt,
+    startFrameUrl: fitted.startFrameUrl,
+    endFrameUrl: fitted.endFrameUrl,
+    referenceUrls: fitted.referenceUrls,
+    params: input.params,
+  });
+}
+
 /** D561, D568 — a Kling model's endpoint. `vendorModel` is the row's provider_model_id; whether it
  *  takes references is the row's imageInputs.maxReferenceImages.
  *  Kling 3.0's image-to-video endpoint takes no references, so its row's maxReferenceImages must stay 0. */

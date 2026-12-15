@@ -12,6 +12,9 @@ export const shotFieldsSchema = z.object({
   onScreenText: z.string(),
   /** Cast member ids (edits) or cast keys (the first draft) of who is on screen; empty = B-roll. */
   onScreen: z.array(z.string()),
+  /** D642 — the cast id (edits) or key (the first draft) whose voice says `vo`, "narrator" for a
+   *  voice that is no one in the cast, "" when the shot has no vo. */
+  voSpeaker: z.string(),
   /** D447 — product ids (edits) or keys (the first draft) this shot shows; empty when none. */
   products: z.array(z.string()),
   /** D447 — the location id (edits) or key (the first draft) it is set in; "" when none. */
@@ -20,7 +23,8 @@ export const shotFieldsSchema = z.object({
 export type ShotFields = z.infer<typeof shotFieldsSchema>;
 
 /** D447 — a product the script shows, and a place its shots happen in. Never with images. */
-const productOutputSchema = z.object({ key: z.string(), name: z.string() });
+// D634 — its real size and how its contents look, in words; "" when the script and KB don't say.
+const productOutputSchema = z.object({ key: z.string(), name: z.string(), size: z.string(), looks: z.string() });
 const locationOutputSchema = z.object({ key: z.string(), name: z.string(), description: z.string() });
 
 /** D613 — answers to the items still open, by item name; code keeps only those open (answer-groups.ts). */
@@ -34,9 +38,13 @@ export const draftOutputSchema = z.object({
   context: z.object({
     purpose: z.string(), settingAndCamera: z.string(), disclaimers: z.string(),
     watchOuts: z.array(z.string()),
+    /** D634 — how the food the shots show is made, served and eaten; "" when there is none. */
+    howItsMade: z.string(),
   }),
   cast: z.array(z.object({
     key: z.string(), name: z.string(), description: z.string(),
+    /** D623 — how they come across on camera; "" when the format asks for none. */
+    manner: z.string(),
     avatarId: z.string().nullable(), isLead: z.boolean(),
   })),
   shots: z.array(shotFieldsSchema),
@@ -63,7 +71,10 @@ export const importOutputSchema = z.object({
   products: z.array(productOutputSchema),
   locations: z.array(locationOutputSchema),
   kept: z.array(z.object({ name: z.string(), text: z.string() })),
-  guessed: z.object({ beats: z.boolean(), lead: z.boolean() }),
+  /** D623 — the kind of reel the paste is; "none" when it is no type the app knows. */
+  scriptType: z.enum(["founder-led", "none"]),
+  /** `scriptType`: true when the paste does not name the type itself, so the person is asked. */
+  guessed: z.object({ beats: z.boolean(), lead: z.boolean(), scriptType: z.boolean() }),
   summary: z.string(),
 });
 export type ImportOutput = z.infer<typeof importOutputSchema>;
@@ -139,7 +150,7 @@ export const editOpSchema = z.object({
     castId: z.string().nullable(), name: z.string(), description: z.string(), avatarId: z.string().nullable(),
   }).nullable(),
   itemId: z.string().nullable(),
-  product: z.object({ productId: z.string().nullable(), name: z.string() }).nullable(),
+  product: z.object({ productId: z.string().nullable(), name: z.string(), size: z.string(), looks: z.string() }).nullable(),
   location: z.object({ locationId: z.string().nullable(), name: z.string(), description: z.string() }).nullable(),
 });
 export type EditOp = z.infer<typeof editOpSchema>;

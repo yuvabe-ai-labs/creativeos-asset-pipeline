@@ -6,7 +6,7 @@ import { CreditLimitError } from "@/lib/db/credit-transactions";
 import { loadVisualiseBoard } from "@/lib/scripts/visualise/board-server";
 import { isVisualiseStage } from "@/lib/scripts/visualise/cast";
 import { panelAssets, panelInputs, panelReferenceCap } from "@/lib/scripts/visualise/panel-inputs";
-import { panelAspect, panelChangePrompt, type PanelReference } from "@/lib/scripts/visualise/panel-prompt";
+import { panelAspect, panelChangePrompt, panelStyle, promptStyle, type PanelReference } from "@/lib/scripts/visualise/panel-prompt";
 import { promptForDraw, waitingMessage } from "@/lib/scripts/visualise/state";
 import { runPanelGeneration } from "@/lib/scripts/visualise/run-panel";
 import { isPanelModel, PANEL_MODEL_ID } from "@/lib/scripts/visualise/constants";
@@ -78,7 +78,7 @@ export async function POST(req: Request, { params }: Ctx) {
       const chosen = changing !== null
         ? {
             ok: true as const,
-            prompt: panelChangePrompt(changing, { shot, people: inputs.people, references, assets: panelAssets(script.doc, shot) }),
+            prompt: panelChangePrompt(changing, { shot, people: inputs.people, references, assets: panelAssets(script.doc, shot), style: panelStyle(script.doc) }),
             edited: false,
           }
         : promptForDraw(body.data, current, inputs);
@@ -100,6 +100,8 @@ export async function POST(req: Request, { params }: Ctx) {
           userId: caller.userId, userEmail: caller.email ?? null,
           aspect: panelAspect(script.doc), prompt: chosen.prompt, modelId: body.data.modelId,
           referenceUrls,
+          // D630 — the style the prompt was written in: an edited or kept prompt keeps its own.
+          style: promptStyle(chosen.prompt, panelStyle(script.doc)),
         });
         const meta = (generation.meta ?? {}) as { width?: number | null; height?: number | null };
         // YUV-422 — the pick moves first, while the take still reads as running: a board read

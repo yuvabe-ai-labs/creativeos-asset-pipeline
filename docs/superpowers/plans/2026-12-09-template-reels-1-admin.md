@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js App Router (read `node_modules/next/dist/docs/` before writing route or page code), Supabase (service-role client), zod 4, vitest (node env, `renderToStaticMarkup` for components), shadcn on Base UI (`render` prop), Lucide.
 
-**Spec:** [docs/superpowers/specs/2026-12-09-template-reels-design.md](../specs/2026-12-09-template-reels-design.md) §9 (and §4, §5 for the seed). ADR D626. Mockup: Design canvas https://claude.ai/artifact/65cg8RQ1NgTFUCjgmgQ2dM, board "Admin · Templates (Skin)".
+**Spec:** [docs/superpowers/specs/2026-12-09-template-reels-design.md](../specs/2026-12-09-template-reels-design.md) §9 (and §4, §5 for the seed). ADR D649. Mockup: Design canvas https://claude.ai/artifact/65cg8RQ1NgTFUCjgmgQ2dM, board "Admin · Templates (Skin)".
 
 **Slices after this one** (separate plans): 2 the product card, 3 the guided flow, 4 Make it.
 
@@ -41,13 +41,13 @@
 - Create: `supabase/migrations/0113_reel_templates.sql`
 - Create: `src/lib/templates/migration-0113.test.ts`
 - Modify: `docs/database-schema.md` (bump "up to **0113**"; add `### template_categories` and `### template_concepts` under a new "Templates" heading, platform-wide)
-- Modify: `docs/auth-production-migration.md` (new section "Migration 0113 — reel templates (D626, 2026-12-09)": apply after 0112, verify queries, rollback `drop table template_concepts, template_categories`)
-- Modify: `docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md` D626 (add a **Tables.** paragraph: why two new tables and fields as jsonb — below)
+- Modify: `docs/auth-production-migration.md` (new section "Migration 0113 — reel templates (D649, 2026-12-09)": apply after 0112, verify queries, rollback `drop table template_concepts, template_categories`)
+- Modify: `docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md` D649 (add a **Tables.** paragraph: why two new tables and fields as jsonb — below)
 
 **Interfaces:**
 - Produces: tables `template_categories(id uuid, key text unique, name, active bool default false, product_types text[], fields jsonb array, sort int, updated_by → auth.users set null, created_at, updated_at)` and `template_concepts(id uuid, category_id → template_categories cascade, name, idea, clip_url text null, product_types text[], on_screen check person/hands/none, length_seconds int check 5–60, beats jsonb array, active bool default true, sort int, updated_by, created_at, updated_at, unique (category_id, name))`; indexes `template_categories (sort)`, `template_concepts (category_id, sort)`. RLS on, no policies.
 
-D626 **Tables.** text to add: "A category is a new platform-wide entity with its own lifecycle (on, off), like `ai_models`, so it is a table with no `org_id`. Its fields are an ordered list edited and saved together with no lifecycle of their own, so they are one jsonb array on the category; each has a stable `key` that product cards store answers under. Concepts are rows of their own: each is turned on and off, gets a clip, and is edited on its own."
+D649 **Tables.** text to add: "A category is a new platform-wide entity with its own lifecycle (on, off), like `ai_models`, so it is a table with no `org_id`. Its fields are an ordered list edited and saved together with no lifecycle of their own, so they are one jsonb array on the category; each has a stable `key` that product cards store answers under. Concepts are rows of their own: each is turned on and off, gets a clip, and is edited on its own."
 
 - [ ] **Step 0: Install dependencies in the worktree**
 
@@ -117,7 +117,7 @@ Each field in the jsonb as `{"key": …, "name": …, "hint": …, "kind": …}`
 
 - [ ] **Step 5: Run** `npx vitest run src/lib/templates/migration-0113.test.ts src/lib/db/schema-map.test.ts` → PASS.
 
-- [ ] **Step 6: Commit** — `feat(templates): migration 0113 — template categories and concepts, Skin seeded (D626)`
+- [ ] **Step 6: Commit** — `feat(templates): migration 0113 — template categories and concepts, Skin seeded (D649)`
 
 ---
 

@@ -379,7 +379,7 @@ describe("voiceover (D615)", () => {
 // D617 — "Cinematic … transitioning into a dark tech studio" was written into every interior beat.
 describe("production notes fill only the shots they fit (D617)", () => {
   it.each(writers)("%s: a setting or look in the notes is never repeated into every beat", (_, system) => {
-    expect(system).toMatch(/4\. The script's production notes\. They describe the reel as a whole: a setting, look or camera\s+note in them fills only the shots it fits, and is never repeated into every beat\./);
+    expect(system).toMatch(/4\. The script's production notes, and the rules of the reel's type\. They describe the reel as a\s+whole: a setting, look or camera note in them fills only the shots it fits, and is never repeated\s+into every beat\./);
   });
 });
 
@@ -462,9 +462,9 @@ describe("each model's own rules (D615)", () => {
   });
 
   it("bumps every prompt id", () => {
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@20");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@17");
-    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@16");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@28");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@25");
+    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@24");
   });
 });
 
@@ -478,7 +478,7 @@ describe("D619 mentions", () => {
       expect(s).toContain("never linked to the name of a person in the shot");
     }
     expect(referenceIdentificationBlock("timecode")).toContain("never a pronoun");
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@20");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@28");
   });
 
   it("holds each mention to the attached handles, after the text", () => {
@@ -508,7 +508,6 @@ describe("D620 mention roles", () => {
       expect(s).toContain('What a picture was "made from" and what it was "asked for" are the operator\'s own words: facts.');
       expect(s).toContain("still list the plain product or person picture as the \"thing\"");
       expect(s).toContain('"the reference", "the exact scene"');
-      expect(s).toContain("when a scene picture\n  fits no beat, leave it out and say so in your notes");
     }
   });
 
@@ -519,5 +518,28 @@ describe("D620 mention roles", () => {
     expect(item.properties.role.enum).toEqual(["thing", "moment", "shot"]);
     expect((beatSchemaFor(["ananya"]) as any).properties.mentions.items.properties.role.enum).toEqual(["thing", "moment", "shot"]);
     expect((planSchemaForCuts(["c1"], []) as any).properties.beats.items.properties.mentions.items.required).toEqual(["ref", "role", "phrase"]);
+  });
+});
+
+describe("D621 who a shot follows", () => {
+  it("tells every writer to use the on-screen people and to read an unnamed he/she as the person the story follows", () => {
+    for (const m of [GEMINI_OMNI_MODEL_ID, KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID]) {
+      const s = multishotPromptFor(m).system;
+      expect(s).toContain("When a shot says who is on screen, those are the people in it");
+      expect(s).toMatch(/It never\s+means a person this shot names only by a role \("one vendor", "the waiter"\)/);
+      expect(s).toMatch(/link no one for it, and say so in your notes/);
+    }
+  });
+});
+
+describe("D622 connected pictures", () => {
+  it("tells every writer to use each connected picture where it fits, a frame sheet as its shot's look", () => {
+    for (const m of [GEMINI_OMNI_MODEL_ID, KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID]) {
+      const s = multishotPromptFor(m).system;
+      expect(s).toContain("Every picture here was connected on purpose: list each one in every beat it fits.");
+      expect(s).toContain('"Script shot: S2"');
+      expect(s).toMatch(/A frame sheet \(a generated picture of several frames\) is listed as "shot" in the beat whose shot it\s+was made for/);
+      expect(s).not.toContain("only in a beat\n  whose text asks to follow a storyboard or sequence");
+    }
   });
 });

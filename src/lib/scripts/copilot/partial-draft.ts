@@ -142,5 +142,6 @@ export function previewDoc(p: PartialDraft): ScriptDoc {
     })),
     products: [],
     locations: [],
+    scriptType: null,
   };
 }

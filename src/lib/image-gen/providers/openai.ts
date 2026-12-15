@@ -225,6 +225,8 @@ export async function generateWithOpenAI(
   };
   if (p.background)    sharedParams.background    = p.background;
   if (p.output_format) sharedParams.output_format = p.output_format;
+  // GPT Image 2.6 only (D641): how much the model plans before rendering. No other model offers it.
+  if (p.complexity)    sharedParams.complexity    = p.complexity;
 
   // Transparent backgrounds require an alpha-capable output format — JPEG has none. OpenAI
   // rejects this combination outright (observed in prod, see ADR D91); auto-correct rather

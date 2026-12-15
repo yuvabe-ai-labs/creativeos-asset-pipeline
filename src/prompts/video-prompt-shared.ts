@@ -94,7 +94,14 @@ export const MOTION_AVOID_LIST =
  * It is a prompt-variant key, persisted on `VideoPromptNodeData.targetProvider`, and every member
  * now maps to its OWN record — Gemini Omni used to fall through to Veo's.
  */
-export type VideoPromptTarget = "veo" | "kling" | "gemini-omni" | "seedance";
+export const VIDEO_PROMPT_TARGETS = ["veo", "kling", "gemini-omni", "seedance", "kling-4", "happy-wan", "h3"] as const;
+/** D638 — "kling-4" (Kling 4.0), "happy-wan" (HappyWan and HappyWan Prime) and "h3" (H3 Max) each have their own writer. */
+export type VideoPromptTarget = (typeof VIDEO_PROMPT_TARGETS)[number];
+
+/** A stored or posted value narrowed to a target; anything unknown is Veo, as before. */
+export function asVideoPromptTarget(value: unknown): VideoPromptTarget {
+  return (VIDEO_PROMPT_TARGETS as readonly unknown[]).includes(value) ? (value as VideoPromptTarget) : "veo";
+}
 
 /** @deprecated Use VideoPromptTarget. Kept so the rename is not a breaking change everywhere. */
 export type VideoProvider = VideoPromptTarget;

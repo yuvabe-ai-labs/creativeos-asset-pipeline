@@ -34,6 +34,10 @@ describe("storyboard Composites (D454)", () => {
     });
   });
 
+  it("lands a panel drawn real as the shot's still, never as a sketch (D630)", () => {
+    expect(storyboardCompositeData(panel, recipe, false)).toMatchObject({ title: "S1 · HOOK — still", storyboardSketchUrl: "" });
+  });
+
   it("records the panel's pictures in order, with the house style as its stored copy", () => {
     const urls = recipeReferenceUrls(recipe.inputs, { id: "house-style:v1", url: "https://x/house-style.jpg" });
     expect(urls).toEqual(["https://x/maya.png", "https://x/house-style.jpg"]);

@@ -11,6 +11,7 @@ import { useScriptEdit } from "./script-edit-context";
 import { ScriptText } from "./script-text";
 import { ScriptHeaderFields } from "./script-header-fields";
 import { SCRIPT_CONTEXT_ANCHOR } from "@/lib/scripts/anchors";
+import { liveScriptType, SCRIPT_TYPE_LABEL } from "@/lib/scripts/script-types";
 
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -35,11 +36,12 @@ export function ScriptContextCard({ doc, stage, after, side, audience = "team" }
 }) {
   const { header } = doc;
   const forClient = audience === "client";
-  const context = forClient ? { ...doc.context, settingAndCamera: "", watchOuts: [] } : doc.context;
+  // D634 — how the food is made is the team's production note, like the setting.
+  const context = forClient ? { ...doc.context, settingAndCamera: "", watchOuts: [], howItsMade: "" } : doc.context;
   // Spec 2: in the Generate workspace every section shows, empty or not, so it can be filled.
   const editing = useScriptEdit() !== null;
   const [addingWatchOut, setAddingWatchOut] = useState(false);
-  const facts = [headerLine(header), header.theme, [header.aspect, header.targetLength].filter(Boolean).join(", "), header.production]
+  const facts = [headerLine(header), liveScriptType(doc.scriptType) ? SCRIPT_TYPE_LABEL[doc.scriptType!] : "", header.theme, [header.aspect, header.targetLength].filter(Boolean).join(", "), header.production]
     .filter(Boolean)
     .join(" · ");
   return (
@@ -50,7 +52,7 @@ export function ScriptContextCard({ doc, stage, after, side, audience = "team" }
             <div className="flex flex-col gap-1">
               <span className="text-xs font-medium text-muted-foreground">{reelLabel(header.reelNumber)}</span>
               <h1 className="font-display text-2xl font-medium"><ScriptText path="header.title" value={header.title} multiline={false} /></h1>
-              {editing ? <ScriptHeaderFields header={header} /> : <span className="text-sm text-muted-foreground">{facts}</span>}
+              {editing ? <ScriptHeaderFields header={header} scriptType={doc.scriptType} /> : <span className="text-sm text-muted-foreground">{facts}</span>}
             </div>
             <div className="flex items-center gap-3">
               <span className="text-sm text-muted-foreground">{shotSummary(doc)}</span>
@@ -60,6 +62,7 @@ export function ScriptContextCard({ doc, stage, after, side, audience = "team" }
           <div className="flex flex-col gap-5">
             {(context.purpose || editing) && <Section label="Purpose"><ScriptText path="context.purpose" value={context.purpose} /></Section>}
             {(context.settingAndCamera || editing) && <Section label="Setting and camera"><ScriptText path="context.settingAndCamera" value={context.settingAndCamera} /></Section>}
+            {(context.howItsMade || (editing && !forClient)) && <Section label="How it's made"><ScriptText path="context.howItsMade" value={context.howItsMade ?? ""} /></Section>}
           </div>
           {(context.disclaimers || context.watchOuts.length > 0 || editing) && (
             <div className="flex flex-col gap-5 border-t border-border pt-5">

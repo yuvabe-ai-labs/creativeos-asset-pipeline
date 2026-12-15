@@ -1,4 +1,5 @@
 import { scriptDocSchema, type ScriptDoc } from "../schema";
+import { founderLedEnabled, liveScriptType, parseScriptType, SCRIPT_TYPE_LABEL } from "../script-types";
 import type { GenerateState, ScriptNotes } from "./schema";
 
 // Spec 2 §9 — one addressable text field of a script or its notes. Typing, inline AI edits, undo
@@ -6,8 +7,8 @@ import type { GenerateState, ScriptNotes } from "./schema";
 // same way whoever writes it. Shots and cast are addressed by id, never by position.
 
 const HEADER_TEXT = ["title", "format", "region", "postDate", "theme", "aspect", "targetLength", "production"] as const;
-const CONTEXT_TEXT = ["purpose", "settingAndCamera", "disclaimers"] as const;
-const CAST_TEXT = ["name", "description"] as const;
+const CONTEXT_TEXT = ["purpose", "settingAndCamera", "disclaimers", "howItsMade"] as const;
+const CAST_TEXT = ["name", "description", "manner"] as const;
 const SHOT_TEXT = ["beat", "visual", "vo", "onScreenText", "lengthSeconds"] as const;
 type HeaderText = (typeof HEADER_TEXT)[number];
 type ContextText = (typeof CONTEXT_TEXT)[number];
@@ -17,6 +18,7 @@ type ShotText = (typeof SHOT_TEXT)[number];
 export type FieldTarget =
   | { kind: "header"; field: HeaderText }
   | { kind: "reelNumber" }
+  | { kind: "scriptType" }
   | { kind: "context"; field: ContextText }
   | { kind: "watchOut"; index: number }
   | { kind: "cast"; castId: string; field: CastText }
@@ -28,7 +30,7 @@ export const HEADER_LABEL: Record<HeaderText, string> = {
   title: "Title", format: "Format", region: "Region", postDate: "Post date", theme: "Theme",
   aspect: "Aspect", targetLength: "Target length", production: "Production",
 };
-const CONTEXT_LABEL: Record<ContextText, string> = { purpose: "Purpose", settingAndCamera: "Setting and camera", disclaimers: "Disclaimers" };
+const CONTEXT_LABEL: Record<ContextText, string> = { purpose: "Purpose", settingAndCamera: "Setting and camera", disclaimers: "Disclaimers", howItsMade: "How it's made" };
 const SHOT_LABEL: Record<ShotText, string> = { beat: "beat", visual: "visual", vo: "VO", onScreenText: "on-screen text", lengthSeconds: "length" };
 
 const oneOf = <T extends string>(list: readonly T[], v: string | undefined): v is T =>
@@ -41,6 +43,7 @@ export function parseFieldPath(path: string): FieldTarget | null {
     if (a === "reelNumber") return { kind: "reelNumber" };
     if (oneOf(HEADER_TEXT, a)) return { kind: "header", field: a };
   }
+  if (head === "scriptType" && parts.length === 1) return { kind: "scriptType" };
   if (head === "context" && parts.length === 2 && oneOf(CONTEXT_TEXT, a)) return { kind: "context", field: a };
   if (head === "context" && parts.length === 3 && a === "watchOuts" && /^\d+$/.test(b)) return { kind: "watchOut", index: Number(b) };
   if (head === "cast" && parts.length === 3 && a && oneOf(CAST_TEXT, b)) return { kind: "cast", castId: a, field: b };
@@ -65,9 +68,13 @@ export function readField(doc: ScriptDoc | null, notes: ScriptNotes, t: FieldTar
   switch (t.kind) {
     case "header": return doc.header[t.field];
     case "reelNumber": return doc.header.reelNumber === null ? "" : String(doc.header.reelNumber);
-    case "context": return doc.context[t.field];
+    case "scriptType": { const type = liveScriptType(doc.scriptType); return type ? SCRIPT_TYPE_LABEL[type] : ""; }
+    case "context": return doc.context[t.field] ?? "";
     case "watchOut": return doc.context.watchOuts[t.index] ?? null;
-    case "cast": return doc.cast.find((c) => c.id === t.castId)?.[t.field] ?? null;
+    case "cast": {
+      const member = doc.cast.find((c) => c.id === t.castId);
+      return member ? member[t.field] ?? "" : null;
+    }
     case "shot": {
       const shot = doc.shots.find((s) => s.id === t.shotId);
       return shot ? String(shot[t.field]) : null;
@@ -95,6 +102,15 @@ export function writeField(doc: ScriptDoc | null, notes: ScriptNotes, t: FieldTa
       const v = value.trim();
       if (v !== "" && !/^\d+$/.test(v)) return { error: "The reel number is a whole number." };
       next = { ...doc, header: { ...doc.header, reelNumber: v === "" ? null : Number(v) } };
+      break;
+    }
+    case "scriptType": {
+      // D623 — a type by its label or id; empty clears it. Anything else is refused, not dropped.
+      const type = parseScriptType(value);
+      if (type === null && value.trim() !== "") return { error: `"${value.trim()}" isn't a script type.` };
+      // D643 — no type can be set while founder-led is switched off.
+      if (type !== null && !founderLedEnabled()) return { error: "Script types aren't available yet." };
+      next = { ...doc, scriptType: type };
       break;
     }
     case "context":
@@ -153,11 +169,12 @@ export function fieldLabel(doc: ScriptDoc | null, t: FieldTarget): string {
   switch (t.kind) {
     case "header": return HEADER_LABEL[t.field];
     case "reelNumber": return "Reel number";
+    case "scriptType": return "Script type";
     case "context": return CONTEXT_LABEL[t.field];
     case "watchOut": return `Watch-out ${t.index + 1}`;
     case "cast": {
       const name = doc?.cast.find((c) => c.id === t.castId)?.name ?? "This person";
-      return t.field === "name" ? `${name}'s name` : `${name}'s description`;
+      return `${name}'s ${t.field}`;
     }
     case "shot": {
       const i = doc?.shots.findIndex((s) => s.id === t.shotId) ?? -1;

@@ -1,4 +1,5 @@
 import { videoPromptGeneratePromptFor, type VideoProvider } from "@/prompts/video-prompt-generate";
+import { asVideoPromptTarget } from "@/prompts/video-prompt-shared";
 import { renderVideoControls, type VideoControls } from "./video-controls";
 import {
   resolveMentionTokens,
@@ -70,6 +71,15 @@ type ImageRefStyle = {
   usage: string;
 };
 
+const SEEDANCE_STYLE: ImageRefStyle = {
+  token: seedanceImageRefToken,
+  // Do NOT reuse Omni's "never write @Image1" sentence here — that is precisely Seedance's OWN
+  // correct token (D245), just missing the space. This paragraph instead calls out the space as
+  // load-bearing and names Kling's dialect as the other wrong shape to avoid.
+  usage:
+    "Then place a token EXACTLY as written above, inline, in the beat where that thing appears. ALWAYS put a short noun phrase naming what you identified IMMEDIATELY BEFORE the token — \"the green ceramic mug @Image 1\", \"a young woman @Image 2\" — never the bare token on its own. That naming is how a wrong identification gets spotted and corrected in the text instead of in a finished video. Never write \"the first image\"; the space is load-bearing — \"@Image1\" with no space is wrong, and so is \"@image_1\" (Kling's dialect); never invent a token that is not listed.",
+};
+
 const IMAGE_REF_STYLE: Record<VideoProvider, ImageRefStyle> = {
   veo: { token: null, usage: "" },
   kling: { token: null, usage: "" },
@@ -78,14 +88,12 @@ const IMAGE_REF_STYLE: Record<VideoProvider, ImageRefStyle> = {
     usage:
       "Then place a token EXACTLY as written above, inline, in the beat where that thing appears. ALWAYS put a short noun phrase naming what you identified IMMEDIATELY BEFORE the token — \"the green ceramic mug <IMAGE_REF_0>\", \"a young woman <IMAGE_REF_1>\" — never the bare token on its own. That naming is how a wrong identification gets spotted and corrected in the text instead of in a finished video. Never write \"the first image\", never write @Image1, never invent a token that is not listed.",
   },
-  seedance: {
-    token: seedanceImageRefToken,
-    // Do NOT reuse Omni's "never write @Image1" sentence here — that is precisely Seedance's OWN
-    // correct token (D245), just missing the space. This paragraph instead calls out the space as
-    // load-bearing and names Kling's dialect as the other wrong shape to avoid.
-    usage:
-      "Then place a token EXACTLY as written above, inline, in the beat where that thing appears. ALWAYS put a short noun phrase naming what you identified IMMEDIATELY BEFORE the token — \"the green ceramic mug @Image 1\", \"a young woman @Image 2\" — never the bare token on its own. That naming is how a wrong identification gets spotted and corrected in the text instead of in a finished video. Never write \"the first image\"; the space is load-bearing — \"@Image1\" with no space is wrong, and so is \"@image_1\" (Kling's dialect); never invent a token that is not listed.",
-  },
+  // D638 — Kling 4.0, HappyWan and H3 Max are written with the same "@Image N" handles; each is
+  // re-spelled for its model when sent (kling-fal.ts, plain-image-tags.ts).
+  "kling-4": SEEDANCE_STYLE,
+  "happy-wan": SEEDANCE_STYLE,
+  h3: SEEDANCE_STYLE,
+  seedance: SEEDANCE_STYLE,
 };
 
 /**
@@ -160,12 +168,7 @@ export function compileVideoPrompt(input: CompileVideoPromptInput): {
   // record. The multishot prompt was unreachable, and the recorded promptId disagreed with the
   // prompt that was really used. This is an independent copy of the same narrowing in
   // src/app/api/nodes/[id]/video-prompt/route.ts's VALID_PROVIDERS — both must list every member.
-  const targetProvider: VideoProvider =
-    input.targetProvider === "kling" ||
-    input.targetProvider === "gemini-omni" ||
-    input.targetProvider === "seedance"
-      ? input.targetProvider
-      : "veo";
+  const targetProvider: VideoProvider = asVideoPromptTarget(input.targetProvider);
   // A Shot upstream is always a single continuous take (D229) — a Multishot node cannot reach
   // this route at all, so the global camera/speed block always applies here.
   const controlsBlock = input.controls ? renderVideoControls(input.controls) : "";

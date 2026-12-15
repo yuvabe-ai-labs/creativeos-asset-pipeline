@@ -50,7 +50,8 @@ export async function addScriptToCanvas(scriptId: string, position: XYPosition, 
   }
 
   const { header } = detail.script.doc;
-  const source = printScript(detail.script.doc);
+  // D642 — each line names who says it, so the canvas never guesses the narrator.
+  const source = printScript(detail.script.doc, { speakers: true });
   // D381, D385 — the storyboard panels (current picks when added) ride on the node, frozen; a
   // script without any gets no key. D450 — so do its products, locations and per-shot picks.
   const assets = scriptCanvasAssets(scriptId, detail.script.doc);

@@ -16,6 +16,8 @@ import { AvatarModelSelect } from "@/components/avatars/avatar-model-select";
 import { panelModelIds } from "@/lib/scripts/visualise/constants";
 import { BoardChips } from "./board-chips";
 import { GenerateAllDialog } from "./generate-all-dialog";
+import { StoryboardStyleToggle } from "./storyboard-style-toggle";
+import { panelStyle } from "@/lib/scripts/visualise/panel-prompt";
 import { PanelDialog } from "./panel-dialog";
 import { PanelTile } from "./panel-tile";
 import { StoryboardGrid } from "./storyboard-grid";
@@ -110,11 +112,21 @@ export function VisualiseView({ clientId, review }: { clientId: string; review?:
             </AvatarAdvancedSettings>
           }
           action={
-            <GenerateAllDialog
-              plan={model.plan}
-              busy={draws.drawingAll}
-              onConfirm={() => void draws.drawAll(model.plan.shotIds)}
-            />
+            <div className="flex items-center gap-3">
+              {/* D630 — the style for the whole storyboard, beside the button that draws it. */}
+              <StoryboardStyleToggle
+                clientId={clientId}
+                scriptId={script.id}
+                value={panelStyle(script.doc)}
+                disabled={!canEditText || draws.drawingAll}
+              />
+              <GenerateAllDialog
+                plan={model.plan}
+                busy={draws.drawingAll}
+                style={panelStyle(script.doc)}
+                onConfirm={() => void draws.drawAll(model.plan.shotIds)}
+              />
+            </div>
           }
         >
           {timed.map((t) => (

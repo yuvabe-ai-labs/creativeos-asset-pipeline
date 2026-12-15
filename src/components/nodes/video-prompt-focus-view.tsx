@@ -64,6 +64,8 @@ import {
 } from "@/hooks/queries/node-versions";
 import type { NodeVersionsResponse } from "@/services/node-versions.service";
 import { useMentionUpstream } from "@/hooks/use-mention-upstream";
+import { promptTargetOf } from "@/lib/video-gen/prompt-provider";
+import { asVideoPromptTarget } from "@/prompts/video-prompt-shared";
 
 // Only Omni and Seedance carry an inline reference handle in the model's own syntax (`<IMAGE_REF_N>`
 // / `@Image N`) — Veo and Kling stay positional prose (buildCompositionBlock in video-prompt.ts), so
@@ -232,13 +234,8 @@ export function VideoPromptFocusView({
   }));
   // D216 — Omni gets its own motion-prompt variant (the timecode ladder), so it maps to
   // "gemini-omni" rather than folding into Veo as it did before that variant existed.
-  const providerOf = (modelId?: string): VideoProvider => {
-    const provider = videos.get(modelId ?? videos.defaultId)?.provider;
-    if (provider === "kling") return "kling";
-    if (provider === "gemini") return "gemini-omni";
-    if (provider === "seedance") return "seedance";
-    return "veo";
-  };
+  // D638 — by model: Kling 4.0, HappyWan and H3 Max have their own writers.
+  const providerOf = (modelId?: string): VideoProvider => promptTargetOf(videos.get(modelId ?? videos.defaultId));
   const downstreamProviders = Array.from(
     new Set(downstreamGen.map((n) => providerOf((n.data as { modelId?: string })?.modelId))),
   );
@@ -247,10 +244,7 @@ export function VideoPromptFocusView({
   // Narrows the persisted value to the union, defaulting anything unrecognised to Veo. Every
   // member must be listed: a node saved as "gemini-omni" fell back to Veo here while this only
   // knew "kling", so disconnecting its video node silently changed which prompt variant it wrote.
-  const selectorValue: VideoProvider =
-    targetProvider === "kling" || targetProvider === "gemini-omni" || targetProvider === "seedance"
-      ? targetProvider
-      : "veo";
+  const selectorValue: VideoProvider = asVideoPromptTarget(targetProvider);
   const effectiveProvider: VideoProvider = mixed
     ? "veo"
     : locked
@@ -647,11 +641,11 @@ export function VideoPromptFocusView({
                     omni={effectiveProvider === "gemini-omni"}
                   />
 
-                  {/* Target model + Speed share one row so the column stays short enough
-                      not to scroll. Both hug their own chips and sit left — stretching
-                      Speed across the leftover width is what wrapped its third chip. */}
-                  <div className="flex items-start gap-6">
-                    <div className="shrink-0">
+                  {/* Target model + Speed share one row while they fit, both hugging their chips
+                      on the left. With more models live, Speed drops to the next line and the
+                      model chips wrap inside the column, so the row never scrolls sideways. */}
+                  <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
+                    <div className="min-w-0 max-w-full">
                       <TargetProviderSelect
                         value={effectiveProvider}
                         onChange={(p) => onPatch({ targetProvider: p })}

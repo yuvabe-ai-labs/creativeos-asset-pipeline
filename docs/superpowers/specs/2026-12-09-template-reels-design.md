@@ -1,6 +1,6 @@
 # Script from a template — design
 
-*2026-12-09 · status: approved · ADRs D621–D626*
+*2026-12-09 · status: approved · ADRs D644–D649*
 
 ## 1. Why
 

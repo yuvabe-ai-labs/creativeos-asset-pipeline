@@ -143,6 +143,8 @@ export async function POST(
           Object.entries(cutInstructions).map(([id, s]) => [id, typeof s === "string" ? resolveRefMentions(s, refs) : ""]),
         ),
         scriptNotes: resolved.scriptNotes,
+        // D621 — who the shots follow: the reel, the script shots before, who is on screen in each.
+        story: resolved.story,
         // D442 — the operator's rules for every shot, which the writer obeys and never writes.
         rules: previousPlan?.look ?? "",
         // D286 — lines spanning every shot, stated once so the writer frames for them.

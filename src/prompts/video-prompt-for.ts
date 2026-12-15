@@ -2,6 +2,9 @@ import { videoPromptGeneratePrompt } from "./video-prompt-veo";
 import { videoPromptGenerateKlingPrompt } from "./video-prompt-kling";
 import { videoPromptGenerateGeminiOmniPrompt } from "./video-prompt-gemini-omni";
 import { videoPromptGenerateSeedancePrompt } from "./video-prompt-seedance";
+import { videoPromptGenerateKling4Prompt } from "./video-prompt-kling-4";
+import { videoPromptGenerateHappyWanPrompt } from "./video-prompt-happy-wan";
+import { videoPromptGenerateH3Prompt } from "./video-prompt-h3";
 import type { VideoPromptTarget, VideoProviderPrompt } from "./video-prompt-shared";
 
 /**
@@ -17,5 +20,8 @@ export function videoPromptFor(target: VideoPromptTarget): VideoProviderPrompt {
     case "gemini-omni": return videoPromptGenerateGeminiOmniPrompt;
     case "seedance": return videoPromptGenerateSeedancePrompt;
     case "veo": return videoPromptGeneratePrompt;
+    case "kling-4": return videoPromptGenerateKling4Prompt;
+    case "happy-wan": return videoPromptGenerateHappyWanPrompt;
+    case "h3": return videoPromptGenerateH3Prompt;
   }
 }

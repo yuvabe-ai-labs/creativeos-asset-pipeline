@@ -10106,7 +10106,409 @@ In the user turn the direction moves to directly above the shots (after the voic
 
 **Originated →** [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §10; test page `CreativeOS/RefMentions/dist/composite-mentions.html`.
 
-### D621 — A script can start from a template: a guided sequence, no conversation; physical products, Skin first *(recorded 2026-12-09)*
+### D621 — The multishot writer is told who a shot follows: the story around it and who is on screen *(recorded 2026-12-09; refines D619, D620)*
+
+**Decision.** When a Multishot node came from a script, the writer's user turn gains the reel's purpose and the two script shots before its first one (context to read, never to write), and under each shot whose saved script lists its people, "On screen (from the script): Papa (the lead), Vendor". They are read at write time from the canvas Script node (its parsed shots and `assets.scriptId`, checked to belong to the asking node's client) and the saved script (cast and on-screen lists only), so canvases already made from a saved script get them too. The writer's rule: the people on screen are the people in the shot, named and linked, no one else; an unnamed he/she/they is the person the story follows (on screen, the lead unless the text says otherwise, else the one the context names), never a person the shot names only by a role and never someone not in it; when the story does not tell, link no one and say so. The printed canvas script's Character line keeps the name before a description that names neither the person nor their role. Prompts: generate @21, kling @18, seedance @17. Spec: [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §11.
+
+**Why.** A shot is lifted out of a script on its own into multishot nodes, storyboard panels and prompts, and scripts name their person in one shot and say "he" in the next. On an ICICI reel on staging, S2 ("one vegetable stall, one vendor. He holds the phone…") went to the writer alone and the vendor was linked as the payer. The saved script had the answer (cast with Papa as lead; S2 on screen: Papa, Vendor) but the canvas copy is printed and parsed again, which drops it, and the printed Character line had lost the names. Measured on shots with an unnamed he/she and two or more people attached, the writer before this change linked the right person in 8 of 11 staging shots a judge could resolve, and 5 of 15 linked someone not in the shot; on the ICICI shot the story context and rule linked Papa and the vendor correctly.
+
+**Rejected.** Only telling the script writer to name the person in every shot (scripts already made, and pasted scripts, keep their "he"). Freezing the cast onto the canvas Script node when a script is added (would leave every canvas already made without it; reading the saved script by id covers both). Guessing the lead from the order pictures are attached (nothing ties it to the story).
+
+**Refines D619, D620,** whose mention roles, checks and labels stand.
+
+**Originated →** [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §11.
+
+### D622 — Every picture connected to a multishot node is used where it fits *(recorded 2026-12-10; refines D620, D621)*
+
+**Decision.** The writer treats every connected picture as connected on purpose: it lists each in every beat it fits. Only a storyboard sketch, a style picture and a brand mark are never listed. A generated picture of several frames is labelled "frame sheet" (not "storyboard") and is the look (`shot`) of the beat whose shot it was made for, matched by its "made from: storyboard S2" against the shot's new `Script shot: S2` line, or of a beat whose text asks to follow it. Prompts: generate @22, kling @19, seedance @18. Spec: [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §12.
+
+**Why.** D620 kept frame sheets out unless a shot asked to follow one, a rule set from production where operators linked a sheet 3 times in 268 chips. On an ICICI reel on staging it dropped a realistic four-panel Composite made from that very shot's storyboard with both its people: the card called it "storyboard", the writer was never told the shot was S2. The D620 test scored only the links operators had made, so a connected picture that fits but was left out was never counted.
+
+**Rejected.** Keeping exclusion by kind (it decides before asking whether the picture fits). Linking every connected picture in every beat (a person not in a shot must stay out, D619). A note naming each connected picture left unused (kept simple: not needed).
+
+**Refines D620** (frame sheets) **and D621** (the script label rides with the story).
+
+**Originated →** [2026-12-08-auto-image-mentions-design.md](2026-12-08-auto-image-mentions-design.md) §12.
+
+### D623 — A script has a type; Founder-led scripts and their shots are written the way operators fixed them by hand *(recorded 2026-12-10)*
+
+**Decision.** `ScriptDoc.scriptType` (`"founder-led"` or null; defaulted, no migration) and `CastMember.manner` (how a person comes across on camera, never their looks).
+- The Founder-led format sets the type. A pasted script's type is read by the import, and asked about as an item to confirm when the paste does not name it.
+- The copilot writes Founder-led scripts with:
+  - one location for the lead's speaking shots;
+  - speaker-only speaking shots, each holding its own words;
+  - about 0.4 s a word, at most 10 s, with only a longer line split (at a sentence end) and never cut;
+  - the lead showing what a line names;
+  - plain cuts;
+  - the lead's manner.
+- A Multishot node from a typed script gets the type's layer (`reel-type-layers.ts`) and the manners of its people, ranked with the production notes.
+- Prompts: script-copilot v15, generate @23, kling @20, seedance @19.
+- Spec: [2026-12-10-founder-led-script-type-design.md](2026-12-10-founder-led-script-type-design.md).
+
+**Why.** In the five Jackfruit365 founder reels made in production, operators edited 52% of the shot prompts. They kept adding the same things: one set, the speaker alone in speaking clips, the speaker's manner, props that act out the line, longer clips instead of cut words, and continuation instead of transitions. The reel that changed set between speaking clips needed the most retakes (17 on one clip).
+
+**Rejected.**
+- Detecting the type at generation time from the shot text (too late: the script's shots are already written).
+- A system-prompt block per type (the layer rides in the user turn, so the system text stays one per model).
+- The manner on the avatar (it needs a migration; the copilot copies it from the avatar's story for now).
+- A separate pace for pasted scripts (they already estimate at 0.4 s a word). A first pace of 0.45 s a word split lines that production had kept whole in one 10-second clip.
+
+**Testing on dev (spec §5).**
+- An edit's adds are applied before its shots, so a shot keeps a location added in the same reply.
+- One open item per shot names every placeholder in it.
+- Code raises a Founder-led speaking shot to fit its words (0.4 s a word, at most 10 s; never lowered; pasted timings kept).
+
+**Originated →** [2026-12-10-founder-led-script-type-design.md](2026-12-10-founder-led-script-type-design.md).
+
+### D624 — A storyboard panel for a montage or a list of steps is a sheet of frames *(recorded 2026-12-10; refines D463, D470)*
+
+**Decision.** A shot is drawn as the 2 by 2 storyboard sheet when any of these holds:
+- its action passes between people, or runs three or more moments (D463, D470, unchanged);
+- it names a montage ("montage", "quick cuts", "intercut", "series of shots", "sequence of");
+- it lists its steps in order, with arrows ("A → B") or as a list closed by "then" with three or more parts.
+
+The sheet clause now says a montage gives each frame one of its pictures, and a list of steps gives each frame the next step. Code: `sequenceSteps`, `drawsAsGrid` in `src/lib/scripts/visualise/panel-prompt.ts`.
+
+**Why.** On Reel 42 (dev), the founder-led rework separated b-roll into its own shots, and the shots with the most action were drawn as single stills:
+- S2, "Quick montage of roti, dosa and an everyday Indian meal", crammed every dish into one frame.
+- S6, "One tablespoon added to atta and batter, mixing, then roti and dosa cooking", showed every step at once.
+
+The sheet test counted only a named person or a pronoun doing something, so steps with no doer never qualified. A clip made from one still cannot tell a sequence.
+
+**Hands.** The redrawn S6 sheet told its steps in order, but drew one hand per task:
+- a third hand stirring while two kneaded;
+- a spoon hand and a pack hand reaching in from opposite sides.
+
+With nobody on screen, hands are now one unseen person's two hands, coming in from the near side, never a third (`PANEL_NOBODY_CLAUSE`).
+
+**Rejected.**
+- Asking a model to judge every shot (a call per panel, against performance rule 1).
+- Any comma list (a plain list of things on a counter is one frame).
+- A "then" with two parts ("smiles, then waves" stays one person's action, D470).
+
+### D625 — A shot's own storyboard panel is cited in its beat; a speaking shot has time to start and finish its line *(recorded 2026-12-11; refines D620, D622, D623)*
+
+**Decision.**
+- A storyboard sketch drawn for a shot ("S2 storyboard" for the shot marked "Script shot: S2") is listed as that beat's `shot` picture. The beat follows it wherever the shot text leaves room: its framing and staging, and for a sheet, each frame in order as the shot's steps.
+- It is still never a `thing` or a `moment`. A loose sketch, a style picture and a brand mark are still never listed. `check.ts` allows a storyboard panel as `shot` only.
+- Prompts: generate @24, kling @21, seedance @20.
+- A Founder-led speaking shot is now 0.4 s a word **plus 1 s** to start and finish, at most 10 s (`speaking-length.ts`, the copilot's rule).
+
+**Why.**
+- On the Reel 42 canvas, the S1–S3 storyboard panels were attached to their multishot prompts but never cited, because a rule (D620) and the mention check kept every storyboard sketch out. The S2 sheet's order reached the beat text only because the writer happened to read it.
+- S1 got 4 s for an 8-word line (3.2 s of speech at the pace alone), and James was cut off before the end.
+
+**After the first videos (Reel 42, same day).**
+- **Cut off:** lines of 6, 8 and 9 words were all cut off in 4 s clips on Omni, which starts speaking late and needs room to finish. A speaking shot is now at least 5 s, and 0.4 s a word plus 1.5 s. The spoken-line timing says "starting at once" instead of "starting in the first second".
+- **Cartoonish:** S3 came back cartoonish because a cited storyboard opened its beat with "Using … as the exact visual reference". Now:
+  - a storyboard or sketch opens it with "Framed and staged as in … (its layout only; the footage is photoreal live action)";
+  - the sketch's role line says the footage is photoreal;
+  - a sent sketch adds the drawn-look words to the negative prompt (`withSketchNegative`);
+  - the founder-led layer says every shot is photoreal live action of a real person.
+
+**Superseded the same day (second S3 run, 5 s, every change above in the request).**
+- **Still drawn:** the clip came back drawn again, and the first run had been drawn before the sketch was ever cited. Sending a sketch to the video model is what turns the clip into a drawing; no wording or negative prompt stopped it. So a script's storyboard sketch is **never sent** to the video model:
+  - `unusableReferences`, one rule for the route and the focus view, shows the reason;
+  - the writer reads the sketch and **follows it in words** (its framing and staging, and a sheet's frames in order), never listing it;
+  - the citation, the layout-only opening and the sketch negative prompt above are withdrawn.
+- **Still cut off:** "Jackfruit365" was counted as one word but is said as four. A run of digits now counts a word per digit, up to four (`spokenWords`); that line now gets 7 s.
+
+**Rejected.**
+- Citing every storyboard sketch in every beat (a panel belongs to its own shot).
+- A slower pace instead of the lead time (it would over-lengthen long lines, which have a start and an end too).
+
+### D626 — Make real: a storyboard sketch becomes a real picture from inside the Composite's Edit *(recorded 2026-12-11; refines D312, D454, D625)*
+
+**Decision.** On a storyboard Composite whose active picture is still its sketch:
+- **The pictures it was drawn from are already associated.** They are read back from the sketch's first version (`inputs_used.referenceImageUrls`, without the house style). They are listed under **Drawn from** in the focus view's rail, named from the client's avatars and the canvas's Product and Location nodes. Nothing is wired by hand, and no edge is added.
+- **Make real is an Edit chip.** It is offered first, before Remove, Replace, Add and Modify, only on a sketch. It is reached through Edit only; a notice above the Instruction was tried and removed in review.
+- **Its pictures appear under References only while Make real is picked**, ticked, the way wired pictures appear for the other edits; any can be unticked.
+- **The edit template.** The sketch is image 1, used only for its framing, angle, poses, staging and moment. The drawn-from pictures follow, with the person and product rules, and the result must be photoreal, never a drawing.
+- **The server checks the pictures.** It reads the drawn-from pictures itself and sends only those the sketch recorded, whatever the request names (`keptDrawnFrom`).
+- **After the run.** Edit closes as soon as the run starts. The result is the next version, and the sketch stays in History. The title turns from "— storyboard" to "— still" once a Make real picture is the active version, so a run that fails renames nothing.
+- **Fixed-height instructions.** The Instruction and the Edit instruction have a fixed height and scroll inside, so a storyboard's long instruction no longer stretches the page. The editor fills its column (`flex-1`), so the height only holds with `flex-none`.
+
+Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`), the composite-generate edit branch, `make-real-notice.tsx`, the rail's Drawn from group.
+
+**Why.**
+- The Reel 42 sketches turned clips into drawings once they were sent to the video model (D625), so a shot needs a real still to match.
+- Making one used to mean wiring an avatar and a product into the Composite by hand and rewriting its instruction.
+- The operator chose this flow from six prototyped directions (option 4, inside Edit). In review they removed the green result box, Try again, the image labels and hold-to-compare.
+
+**Rejected.**
+- Wiring the drawn-from nodes into every panel at Fan out (three edges on each of a reel's panels, and no help for canvases already fanned out).
+- Wiring them when Make real is pressed (the server reads edges as saved, so a click could race the autosave).
+- A separate approve step (History already keeps the sketch, and it is one more click per shot).
+
+### D627 — A storyboard panel sends a person's character sheet with their front face *(recorded 2026-12-11; refines D341, D342)*
+
+**Decision.**
+- **New panels:** a person on screen is sent as their front face and their character sheet (the four views in one picture), in that order, ranked after the place and the product (`selectPanelReferences`).
+- **Fallback:** when the sheet is missing or out of date (`sheetStale`), the four separate views are sent as before.
+- **The prompt** names it: "Reference images 1 (front), 3 (character sheet) show this person."
+- **Old panels:** already-drawn panels and their Composites are unchanged.
+- **Make real:** it reads the sheet as one of the person's pictures, so it sends the sheet too.
+
+**Why.**
+- The operator asked for the sheet to travel with the face, as it does for video.
+- Two pictures per person instead of four leave more of the model's reference slots for the place and the product.
+
+**Rejected.**
+- Sending the sheet as well as the four views (six pictures, the same likeness twice).
+- Redrawing existing panels.
+
+### D628 — Nano Banana 3 is a catalog row on the Interactions adapter, without 8K *(recorded 2026-12-11)*
+
+**Decision.** `gemini:gemini-nano-banana-3` (Google GA 2026-12-08) joins the image models through migrations 0113 (the `ai_models` row) and 0114 (its price), both generated from `src/lib/ai-models/seeds/nano-banana-3.ts` and pinned by a drift test. Its adapter key `image:gemini-nano-banana-3` maps to the same Interactions API call as Nano Banana 2.1 (D364), and the row carries `provider_model_id` itself: `seedSql` now writes that column when a row sets it, and leaves the frozen seeds' output unchanged. The row offers the fourteen ratios in Google's table for the model (1:1, 16:9, 9:16, 4:3, 3:4, 3:2, 2:3, 5:4, 4:5, 21:9, 4:1, 1:4, 8:1, 1:8) at 1K/2K/4K. Rates match 2.1: $1.50 per 1M input tokens, $30 per 1M image tokens ($0.0336 / $0.0504 / $0.113 per image), $7.50 per 1M text and thinking tokens. Thinking stays at Google's default (`medium`). The storyboard-panel and avatar-sheet defaults are unchanged.
+
+**Why.** It is Google's recommended image model for new work, and the Interactions path already exists, so no provider code changes. 512 is documented as unsupported.
+
+**Rejected.** 8K output: an 8K PNG runs to hundreds of MB, past what the storage upload and the canvas handle. A follow-up `update` setting `provider_model_id` after a plain `seedSql` insert: two statements for one row, and the test catalog would read the row without it. Moving the defaults to Nano Banana 3 in the same change: a separate call, after it has been tried on real panels.
+
+**Originated →** this entry.
+
+### D629 — A named speaker the script keeps out of every shot is heard, not seen *(recorded 2026-12-11; refines D267, D472)*
+
+**Decision.**
+- **When the request is built,** each named speaker in a Multishot's lines is checked against who the script puts on screen in its shots (`placeSequenceVoiceover`). A speaker who is in none of them is marked off-screen. Nothing is stored.
+- **The line** then goes as `James's voice, off-screen: "…"` instead of `James says on camera: "…"`, and the sound rule becomes the voiceover one: "Nobody on screen speaks or moves their lips as if talking."
+- **The writer** is told the same: `James (off-screen, a voice over these shots; never show them)`.
+- **Where:** the video request, the writer's input and the focus view's preview of what will be sent all place the lines the same way.
+- **Only when the script says** who is on screen in every shot of the sequence. If someone else is on screen, a speaker the script's cast does not name is left as it is. Names match in full or by first name ("James" and "James Joseph").
+
+**Why.**
+- Reel 42 S2 is a no-person montage of roti and dosa with James's line over it.
+- The request said "James Joseph says on camera" and "each said on camera by the person named".
+- So the video model kept putting a person in, whatever the beat said.
+- The writer was told "On screen: no one" and "James (on-screen)" at once.
+
+**Rejected.**
+- Storing an off-screen flag on the lines when the canvas is made: canvases that exist already would keep the bug.
+- Judging it from whether the person's picture is wired to the video node: a missing wire is not a decision that they are off screen.
+
+### D630 — The storyboard is drawn as sketches or as real pictures, chosen once per script *(recorded 2026-12-11; refines D342, D346, D454, D626)*
+
+**Decision.**
+- **The choice:** a Sketch / Real toggle beside Generate all on the storyboard sets `doc.storyboardStyle` for the whole script. It is saved on the script, so every draw, Generate all and every teammate use the same style. A script saved before the choice reads as a sketch.
+- **The button** names the style: "Generate all · Real". The dialog says how the panels will be drawn.
+- **A real panel** opens its prompt with its own style block (a still from the finished film, real people, real light; never a drawing) and sends no house style image. A change to a real panel keeps its "real, photographic look".
+- **Switching style** marks drawn panels out of date with the reason "The storyboard style changed", so Generate all redraws them. The style is in the shot's fingerprint only when it is real, so every sketch keeps the fingerprint it had.
+- **The style a draw uses** is the one the prompt's opening block names, else the script's. A hand-edited prompt with no style block follows the script.
+- **On the canvas** a real panel lands as the shot's still ("S3 · HOOK — still"), never as a sketch: it offers no Make real, and the video model may use it. A panel counts as a sketch only when it was drawn with the house style image.
+
+**Why.**
+- Sketches had to be made real one by one before video (D626), and the video model turned sketch references cartoonish (D625).
+- For a reel of real people the operator wants real frames from the start.
+
+**Rejected.**
+- A setting per panel: the board would mix styles and the client would review a storyboard drawn two ways.
+- Keeping the choice in the browser only: a teammate or a reload would draw in the other style.
+- Changing the credit estimate for the one image a real panel does not send: the estimate stays slightly high, never low.
+
+### D631 — Nano Banana 3 is the default for storyboard panels, location plates and Composites *(recorded 2026-12-11; refines D424, D312, D628)*
+
+**Decision.**
+- `PANEL_MODEL_ID` is `gemini:gemini-nano-banana-3`: storyboard panels and the location plates drawn for them.
+- `COMPOSITE_DEFAULT_MODEL_ID` is `gemini:gemini-nano-banana-3`. Seedream stays on offer, with its hint, for a composite that goes into Seedance.
+- Advanced still changes the model for both.
+
+**Why.** The operator's call after trying it (D628 left the defaults for a separate decision).
+
+**Rejected.** Keeping Seedream as the composite default for Seedance: a composite now goes to Seedance only when the operator picks Seedream for it.
+
+**Needs.** Migrations 0113 and 0114 applied in each environment before this ships; without the row a Composite that sends no model is refused.
+
+### D632 — A storyboard panel draws a frame for every picture, step or action in its shot *(recorded 2026-12-11; refines D463, D470, D624, D630)*
+
+**Decision.**
+- **A cut is a new picture.** "Cut to", "cut back to", "then back to" and "and back to" inside a shot each start another picture (`shotPictures`). A shot that opens with "Cut to" cuts from the shot before, so that one does not count; "back to camera" is where someone faces, not a cut.
+- **Two steps are enough.** A list joined by "then" is a sequence from two parts, not three.
+- **One person's two actions are two frames.** D470's rule that kept them as one frame is gone.
+- **The sheet fits the shot.** `panelFrames` gives one frame per picture, step or action, up to four; a montage always gets four. Four frames are a 2 by 2 grid in the panel's aspect. Two or three are bands along the panel's long side: stacked for a vertical or square panel, side by side for a wide one.
+- **A sheet never goes to video.** A real panel drawn as a sheet lands on the canvas as a storyboard panel, not a still, so it is held back from the video model like a sketch (the reason now names both).
+
+**Why.**
+- On Jackfruit365's founder script (11 Dec), every shot came out as a single frame, S2 ("Cut to rice and rotis on steel plates, then back to James") and S5 ("James back at the counter. Cut to a family table, hands passing dishes") included: no action verb after a name, no montage word, and a two-part "then".
+- D470 kept one person's two actions as one frame because a sheet sent to video made the clip jump. Sheets are not sent to video (D625), so the storyboard can show every action.
+
+**Rejected.**
+- Four frames for every sheet: a two-picture shot would have to invent two frames.
+- Sending a real sheet to video as a still: the model plays the grid.
+
+### D633 — Storyboard panels go to video like any picture; graphic shots are motion graphics; "back to camera" means in frame again *(recorded 2026-12-12; reverses part of D625, refines D457, D623, D632)*
+
+**Decision.**
+- **No block on storyboard pictures.** A storyboard panel, sketch or sheet, is sent to the video model like any wired picture; wiring it is the operator's call. Only Seedance's profile sheets are still held back. The writer lists a shot's own panel as its "shot" picture again (D625's first form), and the mention check allows it.
+- **No "photoreal" wording.** The storyboard role line no longer says "the footage is photoreal live action", and the founder-led layer no longer says every shot is photoreal and never animated or drawn. Make real keeps its own wording, since making a sketch real is what it does.
+- **A graphic shot is a motion graphic.** A shot with nobody and no product that names a card, chart, graph, infographic, diagram or timeline is drawn on the storyboard as a clean, minimal card with flat icons and shapes, and no words, numbers or logos, which go on in the edit. The writer makes it the same way. A card laid over a shot with a person in it is still left to the edit (D457).
+- **"Back" means again.** "Back to camera", "back on camera" or "back at the counter" means the person is in frame again after another shot, facing the camera as before; their back is shown only when the shot says they are seen from behind or turn away. After a possessive ("her back to the wall") it is the body part. Both the panel and the writer are told.
+- **Everything is keyed off the script** (its cast, on-screen lists, products and shot text), never a named founder or brand.
+
+**Why.**
+- The operator decides what to wire; a blanket block took that away.
+- The "photoreal" lines were added to test whether sketches made clips cartoonish. Panels can now be drawn real (D630), so the lines no longer earn their place, and they ruled out the generated graphics the team uses.
+- The creative team made a study shot as a generated motion graphic (grey person icons splitting into a yellow and a grey group on a plain card, the line read off-screen, the words added in the edit). The storyboard and writer had treated every card as an edit layer and left the shot empty.
+- A founder script's "James back to camera, softer tone" was drawn as his back.
+
+**Rejected.**
+- Keeping the block for sketches only: the operator may want a sketch's framing in a clip.
+- Drawing words on a graphic: generated text is unreliable, so the edit adds it.
+
+### D634 — Food, drink and hands: one step a shot, how each dish is made, products at their real size *(recorded 2026-12-12; refines D446, D457, D623, D632)*
+
+**Decision.** For every reel type, brand, dish and cuisine:
+- **One action a shot.** The script copilot (v16) writes each hand step with food or drink (add, mix, knead, roll, cook, flip, pour, serve, eat) as its own shot of at least 3 seconds, keeping its beat label; a person speaking to camera and a food step are never one shot. The import keeps a paste's shots as written.
+- **How it's made.** A new context field, `context.howItsMade`, says for each dish or drink the shots show how it is made, served and eaten in the reel's region: the vessel, the tool, the heat, the stages you can see. The copilot fills it in the draft, the import and by `set_field`; the team edits it on the context card (hidden from the client's view). It goes into a food shot's panel prompt and the multishot writer's input, and into the shot's fingerprint when set.
+- **Products as they are.** Two optional product fields, `size` ("200 g pouch, fits in one hand") and `looks` (how what is inside looks), set by the copilot or typed on the product card (new asset op `set_product_details`). Panels draw the product at that size and its contents with that look; the writer gets both.
+- **The writer** (generate @26, kling @23, seedance @22) writes each hand step as start, action and end (what each hand holds, where a tool comes from and is put down, what the step leaves, an action that stops short); keeps food and props as they are unless the step changes them (one of each tool, nothing floating or burning, what is set down stays); follows "How it's made"; and leaves a food step out of a speaking beat, saying so in its notes.
+- **A food shot's panel** is told every step it shows is physically true: one of each tool in one person's hands, food on or in its vessel, nothing burning unless the shot says so.
+- **Avoid words.** A clip whose prompt handles food gets "food changing shape, morphing food, fire on the food, burning food, extra utensils, duplicate spoon, floating utensils, floating food, spilled food" added to its avoid list on models that take one, never replacing the operator's.
+- **Reference stills per step** come from the Real storyboard (D630) drawing a frame per step (D632), cited by the writer as the shot picture (D633).
+
+**Why.** In production (12 Dec 2026, 1,189 video runs), clips where someone handles food or drink needed 4 or more takes 35% of the time, against 21% for other clips. Operators kept rewriting the same things by hand: too many steps in one clip (the worst, 21 and 18 takes, combined speaking, adding, stirring and cooking), hand hand-offs ("place the spoon on the counter, then take the lid"), real sizes ("the container holds only 100 grams"), how contents look ("light warm beige flour, not white"), food that kept changing, the region's cooking method, and props that drifted.
+
+**Rejected.**
+- A separate model call per script for the cooking note: the copilot already writes the script and its context, so it fills `howItsMade` in the same call.
+- Hard-coding dishes or a region's methods: the note comes from each script, its KB and its region.
+- Splitting an existing canvas's cuts automatically: the script copilot splits new scripts; a canvas keeps the cuts the operator has.
+
+**Measure (next).** About ten real food shots from production across clients, before and after, on Omni, with the cost approved first.
+
+### D635 — Kling 4.0, HappyWan, HappyWan Prime and H3 Max as video models, on fal *(recorded 2026-12-12; refines D484, D551, D557, D561)*
+
+**Decision.** Four video models are added, each run through fal's queue and built from fal's own schema and model page (read 12 Dec 2026). Seedance 2.5 Flash is left out.
+- **Kling 4.0** (`kling/v4/reference-to-video`): start frame, end frame and reference images, 10 in all; 3–30 seconds; 720p, 1080p and 4k. It uses Kling's writer, and a shot list goes as fal's `multi_prompt`. With no negative-prompt field, the negative prompt goes as an Avoid line, as on 3.0 Omni. Its images are fitted to Kling's limits. It has no native transport.
+- **HappyWan and HappyWan Prime** (`alibaba/happy-wan/…/reference-to-video`): reference images only, up to 50, with no frame fields; 2–45 seconds; 480p, 720p and 1080p; audio on or off. A request carrying a frame is refused, not sent without it. The clip's length is the one fal reports, which is what fal bills.
+- **H3 Max** (`minimax/h3-max/reference-to-video`): start frame, end frame and up to 9 reference images; 1–15 seconds; 480p, 768p and 1080p. Prompt expansion is off, because our writer has already written the prompt. Reference images are fitted to the 2:5–5:2 shape fal states. The run is charged on the seconds plus the reference tokens fal reports past the 4,096 each request includes. The estimate counts a tall image as 1,824 tokens, less those 4,096 (new estimate key `included_input_tokens`).
+- **Prompts.** HappyWan and H3 Max name images by position ("Image 1"): their prompts carry `@Image N` handles with the `@` dropped when sent, and Seedance's request lines (`promptProviderOf`). Each model's own writer is D638. What belongs to Seedance itself (the presenter's voice as an audio reference, refusing profile sheets) still checks the real provider.
+- **Prices** are fal's list prices, not its time-limited discounts.
+- **Shared code.** One fal submit-and-wait loop (`fal-queue.ts`) serves Kling and the new models: one submit, never resubmitted, the same 30-minute limit.
+
+**Why.** These four were the cheaper reference-led models close to Seedance worth trying for sales work. No run was made while adding them (no credits); the first runs are the test.
+
+**Rejected.**
+- A new prompt writer for each model: fal gives no prompt guide beyond naming images by position, which the Seedance writer already does.
+- MiniMax's prompt expansion: it rewrites a prompt the operator has already reviewed.
+- Adding them to Multishot: each needs its own writer and tests first.
+
+### D636 — The food eval's fixes to the multishot writer *(recorded 2026-12-12; refines D634)*
+
+**Decision.** The writer (generate @27, kling @24, seedance @23):
+- writes a hand step as what each hand holds and what the step leaves; a hand enters, leaves or puts a tool down only when the shot text says so;
+- keeps the shot text's steps and ingredients in exactly its order, never reordering or adding a step;
+- no longer drops a food step from a beat where someone speaks. The script copilot still writes a food step and a speaking line as separate shots (D634).
+
+**Why.** Five production food shots, run on Omni 1.2 at 360p with production's first prompt and with D634's writer (same pictures, length and line, 12 Dec 2026): D634 was worse on three. A top-down flour scoop with an on-camera line became a talking head with no scoop. "Where a hand comes in from and where it is put down" became a hand entering and withdrawing for each step, and the oats fell through the air and the dosa floated over the plate. The writer also put the oats after the curd. The fifth shot came out cleaner (no invented label on a bottle) and the sixth about the same. The eval's "after" prompts lacked the shot-picture citation production's mention system adds, so they were somewhat handicapped.
+
+**Rejected.** Shipping D634's writer rules as they were: they made food clips worse.
+
+### D637 — The shot picture is the shot's starting state *(recorded 2026-12-12; refines D636)*
+
+**Decision.** The multishot writer (generate @28, kling @25, seedance @24) is told that the shot picture shows how the shot starts: what is already in it (food in a bowl, a filled jar) is there from the first moment and is never added again as a step.
+
+**Why.** In the food eval (D636), an oats-jar shot started from an empty jar and added the oats, while its reference picture shows the oats already in the jar with buttermilk being poured.
+
+**Not yet proven.** Re-run with the rule and the pictures shown to the writer, the clip still began empty: the shot text itself says "rolled oats, a thick layer of curd, and a splash of chaas go in", and the shot text outranks the picture. The operator's fix in production was to rewrite the shot text ("first the jar filling should be on the oats only"). The rule stays because it is generic and harmless; a shot text that lists what the picture already shows is the script's to fix.
+
+### D638 — Kling 4.0, HappyWan and H3 Max each get their own prompt writer *(recorded 2026-12-12; refines D243, D635)*
+
+**Decision.** Three new single-take writer records, one per model family, each written from that vendor's own prompting guidance (read 12 Dec 2026). The writer is chosen by model (`promptTargetOf`): Kling 4.0 → `kling-4`, HappyWan and HappyWan Prime → `happy-wan`, H3 Max → `h3`. They show in the prompt node's target picker too. All three write `@Image N` handles, sent as `@ImageN` to Kling 4.0 and as `Image N` to HappyWan and H3 Max. Sound, music and on-screen text stay with the request lines, so no writer writes dialogue, music or captions.
+- **Kling 4.0** (Kling's Kling 4.0 user guide):
+  - It opens with a role per image ("@Image 1 defines the product; preserve its …"), scoped where two images could supply the same thing.
+  - Then one opening sentence (who, where, doing what, how it feels), the action in order, one plainly named camera move, and the look as concrete light and materials.
+  - It closes with "One continuous shot with no cuts.", because Kling 4.0 cuts by default.
+  - Everything is said positively, with no lists of what to avoid, and without Kling 3.0's quality tag.
+- **H3 Max** (MiniMax's H3 prompt-writing guides on Hugging Face, fal's H3 guide):
+  - Each reference gets a job and how much of it to keep: fully, one attribute, or loosely.
+  - It runs in playback order: opening on the first frame, the action starting, developing and ending, and landing exactly on the end frame.
+  - Camera uses MiniMax's own form ("pushes in with small amplitude at slow speed").
+  - It allows at most two sentences of physical sound, and asks for a fuller prompt (about 120–300 words), because MiniMax's prompt rewrite is off (D635).
+- **HappyWan** (Alibaba's official guide for its reference-to-video Wan models; no HappyWan guide was found):
+  - Images are named in place ("the woman in @Image 1 lifts the jar in @Image 2").
+  - It describes the scene, because there is no first frame.
+  - The orbit stays under 45 degrees.
+  - It closes with Alibaba's "Generate single shot."
+
+**Why.** Each vendor asks for something different. Kling 4.0 splits shots by itself and wants a role per reference. H3 Max's quality depends on detail its own rewriter would add. HappyWan builds the scene from references with no frame. The borrowed Seedance and Kling 3.0 writers did none of this.
+
+**Rejected.**
+- Hand-writing MiniMax's six-section layout: it is the output of MiniMax's own rewriter, and its guides do not ask for it in a prompt.
+- Third-party HappyWan tips (quote marks for speech, `{}` for sound): not in any Alibaba source.
+- Multishot writers in the same change: they came with Multishot support, D639.
+
+**Measure (next).** The same few shots on each model against Seedance, with the cost approved first.
+
+### D639 — Kling 4.0, HappyWan, HappyWan Prime and H3 Max in Multishot *(recorded 2026-12-12; refines D235, D238, D244, D486, D635, D638)*
+
+**Decision.** The four fal models can be chosen on a Multishot node. Each lays its shots out in its vendor's own multi-shot form and has its own writer (`multishot-prompt-fal.ts`).
+- **Kling 4.0**:
+  - It uses Kling's triples, sent as fal's per-shot list, as on 3.0 Omni: 3–30 seconds, 512 characters a shot, no stated cap on shots.
+  - Its writer adds one job per reference and says things positively.
+  - It reads Kling 3.0 Omni's plans unchanged, so the two share a plan (D486).
+- **HappyWan and HappyWan Prime**:
+  - They use Alibaba's multi-shot formula: the rules for every shot as the overall description, then `Shot 1 [0–3 s] …`, `Shot 2 [3–6 s] …`. That gives 2–45 seconds.
+  - The writer says what the main person or object does in each shot, with the pictures named in place, because there is no first frame.
+  - The two share a plan.
+- **H3 Max**:
+  - It uses MiniMax's form: `[Shot 1] …`, then `[Shot 2] At 00:03.000, the camera cuts to …`, with cut times rather than ranges. That gives 1–15 seconds and a 7,000-character prompt.
+  - The writer opens each later shot with "the camera cuts to", makes each cut bring something new, and uses MiniMax's camera wording.
+- **Chosen by hand only.** They sit in their own list (`HAND_PICKED_MULTISHOT_MODELS`), apart from `MULTISHOT_MODELS`. Script grouping, the model a new Multishot node starts on and the help templates are unchanged: still 3–30 seconds, still Omni or Seedance.
+
+**Why.** The team wants to try the cheaper models on real multi-shot reels. Adding them to `MULTISHOT_MODELS` would have regrouped every new script into clips of up to 45 seconds and handed long clips to an untested model.
+
+**Rejected.**
+- Changing script grouping for the new models: script parsing stays as it is.
+- Seedance's `0-2s:` layout for HappyWan and H3 Max: each vendor publishes its own multi-shot form.
+
+### D640 — The speaker list shows on camera or off-screen as the shot will send it, and can be set by hand *(recorded 2026-12-12; refines D472, D477, D629)*
+
+**Decision.**
+- **Two options per person** in a Multishot's speaker list: "Name · on camera" and "Name · off-screen voice", besides "Voiceover · off-screen" and "Someone else…".
+- **Worked out from the script.** A line nobody has set by hand shows what the request will send (D629): off-screen when the script puts that speaker in none of the sequence's shots. The browser reads this once when the focus view opens (`GET /api/nodes/:id/vo-placement`, `useVoPlacement`), with the same `isOffScreenSpeaker` the request uses.
+- **A choice by hand sticks.** Picking either option stores it on the line (`placed`, with `offScreen` when off-screen); the request keeps it and never works it out again. An unplaced line is worked out afresh each time, so a stale flag never rides along.
+
+**Why.** Every line showed "Name · on camera", even on a montage with nobody in it, while the request quietly sent it as an off-screen voice: the list said one thing and the clip did another. The operator had no way to set it either way.
+
+**Rejected.** Storing the worked-out choice on every line when the canvas is made: the script's on-screen lists can change after, and lines made before would keep a wrong answer.
+
+### D641 — GPT Image 2.6 Sunburst and Flare are catalog rows on the OpenAI adapter, priced from OpenAI's own calculator *(recorded 2026-12-13)*
+
+**Decision.** `openai:gpt-image-2.6-sunburst` and `openai:gpt-image-2.6-flare` (OpenAI, 2026-11-04) join the image models through migrations 0117 (the `ai_models` rows) and 0118 (their prices), generated from `src/lib/ai-models/seeds/gpt-image-2-6.ts` and pinned by a drift test. They run on the existing OpenAI Image API path with GPT Image 2.5's settings, plus Complexity (low / medium / high, OpenAI's default high), which the provider now passes through when set. Token rates match 2.5: $5 text in, $8 image in, $30 image out per million. The per-image prices come from the formula in OpenAI's image-generation token calculator: 2.5's token count times 4.2 at low, 3.3 at medium and 1 from high up, so 2.6 costs more than 2.5 at low and medium and the same above. Reference images reserve at 2.5's measured 1550 tokens each.
+
+**Why.** OpenAI publishes the calculator, not a table. Its formula, run for 2.5, reproduces every price in 2.5's measured table (D365) at all five qualities and three sizes, and gives the calculator's own example for 2.6 (824 tokens, $0.02472, low at 1024×1024). Both checks are in the test, so the 2.6 table needs no paid generations to set.
+
+**Rejected.** Copying 2.5's table: it would under-reserve 2.6 at low (4.2×) and medium (3.3×). Measuring 2.6 with live generations first: the published formula already matches every measured 2.5 price. Offering SVG or animated GIF output: the canvas, storage and versions handle raster images only today.
+
+**Originated →** this entry.
+
+### D642 — Who says each line is decided when the script is written; every line gets the time it needs, and the canvas says when it does not *(recorded 2026-12-13; refines D267, D472, D474, D623, D640)*
+
+**Decision.**
+- **Who says it.** Each shot with a vo records whose voice says it (`voSpeaker`: a cast id, or "narrator"). The script copilot (v17) fills it in the draft, the edits and the import; in a reel where one person does the talking (an avatar, a presenter, a founder, a creator), every unlabelled line is theirs. A doc saved before it, with a one-person cast, reads that person.
+- **To the canvas.** When a saved script is added to a canvas, each line is printed with its speaker: "Name (to camera):" where the script puts them on screen in that shot, "Name (voice, off-screen):" where it does not, "Narrator:" for the narrator. The copilot's own example scripts are printed without labels, so it never copies them into a line.
+- **The canvas parse** (script-parse v14) keeps a named person's off-screen voice as that person (`offScreen: true`, marked as decided by the script) instead of turning it into the narrator with "<name>'s voice" in its delivery.
+- **Time to say it, every script.** The speaking-length rule (0.4 s a word plus 1.5 s, at least 5 s, a number a word per digit) now applies to every script type, not only Founder-led. A line also counts the shots after it in the same beat that have none of their own; what is missing goes on its own shot, up to 10 s. An import lengthens a pasted timing too short to say its line and lists those shots to check; a shot with no timing is estimated by the same rule.
+- **The canvas warning** uses the same rule (it counted words by spaces at 2.5 a second) and shows on the Multishot node itself, not only in its focus view.
+
+**Why.** Reel 45 (13 Dec 2026): the saved script had James as its only speaker and who is on screen in every shot, but every line reached the canvas as the narrator, so the operator set all nine by hand. Its outro, "Jackfruit365 Green Jackfruit Flour. Available on Amazon.", came as 3 s; the canvas counted 6 words and passed 4 s with no warning, and the clip was cut off. The operator lengthened S1, S3, S4, S6 and S9 by hand to the lengths this rule gives.
+
+**Rejected.** Deciding the speaker on the canvas from the script's on-screen lists alone (D640): it never ran, because the lines arrived as the narrator. Keeping a pasted script's timings as written: they cut lines off, so they are lengthened and listed for the person to check.
+
+### D643 — Founder-led reels are switched off in code until they are ready *(recorded 2026-12-14; refines D623)*
+
+**Decision.** `FOUNDER_LED_ENABLED` in `src/lib/scripts/script-types.ts` is `false`. While it is off:
+- no script becomes founder-led: a draft's format type and an import's reading are dropped (`liveScriptType`), and `set_field scriptType` is refused;
+- the Script type field is hidden, and a script already typed shows and acts as untyped;
+- the copilot's draft and edit instructions leave out the founder-led rules, and no lead's manner is asked for;
+- the multishot writer gets no reel-type rules and no manners.
+
+Everything else on the branch stays on: Real storyboards, Make real, a frame per step, graphic shots, the food rules, speakers decided by the script, and the speaking-length rule for every script. Tests run with it on (vitest.setup.ts mocks `founderLedEnabled`); `founder-led-switch.test.ts` checks the real value.
+
+**Why.** The storyboard and video fixes save the creative team time now; the founder-led script type needs more testing before it changes how real scripts are written.
+
+**Rejected.** An environment setting per deployment: a constant in code is enough until founder-led ships.
+
+### D644 — A script can start from a template: a guided sequence, no conversation; physical products, Skin first *(recorded 2026-12-09)*
 
 **Decision.** The Scripts page gets a second way in next to New script: **From a template**. It is a guided sequence (product → concept and ideas → assets → rough boards → Make it), not a chat; the script is written in one go from what the sequence collects, and the result is an ordinary script. It covers physical products, one category at a time, Skin first; services and B2B are out. It waits for market research approval like New script. Spec: [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md).
 
@@ -10116,7 +10518,7 @@ In the user turn the direction moves to directly above the shots (after the voic
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §11.
 
-### D622 — A product has a card: its category's scaffold of fixed fields and variables, filled by the app, checked by a person, saved to the brand *(recorded 2026-12-09)*
+### D645 — A product has a card: its category's scaffold of fixed fields and variables, filled by the app, checked by a person, saved to the brand *(recorded 2026-12-09)*
 
 **Decision.** The person uploads the product's real pictures (or picks a saved product). The app works out the category and fills the category's scaffold from the pictures, the brand KB and the website, each answer showing its source; it never asks questions. The person confirms, edits and types what was not found. Each field is **fixed** (true in every reel: what it is, ingredient, can't claim, where to buy) or a **variable** holding several values (concern, skin type, moment of use, visible on camera, who). The card is saved to the brand and reused; editing it changes only later reels. Products are never generated.
 
@@ -10126,7 +10528,7 @@ In the user turn the direction moves to directly above the shots (after the voic
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §4.
 
-### D623 — Concepts are curated example clips; ideas are a concept with the card's variables moved, up to 3 at a time *(recorded 2026-12-09)*
+### D646 — Concepts are curated example clips; ideas are a concept with the card's variables moved, up to 3 at a time *(recorded 2026-12-09)*
 
 **Decision.** Each category offers concepts: a one-line idea, an example clip (made with any product, curated by the platform team; not a preview), its length, beats, kinds of shot, and who is on screen (person, hands only, nobody). Only concepts that suit the product type are shown. After a concept is picked the app shows about five idea lines, each one combination of the card's variable values, chosen to differ most; nonsense combinations are dropped and every line uses only card values. The person ticks up to 3; each becomes its own reel. An idea's values suggest its avatar and location.
 
@@ -10136,7 +10538,7 @@ In the user turn the direction moves to directly above the shots (after the voic
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5.
 
-### D624 — A template reel's assets are made before its board: one avatar, one location in two angles, the product; saved first, then upload or generate *(recorded 2026-12-09)*
+### D647 — A template reel's assets are made before its board: one avatar, one location in two angles, the product; saved first, then upload or generate *(recorded 2026-12-09)*
 
 **Decision.** Per idea: an avatar (also for hands-only concepts, for the hands), one location as two angles, and the card's product pictures (plus the brand logo for lockups). For avatar and location: a saved one of the brand, upload, or generate; anything new is saved to the brand. The person checks them before the board is drawn. Changing one opens the script page's picture picker (D446) with a third tab, **Generate**: a prompt filled from the idea and the brand KB, a row of reference pictures (from Saved or uploaded), the cost, then the asset saved to the brand.
 
@@ -10146,7 +10548,7 @@ In the user turn the direction moves to directly above the shots (after the voic
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §6.
 
-### D625 — Make it on a rough sketch board approves the script automatically, lands it on the canvas and starts its composites *(recorded 2026-12-09; refines D454, D372, D373, D385, D346)*
+### D648 — Make it on a rough sketch board approves the script automatically, lands it on the canvas and starts its composites *(recorded 2026-12-09; refines D454, D372, D373, D385, D346)*
 
 **Decision.** Each idea gets a rough board in the house sketch style with shot text and voiceover under each panel. **Make it** shows the composites' count and total cost, then marks the script approved, recorded as the team member's approval from a template; there is no client approval for a template reel. The hand-off is fully automatic: canvas created, script and storyboard laid out, each panel a Composite with the sketch as v1, and each Composite starts its full-quality next version with the reel's product, avatar and location attached, within the credit cap. Only template reels do this; ordinary scripts keep D454 (the operator wires references).
 
@@ -10156,7 +10558,7 @@ In the user turn the direction moves to directly above the shots (after the voic
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §7, §8.
 
-### D626 — Categories, scaffolds and concepts are edited in a minimal Templates admin *(recorded 2026-12-09)*
+### D649 — Categories, scaffolds and concepts are edited in a minimal Templates admin *(recorded 2026-12-09)*
 
 **Decision.** A Templates section in `/admin`, super admins only: categories (each can be off while set up), each category's scaffold fields (name, hint, fixed or variable, order) and product types, and its concepts (idea, clip upload, product types, who is on screen, length, beats with shot kinds). A concept can be on before its clip exists and shows its one-line idea instead. Changes affect only what is made after them. Skin's scaffold and six concepts are seeded.
 
