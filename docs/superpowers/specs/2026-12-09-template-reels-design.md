@@ -1,7 +1,7 @@
 # Script from a template — design
 
 *2026-12-09 · status: approved; revised 2026-12-15 (a concept is drafted from one video), revision
-awaiting approval · ADRs D644–D651*
+awaiting approval · ADRs D644–D652*
 
 ## 1. Why
 
@@ -29,7 +29,7 @@ these screens.
 
 | Step | What happens | Who | How often |
 |---|---|---|---|
-| Set up a category | Create it (Skin first) and decide what it asks about a product: its fixed details and its variables | A super admin | Once per category, rarely changed |
+| Set up a category | Create it (Skin first) and decide what it asks about a product: its fixed details and its variables. Phase 1: typed in by hand. Phase 2: the app proposes them from sample reels and the super admin checks (§9) | A super admin | Once per category, rarely changed |
 | Add a concept | Pick one video; the app drafts the concept from it; check it and save it | A super admin | A handful per category, as part of setting it up |
 | Add a product | On a brand's Scripts page, From a template; the app fills the category's details for the product and the person corrects them | The team member making the reel | Once per product |
 | Pick a concept | Choose from the category's concepts, each with its example clip | The team member making the reel | Every reel |
@@ -304,6 +304,16 @@ the draft arrives. The person corrects anything wrong and saves; nothing is save
 the reading fails, the form says so and stays open to fill in by hand; a concept is never saved
 half-drafted. Replacing a concept's clip offers to draft it again from the new video.
 
+**Propose a category's fields from sample reels (phase 2, D652).** For a new category the super
+admin uploads a set of sample reels from it. The app watches them together and proposes the
+category's fields: what stays the same within one product's reels becomes a fixed detail, and what
+differs from reel to reel becomes a variable, each with a name and a one-line hint. It takes
+several reels, because one reel cannot show what varies. The super admin renames, removes, adds
+and saves; nothing is saved before that, and a failed reading leaves the page to fill in by hand,
+as in phase 1. Each sample reel can then be drafted into one of the category's first concepts, so
+a new category starts with its fields and its concepts from one upload. Phase 1 is built first and
+is complete without this: fields are typed in by hand, and Skin is seeded.
+
 Changing a scaffold or a concept affects only what is made after the change. Existing product
 cards keep their answers; a newly added field shows as empty on them until someone fills it.
 
@@ -391,10 +401,16 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
   one-time setup in `/admin` by a super admin (the designer given that access). Team members making
   reels only choose from them; they do not add or change concepts, for now. A brand's own people
   see none of it, so a concept's video is an internal reference and may be any reel.
-- (2026-12-15) Drafting a new category's variables from samples is **for later**, when the second
-  category is set up. One video can't show a variable, because a variable is what differs from
-  reel to reel; it would take several sample videos, and the fixed details would come from a few
-  sample products.
+- (2026-12-15) **A category's fields are proposed from sample reels, built as a second phase
+  (D652).** It is part of the setup flow, not a later idea. Phase 1: fields typed in by hand,
+  concepts drafted from one video. Phase 2: the app proposes a new category's fields from several
+  sample reels, and each sample can become a first concept.
+
+**Open (phase 2, to settle before it is planned)**
+- How many sample reels a category needs (proposed: at least 5, at most 12).
+- Whether the fixed details are proposed from the reels alone or also from a few sample product
+  pages (proposed: reels alone first; product pages if the fixed details come out thin).
+- Whether every sample reel becomes a concept or the super admin picks which (proposed: picks).
 
 **My calls (correct any)**
 - The seeded Skin concepts' lists of variables (§5).
@@ -431,7 +447,9 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
 - How the guided page is laid out, using the existing script, avatar and storyboard components.
 
 **Suggested build order (slices, each useful alone)**
-1. The Templates admin with Skin seeded, including drafting a concept from a video.
+1. The Templates admin with Skin seeded, including drafting a concept from a video (phase 1).
+   Phase 2 of the admin, proposing a new category's fields from sample reels, follows once
+   phase 1 has read real reels; it is needed before the second category, not before Skin.
 2. The product card: upload, category, the Skin scaffold, check and save.
 3. The guided flow: concept clips → ideas → assets → rough boards.
 4. Make it: automatic approval, automatic canvas hand-off, and composites that start on their own.

@@ -10587,3 +10587,13 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 **Rejected.** Any team member adding a concept from a video outside `/admin` (considered 2026-12-15; new concepts would be created reel by reel). A separate lead-designer role (super admin already covers it). Drafting a category's variables from sample videos now (kept for the second category; Skin is seeded).
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §2, §9.
+
+### D652 — A category's fields are proposed from sample reels, as a second phase *(recorded 2026-12-15; refines D649, D651)*
+
+**Decision.** Setting up a new category includes the app proposing its fields from several sample reels: what stays the same becomes a fixed detail, what differs from reel to reel becomes a variable. The super admin checks and saves; nothing is saved before that. Each sample reel can then be drafted into a first concept (D650). It is built in two phases: phase 1 has fields typed in by hand with Skin seeded; phase 2 adds the proposal.
+
+**Why.** Deciding what a category asks is as hard to do from a blank page as writing a concept, and it shapes every reel in the category. Phase 1 is useful alone because Skin's fields exist, and it proves the video reading on one reel before it is asked to compare several.
+
+**Rejected.** Leaving it as an idea for later (it would be designed around instead of designed in). Building it in phase 1 (Skin does not need it, and the single-reel reading is unproven on real reels). Proposing variables from one reel (one reel cannot show what varies).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §2, §9.
