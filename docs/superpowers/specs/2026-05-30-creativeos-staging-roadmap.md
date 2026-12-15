@@ -10577,3 +10577,13 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 **Rejected.** A shot-and-label detector such as Google Video Intelligence (shots, objects, speech and text, but no format, moment or audience). Concepts written by hand only (the original D646; kept as the fallback). Several videos per concept so the app infers which values stay fixed (unnecessary once every variable can change). Locking a variable to its video's value (may come later if ideas drift).
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9.
+
+### D651 — Categories and concepts are a one-time setup in the admin; team members only use them *(recorded 2026-12-15; refines D649, D650)*
+
+**Decision.** A category, its variables and its concepts are all set up in `/admin` by a super admin, in practice the designer given that access. Team members making reels choose from the concepts that exist and do not add or change them, for now. Categories, concepts, example clips and ideas are seen only by the team that makes reels; a brand's own people see the finished reel through the review link and nothing else.
+
+**Why.** Setup is done once per category and shapes every reel made from it. Concepts added by whoever is making a reel would grow the list without a check on quality.
+
+**Rejected.** Any team member adding a concept from a video outside `/admin` (considered 2026-12-15; new concepts would be created reel by reel). A separate lead-designer role (super admin already covers it). Drafting a category's variables from sample videos now (kept for the second category; Skin is seeded).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §2, §9.

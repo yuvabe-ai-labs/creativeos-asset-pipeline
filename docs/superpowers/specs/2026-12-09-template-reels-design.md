@@ -1,7 +1,7 @@
 # Script from a template — design
 
 *2026-12-09 · status: approved; revised 2026-12-15 (a concept is drafted from one video), revision
-awaiting approval · ADRs D644–D650*
+awaiting approval · ADRs D644–D651*
 
 ## 1. Why
 
@@ -22,8 +22,23 @@ Evidence (production, read-only, 2026-12-09):
 
 ## 2. Who it's for
 
-The team members who make reels for a client (operators, designers). The Templates admin is for
-the platform team (super admins), who decide what each category asks and which concepts it offers.
+Everything here is used by the team that makes reels. A brand's own people never see a category,
+a concept, an example clip or an idea; they see the finished reel through the existing review link.
+"Client" in this document means the brand a team member is working for, never a person looking at
+these screens.
+
+| Step | What happens | Who | How often |
+|---|---|---|---|
+| Set up a category | Create it (Skin first) and decide what it asks about a product: its fixed details and its variables | A super admin | Once per category, rarely changed |
+| Add a concept | Pick one video; the app drafts the concept from it; check it and save it | A super admin | A handful per category, as part of setting it up |
+| Add a product | On a brand's Scripts page, From a template; the app fills the category's details for the product and the person corrects them | The team member making the reel | Once per product |
+| Pick a concept | Choose from the category's concepts, each with its example clip | The team member making the reel | Every reel |
+| Get ideas | The app writes ideas by changing the concept's variables to fit the product. Nobody writes or stores ideas during setup | The app; the team member picks | Every reel |
+| Assets, rough board, Make it | Check the pictures and the board, then Make it | The team member making the reel | Every reel |
+
+Setup is done once per category, in `/admin`, by a super admin: in practice the designer who has
+been given that access. Team members making reels choose from the concepts that exist; they do not
+add or change concepts, for now (D651).
 
 **Scope: physical products, one category at a time. The first category is Skin** (face creams,
 night creams, serums, sunscreens, face washes, moisturisers…). Services (bank, insurance, travel,
@@ -86,7 +101,7 @@ products and reused by every later reel of it. Editing it later changes future r
 If the category can't be worked out, or it is one with no scaffold yet, the person is told this
 product's category isn't supported yet (and which ones are).
 
-**The Skin scaffold (draft — the platform team owns it, §9).**
+**The Skin scaffold (draft — a super admin owns it, §9).**
 - What it is *(fixed)* — one line ("2% kojic acid night cream")
 - Product type *(fixed)* — night cream, serum, sunscreen, face wash, moisturiser, face mask…
 - Key ingredient(s) *(fixed)* — kojic acid, niacinamide, vitamin C, hyaluronic acid, retinol, SPF…
@@ -112,10 +127,10 @@ uses, each with the value its video shows**. Each beat names the variables it dr
 moment of use and who; the texture shot ← visible on camera), so the script knows where each value
 goes.
 
-**One video makes one concept.** The platform team picks a video that shows the format; the app
+**One video makes one concept.** The person setting up the category picks a video that shows the format; the app
 watches it and drafts the whole concept (§9); a person checks the draft and saves it. The video
 becomes the concept's example clip. Clips are examples, not previews: made with any product, they
-cost nothing per client and load at once.
+cost nothing per brand and load at once.
 
 ```
 Night routine · 20 s · person · voice                    (drafted from its video, then checked)
@@ -128,7 +143,7 @@ Night routine · 20 s · person · voice                    (drafted from its vi
 The person sees only the concepts that suit this product (a night cream sees routine and texture
 concepts, not sunscreen-on-the-beach ones). Each concept says which product types it suits.
 
-**Skin concepts (draft — the platform team owns them, §9).**
+**Skin concepts (draft — a super admin owns them, §9).**
 - Night routine — the avatar's last step before bed, at the mirror; moment-of-use led. Person.
   *Uses moment of use, who, concern, visible on camera.*
 - Texture close-up — macro on the cream, the scoop, the blend; no face needed. Hands only.
@@ -261,20 +276,22 @@ several places, while a template reel has exactly one of each, so wiring it is u
 This is paid work and runs in the background. It respects the credit cap the way Generate all
 does: when the cap is reached, nothing new starts and what is running finishes.
 
-## 9. The Templates admin
+## 9. Setting up categories and concepts
 
-A new section in `/admin`, next to Models and Plans, for super admins only. Minimal:
+A new section in `/admin`, next to Models and Plans, for super admins only (§2). It is a one-time
+setup per category. Minimal:
 
 - **Categories** — the list (Skin first). Open one to edit it.
 - **A category's scaffold** — its fields, each with a name, a one-line hint for the app on what
   to look for, and whether it is **fixed** or a **variable**. Add, edit, reorder, remove a field. Which product types the category covers.
+- A category can be **off** while it is being set up, so From a template doesn't offer it.
+
 - **A category's concepts** — each drafted from one video (below), then checked: its name, its
   one-line idea, its example clip, the product types it suits, who is on screen, a voice or music
   only, its beats with the kind of shot and the variables each draws on, and the variables it uses
   with the value its video shows.
-- A category can be **off** while it is being set up, so clients don't see it.
-- A concept can be on before its example clip exists; until then it shows its one-line idea in
-  the clip's place, so launch doesn't wait on making clips.
+- A seeded concept can be on before its example clip exists; until then it shows its one-line idea
+  in the clip's place, so launch doesn't wait on making clips.
 
 **Draft a concept from a video.** A concept is added by uploading one video. The app watches it and
 fills the concept's form as a first pass: name, one-line idea, length, who is on screen, a voice or
@@ -312,7 +329,7 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
   team member pressing Make it on the board with the cost in front of them.
 - A generated product, or a product that doesn't look like the client's.
 - A reel whose panels show different faces or different rooms.
-- A concept reaching clients that nobody checked: a draft from a video is never saved on its own.
+- A concept offered to the team that nobody checked: a draft from a video is never saved on its own.
 - A wait with nothing moving: every step a person waits on (reading the pictures, writing the
   script, drawing the board) says what it is doing as it happens (D514).
 
@@ -330,10 +347,10 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
 
 **How a concept is set up (2026-12-15)**
 - **A video model watches one video and drafts the whole concept; a person checks it — chosen.**
-  The hard part for the platform team is putting a format into words; checking a draft is quick.
+  The hard part for a designer is putting a format into words; checking a draft is quick.
 - **A shot-and-label detector** — finds shot changes, objects, spoken words and on-screen text, but
   not a format, a moment of use or who it is for. Ruled out.
-- **The platform team writes each concept by hand** — the original design. It is the step the
+- **A person writes each concept by hand** — the original design. It is the step the
   designer would find hardest; it stays as the fallback when a draft fails.
 - **Several videos per concept, the app working out which values stay and which change** — not
   needed once every variable a concept uses can change.
@@ -370,9 +387,14 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
   its video shows, and its beats name the variables they draw on. **Every variable a concept uses
   can change** to get more ideas; none is held to its video's value for now.
 
-**Open**
-- Whether a concept's video may be another brand's reel, given that clients see it as the
-  concept's example clip.
+- (2026-12-15) **Who sets up what (D651).** Categories, their variables and their concepts are a
+  one-time setup in `/admin` by a super admin (the designer given that access). Team members making
+  reels only choose from them; they do not add or change concepts, for now. A brand's own people
+  see none of it, so a concept's video is an internal reference and may be any reel.
+- (2026-12-15) Drafting a new category's variables from samples is **for later**, when the second
+  category is set up. One video can't show a variable, because a variable is what differs from
+  reel to reel; it would take several sample videos, and the fixed details would come from a few
+  sample products.
 
 **My calls (correct any)**
 - The seeded Skin concepts' lists of variables (§5).
