@@ -45,18 +45,24 @@ export async function extractAudio(video: Buffer): Promise<Buffer> {
   });
 }
 
+/** Everything ffmpeg wrote to stderr, whatever its exit code: for the calls that read what it
+ *  prints (its input probe, showinfo) where `run`'s `-loglevel error` would hide it. */
+function stderrOf(args: string[]): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const proc = spawn(ffmpegBin(), ["-hide_banner", ...args], { stdio: ["ignore", "ignore", "pipe"] });
+    let out = "";
+    proc.stderr.on("data", (d: Buffer) => { out += d.toString(); });
+    proc.on("error", (e) => reject(new Error(`ffmpeg could not start: ${e.message}`)));
+    proc.on("close", () => resolve(out));
+  });
+}
+
 /** Duration of an audio/video buffer in seconds, from ffmpeg's own input probe. */
 export async function probeDurationSeconds(media: Buffer, ext: string): Promise<number> {
   return inTempDir(async (dir) => {
     const input = path.join(dir, `in.${ext}`);
     await writeFile(input, media);
-    const stderr = await new Promise<string>((resolve, reject) => {
-      const proc = spawn(ffmpegBin(), ["-hide_banner", "-i", input], { stdio: ["ignore", "ignore", "pipe"] });
-      let out = "";
-      proc.stderr.on("data", (d: Buffer) => { out += d.toString(); });
-      proc.on("error", (e) => reject(new Error(`ffmpeg could not start: ${e.message}`)));
-      proc.on("close", () => resolve(out)); // exits non-zero (no output file) — the probe text is what we want
-    });
+    const stderr = await stderrOf(["-i", input]); // exits non-zero (no output file) — the probe text is what we want
     const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(stderr);
     if (!m) throw new Error("ffmpeg could not read the media duration");
     return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
@@ -158,5 +164,41 @@ export function ffmpegCanBurnSubtitles(): Promise<boolean> {
     proc.stdout.on("data", (d: Buffer) => (out += d.toString()));
     proc.on("error", () => resolve(false));
     proc.on("close", () => resolve(/\sass\s+V->V/.test(out)));
+  });
+}
+
+// ── A video's length and cuts (D653) ─────────────────────────────────────────────────────
+// A model asked to describe a reel merges shots and drifts on times; told the measured length and
+// cuts, it puts every beat on a cut. Found on one reel, so the two values are constants.
+
+/** A frame is a cut when ffmpeg's scene score against the frame before it is above this. */
+const CUT_SCENE_SCORE = 0.25;
+/** A "cut" this early is the first frame settling, not a new shot. */
+const CUT_IGNORE_BEFORE_SECONDS = 0.3;
+
+const oneDecimal = (n: number) => Math.round(n * 10) / 10;
+
+/** Length and cut times (seconds, one decimal, ascending) from ffmpeg's showinfo output, or null
+ *  when the output has no Duration line (not a video ffmpeg could open). */
+export function parseVideoMeasure(stderr: string): { lengthSeconds: number; cuts: number[] } | null {
+  const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(stderr);
+  if (!m) return null;
+  const lengthSeconds = oneDecimal(Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]));
+  const cuts = [...stderr.matchAll(/pts_time:(\d+(?:\.\d+)?)/g)]
+    .map((c) => oneDecimal(Number(c[1])))
+    .filter((s) => s > CUT_IGNORE_BEFORE_SECONDS);
+  return { lengthSeconds, cuts: [...new Set(cuts)].sort((a, b) => a - b) };
+}
+
+/** Measures a video in one ffmpeg run (the Trigger.dev image has no ffprobe, so the length comes
+ *  from the same run as the cuts). Throws when ffmpeg cannot open it. */
+export async function measureVideo(video: Buffer, ext: string): Promise<{ lengthSeconds: number; cuts: number[] }> {
+  return inTempDir(async (dir) => {
+    const input = path.join(dir, `in.${ext}`);
+    await writeFile(input, video);
+    const stderr = await stderrOf(["-i", input, "-vf", `select='gt(scene,${CUT_SCENE_SCORE})',showinfo`, "-an", "-f", "null", "-"]);
+    const measured = parseVideoMeasure(stderr);
+    if (!measured) throw new Error("ffmpeg could not measure the video");
+    return measured;
   });
 }

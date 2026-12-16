@@ -9,7 +9,9 @@ export type JobKind =
   | "asset-import" | "image-analysis" | "editor-export" | "editor-transcribe" | "editor-render" | "kb-propose"
   /** The market research agent (D530): find brands to look at by web search (D614); bring in
    *  confirmed brands' posts; draft signals from them. */
-  | "market-brands" | "market-fetch" | "market-draft";
+  | "market-brands" | "market-fetch" | "market-draft"
+  /** Admin › Templates (D650): one video read into a concept draft. Platform work, no client. */
+  | "template-concept-draft";
 
 export const JOB_STATUSES = ["queued", "running", "succeeded", "failed"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
