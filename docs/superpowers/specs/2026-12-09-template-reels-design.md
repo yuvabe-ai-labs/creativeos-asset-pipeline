@@ -1,7 +1,7 @@
 # Script from a template — design
 
-*2026-12-09 · status: approved; revised 2026-12-15 (a concept is drafted from one video), revision
-awaiting approval · ADRs D644–D652*
+*2026-12-09 · status: approved; revised 2026-12-15 (a concept is drafted from one video) and
+2026-12-16 (what the provider test found, §9, §11, §12), revisions awaiting approval · ADRs D644–D653*
 
 ## 1. Why
 
@@ -293,21 +293,44 @@ setup per category. Minimal:
 - A seeded concept can be on before its example clip exists; until then it shows its one-line idea
   in the clip's place, so launch doesn't wait on making clips.
 
-**Draft a concept from a video.** A concept is added by uploading one video. The app watches it and
-fills the concept's form as a first pass: name, one-line idea, length, who is on screen, a voice or
-music only, each beat with where it falls in the video, its kind of shot and the variables it
-draws on, and each variable the video uses with the value it shows. The draft uses only the
+**Draft a concept from a video.** A concept is added from one video: uploaded, or brought in by
+pasting a link to a public Pinterest pin (the one kind of link tested; open question in §12). The
+app watches it and fills the concept's form as a first pass: name, one-line idea, length, who is on
+screen, a voice or music only, each beat with where it falls in the video, its kind of shot and the
+variables it draws on, and each variable the video uses with the value it shows.
+
+The reading has two parts, because a model left alone merges shots and drifts on times (D653):
+- **The app measures** the video's length and the seconds where the picture cuts. The form shows
+  it ("Measured: 15 s, 4 shots").
+- **The model describes** each shot. It is told the length and the cuts, so every beat starts at 0
+  or on a cut, there is at most one beat per shot, and no beat is placed where there is no cut.
+  A video that never cuts is one shot.
+
+Two rules keep drafts alike from one video to the next:
+- **A beat's label comes from a fixed list:** HOOK, INTRO, STORY, STEP, BODY, PAYOFF, OUTRO. A
+  label may repeat. In the form it is a pick-list, not free text.
+- **On screen** is *person* when any person is visible, including from behind, far away or with
+  the face hidden; *hands only* when only hands or arms ever appear; *nobody* when no part of a
+  person appears.
+
+The draft uses only the
 category's own variables; if the video turns on something the category has no variable for, the
-draft says so, and the admin can add the variable and draft again. Reading the video takes a
+draft says so, and the admin can add the variable and draft again. This includes what the model
+reads off the screen and the pack (in the test: ingredients and claims, which Skin holds as fixed
+details, not variables); those show as notes on the draft. Reading the video takes a
 little while and is paid, so it runs in the background, and the form says what it is doing until
 the draft arrives. The person corrects anything wrong and saves; nothing is saved before that. If
 the reading fails, the form says so and stays open to fill in by hand; a concept is never saved
 half-drafted. Replacing a concept's clip offers to draft it again from the new video.
 
 **Propose a category's fields from sample reels (phase 2, D652).** For a new category the super
-admin uploads a set of sample reels from it. The app watches them together and proposes the
+admin uploads a set of sample reels from it. The app works in two steps: it describes each reel on
+its own, then compares the descriptions and proposes the
 category's fields: what stays the same within one product's reels becomes a fixed detail, and what
-differs from reel to reel becomes a variable, each with a name and a one-line hint. It takes
+differs from reel to reel becomes a variable, each with a name and a one-line hint. Each proposed
+field says how many of the reels it was seen in; the proposal also says how sure it is and lists
+what it left out, so a weak set of samples shows as a thin, unsure proposal, not a confident wrong
+one. It takes
 several reels, because one reel cannot show what varies. The super admin renames, removes, adds
 and saves; nothing is saved before that, and a failed reading leaves the page to fill in by hand,
 as in phase 1. Each sample reel can then be drafted into one of the category's first concepts, so
@@ -365,6 +388,20 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
 - **Several videos per concept, the app working out which values stay and which change** — not
   needed once every variable a concept uses can change.
 
+**Which model watches the video (tested 2026-12-16, D653)**
+
+A throwaway test page sent the same reel, with the same instructions, to two Gemini models and to
+Twelve Labs (Pegasus). The evidence is small: two videos, one of them a skin reel (15 s, four
+shots).
+- **Gemini, which the app already uses — chosen.** A complete draft in 4 to 23 seconds, at about
+  half a cent a reel (an estimate from token counts and listed prices).
+- **Twelve Labs (Pegasus)** — as complete, no more accurate, and 7 to 17 seconds slower because a
+  video is uploaded and processed before it can be read. It would also be a new provider and key.
+  Not adopted; D650 had named it as the fallback.
+- **The model alone, without the app measuring** — every model merged shots or drifted on times,
+  and one placed three beats in a clip with no cuts. With the length and cuts supplied, all three
+  put every beat on the exact cut.
+
 ## 12. Decided, open, and left to the builder
 
 **Decided with Cyril (2026-12-09)**
@@ -406,6 +443,23 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
   concepts drafted from one video. Phase 2: the app proposes a new category's fields from several
   sample reels, and each sample can become a first concept.
 
+- (2026-12-16) **The reading stays on Gemini, and the app measures the video itself (D653).** The
+  app measures length and cuts; the model describes each shot, with beats on the cuts. Beat labels
+  are a fixed list of seven. A person seen from behind counts as a person on screen (Cyril).
+  Twelve Labs was tested and is not adopted.
+
+**Open (from the provider test, 2026-12-16)**
+- Voice or music only: the models disagreed on one clip. Not yet known how often the draft gets
+  this wrong.
+- A reel of someone talking to camera has not been tested.
+- Which Gemini model: with the cuts supplied, the cheaper one matched the stronger one on the one
+  skin reel. One reel does not settle it.
+- How steady a draft is when the same reel is read again.
+- Whether about 10 skin reels give good fields for a category (phase 2). On two unrelated reels
+  the proposal reported low confidence and proposed almost nothing, as it should; a real set from
+  one category has not been run.
+- **For Cyril:** may a video brought in by a link be stored as the concept's example clip?
+
 **Open (phase 2, to settle before it is planned)**
 - How many sample reels a category needs (proposed: at least 5, at most 12).
 - Whether the fixed details are proposed from the reels alone or also from a few sample product
@@ -425,6 +479,10 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
 - A concept can be on without its clip, showing its one-line idea instead.
 - Two checks before paying for full quality: the assets, then the board.
 - A category can be off while it is set up.
+- (2026-12-16) Bringing a concept's video in by a link waits for the answer on storing it; slice 1
+  is built with upload only.
+- (2026-12-16) If the app cannot measure a video, the reading still runs and the form says the
+  times are the model's own, not measured.
 - Reading starts when the person presses **Fill in details**, not on upload: pictures often arrive one
   at a time, and the box or back label holds the ingredients and claims. Reading shows each step as
   it happens (D514). Mockup: artboard "Template 1a".
@@ -442,8 +500,8 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
 
 **Left to the builder (the plan)**
 - How scaffolds, concepts, clips, product cards and saved locations are stored.
-- The model used for each step, including the one that watches a concept's video, and how the
-  rough board is drawn (one sheet or per panel).
+- The model used for each step, and how the rough board is drawn (one sheet or per panel). The
+  provider that watches a concept's video is decided (Gemini, D653); which Gemini model is open.
 - How the guided page is laid out, using the existing script, avatar and storyboard components.
 
 **Suggested build order (slices, each useful alone)**

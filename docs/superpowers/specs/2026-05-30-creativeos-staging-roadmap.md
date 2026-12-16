@@ -10597,3 +10597,13 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 **Rejected.** Leaving it as an idea for later (it would be designed around instead of designed in). Building it in phase 1 (Skin does not need it, and the single-reel reading is unproven on real reels). Proposing variables from one reel (one reel cannot show what varies).
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §2, §9.
+
+### D653 — A concept's video is read by Gemini, on cuts the app measures itself *(recorded 2026-12-16; refines D650)*
+
+**Decision.** The model that watches a concept's video is Gemini, the provider the app already uses. Twelve Labs (Pegasus), named in D650 as the fallback, is not adopted. The reading has two parts: the app measures the video's length and the seconds where the picture cuts, and the model, told both, describes each shot. A beat starts at 0 or on a measured cut, and there is at most one beat per shot. A beat's label comes from a fixed list: HOOK, INTRO, STORY, STEP, BODY, PAYOFF, OUTRO. "On screen" is a person when any person is visible, including from behind; hands only when only hands or arms appear; nobody otherwise. Which Gemini model reads the video is not decided.
+
+**Why.** A test on 2026-12-16 sent the same reels and instructions to two Gemini models and to Twelve Labs. All three returned a complete draft; Twelve Labs was no more accurate and 7 to 17 seconds slower, and would add a provider and a key. Left alone, every model merged shots or drifted on times, and one placed three beats in a clip with no cuts; with the length and cuts supplied, all three put every beat on the exact cut. Models also invented beat labels until given a list, and disagreed on who is on screen until given a rule. The evidence is small (two videos, one skin reel), so the spec lists what it does not settle.
+
+**Rejected.** Twelve Labs as the reader or the fallback (no gain in accuracy, slower, a second provider). Asking the model for the cuts (it merges shots and invents beats). Free-text beat labels (every draft names its parts differently). Counting a person as on screen only when the face shows (Cyril: a person seen from behind is a person).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §9, §11, §12.

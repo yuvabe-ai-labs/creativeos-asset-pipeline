@@ -2,15 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-*Rewritten 2026-12-15 for D650 (a concept is drafted from one video) and D651 (all setup is one-time, in the admin). Replaces the 2026-12-09 version. This is **phase 1** of the admin; phase 2 (D652, a category's fields proposed from sample reels) is outlined at the end and gets its own plan.*
+*Rewritten 2026-12-15 for D650 (a concept is drafted from one video) and D651 (all setup is one-time, in the admin). Replaces the 2026-12-09 version. Revised 2026-12-16 for D653 (what the provider test settled: Gemini, cuts measured by the app, a fixed list of beat labels, the on-screen rule). This is **phase 1** of the admin; phase 2 (D652, a category's fields proposed from sample reels) is outlined at the end and gets its own plan.*
 
 **Goal:** A super-admin "Templates" section in `/admin` where a category (Skin, seeded) gets its product types and fields (fixed or variable), and each concept is added by uploading one video that the app watches and drafts for the admin to check and save.
 
-**Architecture:** Two platform-wide tables (`template_categories` with its fields as an ordered jsonb array; `template_concepts` with its beats and the variables it uses as jsonb), seeded with Skin. The video goes browser → GCS through a sign and a finalize route. Drafting is a `background_jobs` row plus a Trigger.dev task that sends the video to Gemini through the existing `generateStructured`; the concept page polls the job with TanStack Query and fills its form from the job's result. Nothing about a concept is stored until the admin saves, through a super-admin server action.
+**Architecture:** Two platform-wide tables (`template_categories` with its fields as an ordered jsonb array; `template_concepts` with its beats and the variables it uses as jsonb), seeded with Skin. The video goes browser → GCS through a sign and a finalize route. Drafting is a `background_jobs` row plus a Trigger.dev task that first measures the video's length and cuts with ffmpeg (already in the Trigger.dev image), then sends the video and those measurements to Gemini through the existing `generateStructured`; the concept page polls the job with TanStack Query and fills its form from the job's result. Nothing about a concept is stored until the admin saves, through a super-admin server action.
 
 **Tech Stack:** Next.js App Router (read `node_modules/next/dist/docs/` before writing route or page code), Supabase (service-role client), Trigger.dev 4.8.3 (`trigger/`), `@google/genai` ^2.28 via `src/lib/image-analysis/gemini.ts`, zod 4, TanStack Query v5, vitest (node env, `renderToStaticMarkup`), shadcn on Base UI (`render` prop), Lucide.
 
-**Spec:** [docs/superpowers/specs/2026-12-09-template-reels-design.md](../specs/2026-12-09-template-reels-design.md) §2, §5, §9. ADRs D649, D650, D651. Mockups: Design canvas https://claude.ai/artifact/65cg8RQ1NgTFUCjgmgQ2dM, boards "Admin · Templates (Skin)", "Admin · Concept, reading the video", "Admin · Concept, drafted from a video".
+**Spec:** [docs/superpowers/specs/2026-12-09-template-reels-design.md](../specs/2026-12-09-template-reels-design.md) §2, §5, §9. ADRs D649, D650, D651, D653. Mockups: Design canvas https://claude.ai/artifact/65cg8RQ1NgTFUCjgmgQ2dM, boards "Admin · Templates (Skin)", "Admin · Concept, reading the video", "Admin · Concept, drafted from a video".
 
 **After this plan** (separate plans): admin phase 2 (D652, outlined at the end); slice 2 the product, 3 the guided flow, 4 Make it.
 
@@ -30,11 +30,22 @@
 - A draft is never saved on its own: only the admin's Save writes a concept.
 - Copy says "avatar", never "presenter". Admin screens may say "fixed" and "variable".
 
+**The provider test is done (2026-12-16, D653).** A throwaway page in `spikes/video-read/` (uncommitted; never commit it, and do not copy its code: rebuild from this plan) read the same reels with two Gemini models and Twelve Labs Pegasus. What it settled, and where it lands here:
+- **Gemini stays; Twelve Labs is not adopted.** No new provider or key.
+- **The app measures, the model describes.** Left alone, every model merged shots or drifted on times. Told the measured length and cuts, all three put every beat on the exact cut. → `measureVideo` (Task 7), the measured lines in the user message and the snapping in `cleanConceptDraft` (Task 3).
+- **Beat labels are a fixed list** (`BEAT_LABELS`, Task 2); the form's label is a Select (Task 11).
+- **On screen:** a person seen from behind is a person (Cyril). → the system text (Task 3).
+
+The evidence is two videos, one a skin reel. Not settled: voice or music on some clips, a talking-to-camera reel, which Gemini model, how steady a second reading is. Task 12 Step 5 records what real reels show.
+
 **Calls made in this plan (flagged for Cyril):**
 - The video is at most **20 MB** (the app's proven inline limit, `MARKET_READ_MAX_BYTES`). A 20–25 s reel fits.
-- The reading uses **`gemini-3.8-flash`** (already used by image analysis), through the existing `generateContent` path. Google's docs now lead with a newer call shape; the app's existing video read (`read-post.ts`) already returns structured output this way, so this plan does not migrate.
+- The reading uses **`gemini-3.8-flash`** (already used by image analysis), through the existing `generateContent` path. In the test the cheaper `gemini-3.5-flash-lite` matched it on the one skin reel once the cuts were supplied; one reel does not justify the switch, so the model is one constant (`TEMPLATE_DRAFT_MODEL`) to change later. Google's docs now lead with a newer call shape; the app's existing video read (`read-post.ts`) already returns structured output this way, so this plan does not migrate.
 - The reading's **cost is not recorded** against any agency: it is a platform action with no client, as the market video read does today.
 - A concept must use **at least one variable**.
+- **If the video can't be measured** (ffmpeg fails), the reading still runs: the model gives its own times and the form says they are not measured. The alternative, failing the reading, would block a concept over a step the admin can correct by hand.
+- A cut is a scene change above **0.25** on ffmpeg's scene score, and a cut in the first 0.3 s is ignored (the values the test used; found on one reel, so they are constants).
+- Slice 1 takes an **uploaded** video only. Bringing one in by a Pinterest link worked in the test, but waits for Cyril's answer on storing a linked video as the example clip (spec §12).
 
 ## Review Focus
 
@@ -44,6 +55,8 @@
 4. **The reading fails, or its run dies without reporting.** The page must say so and leave the form open. → `runConceptDraft` test and the reconcile list (Task 7), `draftLines` test (Task 8).
 5. **Draft again over a form the admin has already edited.** → `ConceptEditor` asks before replacing (Task 11); the `applyDraft` test keeps id, category, video and on/off (Task 8).
 6. **Someone who isn't a super admin calls an action or a route.** → Tasks 5, 6, 7.
+7. **The model puts a beat off a cut, two beats on one shot, or a beat in a video with no cuts.** → `cleanConceptDraft` snaps every beat to a measured cut and keeps one beat per start (Task 3).
+8. **ffmpeg fails or finds nothing to measure.** The reading must still finish, and say the times are not measured. → `runConceptDraft` test (Task 7).
 
 ---
 
@@ -140,7 +153,9 @@ Skin concepts. All `clip_url` null, every beat `"at": null`, every variable `"ex
 - `schema.ts`:
   - `FIELD_KINDS = ["fixed","variable"] as const` → `FieldKind`; `ON_SCREEN = ["person","hands","none"] as const` → `OnScreen`; `SOUND = ["voice","music"] as const` → `Sound`
   - `type ScaffoldField = { key: string; name: string; hint: string; kind: FieldKind }`
-  - `type ConceptBeat = { label: string; shot: string; at: number | null; variables: string[] }`
+  - `BEAT_LABELS = ["HOOK","INTRO","STORY","STEP","BODY","PAYOFF","OUTRO"] as const` → `BeatLabel`
+  - `type ConceptBeat = { label: BeatLabel; shot: string; at: number | null; variables: string[] }` (`at` in seconds, to one decimal)
+  - `type VideoMeasure = { lengthSeconds: number; cuts: number[] }` (cuts in seconds, to one decimal, ascending)
   - `type ConceptVariable = { key: string; example: string }`
   - `type TemplateCategory = { id; key; name; active: boolean; productTypes: string[]; fields: ScaffoldField[]; sort: number }`
   - `type TemplateConcept = { id; categoryId; name; idea; clipUrl: string | null; productTypes: string[]; onScreen: OnScreen; sound: Sound; lengthSeconds: number; beats: ConceptBeat[]; variables: ConceptVariable[]; active: boolean; sort: number }`
@@ -155,7 +170,7 @@ Skin concepts. All `clip_url` null, every beat `"at": null`, every variable `"ex
   - `typesStillInUse(removed: readonly string[], concepts: ReadonlyArray<Pick<TemplateConcept,"name"|"productTypes">>): string | null`
   - `variablesStillInUse(before: readonly ScaffoldField[], after: readonly ScaffoldField[], concepts: ReadonlyArray<Pick<TemplateConcept,"name"|"variables">>): string | null`
   - `conceptVariableError(form: Pick<ConceptForm,"beats"|"variables">, category: Pick<TemplateCategory,"name"|"fields">): string | null`
-- `rows.ts`: `CATEGORY_COLUMNS`, `CONCEPT_COLUMNS`; `toCategory(row)`, `toConcept(row)`
+- `rows.ts`: `CATEGORY_COLUMNS`, `CONCEPT_COLUMNS`; `toCategory(row)`, `toConcept(row)` (a stored beat whose label is not in `BEAT_LABELS` becomes `BODY`)
 - `constants.ts`: `TEMPLATES_PAGE = "/admin/templates"`; `TEMPLATE_CLIP_EXTENSIONS = ["mp4","mov","webm"] as const`; `TEMPLATE_CLIP_MAX_SIZE = 20 * 1024 * 1024`; `TEMPLATE_CLIP_MAX_LABEL = "20 MB"`; `TEMPLATE_DRAFT_MODEL = "gemini-3.8-flash"`; `TEMPLATE_DRAFT_JOB_KIND = "template-concept-draft"`; `DRAFT_FAILED = "Couldn't read the video. Fill the concept in by hand, or try again."`
 
 - [ ] **Step 1: Write the failing tests**
@@ -210,6 +225,8 @@ it("refuses a concept with no beats, no variables, or a length outside 5–60 s"
   expect(ConceptFormSchema.safeParse({ ...c, beats: [] }).error?.issues[0].message).toBe("Add at least one beat.");
   expect(ConceptFormSchema.safeParse({ ...c, variables: [] }).error?.issues[0].message).toBe("Tick at least one variable, or every idea would be the same.");
   expect(ConceptFormSchema.safeParse({ ...c, lengthSeconds: 90 }).error?.issues[0].message).toBe("A concept runs 5 to 60 seconds.");
+  expect(ConceptFormSchema.safeParse({ ...c, beats: [{ ...c.beats[0], label: "TWIST" }] }).error?.issues[0].message).toBe("Pick the beat's label from the list.");
+  expect(ConceptFormSchema.safeParse({ ...c, beats: [{ ...c.beats[0], at: 3.1 }] }).success).toBe(true);
 });
 // rows.test.ts
 it("maps rows and treats non-array jsonb as empty", () => {
@@ -222,7 +239,7 @@ it("maps rows and treats non-array jsonb as empty", () => {
 ```
 
 - [ ] **Step 2: Run** `npx vitest run src/lib/templates` → FAIL.
-- [ ] **Step 3: Implement.** Limits: category name 1–60; product type 1–40, max 40; field name 1–40, hint 0–160, max 30 fields; concept name 1–60, idea 1–200; beat label 1–20, shot 1–200, `at` null or 0–60, 1–12 beats; variable example 0–120, 1–30 variables, no key twice. `fieldKeyFor`: lower-case, apostrophes dropped, every other run of non `[a-z0-9]` → `_`, trimmed of `_`, must start with a letter (else `field`), cut to 40; suffix `_2`, `_3`… while taken. `conceptVariableError` checks in the order of the test.
+- [ ] **Step 3: Implement.** Limits: category name 1–60; product type 1–40, max 40; field name 1–40, hint 0–160, max 30 fields; concept name 1–60, idea 1–200; beat label one of `BEAT_LABELS` (a label may repeat), shot 1–200, `at` null or 0–60 (decimals allowed), 1–12 beats; variable example 0–120, 1–30 variables, no key twice. `fieldKeyFor`: lower-case, apostrophes dropped, every other run of non `[a-z0-9]` → `_`, trimmed of `_`, must start with a letter (else `field`), cut to 40; suffix `_2`, `_3`… while taken. `conceptVariableError` checks in the order of the test.
 - [ ] **Step 4: Run** → PASS.
 - [ ] **Step 5: Commit** — `feat(templates): template types, form schemas and field helpers`
 
@@ -239,49 +256,73 @@ it("maps rows and treats non-array jsonb as empty", () => {
 - Consumes: Task 2 types, `variableFields`
 - Produces (prompt file):
   - `CONCEPT_DRAFT_SYSTEM: string`
-  - `rawConceptDraftSchema` (zod) → `RawConceptDraft = { name: string; idea: string; lengthSeconds: number; onScreen: OnScreen; sound: Sound; beats: Array<{ label: string; shot: string; startSeconds: number; variables: string[] }>; variables: Array<{ key: string; example: string }>; notCovered: string[] }`
-  - `buildConceptDraftUser(category: Pick<TemplateCategory,"name"|"productTypes"|"fields">): string`
+  - `rawConceptDraftSchema` (zod) → `RawConceptDraft = { name: string; idea: string; lengthSeconds: number; onScreen: OnScreen; sound: Sound; beats: Array<{ label: BeatLabel; shot: string; startSeconds: number; variables: string[] }>; variables: Array<{ key: string; example: string }>; notCovered: string[] }`
+  - `buildConceptDraftUser(category: Pick<TemplateCategory,"name"|"productTypes"|"fields">, measured: VideoMeasure | null): string`
   - `conceptDraftPrompt = { id: "template-concept-draft", version: "1.0.0", model: TEMPLATE_DRAFT_MODEL, system: CONCEPT_DRAFT_SYSTEM } as const`
-- Produces (`clean.ts`): `type ConceptDraft = Pick<ConceptForm,"name"|"idea"|"lengthSeconds"|"onScreen"|"sound"|"beats"|"variables"> & { notCovered: string[] }`; `cleanConceptDraft(raw: RawConceptDraft, category: Pick<TemplateCategory,"fields">): ConceptDraft`
+- Produces (`clean.ts`): `type ConceptDraft = Pick<ConceptForm,"name"|"idea"|"lengthSeconds"|"onScreen"|"sound"|"beats"|"variables"> & { notCovered: string[]; measured: { lengthSeconds: number; shots: number } | null }`; `cleanConceptDraft(raw: RawConceptDraft, category: Pick<TemplateCategory,"fields">, measured: VideoMeasure | null): ConceptDraft`
 
-The system text must say, in plain sentences: you are watching one short product reel to describe its format so other reels can be written like it; describe the format, not this product; `beats` are the reel's parts in order, each with a short upper-case label (HOOK, INTRO, STORY, STEP, BODY, PAYOFF, OUTRO or similar), the kind of shot, and the second it starts; `variables` may only use the keys listed in the user message, each with the value this video shows in a few words; a beat's `variables` are the listed keys that beat shows or says; if the reel turns on something none of the listed keys covers (a price, an offer, a season), name it in `notCovered` and do not invent a key; `onScreen` is `person` when a face is shown, `hands` when only hands, `none` when neither; `sound` is `voice` when someone speaks or narrates, `music` otherwise.
+The system text must say, in plain sentences: you are watching one short product reel to describe its format so other reels can be written like it; describe the format, not this product; `beats` are the reel's parts in order, each with a label from this list only: HOOK, INTRO, STORY, STEP, BODY, PAYOFF, OUTRO (a label may repeat; the schema makes it an enum of `BEAT_LABELS`), the kind of shot in a few words, and the second it starts; the user message gives the reel's measured length and the exact seconds where the picture cuts; every cut starts a new shot; give one beat per shot unless two neighbouring shots clearly do the same job, and never invent a beat where there is no cut; a beat's `startSeconds` must be 0 or one of the listed cut times; use the measured length for `lengthSeconds`; `variables` may only use the keys listed in the user message, each with the value this video shows in a few words; a beat's `variables` are the listed keys that beat shows or says; if the reel turns on something none of the listed keys covers (a price, an offer, a season), name it in `notCovered` and do not invent a key; `onScreen` is `person` when any person is visible in the reel, even from behind, far away or with the face hidden, `hands` when only hands or arms are ever visible, `none` when no part of a person appears; `sound` is `voice` when someone speaks or narrates, `music` otherwise.
 
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
 // template-concept-draft.test.ts
 it("lists only the category's variables, by key, with their hints", () => {
-  const user = buildConceptDraftUser({ name: "Skin", productTypes: ["Serum"], fields: skinFields });
+  const user = buildConceptDraftUser({ name: "Skin", productTypes: ["Serum"], fields: skinFields }, null);
   expect(user).toContain("moment_of_use — Moment of use: When and where it is used, as a scene");
   expect(user).not.toContain("cant_claim");
   expect(user).toContain("Category: Skin");
+  expect(user).not.toContain("Measured length");
+});
+it("tells the model the measured length and cuts, or that the picture never cuts", () => {
+  const cat = { name: "Skin", productTypes: ["Serum"], fields: skinFields };
+  const cut = buildConceptDraftUser(cat, { lengthSeconds: 15, cuts: [3.1, 6.6, 11.1] });
+  expect(cut).toContain("Measured length: 15 s.");
+  expect(cut).toContain("The picture cuts at these seconds: 3.1, 6.6, 11.1. So the reel has 4 shots.");
+  expect(buildConceptDraftUser(cat, { lengthSeconds: 8, cuts: [] })).toContain("The picture never cuts: the reel is one continuous shot.");
+});
+it("only lets the model use the fixed beat labels", () => {
+  expect(rawConceptDraftSchema.safeParse({ ...validRaw, beats: [{ ...validRaw.beats[0], label: "TWIST" }] }).success).toBe(false);
 });
 // clean.test.ts
 const raw = { name: " Night routine ", idea: "Last step before bed.", lengthSeconds: 21.6, onScreen: "person", sound: "voice",
-  beats: [{ label: "hook", shot: "At the mirror", startSeconds: 0.4, variables: ["who", "price", "skin_type"] }],
+  beats: [{ label: "HOOK", shot: " At the mirror ", startSeconds: 0.44, variables: ["who", "price", "skin_type"] }],
   variables: [{ key: "who", example: "woman 18–30" }, { key: "price", example: "₹499" }, { key: "what_it_is", example: "cream" }, { key: "who", example: "again" }],
   notCovered: ["a festive offer"] } as const;
 it("keeps only the category's variables, once each, and reports what it dropped", () => {
-  const d = cleanConceptDraft(raw, { fields: skinFields });
+  const d = cleanConceptDraft(raw, { fields: skinFields }, null);
   expect(d.variables).toEqual([{ key: "who", example: "woman 18–30" }]);
   expect(d.notCovered).toEqual(["a festive offer", "price"]);
 });
 it("keeps a beat's variables only when the concept uses them, and tidies the rest", () => {
-  const d = cleanConceptDraft(raw, { fields: skinFields });
-  expect(d.beats).toEqual([{ label: "HOOK", shot: "At the mirror", at: 0, variables: ["who"] }]);
+  const d = cleanConceptDraft(raw, { fields: skinFields }, null);
+  expect(d.beats).toEqual([{ label: "HOOK", shot: "At the mirror", at: 0.4, variables: ["who"] }]);   // not measured: the model's own time, to one decimal
   expect(d.name).toBe("Night routine");
   expect(d.lengthSeconds).toBe(22);
+  expect(d.measured).toBeNull();
+});
+it("puts every beat on a measured cut, one beat per start, and takes the measured length", () => {
+  const beat = (label: string, startSeconds: number) => ({ label, shot: "s", startSeconds, variables: [] });
+  const drifted = { ...raw, lengthSeconds: 14, beats: [beat("HOOK", 0.2), beat("STEP", 3.4), beat("BODY", 3.0), beat("PAYOFF", 10.8)] };
+  const d = cleanConceptDraft(drifted, { fields: skinFields }, { lengthSeconds: 15.2, cuts: [3.1, 6.6, 11.1] });
+  expect(d.beats.map((b) => [b.label, b.at])).toEqual([["HOOK", 0], ["STEP", 3.1], ["PAYOFF", 11.1]]);
+  expect(d.lengthSeconds).toBe(15);
+  expect(d.measured).toEqual({ lengthSeconds: 15, shots: 4 });
+});
+it("keeps one beat when the picture never cuts", () => {
+  const three = { ...raw, beats: [0, 2, 5].map((t) => ({ label: "BODY", shot: "s", startSeconds: t, variables: [] })) };
+  expect(cleanConceptDraft(three, { fields: skinFields }, { lengthSeconds: 8, cuts: [] }).beats).toHaveLength(1);
 });
 it("holds the length to 5–60 s and the beats to 12", () => {
   const many = { ...raw, lengthSeconds: 140, beats: Array.from({ length: 15 }, () => raw.beats[0]) };
-  const d = cleanConceptDraft(many, { fields: skinFields });
+  const d = cleanConceptDraft(many, { fields: skinFields }, null);
   expect(d.lengthSeconds).toBe(60);
   expect(d.beats).toHaveLength(12);
 });
 ```
 
 - [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3: Implement.** `cleanConceptDraft`: trim strings and cut them to Task 2's limits; round and clamp the length; a variable is kept when its key is one of `variableFields(category.fields)` and not seen before; a key that is no field of the category is appended to `notCovered` (once); a fixed field's key is dropped without a note; beat labels upper-cased, `at` = `startSeconds` rounded, clamped 0–60.
+- [ ] **Step 3: Implement.** `cleanConceptDraft`: trim strings and cut them to Task 2's limits; round and clamp the length; a variable is kept when its key is one of `variableFields(category.fields)` and not seen before; a key that is no field of the category is appended to `notCovered` (once); a fixed field's key is dropped without a note; With `measured`: `lengthSeconds` is the measured length (rounded, clamped); each beat's `at` is the nearest of `[0, ...measured.cuts]` to its `startSeconds`; beats are put in order of `at`, and a later beat with the same `at` is dropped (so there is never more than one beat per shot, and only one in a video with no cuts); `measured` in the draft is `{ lengthSeconds, shots: cuts.length + 1 }`. Without it: `at` = `startSeconds` to one decimal, clamped 0–60, and `measured` is null. `buildConceptDraftUser` adds the measured lines exactly as in the test, after the list of variables.
 - [ ] **Step 4: Run** → PASS.
 - [ ] **Step 5: Commit** — `feat(templates): the concept draft prompt and its cleaning`
 
@@ -431,6 +472,7 @@ it("saves a concept, returns its id and refreshes both pages", async () => {
 - Modify: `src/lib/jobs/types.ts` (add `"template-concept-draft"` to `JobKind`), `src/lib/jobs/reconcile.ts` (add it to `RECONCILED_JOB_KINDS`)
 - Create: `src/lib/templates/draft/types.ts` (pure), `run.ts`, `start.ts`, `status.ts` (all three `server-only`)
 - Create: `trigger/template-concept-draft.ts`
+- Modify: `src/lib/media/ffmpeg.ts` (add `parseVideoMeasure` and `measureVideo`), test in `src/lib/media/__tests__/ffmpeg.test.ts`
 - Create: `src/app/api/admin/templates/drafts/route.ts` (POST) + `route.test.ts`; `src/app/api/admin/templates/drafts/[jobId]/route.ts` (GET) + `route.test.ts`
 - Modify: `src/lib/permissions/route-coverage.test.ts` (`"admin/templates/drafts"`, `"admin/templates/drafts/[jobId]"`)
 - Test: `src/lib/templates/draft/__tests__/run.test.ts`
@@ -439,13 +481,16 @@ it("saves a concept, returns its id and refreshes both pages", async () => {
 - Consumes: `insertJob`, `getJob`, `setJobRunId`, `startJob`, `setJobPhase`, `succeedJob`, `failJob` (`src/lib/jobs/db.ts`); `generateStructured`, `GeminiPart` (`src/lib/image-analysis/gemini.ts`); `getTemplateCategory` (Task 4); Task 3 prompt and `cleanConceptDraft`; `isTemplateClipUrl` (Task 5); `contentTypeForExt` (`src/lib/storage/paths.ts`); `tasks` from `@trigger.dev/sdk`
 - Produces:
   - `types.ts`: `type DraftJobInput = { categoryId: string; clipUrl: string }`; `type DraftStatus = { status: "queued" | "running" | "succeeded" | "failed"; phase: string | null; error: string | null; draft: ConceptDraft | null }`
-  - `run.ts`: `runConceptDraft(jobId: string, deps?: { fetchImpl?: typeof fetch; generate?: typeof generateStructured }): Promise<ConceptDraft | null>`
+  - `ffmpeg.ts`: `parseVideoMeasure(stderr: string): VideoMeasure | null` (pure); `measureVideo(video: Buffer, ext: string): Promise<VideoMeasure>`
+  - `run.ts`: `runConceptDraft(jobId: string, deps?: { fetchImpl?: typeof fetch; generate?: typeof generateStructured; measure?: typeof measureVideo }): Promise<ConceptDraft | null>`
   - `start.ts`: `startConceptDraft(args: { categoryId: string; clipUrl: string; orgId: string; userId: string }): Promise<{ jobId: string }>` — `insertJob({ orgId, clientId: null, kind: "template-concept-draft", input, phaseMessage: "Queued…", createdBy: userId })`, `tasks.trigger("template-concept-draft", { jobId })`, `setJobRunId`; on a trigger failure `failJob(jobId, "Couldn't start reading the video. Try again.")` and rethrow
   - `status.ts`: `getConceptDraftStatus(jobId: string): Promise<DraftStatus | null>` — null when the job is missing or of another kind
   - Routes: `POST /api/admin/templates/drafts { categoryId, clipUrl }` → `{ jobId }` (202); `GET /api/admin/templates/drafts/[jobId]` → `DraftStatus`
   - Task: `templateConceptDraftTask`, id `"template-concept-draft"`, `maxDuration: 600`, `retry: { maxAttempts: 1 }` (a retry would pay for the reading twice), payload `{ jobId: string }`, an `onFailure` that calls `failJob(jobId, DRAFT_FAILED)` when the job is still live (as `trigger/editor-export.ts`)
 
-`runConceptDraft` steps, each with its line: `startJob(jobId, "Opening the video…")` → fetch `clipUrl`; a non-ok response, an empty body or more than `TEMPLATE_CLIP_MAX_SIZE` bytes fails the job → `setJobPhase(jobId, "Watching the video…")` → `generate({ model, system, schema: rawConceptDraftSchema, parts: [{ text: buildConceptDraftUser(category) }, { inlineData: { mimeType, data: base64 } }] })` with **no `recordFor`** → `setJobPhase(jobId, "Writing the draft…")` → `cleanConceptDraft` → `succeedJob(jobId, draft, "Draft ready")`. Any throw: log it, `failJob(jobId, DRAFT_FAILED)`, return null. The mime type comes from the response's `content-type`, else from the URL's extension through `contentTypeForExt`.
+`runConceptDraft` steps, each with its line: `startJob(jobId, "Opening the video…")` → fetch `clipUrl`; a non-ok response, an empty body or more than `TEMPLATE_CLIP_MAX_SIZE` bytes fails the job → `setJobPhase(jobId, "Measuring the cuts…")` → `measure(bytes, ext)`; if it throws, log it and carry on with `measured = null` → `setJobPhase(jobId, "Watching the video…")` → `generate({ model, system, schema: rawConceptDraftSchema, parts: [{ text: buildConceptDraftUser(category, measured) }, { inlineData: { mimeType, data: base64 } }] })` with **no `recordFor`** → `setJobPhase(jobId, "Writing the draft…")` → `cleanConceptDraft(raw, category, measured)` → `succeedJob(jobId, draft, "Draft ready")`. Any throw: log it, `failJob(jobId, DRAFT_FAILED)`, return null. The mime type comes from the response's `content-type`, else from the URL's extension through `contentTypeForExt`.
+
+`measureVideo` is one ffmpeg run in the file's existing temp-directory pattern: `["-hide_banner", "-i", input, "-vf", "select='gt(scene,0.25)',showinfo", "-an", "-f", "null", "-"]`, with stderr collected whole (not through `run`, whose `-loglevel error` hides what is read here). `parseVideoMeasure` reads the length from the `Duration: hh:mm:ss.xx` line and each cut from a `pts_time:<seconds>` value, rounds both to one decimal, drops cuts at or before 0.3 s, sorts and de-duplicates; no `Duration` line → null, and `measureVideo` throws "ffmpeg could not measure the video". ffmpeg is already in the Trigger.dev image (`trigger.config.ts`, `FFMPEG_PATH`); there is no `ffprobe` there, which is why the length comes from the same run. Locally the Trigger.dev dev worker needs `ffmpeg` on the PATH.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -455,9 +500,13 @@ it("reads the video and stores a cleaned draft, saying each step as it goes", as
   m.getJob.mockResolvedValue({ id: "j1", input: { categoryId: "c1", clipUrl: CLIP } });
   m.getTemplateCategory.mockResolvedValue({ category: skin, concepts: [] });
   const generate = vi.fn().mockResolvedValue(rawDraft);
-  const draft = await runConceptDraft("j1", { fetchImpl: videoFetch(1000, "video/mp4"), generate });
+  const measure = vi.fn().mockResolvedValue({ lengthSeconds: 15, cuts: [3.1, 6.6, 11.1] });
+  const draft = await runConceptDraft("j1", { fetchImpl: videoFetch(1000, "video/mp4"), generate, measure });
   expect(m.startJob).toHaveBeenCalledWith("j1", "Opening the video…");
-  expect(m.setJobPhase.mock.calls.map((c) => c[1])).toEqual(["Watching the video…", "Writing the draft…"]);
+  expect(m.setJobPhase.mock.calls.map((c) => c[1])).toEqual(["Measuring the cuts…", "Watching the video…", "Writing the draft…"]);
+  expect(measure).toHaveBeenCalledWith(expect.any(Buffer), "mp4");
+  expect(generate.mock.calls[0][0].parts[0].text).toContain("The picture cuts at these seconds: 3.1, 6.6, 11.1.");
+  expect(draft?.measured).toEqual({ lengthSeconds: 15, shots: 4 });
   expect(generate.mock.calls[0][0].parts[1]).toEqual({ inlineData: { mimeType: "video/mp4", data: expect.any(String) } });
   expect(generate.mock.calls[0][0].recordFor).toBeUndefined();
   expect(m.succeedJob).toHaveBeenCalledWith("j1", draft, "Draft ready");
@@ -469,6 +518,19 @@ it("fails the job with a sentence, and saves nothing, when the model throws", as
 });
 it("fails the job when the video can't be fetched or is over 20 MB, without calling the model", …)
 it("fails the job when its category has gone", …)
+it("still drafts when the video can't be measured, with no measured lines and measured: null", async () => {
+  …measure rejects…
+  expect(generate.mock.calls[0][0].parts[0].text).not.toContain("Measured length");
+  expect(m.succeedJob).toHaveBeenCalledWith("j1", expect.objectContaining({ measured: null }), "Draft ready");
+  expect(m.failJob).not.toHaveBeenCalled();
+});
+// ffmpeg.test.ts
+it("reads the length and the cuts from ffmpeg's output", () => {
+  const out = "  Duration: 00:00:15.02, start: 0.000000\n[Parsed_showinfo_1 @ 0x1] n:0 pts:1 pts_time:0.2 \n[Parsed_showinfo_1 @ 0x1] n:1 pts:2 pts_time:3.1333 \n[Parsed_showinfo_1 @ 0x1] n:2 pts:3 pts_time:6.6 \n[Parsed_showinfo_1 @ 0x1] n:3 pts:4 pts_time:11.0667 ";
+  expect(parseVideoMeasure(out)).toEqual({ lengthSeconds: 15, cuts: [3.1, 6.6, 11.1] });
+  expect(parseVideoMeasure("  Duration: 00:00:08.00, start: 0")).toEqual({ lengthSeconds: 8, cuts: [] });
+  expect(parseVideoMeasure("Invalid data found when processing input")).toBeNull();
+});
 // drafts route
 it("is 404 for anyone but a super admin", …)
 it("refuses a video that isn't one of ours", async () => {
@@ -489,7 +551,7 @@ it("is 404 for a job of another kind", …)                              // getC
 it("returns the status, the line and the draft", …)
 ```
 
-- [ ] **Step 2: Run** `npx vitest run src/lib/templates/draft src/app/api/admin/templates/drafts src/lib/permissions/route-coverage.test.ts` → FAIL.
+- [ ] **Step 2: Run** `npx vitest run src/lib/templates/draft src/lib/media/__tests__/ffmpeg.test.ts src/app/api/admin/templates/drafts src/lib/permissions/route-coverage.test.ts` → FAIL.
 - [ ] **Step 3: Implement.** `background_jobs.org_id` is not null, so the job belongs to the admin's own org (`CallerContext.orgId`) with no client; it is only a carrier for the status, and nothing is billed.
 - [ ] **Step 4: Run** → PASS.
 - [ ] **Step 5: Commit** — `feat(templates): read a concept's video in the background and draft it (D650)`
@@ -620,13 +682,13 @@ expect(card).not.toContain("<video");
   - `ConceptEditor({ category, concept }: { category: TemplateCategory; concept: TemplateConcept | null })`
   - `useConceptDraft(args: { categoryId: string; onDraft: (draft: ConceptDraft) => void }): { upload: (file: File) => Promise<string>; draftFrom: (clipUrl: string) => void; lines: StatusLine[]; reading: boolean; notCovered: string[]; failed: boolean }` — the job id is kept in the URL (`?job=`) with `router.replace`, so a reload returns to the same reading
   - `ConceptVariablesEditor({ fields, variables, onChange }: { fields: ScaffoldField[]; variables: ConceptVariable[]; onChange: (next: ConceptVariable[]) => void })` — one row per variable field: a Checkbox, the field's name, and an "In this video" Input enabled when ticked
-  - `ConceptBeatsEditor({ beats, used, fields, onChange }: { beats: ConceptBeat[]; used: string[]; fields: ScaffoldField[]; onChange: (next: ConceptBeat[]) => void })` — rows of "In the video" (seconds Input), label Input, shot Input, and "Draws on" as a toggle per used variable; add, remove, at most 12
+  - `ConceptBeatsEditor({ beats, used, fields, onChange }: { beats: ConceptBeat[]; used: string[]; fields: ScaffoldField[]; onChange: (next: ConceptBeat[]) => void })` — rows of "In the video" (seconds Input, one decimal), label Select over `BEAT_LABELS`, shot Input, and "Draws on" as a toggle per used variable; add, remove, at most 12
   - `ConceptDraftStatus({ lines, live, onFillByHand }: { lines: StatusLine[]; live: boolean; onFillByHand: () => void })`
 
 Behaviour, matching the boards "Admin · Concept, reading the video" and "Admin · Concept, drafted from a video":
 - **New concept, no video yet:** the page shows only a drop zone ("Add one video that shows the format. Up to 20 MB: mp4, mov or webm.") and a quiet "Fill it in by hand" Button.
 - **After a video is chosen:** it uploads with its percent in the lines, then the reading starts on its own. The video plays in the left column (`<video controls muted>`); the right column shows the lines and skeleton rows; "Fill it in by hand" shows the empty form at once and leaves the reading running.
-- **Draft arrives:** `applyDraft` fills the form; a banner says "Drafted from the video. Check each part, then save." with a "Draft again" Button. Each `notCovered` item shows as a note: "The video also turns on {item}. {Category} has no variable for it." with a link "Add a variable to {Category}" to the category page.
+- **Draft arrives:** `applyDraft` fills the form; a banner says "Drafted from the video. Check each part, then save." with a "Draft again" Button. Above the beats, one line from `draft.measured`: "Measured: 15 s, 4 shots" ("1 shot" for a video that never cuts), or, when it is null, "Couldn't measure this video, so the times are the app's best guess. Check them against the video." Each `notCovered` item shows as a note: "The video also turns on {item}. {Category} has no variable for it." with a link "Add a variable to {Category}" to the category page.
 - **Reading failed:** the failed line stays, the empty form is shown, and "Try again" starts a new reading of the same video.
 - **Existing concept:** opens straight to the form. "Replace video" uploads, sets the form's video, and asks in an AlertDialog "Draft the concept again from this video? It replaces what's in the form." (Draft again / Keep the form).
 - **Draft again with unsaved edits:** the same AlertDialog first.
@@ -644,7 +706,8 @@ expect(html).toContain("Skin type");            // every variable field is liste
 expect(html).not.toContain("Can't claim");      // fixed fields are not
 // concept-beats-editor.test.tsx
 const beats = renderToStaticMarkup(<ConceptBeatsEditor beats={[{ label: "HOOK", shot: "At the mirror", at: 0, variables: ["who"] }]} used={["who", "concern"]} fields={skinFields} onChange={() => {}} />);
-expect(beats).toContain('value="HOOK"');
+expect(beats).toContain("HOOK");                // the label is a Select, so assert its text, not an input value
+expect(beats).toContain('aria-label="Label of beat 1"');
 expect(beats).toContain('aria-label="HOOK draws on Who"');
 expect(beats).toContain('aria-label="HOOK draws on Concern"');
 expect(beats).not.toContain("Skin type");
@@ -671,10 +734,10 @@ expect(status).toContain("Fill it in by hand");
 - [ ] **Step 4:** Tell the user migration 0119 is ready to apply (they apply it), and that the new task needs a Trigger.dev deploy for staging. Once applied, run the app and the Trigger.dev dev worker, sign in as a super admin, and check:
   - the Templates tab; Skin listed Off with "11 fields · 6 fixed, 5 variable · 6 concepts · none with a video";
   - switch a field to Variable and Save; removing "Who" is refused, naming a concept;
-  - "Add a concept from a video" with a real 20 s reel: the lines move (uploading, opening, watching, writing), a draft fills the form, its variables are all Skin's, the beats have times; save it and see its card show the video;
+  - "Add a concept from a video" with a real 20 s reel: the lines move (uploading, opening, measuring, watching, writing), a draft fills the form, its variables are all Skin's, the form says "Measured: … s, … shots", there is at most one beat per shot and each beat's time is 0 or a cut you can see in the video, and every label is from the list; save it and see its card show the video;
   - reload during a reading and land back on the same reading;
   - a 30 MB file is refused with a sentence; a non-super-admin gets a 404 on `/admin/templates`.
-- [ ] **Step 5:** Record what the real reading got right and wrong (beats, times, variables) in the hand-off, so the prompt can be tuned from evidence.
+- [ ] **Step 5:** Record what the real reading got right and wrong (beats, times, variables) in the hand-off, so the prompt can be tuned from evidence. Include what the test left open (spec §12): a reel of someone talking to camera, a reel where voice or music is unclear, the same reel read twice, and whether the 0.25 cut threshold misses a soft cut or splits a shot.
 - [ ] **Step 6: Commit** any fixes — `fix(templates): …`
 
 ---
@@ -691,4 +754,4 @@ expect(status).toContain("Fill it in by hand");
 
 **What phase 2 adds:** a prompt and cleaning step for a fields proposal; a "Propose fields from sample reels" entry on a category that is off; a multi-video drop zone; a review state on the fields card; "Draft concepts from these reels".
 
-**To settle before planning it (spec §12):** how many samples; whether product pages are also read for the fixed details; whether every sample becomes a concept. Also to verify then, not assume: several videos in one request stay inside the 20 MB inline limit only for a few short reels, so phase 2 will likely need Gemini's file upload path (documented up to 2 GB per file, with a wait for processing).
+**To settle before planning it (spec §12):** how many samples; whether product pages are also read for the fixed details; whether every sample becomes a concept. The test (2026-12-16) ran it end to end in **two steps**: describe each reel on its own, then compare the descriptions as text and propose the fields, each with how many reels it was seen in, how sure the proposal is and what it left out. So each video is its own request inside the 20 MB inline limit, and Gemini's file upload path is not needed. On two unrelated reels it reported low confidence and proposed almost nothing; a real set of about 10 reels from one category has not been run, and phase 2 is not planned until one has.
