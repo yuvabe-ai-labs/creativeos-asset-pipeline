@@ -58,6 +58,11 @@ Branch `feat/template-reels` in `.claude/worktrees/template-reels`. **Not pushed
 
 ## Left over from slice 1
 
-A click-through; reading one real reel (plan Task 12, step 5); seven small review findings and four
-failing tests in untouched files, listed in the 2026-12-16 commit history and Cyril's notes. The
-branch is 3 commits behind origin/staging, whose own D644–D649 clash with ours: renumber on merge.
+- A click-through, and reading one real reel (plan Task 12, step 5).
+- Small review findings, not fixed: a video over 60 s drafts something Save refuses; re-running 0119
+  after renaming a seeded concept adds it again; a database error right after a reading is queued can
+  pay twice; the task does not re-check job kind or file size; ffmpeg has no timeout; clearing the
+  length field shows a raw message; Replace video is briefly clickable as a reading starts.
+- Four tests fail in files this branch never touched: `with-team.test.ts` (2), `model-page.test.tsx`,
+  `video-edit/route.test.ts`.
+- The branch is 3 commits behind origin/staging, whose own D644–D649 clash with ours: renumber on merge.
