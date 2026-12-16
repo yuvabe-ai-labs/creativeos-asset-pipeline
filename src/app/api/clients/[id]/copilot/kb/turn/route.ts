@@ -32,7 +32,7 @@ import { startImageAnalysisQuietly } from "@/lib/image-analysis/start";
 import { startKbProposal } from "@/lib/kb/changes/start";
 
 // A turn is a few short model calls and quick saves; the build itself runs in the background.
-// 300, not 120: the market research brand search (find_brands, one gpt-5 + web_search call) runs
+// 300, not 120: the market research brand search (find_brands, one web_search call) runs
 // inside the turn and takes 1–3 minutes, so at 120 Vercel stopped it ("Task timed out after 120
 // seconds", staging, 4 Dec). The lasting fix is running that search as a background job.
 export const maxDuration = 300;
