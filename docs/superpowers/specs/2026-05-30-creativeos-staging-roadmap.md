@@ -10566,6 +10566,8 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Rejected.** Scaffolds and concepts in a code file (each change needs a developer; clips need storage anyway).
 
+**Tables.** A category is a platform-wide entity with its own lifecycle (on, off), like `ai_models`, so it is a table with no `org_id`. Its fields are an ordered list saved together, so they are one jsonb array; each has a stable `key` that products store answers under and concepts refer to. Concepts are rows of their own: each is turned on and off, has a clip, and is edited on its own. A draft read from a video is not a table: it is the result of a `background_jobs` row, and becomes a concept only when saved (D650).
+
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §9.
 
 ### D650 — A concept is drafted from one video, checked by a person; every variable it uses can change *(recorded 2026-12-15; refines D646, D649)*

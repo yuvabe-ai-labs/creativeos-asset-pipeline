@@ -2525,3 +2525,26 @@ select id, kind, status, adapter_key, provider_model_id from ai_models where id 
 -- expect 2 rows: effective 2026-11-04, 18 lines each (15 output_image by quality and size, 3 token meters)
 select model_id, effective_from, jsonb_array_length(lines) from ai_model_prices where model_id like 'openai:gpt-image-2.6-%';
 ```
+
+---
+
+## Migration 0119 — reel templates (D649–D651, 2026-12-16)
+
+`supabase/migrations/0119_reel_templates.sql`. Paste into the Supabase SQL editor → Run, after 0118. Adds `template_categories` and `template_concepts`, and seeds the Skin category (switched off) with its 11 fields and 6 concepts. Re-running it never overwrites what a super admin has edited.
+
+**Apply before the code deploys:** Admin › Templates reads both tables on load and shows an error page without them. Nothing else in the app reads them yet.
+
+**Also needed:** a Trigger.dev deploy, for the new `template-concept-draft` task that reads a concept's video. Without it, "Add a concept from a video" fails with a sentence and the form can still be filled in by hand.
+
+**Verify:**
+
+```sql
+-- expect 1 row: skin, false, 8, 11
+select key, active, cardinality(product_types), jsonb_array_length(fields) from template_categories;
+-- expect 6 rows, each 20 s with no clip; beats 6, 6, 6, 6, 5, 7 in sort order
+select name, length_seconds, clip_url, jsonb_array_length(beats), jsonb_array_length(variables) from template_concepts order by sort;
+-- expect true, true
+select relrowsecurity from pg_class where relname in ('template_categories', 'template_concepts');
+```
+
+**Rollback:** `drop table if exists template_concepts, template_categories;` (Admin › Templates then shows its error page; nothing else is affected).

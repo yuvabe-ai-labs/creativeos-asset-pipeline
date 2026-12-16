@@ -1,6 +1,6 @@
 # Database schema map
 
-Generated from migrations up to **0118** (`supabase/migrations/0001_init.sql` … `0118_ai_gpt_image_2_6_prices.sql`; GPT-6 Luna's catalog and price rows 0110–0111 follow the canvas copilot's 0108–0109; the model catalog's 0076–0089 follow the copilot journey's 0067, billing's 0090–0100 follow the catalog, the admin agencies list's 0101 follows billing, and Admin's plans and payments reads 0102 follow it, then the plan price moves 0103, the price approvals 0104, the owner credit emails 0105, the owner's Usage page reads 0106, the free-credits-ended email 0107, and the multishot writer's picture cards 0112 (D619), then Nano Banana 3's catalog and price rows 0113–0114 (D628), then the fal video models' catalog and price rows 0115–0116 (D635), then GPT Image 2.6's catalog and price rows 0117–0118 (D641)). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied. 0063, 0064 and 0065 are pairs too: the permission work's `0063_close_views_and_count_resends`, `0064_lock_node_files_bucket`, `0065_client_scoped_reads`, and the copilot journey's `0063_client_market_status`, `0064_client_copilot_messages`, `0065_kb_review_writes` (then `0066_copilot_turn_traces`). A bare number below means the permission work's file; the copilot journey's are named in full.
+Generated from migrations up to **0119** (`supabase/migrations/0001_init.sql` … `0119_reel_templates.sql`; GPT-6 Luna's catalog and price rows 0110–0111 follow the canvas copilot's 0108–0109; the model catalog's 0076–0089 follow the copilot journey's 0067, billing's 0090–0100 follow the catalog, the admin agencies list's 0101 follows billing, and Admin's plans and payments reads 0102 follow it, then the plan price moves 0103, the price approvals 0104, the owner credit emails 0105, the owner's Usage page reads 0106, the free-credits-ended email 0107, and the multishot writer's picture cards 0112 (D619), then Nano Banana 3's catalog and price rows 0113–0114 (D628), then the fal video models' catalog and price rows 0115–0116 (D635), then GPT Image 2.6's catalog and price rows 0117–0118 (D641), then the reel templates' two tables 0119 (D649–D651)). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied. 0063, 0064 and 0065 are pairs too: the permission work's `0063_close_views_and_count_resends`, `0064_lock_node_files_bucket`, `0065_client_scoped_reads`, and the copilot journey's `0063_client_market_status`, `0064_client_copilot_messages`, `0065_kb_review_writes` (then `0066_copilot_turn_traces`). A bare number below means the permission work's file; the copilot journey's are named in full.
 It shows the state after every migration has run: later `alter`/`drop`/`create or replace` are folded in.
 
 - **Access.** The code reads and writes through the service-role client (`createServerSupabase`, `src/lib/supabase/server.ts`), which bypasses RLS. The browser client is used only for Realtime on the tables marked *Realtime* below; their `org isolation` select policy is what lets it receive rows, and since 0065 it lets a person read only the rows of clients they may see (credit transactions: owners only).
@@ -422,6 +422,25 @@ Word-level transcript of a media URL (Auto captions). *0060*
 A picture's kind, short name and one-line description, written once by a model looking at it, for the multishot writer's picture labels (D619). *0112*
 - `url` text PK · `kind` check person/product/place/storyboard/logo/style/scene · `name` · `about` · `model`
 - RLS: service role only.
+
+---
+
+## Templates
+
+Platform-wide setup for reels made from a template (D649–D651): no agency or client on a row. Edited only in Admin › Templates.
+
+### template_categories
+A kind of product (Skin first) and what it asks about every product. *0119* · platform-wide
+- `id` · `key` unique, `^[a-z][a-z0-9_]{0,39}$` · `name` · `active` (default false: off while it is set up) · `product_types` text[] · `sort` · `updated_by` → auth.users (set null)
+- `fields` jsonb array, in order: `{key, name, hint, kind}` with `kind` fixed or variable. A field's `key` never changes once saved: products store answers under it and concepts refer to it.
+- Index: `(sort)`. RLS: service role only.
+
+### template_concepts
+A format of reel within a category, drafted from one video and saved by a super admin (D650). *0119* · platform-wide
+- `id` · `category_id` → template_categories (cascade) · `name` (unique per category) · `idea` · `clip_url` (null until a video is added) · `product_types` text[] (empty = every type the category covers) · `on_screen` check person/hands/none · `sound` check voice/music · `length_seconds` 5–60 (the example clip's length; reels are about 20 s whatever it says, D655) · `active` · `sort` · `updated_by`
+- `beats` jsonb array: `{label, shot, at, variables}`; `at` is seconds into the clip or null, `variables` are field keys. `variables` jsonb array: `{key, example}`, the category's variable fields this concept uses and the value its video shows.
+- Index: `(category_id, sort)`. RLS: service role only.
+- A draft read from a video is not stored here: it is the `result` of a `background_jobs` row (`kind` `template-concept-draft`) until someone saves it.
 
 ---
 
