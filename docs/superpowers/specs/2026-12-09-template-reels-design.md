@@ -352,7 +352,7 @@ does: when the cap is reached, nothing new starts and what is running finishes.
 ## 9. Setting up categories and concepts
 
 > What the database holds for this section, with a diagram of the tables and of how a video
-> becomes a saved concept: [2026-12-16-template-reels-schema.md](2026-12-16-template-reels-schema.md).
+> becomes a saved concept: [2026-12-16-template-reels-database-schema.md](2026-12-16-template-reels-database-schema.md).
 
 A new section in `/admin`, next to Models and Plans, for super admins only (§2). It is a one-time
 setup per category, in four steps:

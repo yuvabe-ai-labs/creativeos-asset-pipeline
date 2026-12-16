@@ -1,4 +1,4 @@
-# Reels from a template: what the database holds (migration 0119)
+# Database schema for Reels from a template (Templates admin, migration 0119)
 
 Companion to [the design spec](2026-12-09-template-reels-design.md) §9 and decisions D649–D656.
 It covers slice 1 only, the Templates admin. Later slices (products, ideas, reels) will add their
