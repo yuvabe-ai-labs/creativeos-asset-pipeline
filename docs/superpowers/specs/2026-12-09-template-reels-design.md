@@ -5,7 +5,7 @@
 §3, §8; the whole flow as numbered steps, §2, §3, §9, with a check against the problem, §13),
 revisions awaiting approval. Later on 2026-12-16: Make it only
 makes the clip; the canvas ending and the Review step are removed (§3, §8, D657); a made clip can be
-sent for client review or made again (§8, D658) · ADRs D644–D658*
+sent for client review or made again (§8, D658), and every clip made is kept (§8, D659) · ADRs D644–D659*
 
 ## 1. Why
 
@@ -318,6 +318,11 @@ is made the reel is done. It sits under Done in the Reels list, where it can be 
 - **Make it again** opens the reel's board. There the person can redraw one shot, redraw the whole
   board, or edit a shot's words, and then press Make it, with the cost shown as before.
 
+**Every clip made is kept (D659).** Making a reel again adds a version; it never replaces the one
+before. A reel keeps all its generations, the way a node on the canvas keeps its versions, so they
+can be compared and used for evals. Only the clips are kept this way for now: a board that is
+redrawn is not versioned.
+
 There is no other ending. A template reel is never sent to the canvas, and there is no Review step
 after the clip. Both were in earlier versions of this spec (D648, D654) and were removed by Cyril on
 2026-12-16: every reel is made, and that is all.
@@ -532,7 +537,9 @@ shots).
   whole board can be redrawn first.
 
 **Open (about the clip, 2026-12-16)**
-- When a clip is made again: is the earlier clip kept, and which one does the review link show?
+- (decided, D659) When a clip is made again the earlier ones are kept. Still open: which version
+  the review link shows.
+- Whether a redrawn board keeps its earlier versions too (not for now, Cyril).
 - With two generations, whether one part can be made again alone.
 - When a clip is two generations: one voiceover over both parts, or each generation's own voice.
 - A logo end card on clips: none, or the same one on every clip.
