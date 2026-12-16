@@ -35,6 +35,7 @@ Leave Skin off until slice 3: "From a template" does not exist yet. Slices 2 to 
 | Worktree and branch | `.claude/worktrees/template-reels`, `feat/template-reels`. Not pushed |
 | Design spec (up to date) | `docs/superpowers/specs/2026-12-09-template-reels-design.md` |
 | Plan for slice 1 (**out of date, see below**) | `docs/superpowers/plans/2026-12-09-template-reels-1-admin.md`, 12 tasks |
+| Database (slice 1) | `2026-12-16-template-reels-schema.md`: the two tables, their JSON, and why |
 | Decisions | D644–D656 in §7 of `2026-05-30-creativeos-staging-roadmap.md`. Next free: D657 |
 | Screens, flows and to-do list | https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX (public) |
 | Source of those boards | `C:\tmp\template-steps\` (scratch, may be cleared; the live canvas is the real copy) |
