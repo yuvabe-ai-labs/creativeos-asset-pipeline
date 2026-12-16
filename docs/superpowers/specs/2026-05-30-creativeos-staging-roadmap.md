@@ -10607,3 +10607,33 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 **Rejected.** Twelve Labs as the reader or the fallback (no gain in accuracy, slower, a second provider). Asking the model for the cuts (it merges shots and invents beats). Free-text beat labels (every draft names its parts differently). Counting a person as on screen only when the face shows (Cyril: a person seen from behind is a person).
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §9, §11, §12.
+
+### D654 — Make it ends a template reel as a finished clip or on the canvas, picked per reel *(recorded 2026-12-16; refines D648)*
+
+**Decision.** The template flow has one set of steps and two endings. Make it shows both with their costs, and the person picks one for each reel. Finished clip: the app makes the clip from the board's shots (one 15 s generation, or 2 × 8 s joined on a time jump), and a Review step approves it or makes it again. On the canvas: the script lands on the canvas and every composite starts, as D648. The script is approved automatically either way. Open: the length of a template reel, where an approved clip goes, the voice across two generations, a logo end card.
+
+**Why.** The clip ending was drawn as a separate variation, but its first four steps were the same screens. One flow keeps both uses: many quick reels with almost no edits, and reels that deserve work by hand.
+
+**Rejected.** Two separate flows (the same four steps kept twice). Always a clip (drops the canvas, where a reel is reworked by hand). Always a clip first, with the canvas as a rescue from Review (pays for a clip even when the person already knows they want to work by hand).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §8, §12.
+
+### D655 — Every template reel is about 20 s *(recorded 2026-12-16; refines D646 and D654)*
+
+**Decision.** A reel made from a template is written at about 20 s, whatever its concept. A concept's example clip keeps its own video's length. As a finished clip it is one generation of about 20 s, or two joined on a time jump (the mockups show 12 s + 8 s).
+
+**Why.** Cyril's call. The spec said 20–25 s and the mockups 15–16 s; at 15–16 s a concept's six beats did not fit, so ideas were silently dropping beats. Seedance 2.5, already in the app, makes up to 30 s in one generation.
+
+**Rejected.** 15–16 s (loses beats). 20–25 s (longer than needed, and loose enough that the two endings were drawn differently). A length per concept (the reel would change length with the video someone happened to upload).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §7, §8, §12, §13.
+
+### D656 — Template reels are kept in a Reels list, under their brand and across brands on the home page *(recorded 2026-12-16; refines D646 and D654)*
+
+**Decision.** Every ticked idea becomes a saved reel straight away, with its own state. The Reels list groups reels by who they wait for: needs you, the app is working, done. It belongs to a brand (a tab next to Scripts), and the home page shows the same list for every brand the person can open (a tab next to Recent). Opening a reel goes to the step it is waiting at. Make it is still pressed on the board.
+
+**Why.** The flow held a person on one run of up to three reels until it ended, with no way back to a half-done one. Cyril wants about 100 reels a month, under each brand but also in one place, to step into the work quickly as Recent does.
+
+**Rejected.** A list per brand only (a person on several brands would check each one). One list across brands only (a brand's work would not be found in the brand). Grouping by step (the useful question is what needs a person). A list that can start paid work in bulk (Make it would lose the board as its gate).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §12, §13.
