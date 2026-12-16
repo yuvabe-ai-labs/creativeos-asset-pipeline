@@ -2,6 +2,8 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { templateDraftsService } from "@/services/template-drafts.service";
+import { isNotFound } from "@/services/read-json";
+import type { DraftStatus } from "@/lib/templates/draft/types";
 import { isDraftLive } from "@/lib/templates/draft/view";
 
 // Admin › Templates: the reading of one video into a concept draft (D650), through TanStack
@@ -12,15 +14,25 @@ export const templateDraftKeys = {
 
 const DRAFT_POLL_MS = 1500;
 
+/** A reading is lost only when it can no longer be found. A check that failed for any other
+ *  reason (a blip, a deploy) says nothing about the reading, which is still running and paid for. */
+export const isDraftLost = (error: unknown) => isNotFound(error);
+
+/** When to check again: while the reading is live, through failed checks, until it is lost. */
+export function draftPollMs(data: DraftStatus | undefined, error: unknown): number | false {
+  return !isDraftLost(error) && isDraftLive(data) ? DRAFT_POLL_MS : false;
+}
+
+export const retryDraftStatus = (failures: number, error: unknown) => !isDraftLost(error) && failures < 1;
+
 /** A reading's status, line and (once it succeeds) draft. Polled until the reading ends. */
 export function useConceptDraftStatus(jobId: string | null) {
   return useQuery({
     queryKey: templateDraftKeys.status(jobId ?? ""),
     queryFn: () => templateDraftsService.status(jobId!),
     enabled: Boolean(jobId),
-    // A reading that can no longer be found stops the polling: the page shows it as failed.
-    refetchInterval: (q) => (q.state.status !== "error" && isDraftLive(q.state.data) ? DRAFT_POLL_MS : false),
-    retry: 1,
+    refetchInterval: (q) => draftPollMs(q.state.data, q.state.error),
+    retry: retryDraftStatus,
   });
 }
 

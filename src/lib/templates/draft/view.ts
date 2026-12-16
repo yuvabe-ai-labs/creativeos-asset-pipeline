@@ -35,6 +35,29 @@ export function applyDraft(form: ConceptForm, draft: ConceptDraft): ConceptForm 
   return { ...form, name, idea, lengthSeconds, onScreen, sound, beats, variables };
 }
 
+const sansVideo = (f: ConceptForm) => JSON.stringify({ ...f, clipUrl: null });
+
+/** Whether a finished draft goes straight into the form, or is offered first. It goes straight in
+ *  only where nobody's work is lost: this page asked for it and the form is as it was then
+ *  (`startedFrom`), or a new concept's page was opened again and its form is untouched. A saved
+ *  concept's page that did not ask (an old `?job=` address) is always asked. */
+export function draftLandsAtOnce({ form, startedFrom, baseline, isNew }: {
+  form: ConceptForm;
+  /** The form when this page started the reading; null when it did not start it. */
+  startedFrom: ConceptForm | null;
+  baseline: ConceptForm;
+  isNew: boolean;
+}): boolean {
+  if (startedFrom) return sansVideo(form) === sansVideo(startedFrom);
+  return isNew && sansVideo(form) === sansVideo(baseline);
+}
+
+/** Whether the "Drafting the concept" card shows. Once a draft is in the form it steps aside,
+ *  unless the newest try failed: a failure is never silent. */
+export function showsDraftCard({ hasLines, drafted, formShown, failed }: { hasLines: boolean; drafted: boolean; formShown: boolean; failed: boolean }): boolean {
+  return hasLines && (failed || !(drafted && formShown));
+}
+
 /** The line above a drafted concept's beats: what the app measured, or that it couldn't. */
 export function measuredLine(measured: ConceptDraft["measured"]): string {
   if (!measured) return "Couldn't measure this video, so the times are the app's best guess. Check them against the video.";

@@ -6,12 +6,16 @@ import type { StatusLine } from "@/lib/journey/thread/schema";
 import { DRAFT_FAILED } from "@/lib/templates/constants";
 import type { ConceptDraft } from "@/lib/templates/draft/clean";
 import { clipProblem, draftLines, isDraftLive } from "@/lib/templates/draft/view";
-import { useConceptDraftStatus, useStartConceptDraft, useUploadConceptClip } from "@/hooks/queries/template-drafts";
+import { isDraftLost, useConceptDraftStatus, useStartConceptDraft, useUploadConceptClip } from "@/hooks/queries/template-drafts";
 
 /** The video side of the concept page: upload, start a reading, follow it, hand over its draft.
  *  The reading's job id lives in the address (`?job=`), so opening the page again mid-reading, or
- *  after it finished, lands on the same reading. `onDraft` is called once per reading. */
-export function useConceptDraft({ categoryId, onDraft }: { categoryId: string; onDraft: (draft: ConceptDraft) => void }) {
+ *  after it finished, lands on the same reading. `onDraft` is called once per reading, with the
+ *  video it was read from and whether this page started it. */
+export function useConceptDraft({ categoryId, onDraft }: {
+  categoryId: string;
+  onDraft: (draft: ConceptDraft, from: { clipUrl: string | null; startedHere: boolean }) => void;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const jobId = useSearchParams().get("job");
@@ -23,12 +27,13 @@ export function useConceptDraft({ categoryId, onDraft }: { categoryId: string; o
   const data = status.data;
 
   const applied = useRef<string | null>(null);
+  const startedHere = useRef(new Set<string>());
   const handOver = useRef(onDraft);
   useEffect(() => { handOver.current = onDraft; });
   useEffect(() => {
     if (jobId && data?.status === "succeeded" && data.draft && applied.current !== jobId) {
       applied.current = jobId;
-      handOver.current(data.draft);
+      handOver.current(data.draft, { clipUrl: data.clipUrl ?? null, startedHere: startedHere.current.has(jobId) });
     }
   }, [jobId, data]);
 
@@ -48,12 +53,15 @@ export function useConceptDraft({ categoryId, onDraft }: { categoryId: string; o
   function draftFrom(clipUrl: string) {
     setProblem(null);
     start.mutate({ categoryId, clipUrl }, {
-      onSuccess: ({ jobId: next }) => router.replace(`${pathname}?job=${next}`, { scroll: false }),
+      onSuccess: ({ jobId: next }) => {
+        startedHere.current.add(next);
+        router.replace(`${pathname}?job=${next}`, { scroll: false });
+      },
       onError: (e) => setProblem(e.message),
     });
   }
 
-  const lost = Boolean(jobId) && status.isError; // the reading can no longer be found
+  const lost = Boolean(jobId) && isDraftLost(status.error); // the reading can no longer be found
   const failed = problem !== null || lost || data?.status === "failed";
   const reading = !failed && (uploadPercent !== null || start.isPending || (Boolean(jobId) && isDraftLive(data)));
   const draft = data?.status === "succeeded" ? data.draft : null;

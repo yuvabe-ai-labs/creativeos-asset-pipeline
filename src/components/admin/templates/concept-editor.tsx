@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { saveTemplateConceptAction } from "@/lib/actions/templates";
 import { TEMPLATES_PAGE } from "@/lib/templates/constants";
-import { applyDraft, emptyConceptForm, measuredLine } from "@/lib/templates/draft/view";
+import { applyDraft, draftLandsAtOnce, emptyConceptForm, measuredLine, showsDraftCard } from "@/lib/templates/draft/view";
+import type { ConceptDraft } from "@/lib/templates/draft/clean";
 import type { ConceptForm, TemplateCategory, TemplateConcept } from "@/lib/templates/schema";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -35,14 +36,24 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
   const [byHand, setByHand] = useState(false);
   const [asking, setAsking] = useState<string | null>(null); // the video a new draft would be read from
   const [saving, startSaving] = useTransition();
+  const [offered, setOffered] = useState<{ draft: ConceptDraft; clipUrl: string | null } | null>(null); // a finished draft waiting for a yes
+  const startedFrom = useRef<ConceptForm | null>(null); // the form when this page last started a reading
   const patch = (next: Partial<ConceptForm>) => setForm((f) => ({ ...f, ...next }));
+  /** Puts a draft in the form, with the video it was read from: the two are never mixed. */
+  const putDraft = (o: { draft: ConceptDraft; clipUrl: string | null }) => {
+    const next = { ...applyDraft(form, o.draft), clipUrl: o.clipUrl ?? form.clipUrl };
+    setForm(next);
+    setBaseline(next);
+  };
+  const startDraft = (url: string) => { startedFrom.current = form; draft.draftFrom(url); };
 
   const draft = useConceptDraft({
     categoryId: category.id,
-    onDraft: (d) => {
-      const next = applyDraft(form, d);
-      setForm(next);
-      setBaseline(next);
+    onDraft: (d, from) => {
+      const offer = { draft: d, clipUrl: from.clipUrl };
+      const atOnce = draftLandsAtOnce({ form, startedFrom: from.startedHere ? startedFrom.current : null, baseline, isNew: concept === null });
+      if (atOnce) putDraft(offer);
+      else setOffered(offer); // never over work nobody agreed to lose
     },
   });
   const clipUrl = form.clipUrl ?? draft.clipUrl;
@@ -55,13 +66,13 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
       const url = await draft.upload(file);
       const first = form.clipUrl === null && !showForm;
       patch({ clipUrl: url });
-      if (first) draft.draftFrom(url); // a new concept's first video is read at once
+      if (first) startDraft(url); // a new concept's first video is read at once
       else setAsking(url);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not upload the video. Try again.");
     }
   }
-  const draftAgain = () => { if (!clipUrl) return; if (dirty) setAsking(clipUrl); else draft.draftFrom(clipUrl); };
+  const draftAgain = () => { if (!clipUrl) return; if (dirty) setAsking(clipUrl); else startDraft(clipUrl); };
   const setVariables = (variables: ConceptForm["variables"]) =>
     setForm((f) => ({ ...f, variables, beats: f.beats.map((b) => ({ ...b, variables: b.variables.filter((k) => variables.some((v) => v.key === k)) })) }));
 
@@ -106,10 +117,10 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
             <ConceptVideoPanel clipUrl={clipUrl} busy={draft.reading} onFile={addVideo} />
           </div>
           <div className="flex min-w-0 flex-col gap-4">
-            {draft.lines.length > 0 && !(draft.drafted && showForm) && (
+            {showsDraftCard({ hasLines: draft.lines.length > 0, drafted: draft.drafted, formShown: showForm, failed: draft.failed }) && (
               <div className={card}>
                 <h2 className="font-semibold">Drafting the concept</h2>
-                <ConceptDraftStatus lines={draft.lines} live={draft.reading} onFillByHand={showForm ? undefined : () => setByHand(true)} onTryAgain={clipUrl ? () => draft.draftFrom(clipUrl) : undefined} />
+                <ConceptDraftStatus lines={draft.lines} live={draft.reading} onFillByHand={showForm ? undefined : () => setByHand(true)} onTryAgain={clipUrl ? draftAgain : undefined} />
                 {!showForm && <div className="flex flex-col gap-2" aria-hidden><Skeleton className="h-9 w-2/3" /><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-5/6" /></div>}
               </div>
             )}
@@ -143,7 +154,20 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep the form</AlertDialogCancel>
-            <Button onClick={() => { const url = asking; setAsking(null); if (url) draft.draftFrom(url); }}>Draft again</Button>
+            <Button onClick={() => { const url = asking; setAsking(null); if (url) startDraft(url); }}>Draft again</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={offered !== null} onOpenChange={(open) => !open && setOffered(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>A draft from the video is ready. Use it?</AlertDialogTitle>
+            <AlertDialogDescription>It replaces what&apos;s in the form.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep the form</AlertDialogCancel>
+            <Button onClick={() => { const o = offered; setOffered(null); if (o) putDraft(o); }}>Use the draft</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
