@@ -2525,3 +2525,22 @@ select id, kind, status, adapter_key, provider_model_id from ai_models where id 
 -- expect 2 rows: effective 2026-11-04, 18 lines each (15 output_image by quality and size, 3 token meters)
 select model_id, effective_from, jsonb_array_length(lines) from ai_model_prices where model_id like 'openai:gpt-image-2.6-%';
 ```
+
+## Migrations 0120–0121 — GPT-6.2 Sol in the model catalog (D650, 2026-12-16)
+
+`supabase/migrations/0120_ai_gpt_6_2_sol_model.sql`, then `supabase/migrations/0121_ai_gpt_6_2_sol_price.sql`. Paste each into the Supabase SQL editor → Run, after 0118 (0119 belongs to another branch and is not needed first). Both are generated from `src/lib/ai-models/text-models.ts` and `src/lib/ai-models/seeds/text-price-rows.ts`; a test fails if a file and its builder differ.
+- 0120 adds the `ai_models` row `openai:gpt-6.2-sol` (kind `text`, live), the model website research and the market brand search run on.
+- 0121 adds its price row: $2 input, $0.10 cached input, $10 output per million tokens, effective 2026-01-01.
+
+**Apply before the code deploys if possible, but do not hold the hotfix for it:** without them the brand build works, and its website research is recorded with no cost.
+**The fix is live once the Trigger.dev tasks are deployed:** the brand build and the market brand search run there. The production workflow deploys them on a merge to `main`.
+**Safe to re-run:** yes (`on conflict … do nothing`).
+**Ordering:** 0120 before 0121 (the price row references the model).
+**Rollback:** the price row cannot be deleted (its date has passed, and the 0088 guard refuses it), so retire the model instead: `update ai_models set status = 'retired' where id = 'openai:gpt-6.2-sol';`. The code cannot go back to gpt-5: OpenAI no longer serves it.
+
+```sql
+-- expect 1 row: openai:gpt-6.2-sol, text, live
+select id, kind, status from ai_models where id = 'openai:gpt-6.2-sol';
+-- expect 1 row: lines input_token 2e-06, cached_input_token 1e-07, text_output_token 1e-05
+select effective_from, lines from ai_model_prices where model_id = 'openai:gpt-6.2-sol';
+```

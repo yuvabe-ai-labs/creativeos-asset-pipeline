@@ -15,7 +15,7 @@ import { knownHandles, pendingBrands, SEARCHING_LINE } from "./context";
 import type { MarketBrandsInput } from "./start";
 
 // One market-brands run (D530 step 1, D614): the web search for brands to look at, in the
-// background because one gpt-5 + web_search call runs past the copilot turn route's limit. Its
+// background because one web_search call runs past the copilot turn route's limit. Its
 // list lands in the onboarding thread as a brands card to review; nothing is fetched from here.
 // Paid work: the task never retries (a retry would search and pay again).
 

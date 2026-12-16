@@ -10507,3 +10507,13 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 **Why.** The storyboard and video fixes save the creative team time now; the founder-led script type needs more testing before it changes how real scripts are written.
 
 **Rejected.** An environment setting per deployment: a constant in code is enough until founder-led ships.
+
+### D650 — Website research and the market brand search run on GPT-6.2 Sol *(recorded 2026-12-16; refines D530, D560)*
+
+**Decision.** `websiteResearchPrompt.model` is `gpt-6.2-sol`; the market brand search reads the same constant. The prompts and the `web_search` tool are unchanged. Migrations 0120 and 0121 add its catalog and price rows ($2 input, $0.10 cached input, $10 output per million tokens). A test fails if either call names a model with no row or price.
+
+**Why.** OpenAI shut `gpt-5` down on 2026-12-11, so every brand build with a website failed with a 404. `gpt-6.2-sol` is the replacement OpenAI lists for it, and it supports `web_search`.
+
+**Rejected.** GPT-6.3 Astra: four times the price for a research brief. GPT-6 Luna or GPT-6.1 Terra: cheaper, but their research quality has not been compared, and a hotfix is not the place to find out.
+
+**Originated →** this entry.
