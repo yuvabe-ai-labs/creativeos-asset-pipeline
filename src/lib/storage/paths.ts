@@ -373,3 +373,19 @@ export function pathForScriptPanel(args: { clientId: string; scriptId: string; s
   const name = buildStoredName(undefined, { slug: "panel", ext: args.ext });
   return `clients/${args.clientId}/scripts/${args.scriptId}/panels/${shot}/${name}`;
 }
+
+// ── Reel templates (D650) ──────────────────────────────────────────────
+// A concept's example video. The first platform-level paths: a template belongs to no client,
+// so these do not sit under `clients/`.
+export const TEMPLATE_CLIPS_PREFIX = "templates/clips/";
+
+export function pathForTemplateClip(args: { id: string; ext: string }): string {
+  return `${TEMPLATE_CLIPS_PREFIX}${args.id}.${args.ext}`;
+}
+
+const TEMPLATE_CLIP_PATH = /^templates\/clips\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(mp4|mov|webm)$/;
+
+/** True only for a path pathForTemplateClip could have made: no other folder, no `..`. */
+export function isTemplateClipPath(path: string): boolean {
+  return TEMPLATE_CLIP_PATH.test(path);
+}

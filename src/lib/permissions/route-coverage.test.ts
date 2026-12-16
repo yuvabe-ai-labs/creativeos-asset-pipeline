@@ -11,6 +11,8 @@ const ALLOWLIST: Record<string, string> = {
   "admin/orgs/[id]/usage": "super admin (requireSuperAdmin)",
   "admin/orgs/[id]/usage/runs": "super admin (requireSuperAdmin)",
   "admin/payments": "super admin (requireSuperAdmin)",
+  "admin/templates/clips": "super admin (requireSuperAdmin)",
+  "admin/templates/clips/sign": "super admin (requireSuperAdmin)",
   "admin/orgs/[id]/impersonation-sessions": "super admin (requireSuperAdmin)",
   "ai-models": "signed in; the platform-wide model catalog (D552), no agency data",
   "image-proxy": "signed in; proxies a public image URL, no agency data",

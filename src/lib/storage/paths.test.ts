@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
+  pathForTemplateClip,
+  isTemplateClipPath,
   sanitizeSlug,
   timestampSuffix,
   buildStoredName,
@@ -292,5 +294,18 @@ describe("pathForDubbing", () => {
     expect(pathForDubbing({ ...base, variant: "dubbed" })).toBe("clients/c/canvases/cv/nodes/n/dubbing/g-dubbed.mp4");
     expect(pathForDubbing({ ...base, variant: "dubbed-audio" })).toBe("clients/c/canvases/cv/nodes/n/dubbing/g-dubbed-audio.wav");
     expect(pathForDubbing({ ...base, variant: "lip-synced" })).toBe("clients/c/canvases/cv/nodes/n/dubbing/g-lip-synced.mp4");
+  });
+});
+
+describe("template clips", () => {
+  const ID = "2b1b1b1b-1b1b-4b1b-8b1b-1b1b1b1b1b1b";
+  it("stores a concept's video under the platform's templates folder", () => {
+    expect(pathForTemplateClip({ id: ID, ext: "mp4" })).toBe(`templates/clips/${ID}.mp4`);
+  });
+  it("recognises only a clip path it could have made", () => {
+    expect(isTemplateClipPath(`templates/clips/${ID}.mov`)).toBe(true);
+    for (const path of ["clients/c1/x.mp4", `templates/clips/../${ID}.mp4`, `templates/clips/a/${ID}.mp4`, `templates/clips/${ID}.gif`, `templates/clips/${ID}.mp4?x=1`]) {
+      expect(isTemplateClipPath(path), path).toBe(false);
+    }
   });
 });

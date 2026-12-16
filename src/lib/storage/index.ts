@@ -12,6 +12,8 @@ import {
 } from "@/lib/image-gen/task-payload";
 import {
   pathForBrandAsset,
+  pathForTemplateClip,
+  isTemplateClipPath,
   pathForBrandImage,
   pathForClientLogo,
   pathForImageGen,
@@ -626,4 +628,15 @@ export async function uploadScriptPanel(args: {
 }): Promise<UploadResult> {
   const path = pathForScriptPanel({ clientId: args.clientId, scriptId: args.scriptId, shotId: args.shotId, ext: args.ext });
   return _upload(path, args.body, args.contentType);
+}
+
+/** D650 — a signed upload for a concept's example video (Admin › Templates). */
+export async function signTemplateClip(args: { id: string; ext: string; contentType: string }): Promise<SignedUploadResult> {
+  return _sign(pathForTemplateClip(args), args.contentType);
+}
+
+/** True when `url` is the public URL of a concept video this app stored. */
+export function isTemplateClipUrl(url: string): boolean {
+  const path = parsePathFromUrl(url);
+  return path !== null && isTemplateClipPath(path);
 }
