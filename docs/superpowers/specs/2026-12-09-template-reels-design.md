@@ -4,7 +4,8 @@
 2026-12-16 (what the provider test found, §9, §11, §12; Make it offers a finished clip or the canvas,
 §3, §8; the whole flow as numbered steps, §2, §3, §9, with a check against the problem, §13),
 revisions awaiting approval. Later on 2026-12-16: Make it only
-makes the clip; the canvas ending and the Review step are removed (§3, §8, D657) · ADRs D644–D657*
+makes the clip; the canvas ending and the Review step are removed (§3, §8, D657); a made clip can be
+sent for client review or made again (§8, D658) · ADRs D644–D658*
 
 ## 1. Why
 
@@ -47,7 +48,7 @@ these screens.
 | 2 · Concept and ideas | Choose a concept by its example clip. The app writes ideas by changing the concept's variables to fit the product; tick up to 3. Nobody writes or stores ideas during setup |
 | 3 · Assets | Check each reel's avatar, location and product |
 | 4 · Rough boards | Check the sketches and their words; fix them here; press Make it |
-| 5 · Make it | The app makes each reel's clip. That is the end |
+| 5 · Make it | The app makes each reel's clip. Send it for client review, or make it again |
 
 Setup is done once per category, in `/admin`, by a super admin: in practice the designer who has
 been given that access. Team members making reels choose from the concepts that exist; they do not
@@ -89,7 +90,8 @@ another way in: **From a template**. It is a guided sequence, not a conversation
                 saved / upload / generate → you check them
 4  Rough boards one quick storyboard per idea, shot text and voiceover under each panel;
                 edit, redraw, drop an idea, or go back for other ideas
-5  Make it      per board; the app makes the reel's clip, about 20 s. That is the end
+5  Make it      per board; the app makes the reel's clip, about 20 s
+                then: Send for client review, or Make it again (redraw the board or a shot first)
 ```
 
 **The Reels list: many reels at once (D656).** Every ticked idea becomes a reel in a list straight
@@ -110,7 +112,7 @@ Reels are grouped by who they wait for, and the ones that need a person come fir
 | Needs you | Check the board | Step 4 |
 | Needs you | Needs a fix: something failed, or credits ran out | Says what went wrong, with Try again |
 | The app is working | Drawing the board · Making the clip | What it is doing now |
-| Done | Clip made | The clip |
+| Done | Clip made | The clip, with Send for client review and Make it again |
 
 - Coming back to a half-done reel is opening it from the list; nothing is kept only in the browser.
 - One reel failing or waiting never holds up another.
@@ -294,7 +296,7 @@ For each ticked idea, the app writes the script in one go from the product card,
 the idea's values and the assets — about 20 s, the concept's beats, the brand's voice and can't-claim rules — and draws a
 quick storyboard from it with the three assets as references. Up to three boards are drawn side by
 side, each its own script. Each panel shows its shot text and
-voiceover underneath, editable. The person can redraw a panel, edit its text, drop an idea, or
+voiceover underneath, editable. The person can redraw one shot or the whole board, edit a shot's text, drop an idea, or
 go back to step 2 for other ideas or another concept, losing little. Each board has its own Make
 it, so one can go ahead while another is still being worked on.
 
@@ -309,6 +311,12 @@ it exists, it is fast, and it reads as a draft, so nobody judges it as the final
 that reel's clip from the board's shots with the avatar, the location and the product. It is one
 generation of about 20 s, or two (say 12 s + 8 s) joined where the story jumps in time. When the clip
 is made the reel is done. It sits under Done in the Reels list, where it can be watched.
+
+**A made reel has two things to do next (D658).**
+- **Send for client review** puts the clip on the brand's existing client review link, where the
+  client watches it and comments as they do for videos today. This is where a made clip goes.
+- **Make it again** opens the reel's board. There the person can redraw one shot, redraw the whole
+  board, or edit a shot's words, and then press Make it, with the cost shown as before.
 
 There is no other ending. A template reel is never sent to the canvas, and there is no Review step
 after the clip. Both were in earlier versions of this spec (D648, D654) and were removed by Cyril on
@@ -519,10 +527,13 @@ shots).
 - (2026-12-16) **A work queue: the Reels list (D656, Cyril).** It belongs to a brand, and the home page
   also shows it across brands, like Recent.
 
+- (2026-12-16) **A made clip is sent for client review or made again (D658, Cyril).** Send for client
+  review puts it on the brand's review link. Make it again opens the board, where one shot or the
+  whole board can be redrawn first.
+
 **Open (about the clip, 2026-12-16)**
-- Where a made clip goes after the Reels list, where it sits under Done: a list of videos, or the
-  review link.
-- Making a clip again when it is not good enough: with Review gone there is no button for it yet.
+- When a clip is made again: is the earlier clip kept, and which one does the review link show?
+- With two generations, whether one part can be made again alone.
 - When a clip is two generations: one voiceover over both parts, or each generation's own voice.
 - A logo end card on clips: none, or the same one on every clip.
 
@@ -626,7 +637,7 @@ to do is tracked on the "To do" board of the step-by-step canvas (§3).
    DermDoc's approved 20 s reel (Night routine), as one 20 s
    generation and as two joined, and judge them. If they fail, the flow has no ending: since D657
    there is no canvas route to fall back on.*
-2. **A made clip is not a finished reel, and has nowhere to go.** Where it goes is open (§12).
+2. **A made clip is not a finished reel.** It now has somewhere to go, the client review link (D658).
    Captions, on-screen text, music and the logo end card have no step, though concepts already
    describe music-only reels and logo lockups. *Proposed: define "finished" first: what must be in the file that is sent
    to a brand.*

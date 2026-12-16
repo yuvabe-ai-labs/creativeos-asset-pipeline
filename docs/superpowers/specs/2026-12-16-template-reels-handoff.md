@@ -36,7 +36,7 @@ Leave Skin off until slice 3: "From a template" does not exist yet. Slices 2 to 
 | Design spec (up to date) | `docs/superpowers/specs/2026-12-09-template-reels-design.md` |
 | Plan for slice 1 (**out of date, see below**) | `docs/superpowers/plans/2026-12-09-template-reels-1-admin.md`, 12 tasks |
 | Database (slice 1) | `2026-12-16-template-reels-database-schema.md`: the two tables, their JSON, and why |
-| Decisions | D644–D657 in §7 of `2026-05-30-creativeos-staging-roadmap.md`. Next free: D658 |
+| Decisions | D644–D658 in §7 of `2026-05-30-creativeos-staging-roadmap.md`. Next free: D659 |
 | Screens, flows and to-do list | https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX (public) |
 | Source of those boards | `C:\tmp\template-steps\` (scratch, may be cleared; the live canvas is the real copy) |
 
@@ -64,6 +64,8 @@ A team member turns a product into up to 3 reels of about 20 seconds. Physical p
   those cuts. Beat labels are a fixed list: HOOK, INTRO, STORY, STEP, BODY, PAYOFF, OUTRO. A person seen
   from behind counts as a person.
 - **D657** Make it makes the clip, and that is the end. No canvas ending, no Review step. Replaces D654.
+- **D658** A made reel has Send for client review (the brand's review link) and Make it again, which
+  opens the board to redraw one shot or the whole board first.
 - **D655** Every reel is about 20 s. An example clip keeps its own length.
 - **D656** The Reels list: a tab beside Scripts in a brand and a tab beside Recent on home. One component.
 
@@ -123,7 +125,6 @@ The full list is the "To do" board on the canvas. These matter most:
   can make up to 30 s) and once as two joined parts. Check the jar, label, face and room. If it fails,
   the flow has no ending (D657 removed the canvas). This does not block slices 1 and 2.
 - **What "finished" means:** captions, on-screen text, music, logo?
-- **Where an approved clip goes** after the Reels list.
 - **Can a video added by link be stored as an example clip?** Until this is answered, slice 1 takes
   uploads only.
 - **Slice 2:** when someone changes a product detail, is the app's first answer kept? (Suggested: yes.)

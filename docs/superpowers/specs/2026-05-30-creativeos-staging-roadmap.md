@@ -10651,3 +10651,15 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 **Open.** Whether one generation holds the product, the face and the room across the board's shots is untested, and there is now no canvas route to fall back on. Making a clip again has no button without Review. Where a made clip goes after the Reels list.
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §8, §12, §13.
+
+### D658 — A made template reel is sent for client review, or made again after redrawing its board or a shot *(recorded 2026-12-16; refines D657)*
+
+**Decision.** A made reel has two actions. Send for client review puts its clip on the brand's existing client review link (D310). Make it again opens the reel's board, where the person can redraw one shot, redraw the whole board or edit a shot's words, and then press Make it with the cost shown.
+
+**Why.** Cyril's call. D657 removed the Review step and left a made clip with nowhere to go and no way to redo one that came out wrong. The review link already exists and is where a brand sees videos; fixing a clip belongs on the board, which is the cheap place to change a reel.
+
+**Rejected.** A separate Review step with its own approve button (removed by D657). A new list of videos for made clips. Making again without going through the board (the same board would give the same fault).
+
+**Open.** Whether the earlier clip is kept when a reel is made again, and which one the review link shows. Whether one of two generations can be made again alone.
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §7, §8, §12, §13.
