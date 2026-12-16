@@ -6,4 +6,5 @@ import type { ConceptDraft } from "./clean";
 export type DraftJobInput = { categoryId: string; clipUrl: string };
 
 /** What the concept page polls. `phase` is the line saying what the reading is doing now. */
-export type DraftStatus = { status: JobStatus; phase: string | null; error: string | null; draft: ConceptDraft | null };
+/** `clipUrl` is the video being read, so a page opened again mid-reading still has its video. */
+export type DraftStatus = { status: JobStatus; phase: string | null; error: string | null; draft: ConceptDraft | null; clipUrl: string | null };

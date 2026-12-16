@@ -1,0 +1,75 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import type { StatusLine } from "@/lib/journey/thread/schema";
+import { DRAFT_FAILED } from "@/lib/templates/constants";
+import type { ConceptDraft } from "@/lib/templates/draft/clean";
+import { clipProblem, draftLines, isDraftLive } from "@/lib/templates/draft/view";
+import { useConceptDraftStatus, useStartConceptDraft, useUploadConceptClip } from "@/hooks/queries/template-drafts";
+
+/** The video side of the concept page: upload, start a reading, follow it, hand over its draft.
+ *  The reading's job id lives in the address (`?job=`), so opening the page again mid-reading, or
+ *  after it finished, lands on the same reading. `onDraft` is called once per reading. */
+export function useConceptDraft({ categoryId, onDraft }: { categoryId: string; onDraft: (draft: ConceptDraft) => void }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const jobId = useSearchParams().get("job");
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const uploadClip = useUploadConceptClip();
+  const start = useStartConceptDraft();
+  const status = useConceptDraftStatus(jobId);
+  const data = status.data;
+
+  const applied = useRef<string | null>(null);
+  const handOver = useRef(onDraft);
+  useEffect(() => { handOver.current = onDraft; });
+  useEffect(() => {
+    if (jobId && data?.status === "succeeded" && data.draft && applied.current !== jobId) {
+      applied.current = jobId;
+      handOver.current(data.draft);
+    }
+  }, [jobId, data]);
+
+  /** Sends the video to storage and returns its URL. Throws a sentence when it can't. */
+  async function upload(file: File): Promise<string> {
+    const refused = clipProblem(file);
+    if (refused) throw new Error(refused);
+    setProblem(null);
+    setUploadPercent(0);
+    try {
+      return (await uploadClip.mutateAsync({ file, onProgress: setUploadPercent })).clipUrl;
+    } finally {
+      setUploadPercent(null);
+    }
+  }
+
+  function draftFrom(clipUrl: string) {
+    setProblem(null);
+    start.mutate({ categoryId, clipUrl }, {
+      onSuccess: ({ jobId: next }) => router.replace(`${pathname}?job=${next}`, { scroll: false }),
+      onError: (e) => setProblem(e.message),
+    });
+  }
+
+  const lost = Boolean(jobId) && status.isError; // the reading can no longer be found
+  const failed = problem !== null || lost || data?.status === "failed";
+  const reading = !failed && (uploadPercent !== null || start.isPending || (Boolean(jobId) && isDraftLive(data)));
+  const draft = data?.status === "succeeded" ? data.draft : null;
+
+  let lines: StatusLine[] = [];
+  if (problem !== null) lines = [{ text: problem, state: "failed" }];
+  else if (lost) lines = [{ text: DRAFT_FAILED, state: "failed" }];
+  else if (uploadPercent !== null || start.isPending || jobId) lines = draftLines(start.isPending ? undefined : data, uploadPercent);
+
+  return {
+    upload, draftFrom, lines, reading, failed,
+    /** True once this reading has produced a draft. */
+    drafted: draft !== null,
+    notCovered: draft?.notCovered ?? [],
+    measured: draft?.measured ?? null,
+    /** The video the reading is of: the form's own video is lost when the page is opened again. */
+    clipUrl: data?.clipUrl ?? null,
+  };
+}

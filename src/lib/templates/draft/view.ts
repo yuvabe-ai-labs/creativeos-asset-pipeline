@@ -1,6 +1,6 @@
 import { JOB_LIVE_STATUSES } from "@/lib/jobs/types";
 import type { StatusLine } from "@/lib/journey/thread/schema";
-import { DRAFT_FAILED, DRAFT_STEPS } from "../constants";
+import { DRAFT_FAILED, DRAFT_STEPS, TEMPLATE_CLIP_EXTENSIONS, TEMPLATE_CLIP_MAX_LABEL, TEMPLATE_CLIP_MAX_SIZE } from "../constants";
 import type { ConceptForm } from "../schema";
 import type { ConceptDraft } from "./clean";
 import type { DraftStatus } from "./types";
@@ -33,4 +33,18 @@ export function emptyConceptForm(categoryId: string): ConceptForm {
 export function applyDraft(form: ConceptForm, draft: ConceptDraft): ConceptForm {
   const { name, idea, lengthSeconds, onScreen, sound, beats, variables } = draft;
   return { ...form, name, idea, lengthSeconds, onScreen, sound, beats, variables };
+}
+
+/** The line above a drafted concept's beats: what the app measured, or that it couldn't. */
+export function measuredLine(measured: ConceptDraft["measured"]): string {
+  if (!measured) return "Couldn't measure this video, so the times are the app's best guess. Check them against the video.";
+  return `Measured: ${measured.lengthSeconds} s, ${measured.shots} ${measured.shots === 1 ? "shot" : "shots"}.`;
+}
+
+/** Why a chosen file can't be a concept's video, or null. The sign route checks the same again. */
+export function clipProblem(file: { name: string; size: number }): string | null {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (!(TEMPLATE_CLIP_EXTENSIONS as readonly string[]).includes(ext)) return "Upload a video: mp4, mov or webm.";
+  if (file.size > TEMPLATE_CLIP_MAX_SIZE) return `That video is over ${TEMPLATE_CLIP_MAX_LABEL}. Upload a shorter or smaller one.`;
+  return null;
 }

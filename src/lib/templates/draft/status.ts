@@ -8,5 +8,5 @@ import type { DraftJobInput, DraftStatus } from "./types";
 export async function getConceptDraftStatus(jobId: string): Promise<DraftStatus | null> {
   const job = await getJob<DraftJobInput, ConceptDraft>(jobId);
   if (!job || job.kind !== TEMPLATE_DRAFT_JOB_KIND) return null;
-  return { status: job.status, phase: job.phase_message, error: job.error, draft: job.status === "succeeded" ? job.result : null };
+  return { status: job.status, phase: job.phase_message, error: job.error, draft: job.status === "succeeded" ? job.result : null, clipUrl: job.input?.clipUrl ?? null };
 }
