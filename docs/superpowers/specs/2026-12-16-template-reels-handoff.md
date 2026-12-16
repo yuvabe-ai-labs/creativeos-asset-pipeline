@@ -21,7 +21,7 @@ Written in with the suggested values, still Cyril's to confirm: Night routine ha
 seeded concept is 20 s. Changing either is a few seed lines and three test strings, as long as 0119
 has not been applied anywhere.
 
-Leave Skin off until slice 3: "From a template" does not exist yet. Slices 2 to 5 each need a plan.
+Leave Skin off until slice 3: "From a template" does not exist yet. Slices 2 to 4 each need a plan.
 
 ## To start a new conversation
 
@@ -36,7 +36,7 @@ Leave Skin off until slice 3: "From a template" does not exist yet. Slices 2 to 
 | Design spec (up to date) | `docs/superpowers/specs/2026-12-09-template-reels-design.md` |
 | Plan for slice 1 (**out of date, see below**) | `docs/superpowers/plans/2026-12-09-template-reels-1-admin.md`, 12 tasks |
 | Database (slice 1) | `2026-12-16-template-reels-database-schema.md`: the two tables, their JSON, and why |
-| Decisions | D644–D656 in §7 of `2026-05-30-creativeos-staging-roadmap.md`. Next free: D657 |
+| Decisions | D644–D657 in §7 of `2026-05-30-creativeos-staging-roadmap.md`. Next free: D658 |
 | Screens, flows and to-do list | https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX (public) |
 | Source of those boards | `C:\tmp\template-steps\` (scratch, may be cleared; the live canvas is the real copy) |
 
@@ -51,7 +51,7 @@ A team member turns a product into up to 3 reels of about 20 seconds. Physical p
 - **Set up, one time, by a super admin in `/admin`:** create a category → choose what it asks about a
   product → add concepts, each from one video → switch it on.
 - **Make a reel, every time, by the team:** product → concept and ideas → assets → rough boards → make
-  it → review.
+  it.
 - **Reels list:** every ticked idea is a saved reel, shown in its brand and on the home page.
 
 ### Decisions that shape the code
@@ -63,7 +63,7 @@ A team member turns a product into up to 3 reels of about 20 seconds. Physical p
 - **D653** Gemini reads the video. The app measures length and cuts itself with ffmpeg, and beats sit on
   those cuts. Beat labels are a fixed list: HOOK, INTRO, STORY, STEP, BODY, PAYOFF, OUTRO. A person seen
   from behind counts as a person.
-- **D654** Make it has two endings, picked per reel: a finished clip (then Review), or the canvas.
+- **D657** Make it makes the clip, and that is the end. No canvas ending, no Review step. Replaces D654.
 - **D655** Every reel is about 20 s. An example clip keeps its own length.
 - **D656** The Reels list: a tab beside Scripts in a brand and a tab beside Recent on home. One component.
 
@@ -72,10 +72,9 @@ A team member turns a product into up to 3 reels of about 20 seconds. Physical p
 1. **Templates admin**, Skin seeded, concepts drafted from a video. Has a plan.
 2. **Add product**: pictures, details, check, save.
 3. **Guided flow**: concept, ideas, assets, rough boards, and the Reels list in both places.
-4. **Make it, on the canvas.**
-5. **Make it, as a finished clip**, and Review.
+4. **Make it:** the app makes the clip (D657).
 
-Slices 2–5 need their own plans. Test the clip quality before planning slice 3 (see "Still open").
+Slices 2–4 need their own plans. Test the clip quality before planning slice 3 (see "Still open").
 
 ## First: update the slice 1 plan
 
@@ -122,7 +121,7 @@ The full list is the "To do" board on the canvas. These matter most:
 
 - **Clip quality is not tested.** Make DermDoc's approved 20 s reel once as one generation (Seedance 2.5
   can make up to 30 s) and once as two joined parts. Check the jar, label, face and room. If it fails,
-  the canvas is the only ending. This does not block slices 1 and 2.
+  the flow has no ending (D657 removed the canvas). This does not block slices 1 and 2.
 - **What "finished" means:** captions, on-screen text, music, logo?
 - **Where an approved clip goes** after the Reels list.
 - **Can a video added by link be stored as an example clip?** Until this is answered, slice 1 takes

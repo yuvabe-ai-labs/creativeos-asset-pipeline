@@ -12,7 +12,7 @@
 
 **Spec:** [docs/superpowers/specs/2026-12-09-template-reels-design.md](../specs/2026-12-09-template-reels-design.md) §2, §5, §9. ADRs D649, D650, D651, D653, D655. Mockups: Design canvas https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX, rows "Set up 1" to "Set up 4": 1a empty list, 1b add a category, 2a new category, 2b the list filled in, 3a upload, 3b reading, 3c the draft, 4a Skin with its concepts, 4b Skin is on. Where a board and this plan differ, this plan says so.
 
-**After this plan** (separate plans): slice 2 Add product; 3 the guided flow (concept, ideas, assets, rough boards) with the Reels list in a brand and on home (D656); 4 Make it, on the canvas; 5 Make it, as a finished clip, and Review (D654). Admin phase 2 (D652, outlined at the end) comes before the second category, not before Skin.
+**After this plan** (separate plans): slice 2 Add product; 3 the guided flow (concept, ideas, assets, rough boards) with the Reels list in a brand and on home (D656); 4 Make it, which makes the clip (D657; no canvas ending, no Review). Admin phase 2 (D652, outlined at the end) comes before the second category, not before Skin.
 
 ## Global Constraints
 

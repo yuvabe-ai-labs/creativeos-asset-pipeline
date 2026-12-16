@@ -3,7 +3,8 @@
 *2026-12-09 · status: approved; revised 2026-12-15 (a concept is drafted from one video) and
 2026-12-16 (what the provider test found, §9, §11, §12; Make it offers a finished clip or the canvas,
 §3, §8; the whole flow as numbered steps, §2, §3, §9, with a check against the problem, §13),
-revisions awaiting approval · ADRs D644–D656*
+revisions awaiting approval. Later on 2026-12-16: Make it only
+makes the clip; the canvas ending and the Review step are removed (§3, §8, D657) · ADRs D644–D657*
 
 ## 1. Why
 
@@ -45,9 +46,8 @@ these screens.
 | 1 · Product | On a brand's Scripts page, From a template. Add the product, or choose one already added; the app fills in its details and the person corrects them. Once per product |
 | 2 · Concept and ideas | Choose a concept by its example clip. The app writes ideas by changing the concept's variables to fit the product; tick up to 3. Nobody writes or stores ideas during setup |
 | 3 · Assets | Check each reel's avatar, location and product |
-| 4 · Rough boards | Check the sketches and their words; fix them here; press Make it and choose how to finish |
-| 5 · Make it | Wait while each reel is finished: as a clip, or as composites on the canvas |
-| 6 · Review | Clips only: approve it, or make it again |
+| 4 · Rough boards | Check the sketches and their words; fix them here; press Make it |
+| 5 · Make it | The app makes each reel's clip. That is the end |
 
 Setup is done once per category, in `/admin`, by a super admin: in practice the designer who has
 been given that access. Team members making reels choose from the concepts that exist; they do not
@@ -89,10 +89,7 @@ another way in: **From a template**. It is a guided sequence, not a conversation
                 saved / upload / generate → you check them
 4  Rough boards one quick storyboard per idea, shot text and voiceover under each panel;
                 edit, redraw, drop an idea, or go back for other ideas
-5  Make it      per board, pick how it is finished; the script is approved automatically
-                  Finished clip   the board's shots become one clip → 6
-                  On the canvas   every panel's composite starts generating; you finish by hand
-6  Review       clips only: approve it, or make it again
+5  Make it      per board; the app makes the reel's clip, about 20 s. That is the end
 ```
 
 **The Reels list: many reels at once (D656).** Every ticked idea becomes a reel in a list straight
@@ -111,17 +108,14 @@ Reels are grouped by who they wait for, and the ones that need a person come fir
 |---|---|---|
 | Needs you | Check the assets | Step 3 |
 | Needs you | Check the board | Step 4 |
-| Needs you | Review the clip | Step 6 |
 | Needs you | Needs a fix: something failed, or credits ran out | Says what went wrong, with Try again |
 | The app is working | Drawing the board · Making the clip | What it is doing now |
-| Done | Clip approved · On the canvas | The clip, or its canvas |
+| Done | Clip made | The clip |
 
 - Coming back to a half-done reel is opening it from the list; nothing is kept only in the browser.
 - One reel failing or waiting never holds up another.
 - Make it is still pressed on the board, with its cost; nothing at full quality starts from the list.
   Try again shows its cost when it costs anything.
-
-A reel sent to the canvas is, from there, an ordinary approved script on an ordinary canvas.
 
 The template way in follows the same rule as New script: while new scripts wait for market
 research approval (copilot journey spec §5.3), From a template waits too.
@@ -309,45 +303,26 @@ The rough board is cheap and fast; full quality comes only after approval.
 **Its look is the current house sketch style** (marker and wash, as Visualise draws panels today):
 it exists, it is fast, and it reads as a draft, so nobody judges it as the final picture.
 
-## 8. Steps 5 and 6 — Make it, then the canvas or a finished clip
+## 8. Step 5 — Make it
 
-**Make it asks how to finish this reel (D654).** Both endings are shown with their costs, and the
-person picks one for each reel:
-- **Finished clip** — the app makes the clip straight from the board's shots with the avatar, the
-  location and the product: one generation of about 20 s, or two (say 12 s + 8 s) joined where the story
-  jumps in time.
-  Then **Review**: watch it, approve it, or make it again; with two generations, either part can be
-  made again alone.
-- **On the canvas** — the script lands on the canvas and every composite starts, as described below.
+**Make it makes the reel (D657).** Pressing Make it on a rough board starts one thing: the app makes
+that reel's clip from the board's shots with the avatar, the location and the product. It is one
+generation of about 20 s, or two (say 12 s + 8 s) joined where the story jumps in time. When the clip
+is made the reel is done. It sits under Done in the Reels list, where it can be watched.
 
-Both run in the background, each reel on its own, and both respect the credit cap. The approval rule
-below holds for both.
+There is no other ending. A template reel is never sent to the canvas, and there is no Review step
+after the clip. Both were in earlier versions of this spec (D648, D654) and were removed by Cyril on
+2026-12-16: every reel is made, and that is all.
+
+Before Make it runs, the person sees what the clip will cost, the way Generate all confirms before
+it spends. Pressing it is the only approval a template reel gets; nothing asks the client first.
+
+It is paid work and runs in the background, each reel on its own. It respects the credit cap the way
+Generate all does: when the cap is reached, nothing new starts and what is running finishes. A clip
+that fails shows under Needs you in the Reels list with what went wrong and Try again.
 
 A 20 s reel fits one generation on Seedance 2.5, which the app already uses (up to 30 s). Gemini Omni 1.2
 and Kling 3.0 Omni stop at 15 s, so on those a reel has to be two joined generations.
-
-**There is no client approval step for a template reel: the script is approved automatically.**
-When the team member presses Make it on the rough board, the script is marked approved, recorded
-as approved by that team member, from a template. Today only the client approves, on the share
-link; marking the script approved keeps every later step that expects an approved script (the
-canvas hand-off, the storyboard reaching the canvas) working unchanged. The client sees the
-finished result through the existing client review link, not the script.
-
-Before Make it runs, the person sees what the next step
-will spend (the clip, or how many composites and their total), the way Generate all confirms before it spends.
-
-When the person picks the canvas, the hand-off is **fully automatic**: no Create canvas, no Fan out by hand. The script reaches the
-client's canvas the way an approved script does today (one canvas per script; the script and its
-storyboard laid out on it), and each panel arrives as a Composite whose first version is the rough
-panel. What is new: **each Composite starts its next version on its own**, at full quality, from its panel with the real product, avatar and location
-attached. The person watches them land on the canvas and reworks any one by hand as today.
-
-Only template reels do this. Ordinary scripts keep D454's rule that the operator wires the
-avatar, product and location into a panel Composite when wanted: they often have two people and
-several places, while a template reel has exactly one of each, so wiring it is unambiguous.
-
-This is paid work and runs in the background. It respects the credit cap the way Generate all
-does: when the cap is reached, nothing new starts and what is running finishes.
 
 ## 9. Setting up categories and concepts
 
@@ -432,7 +407,7 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
 ## 10. Goals, non-goals, anti-goals
 
 **Goals**
-- From product pictures to a finished clip, or to composites generating on the canvas, in one
+- From product pictures to a finished clip in one
   sitting, with two checks (assets, board) and one press to make it.
 - Every product, avatar and location is made or uploaded once per brand and reused.
 - Ideas are consistent within a category because every product answers the same scaffold.
@@ -444,7 +419,7 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
 - Replacing New script or the script copilot. Both stay as they are.
 
 **Anti-goals — a failure even if it works**
-- Losing the gate: anything reaches the canvas, or any paid full-quality step starts, without the
+- Losing the gate: any paid full-quality step starts without the
   team member pressing Make it on the board with the cost in front of them.
 - A generated product, or a product that doesn't look like the client's.
 - A reel whose panels show different faces or different rooms.
@@ -456,10 +431,9 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
 ## 11. Approaches considered
 
 - **A. A new "from template" flow that drives the existing pieces — chosen.** A guided page: upload,
-  concept, assets, rough board, approve. Behind it the script is written in one go, and the result is
-  an ordinary script, so storyboard, approvals and canvas hand-off work unchanged. New work is the
-  product card, the concept library and its admin, the guided flow, and composites that start on
-  their own.
+  concept, assets, rough board, make it. Behind it the script is written in one go, and the reel keeps
+  its script and its board. New work is the product card, the concept library and its admin, the
+  guided flow, and making the clip (D657).
 - **B. Template mode inside the script copilot** — the template fills the copilot's opening answers.
   Less new UI, but keeps a conversation where a form is faster, and the flow doesn't need a chat.
 - **C. Template straight to the canvas** — builds nodes directly, skipping the script page.
@@ -499,12 +473,12 @@ shots).
 - Concepts are example clips from a curated library, filtered to the product.
 - Picking a concept shows a quick rough board, not only a text script, in the existing sketch style.
 - Before the board: avatar and one location in two angles. Saved first, then upload or generate.
-- Approval lands the script on the canvas — fully automatic — and every composite starts generating.
+- ~~Approval lands the script on the canvas — fully automatic — and every composite starts generating.~~
+  Replaced 2026-12-16 by D657: Make it makes the clip.
 - Scaffolds and concepts are edited in a minimal admin view.
 - Scaffold fields are fixed or variable; ideas are made by moving the variables within a concept.
 - Several at a time: the person ticks up to 3 ideas, and each becomes its own board and reel.
-- No client approval for template reels: Make it on the rough board approves the script
-  automatically, recorded as the team member's approval from a template.
+- No client approval for template reels: pressing Make it on the rough board is the only approval.
 - (2026-12-10) Step 1 is **Add product**: adding the product to the brand's products, in a
   catalogue's ordinary words. Nothing on screen uses terms or steps a person wouldn't expect there.
 - (2026-12-11) The brand's products are a **new, separate list**. Today there is no product
@@ -535,18 +509,20 @@ shots).
   are a fixed list of seven. A person seen from behind counts as a person on screen (Cyril).
   Twelve Labs was tested and is not adopted.
 
-- (2026-12-16) **Make it has two endings, picked per reel (D654):** a finished clip with a Review
-  step, or the canvas with its composites. The earlier separate "variation" flow is folded into
-  this one; steps 1–4 were the same.
+- (2026-12-16) ~~Make it has two endings, picked per reel (D654): a finished clip with a Review
+  step, or the canvas with its composites.~~ Replaced the same day by D657, below.
+- (2026-12-16) **Make it makes the clip, and that is the end (D657, Cyril).** No canvas ending and no
+  Review step: every reel is made. Steps 1 to 4 are unchanged.
 
 - (2026-12-16) **Every template reel is about 20 s (D655, Cyril).** Not 15–16 s and not up to 25 s.
 
 - (2026-12-16) **A work queue: the Reels list (D656, Cyril).** It belongs to a brand, and the home page
   also shows it across brands, like Recent.
 
-**Open (from combining the two endings, 2026-12-16)**
-- Where an approved clip goes after the Reels list, where it sits under Done: the client's canvas, a
-  list of videos, or the review link.
+**Open (about the clip, 2026-12-16)**
+- Where a made clip goes after the Reels list, where it sits under Done: a list of videos, or the
+  review link.
+- Making a clip again when it is not good enough: with Review gone there is no button for it yet.
 - When a clip is two generations: one voiceover over both parts, or each generation's own voice.
 - A logo end card on clips: none, or the same one on every clip.
 
@@ -578,8 +554,7 @@ shots).
 - About 5 idea lines are shown per concept, chosen to differ most; nonsense combinations are dropped;
   the limit of 3 at a time.
 - Hands-only concepts pick an avatar for the hands; product-only concepts skip it.
-- Composites start on their own only for template reels; ordinary scripts are unchanged (D454).
-- Make it shows the cost of each ending before it spends.
+- Make it shows its cost before it spends.
 - A concept can be on without its clip, showing its one-line idea instead.
 - Two checks before paying for full quality: the assets, then the board.
 - A category can be off while it is set up.
@@ -617,9 +592,7 @@ shots).
    phase 1 has read real reels; it is needed before the second category, not before Skin.
 2. The product card: upload, category, the Skin scaffold, check and save.
 3. The guided flow: concept clips → ideas → assets → rough boards, with the Reels list in both places.
-4. Make it, on the canvas: automatic approval, automatic canvas hand-off, and composites that start
-   on their own.
-5. Make it, as a finished clip: the choice on Make it, the clip, and Review.
+4. Make it: the clip (D657).
 
 ## 13. Does this solve the problem? (checked 2026-12-16)
 
@@ -638,7 +611,7 @@ to do is tracked on the "To do" board of the step-by-step canvas (§3).
 | No reuse of avatars and places | Yes. Saved ones come first, and anything new is saved |
 | A blank page for every script | Yes. A concept gives the format, its variables give the ideas |
 | Story and board kept | Yes. Every reel has a script and a board, fixed before full cost |
-| Storyboard to composites by hand | Yes on the canvas, where composites start alone. The rest of the canvas work is still by hand |
+| Storyboard to composites by hand | Not in this flow: the app makes the clip from the board (D657) |
 | Finished | Partly: gaps 1 and 2 |
 | Quickly | To be measured once it runs: gap 4 |
 | Many times over | Yes, with the Reels list: gap 5 |
@@ -651,12 +624,11 @@ to do is tracked on the "To do" board of the step-by-step canvas (§3).
    about six shots. Only the reading of videos has been tested. The clip is also the last slice, so the
    riskiest part would be learned last. *Proposed: before slice 3 is planned, make clips from
    DermDoc's approved 20 s reel (Night routine), as one 20 s
-   generation and as two joined, and judge them. If they fail, the canvas is the only ending and the
-   "almost no hand edits" aim is not met.*
-2. **An approved clip is not a finished reel, and has nowhere to go.** Where it goes is open (§12).
+   generation and as two joined, and judge them. If they fail, the flow has no ending: since D657
+   there is no canvas route to fall back on.*
+2. **A made clip is not a finished reel, and has nowhere to go.** Where it goes is open (§12).
    Captions, on-screen text, music and the logo end card have no step, though concepts already
-   describe music-only reels and logo lockups. On the canvas ending, everything after the composites
-   is hand work, as today. *Proposed: define "finished" first: what must be in the file that is sent
+   describe music-only reels and logo lockups. *Proposed: define "finished" first: what must be in the file that is sent
    to a brand.*
 3. **Length and beats contradicted each other — settled (D655).** The goal said 20–25 s, the boards
    said 15–16 s, and six beats did not fit the shorter length. Every reel is now about 20 s, and the

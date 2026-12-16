@@ -10610,7 +10610,7 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §9, §11, §12.
 
-### D654 — Make it ends a template reel as a finished clip or on the canvas, picked per reel *(recorded 2026-12-16; refines D648)*
+### D654 — Make it ends a template reel as a finished clip or on the canvas, picked per reel *(recorded 2026-12-16; refines D648; replaced by D657)*
 
 **Decision.** The template flow has one set of steps and two endings. Make it shows both with their costs, and the person picks one for each reel. Finished clip: the app makes the clip from the board's shots (one 15 s generation, or 2 × 8 s joined on a time jump), and a Review step approves it or makes it again. On the canvas: the script lands on the canvas and every composite starts, as D648. The script is approved automatically either way. Open: the length of a template reel, where an approved clip goes, the voice across two generations, a logo end card.
 
@@ -10639,3 +10639,15 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 **Rejected.** A list per brand only (a person on several brands would check each one). One list across brands only (a brand's work would not be found in the brand). Grouping by step (the useful question is what needs a person). A list that can start paid work in bulk (Make it would lose the board as its gate).
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §12, §13.
+
+### D657 — Make it makes a template reel's clip, and that is the end *(recorded 2026-12-16; replaces D654, and D648's canvas hand-off)*
+
+**Decision.** Pressing Make it on a rough board makes that reel's clip: one generation of about 20 s, or two joined on a time jump. When the clip is made the reel is done and sits under Done in the Reels list. A template reel is never sent to the canvas, and there is no Review step after the clip. The cost is shown before Make it spends, and pressing it is the only approval.
+
+**Why.** Cyril's call, the same day as D654: every reel has to be made, so an ending that produces no reel is not an ending, and a review step after the clip is not wanted. One ending is also less to build before the question that matters can be answered: can a video be made from a template instead of a script.
+
+**Rejected.** Two endings picked per reel (D654). The canvas alone (D648): it leaves the video to be made by hand. Keeping Review after the clip.
+
+**Open.** Whether one generation holds the product, the face and the room across the board's shots is untested, and there is now no canvas route to fall back on. Making a clip again has no button without Review. Where a made clip goes after the Reels list.
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §8, §12, §13.
