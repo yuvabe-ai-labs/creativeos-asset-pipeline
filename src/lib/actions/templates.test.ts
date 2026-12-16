@@ -17,8 +17,11 @@ vi.mock("@/lib/db/templates", () => ({
 import { addTemplateCategoryAction, saveTemplateCategoryAction, saveTemplateConceptAction } from "./templates";
 
 const category = { id: SKIN_ID, name: cat.name, active: cat.active, productTypes: cat.productTypes, fields: cat.fields };
-const { id: _id, sort: _sort, ...rest } = nightRoutine;
-const concept = { ...rest, id: null as string | null };
+const concept = {
+  id: null as string | null, categoryId: nightRoutine.categoryId, name: nightRoutine.name, idea: nightRoutine.idea, clipUrl: nightRoutine.clipUrl,
+  productTypes: nightRoutine.productTypes, onScreen: nightRoutine.onScreen, sound: nightRoutine.sound, lengthSeconds: nightRoutine.lengthSeconds,
+  beats: nightRoutine.beats, variables: nightRoutine.variables, active: nightRoutine.active,
+};
 
 beforeEach(() => {
   for (const fn of Object.values(m)) fn.mockReset();
