@@ -85,3 +85,5 @@ spike-*.json
 brag-output
 
 .agents
+# Throwaway spikes: evidence for a decision, never source and never copied from
+spikes/
