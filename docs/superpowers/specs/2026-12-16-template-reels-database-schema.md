@@ -4,7 +4,7 @@ Companion to [the design spec](2026-12-09-template-reels-design.md) §9 and deci
 It covers slice 1 only, the Templates admin. Later slices (products, ideas, reels) will add their
 own tables and get their own section here when they are planned.
 
-The same thing as a picture: https://claude.ai/artifact/5bydtxvb7Y8imgrXCVvE49 (private to Cyril until shared).
+The diagrams below are also a page: https://claude.ai/artifact/5bydtxvb7Y8imgrXCVvE49 (private to Cyril until shared).
 
 The short reference for every table in the app is [docs/database-schema.md](../../database-schema.md);
 this page is the longer explanation of the two new ones.
@@ -18,43 +18,9 @@ admin and shared by every agency, so neither has an agency or client on it.
 
 ## The tables
 
-```mermaid
-erDiagram
-    template_categories ||--o{ template_concepts : "has"
-    background_jobs }o..o| template_concepts : "a draft, until saved"
+![The two tables, the shape of their JSON lists, and how beats and variables point at a field by its key](../../architecture/template-reels-tables.png)
 
-    template_categories {
-        uuid id PK
-        text key UK "skin; never changes"
-        text name
-        boolean active "false while being set up"
-        text_array product_types "Night cream, Serum, ..."
-        jsonb fields "ordered list, see below"
-        int sort
-        uuid updated_by FK "auth.users"
-    }
-    template_concepts {
-        uuid id PK
-        uuid category_id FK "deleted with its category"
-        text name "unique within a category"
-        text idea
-        text clip_url "null until a video is added"
-        text_array product_types "empty = every type"
-        text on_screen "person, hands or none"
-        text sound "voice or music"
-        int length_seconds "5 to 60; the clip's length"
-        jsonb beats "ordered list, see below"
-        jsonb variables "list, see below"
-        boolean active
-        int sort
-        uuid updated_by FK "auth.users"
-    }
-    background_jobs {
-        uuid id PK
-        text kind "template-concept-draft"
-        jsonb result "the draft"
-    }
-```
+Solid boxes are tables. Dashed boxes are the shape of one item in a JSON list column.
 
 Both tables also have `created_at` and `updated_at`.
 
@@ -110,17 +76,7 @@ Both tables also have `created_at` and `updated_at`.
 
 ## How a concept gets into the table
 
-```mermaid
-flowchart TD
-    A[Super admin uploads a video] --> B[Video goes straight to storage<br/>template-clips/]
-    B --> C[A background job starts<br/>kind: template-concept-draft]
-    C --> D[The app measures length and cuts<br/>ffmpeg]
-    D --> E[Gemini describes the video<br/>beats snap to the measured cuts]
-    E --> F[(background_jobs.result<br/>the draft)]
-    F --> G[The concept page shows the draft<br/>the admin corrects it]
-    G -->|Save concept| H[(template_concepts)]
-    G -->|leaves without saving| I[Nothing is stored]
-```
+![A video is uploaded, read by a background job into a draft, and saved as a concept only when the admin presses Save concept](../../architecture/template-reels-video-to-concept.png)
 
 ## What the app refuses, to keep the rows consistent
 
