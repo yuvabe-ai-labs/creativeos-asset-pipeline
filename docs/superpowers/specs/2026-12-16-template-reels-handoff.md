@@ -3,6 +3,26 @@
 Read this first, then the spec, then the plan for slice 1. **No product code exists yet.** The design
 and the mockups are done; the next job is to bring the slice 1 plan up to date and build it.
 
+## Where it stands (2026-12-16, evening)
+
+**Slice 1, the Templates admin, is built** on `feat/template-reels` (not pushed). The plan was
+brought up to date first; the two sections below ("First: update the slice 1 plan" and "Then: build
+slice 1") are done and kept for the record.
+
+Owed before it can be used:
+
+1. Cyril applies `supabase/migrations/0119_reel_templates.sql` (steps and checks are in
+   `docs/auth-production-migration.md`).
+2. A Trigger.dev deploy on staging, for the `template-concept-draft` task. Locally, a dev worker.
+3. A click-through in the browser. Nothing has been opened in a browser yet: the tables did not exist.
+4. Plan Task 12, step 5: read one real reel and write down what the draft got right and wrong.
+
+Written in with the suggested values, still Cyril's to confirm: Night routine has 6 beats, and every
+seeded concept is 20 s. Changing either is a few seed lines and three test strings, as long as 0119
+has not been applied anywhere.
+
+Leave Skin off until slice 3: "From a template" does not exist yet. Slices 2 to 5 each need a plan.
+
 ## To start a new conversation
 
 > Read `.claude/worktrees/template-reels/docs/superpowers/specs/2026-12-16-template-reels-handoff.md`
