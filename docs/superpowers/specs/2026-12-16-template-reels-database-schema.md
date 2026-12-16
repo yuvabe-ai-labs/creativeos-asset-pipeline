@@ -4,6 +4,8 @@ Companion to [the design spec](2026-12-09-template-reels-design.md) §9 and deci
 It covers slice 1 only, the Templates admin. Later slices (products, ideas, reels) will add their
 own tables and get their own section here when they are planned.
 
+The same thing as a picture: https://claude.ai/artifact/5bydtxvb7Y8imgrXCVvE49 (private to Cyril until shared).
+
 The short reference for every table in the app is [docs/database-schema.md](../../database-schema.md);
 this page is the longer explanation of the two new ones.
 
