@@ -10666,12 +10666,10 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 ### D659 — Every clip made for a template reel is kept as a version *(recorded 2026-12-16; refines D658)*
 
-**Decision.** Making a reel again adds a version of its clip and never replaces the earlier one. A reel keeps every generation, the way a node on the canvas keeps its versions. Only clips are versioned for now; a redrawn board is not.
+**Decision.** Making a reel again adds a version of its clip and never replaces the earlier one. A reel keeps every generation, the way a node on the canvas keeps its versions. The client review link shows the latest version. Only clips are versioned for now; a redrawn board is not.
 
 **Why.** Cyril's call: the generations are needed for evals, to compare what was made from the same reel, and the canvas already works this way.
 
 **Rejected.** Replacing the clip on each retry (nothing left to compare). Versioning boards as well (asked, then set aside for now).
-
-**Open.** Which version the client review link shows.
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §8, §12.

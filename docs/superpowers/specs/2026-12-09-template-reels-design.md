@@ -320,7 +320,7 @@ is made the reel is done. It sits under Done in the Reels list, where it can be 
 
 **Every clip made is kept (D659).** Making a reel again adds a version; it never replaces the one
 before. A reel keeps all its generations, the way a node on the canvas keeps its versions, so they
-can be compared and used for evals. Only the clips are kept this way for now: a board that is
+can be compared and used for evals. The client review link always shows the latest one. Only the clips are kept this way for now: a board that is
 redrawn is not versioned.
 
 There is no other ending. A template reel is never sent to the canvas, and there is no Review step
@@ -537,8 +537,8 @@ shots).
   whole board can be redrawn first.
 
 **Open (about the clip, 2026-12-16)**
-- (decided, D659) When a clip is made again the earlier ones are kept. Still open: which version
-  the review link shows.
+- (decided, D659) When a clip is made again the earlier ones are kept, and the review link
+  shows the latest.
 - Whether a redrawn board keeps its earlier versions too (not for now, Cyril).
 - With two generations, whether one part can be made again alone.
 - When a clip is two generations: one voiceover over both parts, or each generation's own voice.
