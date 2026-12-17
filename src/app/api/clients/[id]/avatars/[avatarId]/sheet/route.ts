@@ -8,7 +8,9 @@ import { runAvatarGeneration } from "@/lib/avatars/generate";
 import { generationToImage } from "@/lib/avatars/rows";
 import { cutSheetIntoViews } from "@/lib/avatars/sheet-cut";
 import { withStatus } from "@/lib/avatars/utils";
-import { AVATAR_SHEET_ASPECT, AVATAR_VIEWS, AVATAR_VIEW_LABELS } from "@/lib/avatars/constants";
+import {
+  AVATAR_SHEET_ASPECT, AVATAR_SHEET_GUIDANCE_MAX, AVATAR_VIEWS, AVATAR_VIEW_LABELS,
+} from "@/lib/avatars/constants";
 import type { AvatarImage, AvatarViewId } from "@/lib/avatars/schema";
 import { getAiCatalog } from "@/lib/ai-models/catalog";
 import { imageRun } from "@/lib/image-gen/image-run";
@@ -20,8 +22,12 @@ import { buildAvatarSheetPrompt } from "@/prompts/avatar-character";
 export const maxDuration = 300;
 
 // A `views` list from an older client is ignored (zod drops unknown keys): the sheet is one
-// image, so its views are always made together.
-const SheetSchema = z.object({ modelId: z.string().min(1) });
+// image, so its views are always made together. `guidance` (D650) is the operator's optional
+// direction for the views; absent or blank, the prompt is the same as before.
+const SheetSchema = z.object({
+  modelId: z.string().min(1),
+  guidance: z.string().max(AVATAR_SHEET_GUIDANCE_MAX).optional(),
+});
 
 const FRONT_CHANGED = "The front image changed while the sheet was generating. Generate it again.";
 const CUT_FAILED = "The sheet was made but could not be split into views. Generate it again.";
@@ -37,7 +43,12 @@ export async function POST(
   return withClient(req, params, { need: "generate" }, async (clientId, client, caller) =>
     withTryCatch("Could not generate the profile sheet.", async () => {
       const parsed = SheetSchema.safeParse(await req.json().catch(() => null));
-      if (!parsed.success) return apiError("Choose a model.", 400);
+      if (!parsed.success) {
+        const tooLong = parsed.error.issues.some((i) => i.path[0] === "guidance");
+        return apiError(
+          tooLong ? `Keep the direction under ${AVATAR_SHEET_GUIDANCE_MAX} characters.` : "Choose a model.", 400,
+        );
+      }
       // D563 — an avatar has no node, so a hidden model is refused here like a retired one.
       const [catalog, current] = await Promise.all([getAiCatalog(), getAvatar(clientId, avatarId)]);
       const run = imageRun(catalog, parsed.data.modelId);
@@ -52,7 +63,7 @@ export async function POST(
         made = await runAvatarGeneration({
           clientId, avatarId, orgId: client.org_id, userId: caller.userId, userEmail: caller.email,
           slot: "sheet", modelId: parsed.data.modelId, aspect: AVATAR_SHEET_ASPECT,
-          prompt: buildAvatarSheetPrompt(frontPrompt), referenceUrls: [frontUrl], batchId: null,
+          prompt: buildAvatarSheetPrompt(frontPrompt, parsed.data.guidance), referenceUrls: [frontUrl], batchId: null,
         });
       } catch (e) {
         if (e instanceof CreditLimitError) return apiError(e.message, 402);

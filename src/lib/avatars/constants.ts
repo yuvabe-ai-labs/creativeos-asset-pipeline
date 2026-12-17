@@ -75,6 +75,8 @@ export const AVATAR_VIEW_DIRECTIONS: Record<AvatarViewId, string> = {
 export const AVATAR_BATCH_DEFAULT = 4;
 export const AVATAR_BATCH_MAX = 8;
 export const AVATAR_DESCRIPTION_MAX = 1500;
+// D650 — the Profile sheet step's optional direction for the four views.
+export const AVATAR_SHEET_GUIDANCE_MAX = 1500;
 
 export const AVATAR_STYLES = [
   { id: "photoreal", label: "Photoreal", phrase: "Photorealistic, natural skin texture, shot on a full-frame camera." },
@@ -104,8 +106,12 @@ export const ANY = "any";
 
 // Appended to every front prompt. These are the conditions that make a usable face reference,
 // so the operator cannot write them away.
+// "Waist-up" alone lost to a description naming trousers or shoes: the model drew the whole body
+// from above to show the feet. The crop and the camera height are stated outright, so the lower
+// garments reach the four views through the description (D462) and never reframe the front.
 export const AVATAR_FRAMING_CLAUSE =
-  "One person only, facing the camera, waist-up, neutral relaxed expression, even soft light, " +
+  "One person only, facing the camera, waist-up: cropped at the waist even when trousers or shoes " +
+  "are described, camera at eye level. Neutral relaxed expression, even soft light, " +
   "plain light-grey seamless background, no text, no logos, no props in hand.";
 
 // D297 — which video models an avatar can be used with, by the kind of face it has (spec §8).

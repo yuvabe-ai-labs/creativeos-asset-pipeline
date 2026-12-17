@@ -193,7 +193,7 @@ export function AvatarStudio({
           />
         </Card>
 
-        {!lookStep && <AvatarStudioSummary avatar={avatar} name={s.name} />}
+        {!lookStep && <AvatarStudioSummary avatar={avatar} name={s.name} changingLook={g.sheetPhase === "look"} />}
       </div>
     </section>
     </>

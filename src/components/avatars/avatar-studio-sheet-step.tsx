@@ -6,6 +6,8 @@ import type { useAvatarStudio } from "@/hooks/use-avatar-studio";
 import { Button } from "@/components/ui/button";
 import { FullScreenImageZoom } from "@/components/shared/full-screen-image-zoom";
 import { sheetKind } from "@/lib/avatars/utils";
+import { sheetModelFor } from "@/lib/avatars/generation";
+import { useImageModels } from "@/hooks/queries/ai-models";
 import { AvatarSheetGenerate } from "./avatar-sheet-generate";
 import { AvatarSheetImage } from "./avatar-sheet-image";
 
@@ -26,6 +28,7 @@ export function AvatarStudioSheetStep({ studio: s, generation: g }: Props) {
   const older = kind === "three-view" || kind === "uploaded" ? avatar?.sheet ?? null : null;
   const working = s.uploading !== null || g.generatingSheet || g.picking !== null;
   const label = kind === "four-view" ? "Regenerate the four views" : "Generate the four views";
+  const images = useImageModels();
 
   return (
     <>
@@ -50,9 +53,12 @@ export function AvatarStudioSheetStep({ studio: s, generation: g }: Props) {
       <AvatarSheetGenerate
         label={label}
         generating={g.generatingSheet}
+        phase={g.sheetPhase}
         disabled={working || !avatar?.front}
-        modelId={g.sheetModelId}
-        onModelChange={g.setSheetModelId}
+        modelId={sheetModelFor(images, avatar?.front)}
+        guidance={g.sheetGuidance}
+        onGuidanceChange={g.setSheetGuidance}
+        canChangeLook={avatar?.front?.source.kind === "generated"}
         onGenerate={g.generateSheet}
       />
       {showOlder && older && (

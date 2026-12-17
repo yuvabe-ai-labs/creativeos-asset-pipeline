@@ -96,6 +96,15 @@ describe("the turnaround sheet (D395)", () => {
     expect(prompt).not.toContain("as described when the reference image was made");
   });
 
+  // D650 — the operator's optional direction for the views.
+  it("adds the operator's direction when given, and nothing when it is blank", () => {
+    const directed = buildAvatarSheetPrompt(undefined, "  Hands clasped in front.  ");
+    expect(directed).toContain("Direction for these views: Hands clasped in front. Follow it in every view");
+    expect(directed.indexOf("Direction for these views")).toBeLessThan(directed.indexOf("Exactly four figures"));
+    expect(buildAvatarSheetPrompt(undefined, "   ")).toBe(prompt);
+    expect(buildAvatarSheetPrompt(undefined, undefined)).toBe(prompt);
+  });
+
   it("asks for all four views in one image, in the order the route cuts them", () => {
     expect(SHEET_ORDER).toEqual(AVATAR_VIEWS);
     expect(prompt).toContain("turnaround sheet");
