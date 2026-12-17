@@ -7,8 +7,8 @@ import type { StatusLine } from "@/lib/journey/thread/schema";
 import { addValue as addAnswer, removeValue as removeAnswer, setFixed as setFixedAnswer } from "@/lib/products/answers";
 import { READ_FAILED, templatePath } from "@/lib/products/constants";
 import {
-  applyReading, emptyProductForm, formFromProduct, isReadingLive, mayStartReading, readingLandsAtOnce, readingLines, readingStarting,
-  toProductForm, unsupportedLine, type ProductFormState,
+  applyReading, emptyProductForm, formFromProduct, isReadingLive, mayStartReading, readingLandsAtOnce, readingLines, readingStarting, pendingStartFor,
+  toProductForm, unsupportedLine, type PendingStart, type ProductFormState,
 } from "@/lib/products/read/view";
 import { LIMITS, type ClientProduct, type ProductRead } from "@/lib/products/schema";
 import type { TemplateCategory } from "@/lib/templates/schema";
@@ -39,7 +39,9 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
     product ? formFromProduct(product, categories.find((c) => c.id === product.categoryId)?.name ?? "") : emptyProductForm());
   const [saved, setSaved] = useState(form); // what was last saved (a new product: nothing yet)
   const [baseline, setBaseline] = useState(form); // what was last saved or read
-  const [startedJob, setStartedJob] = useState<string | null>(null); // the job this page last started
+  const [pendingStart, setPendingStart] = useState<PendingStart | null>(null); // started here, not in the address yet
+  const address = useRef(jobId); // the address's job now, for the start's answer
+  useEffect(() => { address.current = jobId; }, [jobId]);
   const [offered, setOffered] = useState<Offer | null>(null);
   const startedHere = useRef(new Set<string>());
   const startedFrom = useRef<ProductFormState | null>(null); // the form when this page last started a reading
@@ -95,8 +97,10 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
   const lost = Boolean(jobId) && isDraftLost(status.error); // the reading can no longer be found
-  // Starting until the address carries the new job: the old one is still there meanwhile.
-  const starting = readingStarting(start.isPending, startedJob, jobId);
+  // Starting until the address moves on: until then it still names the old reading.
+  const pending = pendingStartFor(pendingStart, jobId);
+  if (pending !== pendingStart) setPendingStart(pending); // the address moved on: forget it (set during render, as React advises)
+  const starting = readingStarting(start.isPending, pending);
   const failed = !starting && (start.isError || lost || data?.status === "failed");
   const live = starting || (Boolean(jobId) && !failed && isReadingLive(data));
   let lines: StatusLine[] = [];
@@ -114,7 +118,7 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
     start.mutate(form.pictures.map((p) => p.url), {
       onSuccess: ({ jobId: next }) => {
         startedHere.current.add(next);
-        setStartedJob(next);
+        setPendingStart({ job: next, from: address.current });
         router.replace(`${pathname}?job=${next}`, { scroll: false });
       },
     });

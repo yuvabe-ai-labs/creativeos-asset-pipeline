@@ -85,10 +85,19 @@ export const unsupportedLine = (categories: string[]) => `This kind of product i
 export const toProductForm = ({ categoryId, name, productType, pictures, details }: ProductFormState): ProductForm =>
   ({ categoryId, name, productType, pictures, details });
 
-/** Whether this page is starting a reading: the start request is in flight, or it has answered and
- *  the address does not carry its job yet (until then the address still names the old reading). */
-export const readingStarting = (requesting: boolean, startedJob: string | null, jobId: string | null) =>
-  requesting || (startedJob !== null && startedJob !== jobId);
+/** A reading this page started whose job the address does not carry yet. `from` is the address's
+ *  job when the start answered: until the address changes, it still names the old reading. */
+export type PendingStart = { job: string; from: string | null };
+
+/** The pending start, kept only while the address is as it was when the start answered. The first
+ *  change of the address ends it, whatever it changes to: the new job (the page now follows it), Back,
+ *  or another navigation that superseded ours. So it never outlives that one window. */
+export const pendingStartFor = (pending: PendingStart | null, jobId: string | null): PendingStart | null =>
+  pending && jobId === pending.from ? pending : null;
+
+/** Whether this page is starting a reading: the request is in flight, or it answered and the address
+ *  has not moved on yet. */
+export const readingStarting = (requesting: boolean, pending: PendingStart | null) => requesting || pending !== null;
 
 /** Fill in details (again, or Try again) may start a reading only with a picture in, every upload
  *  done, and no reading starting or running: each one is paid for. */

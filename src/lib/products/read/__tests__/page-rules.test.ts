@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { skinCategory } from "../../__tests__/fixtures";
 import { emptyDetails } from "../../answers";
-import { mayStartReading, productCategoryToLoad, readingStarting, toProductForm, type ProductFormState } from "../view";
+import { mayStartReading, pendingStartFor, productCategoryToLoad, readingStarting, toProductForm, type PendingStart, type ProductFormState } from "../view";
 
 const state: ProductFormState = {
   categoryId: "skin", categoryName: "Skin", name: "Glow Serum", productType: "Serum",
@@ -18,17 +18,32 @@ describe("toProductForm", () => {
 });
 
 describe("readingStarting", () => {
+  const answered: PendingStart = { job: "job-2", from: "job-1" }; // the start answered while the address named job-1
+  /** The pending start through a run of addresses, as the page re-checks it on every render. */
+  const through = (addresses: Array<string | null>) =>
+    addresses.reduce<{ pending: PendingStart | null; seen: boolean[] }>((acc, jobId) => {
+      const pending = pendingStartFor(acc.pending, jobId);
+      return { pending, seen: [...acc.seen, readingStarting(false, pending)] };
+    }, { pending: answered, seen: [] }).seen;
+
   it("is starting while the start request is in flight", () => {
-    expect(readingStarting(true, null, null)).toBe(true);
+    expect(readingStarting(true, null)).toBe(true);
   });
-  it("is still starting once it answered, until the address carries the new job", () => {
-    // The old job (failed or finished) is still in the address: no second start in that window.
-    expect(readingStarting(false, "job-2", "job-1")).toBe(true);
-    expect(readingStarting(false, "job-2", null)).toBe(true);
+  it("is still starting once it answered, while the address still names the old reading", () => {
+    expect(through(["job-1", "job-1"])).toEqual([true, true]);
+    expect(pendingStartFor({ job: "job-2", from: null }, null)).not.toBeNull(); // a new product's page, no job yet
   });
-  it("stops once the address carries it, or when nothing was started", () => {
-    expect(readingStarting(false, "job-2", "job-2")).toBe(false);
-    expect(readingStarting(false, null, "job-1")).toBe(false);
+  it("matched, then Back: forgotten once the address carried it, so Back does not stick", () => {
+    expect(through(["job-1", "job-2", "job-1"])).toEqual([true, false, false]);
+    expect(through(["job-2", null])).toEqual([false, false]);
+  });
+  it("never matched, then the address changed: not starting for good", () => {
+    expect(through(["job-1", "job-3"])).toEqual([true, false]);
+    expect(through(["job-1", null, "job-1"])).toEqual([true, false, false]);
+  });
+  it("is not starting when nothing was started", () => {
+    expect(readingStarting(false, null)).toBe(false);
+    expect(pendingStartFor(null, "job-1")).toBeNull();
   });
 });
 
