@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   avatarImageParams, seedanceFaceModelLabel, avatarWorksWith, buildAvatarFrontPrompt, estimateSheetCredits,
+  buildAvatarLookEditPrompt, estimateLookEditCredits, sheetModelFor,
   estimateAvatarImageCostUsd, estimateAvatarImageCredits, groupCandidatesByBatch,
   imageModelWorksWith, isSeedanceFaceModel, listSentence, mergeCandidates,
 } from "../generation";
@@ -62,6 +63,41 @@ describe("estimateSheetCredits (D395)", () => {
     }, S));
     expect(estimateSheetCredits(images, seededPrice("gemini:gemini-3.1-flash-image"), "gemini:gemini-3.1-flash-image", S)).toBeGreaterThan(0);
     expect(estimateSheetCredits(images, null, "nope:none", S)).toBeNull();
+  });
+});
+
+describe("sheetModelFor — the Profile sheet uses the look's model", () => {
+  const seedream = { ...GENERATED, modelId: SEEDANCE_FACE_MODEL_ID };
+
+  it("is the model the look was generated with, while it is live", () => {
+    expect(sheetModelFor(images, makeImage(seedream))).toBe(SEEDANCE_FACE_MODEL_ID);
+  });
+
+  it("falls back to the sheet default for an uploaded photo or no look", () => {
+    expect(sheetModelFor(images, makeImage())).toBe(AVATAR_DEFAULT_SHEET_MODEL_ID);
+    expect(sheetModelFor(images, null)).toBe(AVATAR_DEFAULT_SHEET_MODEL_ID);
+  });
+
+  it("falls back to the sheet default when the look's model is no longer live", () => {
+    const hidden = imageModelsFrom(withModel(seededModelCatalog(), SEEDANCE_FACE_MODEL_ID, { status: "hidden" }));
+    expect(sheetModelFor(hidden, makeImage(seedream))).toBe(AVATAR_DEFAULT_SHEET_MODEL_ID);
+  });
+});
+
+describe("changing the look (D651)", () => {
+  it("keeps the person and the framing, and changes only what the operator says", () => {
+    const prompt = buildAvatarLookEditPrompt("  The saree is royal blue with a gold border.  ");
+    expect(prompt).toContain("keep the same face, hair, skin tone, build, age and expression");
+    expect(prompt).toContain("Change only this: The saree is royal blue with a gold border.");
+    expect(prompt.endsWith(AVATAR_FRAMING_CLAUSE)).toBe(true);
+  });
+
+  it("costs one front-shaped image with the current front as its reference", () => {
+    const nb = "gemini:gemini-3.1-flash-image";
+    expect(estimateLookEditCredits(images, seededPrice(nb), nb, S)).toBe(estimateAvatarImageCredits(images, seededPrice(nb), {
+      modelId: nb, aspect: AVATAR_FRONT_ASPECT, referenceCount: 1,
+    }, S));
+    expect(estimateLookEditCredits(images, null, "nope:none", S)).toBeNull();
   });
 });
 

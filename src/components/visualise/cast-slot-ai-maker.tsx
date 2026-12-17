@@ -3,12 +3,13 @@
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
+import { Textarea } from "@/components/ui/textarea";
 import { AvatarCreditCost } from "@/components/avatars/avatar-credit-cost";
 import { useCreditSettings, useImageModels, useModelPrice } from "@/hooks/queries/ai-models";
 import { estimateSheetCredits } from "@/lib/avatars/generation";
 import type { Avatar } from "@/lib/avatars/schema";
 import { estimateMakeCredits, nextMakerStep } from "@/lib/scripts/visualise/maker";
+import { CAST_INSTRUCTIONS_MAX } from "@/lib/scripts/visualise/constants";
 
 // Spec §5.2 — AI-generated: made from the person's description, with avatar instructions and
 // Regenerate avatar. A generated face that belongs to the library changes in every script.
@@ -33,20 +34,19 @@ export function CastSlotAiMaker({ avatar, modelId, busy, onMake }: {
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id} className="text-xs text-muted-foreground">Avatar instructions</Label>
-      {/* D465 — compact: the instructions and the button on one row, under the avatar. */}
-      <div className="flex flex-wrap gap-2">
-        <InputGroup className="min-w-48 flex-1">
-          <InputGroupInput
-            id={id}
-            value={instructions}
-            maxLength={300}
-            disabled={busy}
-            className="text-sm"
-            placeholder="Instructions, e.g. greyer at the temples"
-            onChange={(e) => setInstructions(e.target.value)}
-          />
-        </InputGroup>
-        <div className="flex shrink-0 flex-wrap gap-2">
+      {/* The instructions get room to wrap (three lines); the buttons sit below, on the right. */}
+      <div className="flex flex-col gap-2">
+        <Textarea
+          id={id}
+          value={instructions}
+          maxLength={CAST_INSTRUCTIONS_MAX}
+          rows={3}
+          disabled={busy}
+          className="text-sm"
+          placeholder="Instructions, e.g. greyer at the temples"
+          onChange={(e) => setInstructions(e.target.value)}
+        />
+        <div className="flex flex-wrap justify-end gap-2">
           {!hasFace ? (
             <Button disabled={busy || makeCredits === null} onClick={() => onMake(instructions, false)}>
               Make avatar <AvatarCreditCost credits={makeCredits} />
