@@ -80,3 +80,22 @@ export function readingLandsAtOnce({ form, startedFrom, baseline, isNew }: {
 }
 
 export const unsupportedLine = (categories: string[]) => `This kind of product isn't supported yet. Right now: ${categories.join(", ")}.`;
+
+/** Only what is stored: the form state also carries the category's name, for showing. */
+export const toProductForm = ({ categoryId, name, productType, pictures, details }: ProductFormState): ProductForm =>
+  ({ categoryId, name, productType, pictures, details });
+
+/** Whether this page is starting a reading: the start request is in flight, or it has answered and
+ *  the address does not carry its job yet (until then the address still names the old reading). */
+export const readingStarting = (requesting: boolean, startedJob: string | null, jobId: string | null) =>
+  requesting || (startedJob !== null && startedJob !== jobId);
+
+/** Fill in details (again, or Try again) may start a reading only with a picture in, every upload
+ *  done, and no reading starting or running: each one is paid for. */
+export const mayStartReading = ({ starting, live, pictures, uploading }: { starting: boolean; live: boolean; pictures: number; uploading: boolean }) =>
+  !starting && !live && pictures > 0 && !uploading;
+
+/** The category a saved product's page must load besides the active ones: its own, when it has
+ *  since been switched off. Null when it is among them. */
+export const productCategoryToLoad = (active: ReadonlyArray<{ id: string }>, categoryId: string): string | null =>
+  active.some((c) => c.id === categoryId) ? null : categoryId;

@@ -4,6 +4,7 @@ import { ThreadStatusLines } from "@/components/journey/thread-status-lines";
 import { EditableField } from "@/components/nodes/editable-field";
 import { Button } from "@/components/ui/button";
 import { detailsForFields } from "@/lib/products/answers";
+import { mayStartReading } from "@/lib/products/read/view";
 import { ProductDetailRows } from "./product-detail-rows";
 import { ProductReelRows } from "./product-reel-rows";
 import type { useAddProductForm } from "./use-add-product-form";
@@ -13,7 +14,7 @@ import type { useAddProductForm } from "./use-add-product-form";
 export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeof useAddProductForm>; clientName: string }) {
   const { form, category, lines, live, failed, unsupported } = api;
   const uploading = api.uploads.some((u) => !u.problem);
-  const cannotRead = live || uploading || form.pictures.length === 0;
+  const cannotRead = !mayStartReading({ starting: api.starting, live, pictures: form.pictures.length, uploading });
   const hasForm = Boolean(form.categoryId);
   const cannotSave = api.saving || live || uploading || !form.name.trim() || !form.productType || form.pictures.length === 0
     || (!api.isNew && !api.changed);
@@ -33,7 +34,7 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
           <ThreadStatusLines lines={lines} live={live} />
           {live && <p className="text-sm text-muted-foreground">You can leave this page; the details will be here when you come back.</p>}
           {failed && (
-            <Button type="button" variant="outline" size="sm" className="w-fit" disabled={cannotRead || api.starting} onClick={api.fill}>Try again</Button>
+            <Button type="button" variant="outline" size="sm" className="w-fit" disabled={cannotRead} onClick={api.fill}>Try again</Button>
           )}
         </div>
       )}
@@ -74,7 +75,7 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
             </div>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-            <Button variant="outline" disabled={cannotRead || api.starting} onClick={api.fill}>Fill in details again</Button>
+            <Button variant="outline" disabled={cannotRead} onClick={api.fill}>Fill in details again</Button>
             <div className="flex flex-col items-end gap-1">
               <Button disabled={cannotSave} onClick={api.submit}>
                 {api.isNew ? (api.saving ? "Adding…" : "Add product") : api.saving ? "Saving…" : "Save changes"}

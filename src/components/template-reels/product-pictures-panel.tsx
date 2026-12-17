@@ -7,7 +7,7 @@ import { PRODUCT_PICTURE_EXTENSIONS, PRODUCT_PICTURES_MAX } from "@/lib/products
 import type { ProductPicture } from "@/lib/products/schema";
 import { ChooseProductDialog } from "./choose-product-dialog";
 import { ProductLinkPlaceholder } from "./product-link-placeholder";
-import type { PictureUpload } from "./use-add-product-form";
+import type { PictureUpload } from "./use-picture-uploads";
 
 const ACCEPT = PRODUCT_PICTURE_EXTENSIONS.map((e) => `.${e}`).join(",");
 

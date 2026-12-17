@@ -120,6 +120,11 @@ describe("AddProduct", () => {
     }
   });
 
+  it("no second reading while one is starting: Fill in details again is disabled", () => {
+    vi.mocked(useAddProductForm).mockReturnValue(api({ form: filled, category: skinCategory, starting: true, live: true, lines: [{ text: "Starting…", state: "running" }] }));
+    expect(buttonWith(render(), "Fill in details again")).toMatch(DISABLED);
+  });
+
   it("a saved product says Save changes, not Add product", () => {
     vi.mocked(useAddProductForm).mockReturnValue(api({ form: filled, category: skinCategory, isNew: false, changed: false }));
     const html = render({ product: { ...filled, id: "p1", clientId: "c1" } });

@@ -3,7 +3,8 @@ import * as z from "zod";
 import { loadClientPage } from "@/lib/permissions/page";
 import { redirectUnlessKbReady } from "@/lib/clients/kb-gate";
 import { scriptsLocked } from "@/lib/journey/stages";
-import { listActiveTemplateCategories } from "@/lib/db/templates";
+import { getTemplateCategoryOnly, listActiveTemplateCategories } from "@/lib/db/templates";
+import { productCategoryToLoad } from "@/lib/products/read/view";
 import { getClientProduct } from "@/lib/db/products";
 import { ScriptBreadcrumb } from "@/components/scripts/script-breadcrumb";
 import { AddProduct } from "@/components/template-reels/add-product";
@@ -20,13 +21,18 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   if (!z.uuid().safeParse(productId).success) notFound();
 
   // Only this client's product: another brand's id finds nothing.
-  const [categories, product] = await Promise.all([listActiveTemplateCategories(), getClientProduct(client.id, productId)]);
+  const [active, product] = await Promise.all([listActiveTemplateCategories(), getClientProduct(client.id, productId)]);
   if (!product) notFound();
+  // A product whose category has since been switched off still shows its details: one more query,
+  // only then.
+  const ownId = productCategoryToLoad(active, product.categoryId);
+  const own = ownId ? await getTemplateCategoryOnly(ownId) : null;
+  const categories = own ? [...active, own] : active;
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
       <ScriptBreadcrumb client={client} title={product.name} />
-      {categories.length === 0 ? (
+      {active.length === 0 ? (
         <TemplatesNotSetUp clientSlug={client.slug} />
       ) : (
         // Keyed by the product, so choosing another one starts its form afresh.

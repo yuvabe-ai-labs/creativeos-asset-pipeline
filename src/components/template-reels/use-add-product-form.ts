@@ -7,22 +7,18 @@ import type { StatusLine } from "@/lib/journey/thread/schema";
 import { addValue as addAnswer, removeValue as removeAnswer, setFixed as setFixedAnswer } from "@/lib/products/answers";
 import { READ_FAILED, templatePath } from "@/lib/products/constants";
 import {
-  applyReading, emptyProductForm, formFromProduct, isReadingLive, pictureProblem, readingLandsAtOnce, readingLines, unsupportedLine,
-  type ProductFormState,
+  applyReading, emptyProductForm, formFromProduct, isReadingLive, mayStartReading, readingLandsAtOnce, readingLines, readingStarting,
+  toProductForm, unsupportedLine, type ProductFormState,
 } from "@/lib/products/read/view";
-import { LIMITS, type ClientProduct, type ProductForm, type ProductRead } from "@/lib/products/schema";
+import { LIMITS, type ClientProduct, type ProductRead } from "@/lib/products/schema";
 import type { TemplateCategory } from "@/lib/templates/schema";
-import { useAddProduct, useProductReadingStatus, useSaveProduct, useStartProductReading, useUploadProductPicture } from "@/hooks/queries/products";
+import { useAddProduct, useProductReadingStatus, useSaveProduct, useStartProductReading } from "@/hooks/queries/products";
 import { isDraftLost } from "@/hooks/queries/template-drafts";
+import { usePictureUploads } from "./use-picture-uploads";
 
-/** A picture on its way to storage: its own percent, and its own failure with a retry. */
-export type PictureUpload = { id: string; preview: string; name: string; percent: number; problem: string | null };
 type Read = Extract<ProductRead, { supported: true }>;
 type Offer = { read: Read; category: TemplateCategory };
 
-/** Only what is stored: the form state also carries the category's name, for showing. */
-const toProductForm = ({ categoryId, name, productType, pictures, details }: ProductFormState): ProductForm =>
-  ({ categoryId, name, productType, pictures, details });
 const same = (a: ProductFormState, b: ProductFormState) => JSON.stringify(toProductForm(a)) === JSON.stringify(toProductForm(b));
 
 /** Everything the Add a product page does: its form, the pictures' uploads, the reading (its job id
@@ -43,14 +39,16 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
     product ? formFromProduct(product, categories.find((c) => c.id === product.categoryId)?.name ?? "") : emptyProductForm());
   const [saved, setSaved] = useState(form); // what was last saved (a new product: nothing yet)
   const [baseline, setBaseline] = useState(form); // what was last saved or read
-  const [uploads, setUploads] = useState<PictureUpload[]>([]);
+  const [startedJob, setStartedJob] = useState<string | null>(null); // the job this page last started
   const [offered, setOffered] = useState<Offer | null>(null);
-  const files = useRef(new Map<string, { file: File; preview: string }>());
   const startedHere = useRef(new Set<string>());
   const startedFrom = useRef<ProductFormState | null>(null); // the form when this page last started a reading
   const handled = useRef<{ seeded: string | null; applied: string | null }>({ seeded: null, applied: null });
 
-  const uploadPicture = useUploadProductPicture(clientId);
+  const pictures = usePictureUploads(clientId, {
+    have: form.pictures.length,
+    onUploaded: (url) => setForm((f) => ({ ...f, pictures: [...f.pictures, { url }] })),
+  });
   const start = useStartProductReading(clientId);
   const status = useProductReadingStatus(clientId, jobId);
   const add = useAddProduct(clientId);
@@ -96,53 +94,9 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
-  useEffect(() => {
-    const held = files.current;
-    return () => held.forEach(({ preview }) => URL.revokeObjectURL(preview));
-  }, []);
-
-  const patchUpload = (id: string, next: Partial<PictureUpload>) => setUploads((list) => list.map((u) => (u.id === id ? { ...u, ...next } : u)));
-  const dropUpload = (id: string) => {
-    const held = files.current.get(id);
-    if (held) URL.revokeObjectURL(held.preview);
-    files.current.delete(id);
-    setUploads((list) => list.filter((u) => u.id !== id));
-  };
-  function runUpload(id: string) {
-    const held = files.current.get(id);
-    if (!held) return;
-    patchUpload(id, { percent: 0, problem: null });
-    uploadPicture.mutateAsync({ file: held.file, onProgress: (percent) => patchUpload(id, { percent }) }).then(
-      ({ url }) => {
-        if (!files.current.has(id)) return; // removed while it uploaded
-        dropUpload(id);
-        setForm((f) => ({ ...f, pictures: [...f.pictures, { url }] }));
-      },
-      (e: unknown) => {
-        patchUpload(id, { problem: "Couldn't upload" });
-        toast.error(e instanceof Error ? e.message : "Couldn't upload the picture. Try again.");
-      },
-    );
-  }
-  function addFiles(incoming: File[]) {
-    let have = form.pictures.length + uploads.length;
-    const next: PictureUpload[] = [];
-    for (const file of incoming) {
-      const problem = pictureProblem(file, have);
-      if (problem) { toast.error(problem); continue; }
-      have += 1;
-      const id = crypto.randomUUID();
-      const preview = URL.createObjectURL(file);
-      files.current.set(id, { file, preview });
-      next.push({ id, preview, name: file.name, percent: 0, problem: null });
-    }
-    if (next.length === 0) return;
-    setUploads((list) => [...list, ...next]);
-    next.forEach((u) => runUpload(u.id));
-  }
-
   const lost = Boolean(jobId) && isDraftLost(status.error); // the reading can no longer be found
-  const starting = start.isPending;
+  // Starting until the address carries the new job: the old one is still there meanwhile.
+  const starting = readingStarting(start.isPending, startedJob, jobId);
   const failed = !starting && (start.isError || lost || data?.status === "failed");
   const live = starting || (Boolean(jobId) && !failed && isReadingLive(data));
   let lines: StatusLine[] = [];
@@ -152,14 +106,15 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
   const read = !starting && jobId && data?.status === "succeeded" ? data.read : null;
   const unsupported = !read ? null
     : !read.supported ? unsupportedLine(read.categories)
-      : categories.some((c) => c.id === read.categoryId) ? null : unsupportedLine(categories.map((c) => c.name));
+      : categories.some((c) => c.id === read.categoryId) ? null : unsupportedLine(categories.filter((c) => c.active).map((c) => c.name));
 
   function fill() {
-    if (live || form.pictures.length === 0 || uploads.some((u) => !u.problem)) return;
+    if (!mayStartReading({ starting, live, pictures: form.pictures.length, uploading: pictures.uploading })) return;
     startedFrom.current = form;
     start.mutate(form.pictures.map((p) => p.url), {
       onSuccess: ({ jobId: next }) => {
         startedHere.current.add(next);
+        setStartedJob(next);
         router.replace(`${pathname}?job=${next}`, { scroll: false });
       },
     });
@@ -186,14 +141,14 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
   return {
     form,
     category: categories.find((c) => c.id === form.categoryId) ?? null,
-    uploads, isNew, lines, live, starting, failed, unsupported,
+    uploads: pictures.uploads, isNew, lines, live, starting, failed, unsupported,
     /** Whether the form differs from what was last saved (Save changes). */
     changed: !same(form, saved),
     saving: add.isPending || save.isPending,
     offered: offered !== null,
-    addFiles,
-    retryUpload: runUpload,
-    dismissUpload: dropUpload,
+    addFiles: pictures.addFiles,
+    retryUpload: pictures.retry,
+    dismissUpload: pictures.dismiss,
     removePicture: (url: string) => setForm((f) => ({ ...f, pictures: f.pictures.filter((p) => p.url !== url) })),
     fill,
     setName: (value: string) => {
