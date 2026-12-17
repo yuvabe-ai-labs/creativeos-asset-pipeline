@@ -95,3 +95,33 @@ export function sourceLabel(source: AnswerSource | null, value: string): string 
   if (!value.trim() || !source) return NOT_FOUND;
   return SOURCE_LABEL[source];
 }
+
+/**
+ * Keeps only what the category asks for: a key that is one of its fields, of the right kind (never
+ * product_type), every value trimmed and cut to its limit. Empty values leave a row; a fixed answer
+ * the person cleared stays only while it remembers what the app first found.
+ */
+export function detailsForCategory(details: ProductDetails, fields: readonly ScaffoldField[]): ProductDetails {
+  const fixed: Record<string, FixedAnswer> = {};
+  const variable: Record<string, VariableAnswer> = {};
+  for (const field of fields) {
+    if (field.key === PRODUCT_TYPE_FIELD_KEY) continue;
+    if (field.kind === "fixed") {
+      const a = details.fixed[field.key];
+      if (!a) continue;
+      const value = a.value.trim().slice(0, LIMITS.fixed);
+      const found = a.found.trim().slice(0, LIMITS.fixed);
+      if (value || found) fixed[field.key] = { value, source: a.source, found };
+    } else {
+      const row = details.variable[field.key];
+      if (!row) continue;
+      const values = row.values
+        .map((v) => ({ value: v.value.trim().slice(0, LIMITS.value), source: v.source }))
+        .filter((v) => v.value)
+        .slice(0, LIMITS.values);
+      const removed = row.removed.map((r) => r.trim()).filter(Boolean);
+      variable[field.key] = { values, removed };
+    }
+  }
+  return { fixed, variable, own: details.own };
+}

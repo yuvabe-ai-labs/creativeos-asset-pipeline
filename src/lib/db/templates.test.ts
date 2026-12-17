@@ -4,7 +4,7 @@ import { skin, skinFields, nightRoutine, SKIN_ID } from "@/lib/templates/__tests
 const mockFrom = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom }) }));
 
-import { getTemplateCategory, listActiveTemplateCategories, listTemplateCategories, addTemplateCategory, saveTemplateCategory, saveTemplateConcept } from "./templates";
+import { getTemplateCategory, getTemplateCategoryOnly, listActiveTemplateCategories, listTemplateCategories, addTemplateCategory, saveTemplateCategory, saveTemplateConcept } from "./templates";
 
 type Call = [method: string, ...args: unknown[]];
 /** A stand-in for the chainable Supabase builder: every method returns the chain and is
@@ -46,6 +46,17 @@ describe("template db access", () => {
   it("returns null for a category that isn't there", async () => {
     queue(chain({ data: null }));
     expect(await getTemplateCategory("missing")).toBeNull();
+  });
+  it("reads one category without its concepts, in one query", async () => {
+    const q = chain({ data: skinRow });
+    queue(q);
+    const out = await getTemplateCategoryOnly(SKIN_ID);
+    expect(out?.name).toBe("Skin");
+    expect(q.arg("select")).toBe("id, key, name, active, product_types, fields, sort");
+    expect(q.calls).toContainEqual(["eq", "id", SKIN_ID]);
+    expect(mockFrom).toHaveBeenCalledTimes(1);
+    queue(chain({ data: null }));
+    expect(await getTemplateCategoryOnly("missing")).toBeNull();
   });
   it("returns a category with its concepts in order", async () => {
     const row = (name: string, sort: number) => ({ id: name, category_id: SKIN_ID, name, idea: "i", clip_url: null, product_types: [], on_screen: "person", sound: "voice", length_seconds: 20, beats: [], variables: [], active: true, sort });

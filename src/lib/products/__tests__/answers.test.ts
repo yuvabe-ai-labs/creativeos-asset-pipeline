@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { emptyDetails, detailsFromRead, mergeReading, setFixed, addValue, removeValue, detailsForFields, sourceLabel } from "../answers";
+import { emptyDetails, detailsFromRead, mergeReading, setFixed, addValue, removeValue, detailsForFields, sourceLabel, detailsForCategory } from "../answers";
+import { LIMITS } from "../schema";
+import { skinFields } from "./fixtures";
 
 const read = (over = {}) => ({ supported: true as const, categoryId: "c1", name: "Kojic Night Cream", productType: "Night cream",
   fixed: { what_it_is: { value: "2% kojic acid night cream", source: "pictures" as const } },
@@ -79,5 +81,58 @@ describe("product answers", () => {
     expect(sourceLabel("you", "x")).toBe("You");
     expect(sourceLabel(null, "")).toBe("Not found");
     expect(sourceLabel("pictures", "")).toBe("Not found");
+  });
+
+  describe("detailsForCategory", () => {
+    const base = () => ({ ...emptyDetails(), own: { name: true, productType: false } });
+    it("drops keys the category doesn't ask for, keys of the wrong kind, and product_type", () => {
+      const d = {
+        ...base(),
+        fixed: {
+          what_it_is: { value: "Cream", source: "you" as const, found: "" },
+          product_type: { value: "Serum", source: "you" as const, found: "" },
+          concern: { value: "wrong kind", source: "you" as const, found: "" },
+          nope: { value: "x", source: "you" as const, found: "" },
+        },
+        variable: {
+          concern: { values: [{ value: "Acne", source: "you" as const }], removed: [] },
+          what_it_is: { values: [{ value: "wrong kind", source: "you" as const }], removed: [] },
+          nope: { values: [{ value: "x", source: "you" as const }], removed: [] },
+        },
+      };
+      const out = detailsForCategory(d, skinFields);
+      expect(Object.keys(out.fixed)).toEqual(["what_it_is"]);
+      expect(Object.keys(out.variable)).toEqual(["concern"]);
+      expect(out.own).toEqual({ name: true, productType: false });
+    });
+    it("trims every value and cuts to the limits, dropping empty values and capping a row", () => {
+      const many = Array.from({ length: 20 }, (_, i) => ({ value: ` v${i} `, source: "you" as const }));
+      const d = {
+        ...base(),
+        fixed: { what_it_is: { value: `  ${"a".repeat(400)}  `, source: "pictures" as const, found: "  f  " } },
+        variable: {
+          concern: { values: [{ value: "  ", source: "you" as const }, { value: "b".repeat(100), source: "you" as const }, ...many], removed: [" gone ", "  "] },
+        },
+      };
+      const out = detailsForCategory(d, skinFields);
+      expect(out.fixed.what_it_is.value).toHaveLength(LIMITS.fixed);
+      expect(out.fixed.what_it_is.found).toBe("f");
+      expect(out.variable.concern.values).toHaveLength(LIMITS.values);
+      expect(out.variable.concern.values[0].value).toHaveLength(LIMITS.value);
+      expect(out.variable.concern.values.every((v) => v.value === v.value.trim() && v.value !== "")).toBe(true);
+      expect(out.variable.concern.removed).toEqual(["gone"]);
+    });
+    it("keeps an emptied fixed answer only when it remembers what was found", () => {
+      const d = {
+        ...base(),
+        fixed: {
+          what_it_is: { value: "  ", source: "you" as const, found: "Night cream" },
+          where_to_buy: { value: "", source: null, found: "" },
+        },
+      };
+      const out = detailsForCategory(d, skinFields);
+      expect(out.fixed.what_it_is).toEqual({ value: "", source: "you", found: "Night cream" });
+      expect(out.fixed).not.toHaveProperty("where_to_buy");
+    });
   });
 });

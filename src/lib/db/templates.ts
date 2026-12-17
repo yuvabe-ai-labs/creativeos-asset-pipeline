@@ -45,6 +45,14 @@ export async function listActiveTemplateCategories(): Promise<TemplateCategory[]
   return ((data ?? []) as Row[]).map(toCategory);
 }
 
+/** One category without its concepts, or null when it isn't there. One query. */
+export async function getTemplateCategoryOnly(id: string): Promise<TemplateCategory | null> {
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase.from(CATEGORIES).select(CATEGORY_COLUMNS).eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data ? toCategory(data as Row) : null;
+}
+
 /** A category with its concepts in order, or null when it isn't there. One query. */
 export async function getTemplateCategory(id: string): Promise<{ category: TemplateCategory; concepts: TemplateConcept[] } | null> {
   const supabase = createServerSupabase();

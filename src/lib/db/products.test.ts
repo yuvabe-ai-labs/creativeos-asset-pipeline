@@ -1,0 +1,77 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { skinCategory } from "@/lib/products/__tests__/fixtures";
+import { emptyDetails } from "@/lib/products/answers";
+
+const mockFrom = vi.fn();
+vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom }) }));
+vi.mock("server-only", () => ({}));
+
+import { listClientProducts, getClientProduct, addClientProduct, saveClientProduct, ProductNameTakenError } from "./products";
+
+type Call = [method: string, ...args: unknown[]];
+function chain(result: { data?: unknown; error?: unknown }) {
+  const calls: Call[] = [];
+  const c: Record<string, unknown> = new Proxy({}, {
+    get(_, key: string) {
+      if (key === "then") return (resolve: (v: unknown) => void) => resolve({ data: null, error: null, ...result });
+      return (...args: unknown[]) => { calls.push([key, ...args]); return c; };
+    },
+  });
+  return { c, calls, arg: (method: string) => calls.find((x) => x[0] === method)?.[1] };
+}
+const queue = (...chains: ReturnType<typeof chain>[]) => chains.forEach((x) => mockFrom.mockReturnValueOnce(x.c));
+
+const form = { categoryId: skinCategory.id, name: "Kojic", productType: "Night cream", pictures: [{ url: "https://s/a.jpg" }], details: emptyDetails() };
+const full = { id: "p1", client_id: "client-1", category_id: skinCategory.id, name: "Kojic", product_type: "Night cream", pictures: [{ url: "u" }], details: {} };
+
+beforeEach(() => mockFrom.mockReset());
+
+describe("product db access", () => {
+  it("reads only this brand's products", async () => {
+    const list = chain({ data: [{ id: "p1", name: "Kojic", product_type: "Night cream", pictures: [{ url: "u" }], template_categories: { name: "Skin" } }] });
+    queue(list);
+    const out = await listClientProducts("client-1");
+    expect(out).toEqual([{ id: "p1", name: "Kojic", categoryName: "Skin", productType: "Night cream", pictureUrl: "u" }]);
+    expect(list.calls).toContainEqual(["eq", "client_id", "client-1"]);
+    expect(list.calls).toContainEqual(["order", "created_at", { ascending: false }]);
+    expect(String(list.arg("select"))).not.toContain("details");
+    expect(mockFrom).toHaveBeenCalledTimes(1);
+
+    const one = chain({ data: full });
+    queue(one);
+    expect((await getClientProduct("client-1", "p1"))?.name).toBe("Kojic");
+    expect(one.calls).toContainEqual(["eq", "client_id", "client-1"]);
+    expect(one.calls).toContainEqual(["eq", "id", "p1"]);
+    queue(chain({ data: null }));
+    expect(await getClientProduct("client-1", "nope")).toBeNull();
+  });
+  it("adds a product with its brand, agency and author and returns its id", async () => {
+    const q = chain({ data: { id: "new-id" } });
+    queue(q);
+    expect(await addClientProduct({ orgId: "org-1", clientId: "client-1", userId: "user-1", form })).toBe("new-id");
+    expect(q.arg("insert")).toMatchObject({ org_id: "org-1", client_id: "client-1", category_id: skinCategory.id, name: "Kojic", product_type: "Night cream", created_by: "user-1", updated_by: "user-1" });
+  });
+  it("never writes the category when saving changes", async () => {
+    const q = chain({ data: { id: "p1" } });
+    queue(q);
+    expect(await saveClientProduct({ clientId: "client-1", productId: "p1", userId: "user-1", form })).toBe(true);
+    const update = q.arg("update") as Record<string, unknown>;
+    expect(update).not.toHaveProperty("category_id");
+    expect(update).toMatchObject({ name: "Kojic", product_type: "Night cream", updated_by: "user-1" });
+    expect(typeof update.updated_at).toBe("string");
+    expect(q.calls).toContainEqual(["eq", "client_id", "client-1"]);
+    expect(q.calls).toContainEqual(["eq", "id", "p1"]);
+  });
+  it("answers false when the product isn't this brand's", async () => {
+    queue(chain({ data: null }));
+    expect(await saveClientProduct({ clientId: "client-1", productId: "p9", userId: "user-1", form })).toBe(false);
+  });
+  it("turns the name index's error into ProductNameTakenError", async () => {
+    queue(chain({ error: { code: "23505", message: "duplicate" } }));
+    await expect(addClientProduct({ orgId: "o", clientId: "c", userId: "u", form })).rejects.toBeInstanceOf(ProductNameTakenError);
+    queue(chain({ error: { code: "23505", message: "duplicate" } }));
+    await expect(saveClientProduct({ clientId: "c", productId: "p", userId: "u", form })).rejects.toBeInstanceOf(ProductNameTakenError);
+    queue(chain({ error: { code: "XX", message: "boom" } }));
+    await expect(addClientProduct({ orgId: "o", clientId: "c", userId: "u", form })).rejects.toMatchObject({ message: "boom" });
+  });
+});
