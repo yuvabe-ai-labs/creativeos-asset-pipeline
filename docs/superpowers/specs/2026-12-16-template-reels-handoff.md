@@ -79,6 +79,19 @@ Branch `feat/template-reels` in `.claude/worktrees/template-reels`. **Not pushed
   "Couldn't upload"); the picture grid is shared with the script page, so the first picture is marked
   "Main".
 - Open: what a person does when the app picks the wrong category (matters once a second category is on).
+- The whole-branch review said "ready with fixes"; its two real faults and four small ones are fixed
+  (a run only pays while its job is still waiting; Choose an existing product asks before dropping
+  unsaved answers).
+- Questions for Cyril from that review: after "isn't supported yet" there is no way to try again on
+  the same screen; a detail a new reading doesn't find keeps its older answer; a saved product whose
+  type was removed from the category can't be saved until another type is picked; whether a dense
+  back label reads correctly at the picture size sent (check on a real pack).
+- Small review findings, not fixed: no server guard against starting two readings at once (the page
+  blocks it); the breadcrumb and app navigation don't warn about unsaved answers; details read in but
+  not yet saved don't count as unsaved; a 13th value on a row is dropped silently; a saved product
+  can't be opened when every category is off; pictures land in upload order, not the order chosen;
+  the list of removed values has no limit; `useProduct` has no reader yet; the "Leave without saving?"
+  prompt and the hook's wiring are not rendered in any test (the repo has no browser test setup).
 
 ## Left over from slice 1
 
