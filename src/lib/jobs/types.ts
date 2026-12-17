@@ -11,7 +11,9 @@ export type JobKind =
    *  confirmed brands' posts; draft signals from them. */
   | "market-brands" | "market-fetch" | "market-draft"
   /** Admin › Templates (D650): one video read into a concept draft. Platform work, no client. */
-  | "template-concept-draft";
+  | "template-concept-draft"
+  /** Add product (D661): a product's pictures and the brand KB read into its details. Belongs to the brand. */
+  | "product-read";
 
 export const JOB_STATUSES = ["queued", "running", "succeeded", "failed"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];

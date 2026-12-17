@@ -4,7 +4,7 @@ import { skin, skinFields, nightRoutine, SKIN_ID } from "@/lib/templates/__tests
 const mockFrom = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom }) }));
 
-import { getTemplateCategory, listTemplateCategories, addTemplateCategory, saveTemplateCategory, saveTemplateConcept } from "./templates";
+import { getTemplateCategory, listActiveTemplateCategories, listTemplateCategories, addTemplateCategory, saveTemplateCategory, saveTemplateConcept } from "./templates";
 
 type Call = [method: string, ...args: unknown[]];
 /** A stand-in for the chainable Supabase builder: every method returns the chain and is
@@ -32,6 +32,15 @@ describe("template db access", () => {
     queue(q);
     const out = await listTemplateCategories();
     expect(out[0]).toMatchObject({ name: "Skin", conceptCount: 2, clipCount: 1 });
+    expect(mockFrom).toHaveBeenCalledTimes(1);
+  });
+  it("lists only the categories that are switched on, in order", async () => {
+    const q = chain({ data: [{ ...skinRow, active: true }] });
+    queue(q);
+    const out = await listActiveTemplateCategories();
+    expect(out.map((c) => c.name)).toEqual(["Skin"]);
+    expect(q.calls.find((x) => x[0] === "eq")).toEqual(["eq", "active", true]);
+    expect(q.calls.filter((x) => x[0] === "order").map((x) => x[1])).toEqual(["sort", "name"]);
     expect(mockFrom).toHaveBeenCalledTimes(1);
   });
   it("returns null for a category that isn't there", async () => {

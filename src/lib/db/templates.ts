@@ -32,6 +32,19 @@ export async function listTemplateCategories(): Promise<TemplateCategorySummary[
   });
 }
 
+/** The categories that are switched on, in order, with no concepts. One query. */
+export async function listActiveTemplateCategories(): Promise<TemplateCategory[]> {
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase
+    .from(CATEGORIES)
+    .select(CATEGORY_COLUMNS)
+    .eq("active", true)
+    .order("sort", { ascending: true })
+    .order("name", { ascending: true });
+  if (error) throw error;
+  return ((data ?? []) as Row[]).map(toCategory);
+}
+
 /** A category with its concepts in order, or null when it isn't there. One query. */
 export async function getTemplateCategory(id: string): Promise<{ category: TemplateCategory; concepts: TemplateConcept[] } | null> {
   const supabase = createServerSupabase();
