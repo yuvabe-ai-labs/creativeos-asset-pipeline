@@ -86,13 +86,12 @@ with Save changes where Add product was.
   found until the product page link exists (§8).
 
 **Changing what the app chose (Cyril, 2026-12-17)**
-- The category and product type shown on the product have a Change control.
-- **Changing the product type** reads nothing again and changes no detail. It only changes which
-  concepts suit the product in step 2.
-- **Changing the category**, before the product is saved, fills the details in again for the new
-  category: a second paid reading. The pictures and the name are kept, and a person's answers are
-  kept wherever the new category asks the same detail. With only Skin switched on there is
-  nothing to change to, and the control offers product types only.
+- **The product type can be changed**, before and after saving, from the category's own list.
+  It reads nothing again and changes no detail. It only changes which concepts suit the product
+  in step 2.
+- **The category cannot be changed**, before or after saving. Every detail and every "for the
+  reels" row belongs to the category, so a different category is a different product to fill in,
+  not an edit.
 - It is paid work, charged to the brand like the app's other readings.
 
 **The person's answers win**
@@ -101,7 +100,7 @@ with Save changes where Add product was.
 - Pressing Fill in details again never changes an answer marked as the person's. It refreshes the
   rest, and adds values to "for the reels" rows without removing ones the person added or bringing
   back ones they removed.
-- A name, category or product type the person changed counts as theirs in the same way.
+- A name or product type the person changed counts as theirs in the same way.
 - On a saved product, what Fill in details brings back is not saved until Save changes.
 
 **Before the product is saved**
@@ -121,8 +120,7 @@ with Save changes where Add product was.
 
 **Editing later**
 - A saved product can have its name, pictures, product type, details and values changed.
-- Its product type can be changed. Its category cannot be changed once saved, because reels made
-  from it were written from that category's details; the category is put right before saving.
+- Its product type can be changed. Its category cannot.
 - A change affects reels made after it, not ones already written.
 - If the category gains a detail after the product was saved, that detail shows as Not found on
   the product. If the category loses one, the product no longer shows it.
@@ -190,7 +188,7 @@ with Save changes where Add product was.
 ## 7. Decided, my calls, and open
 
 **Decided with Cyril (2026-12-17)**
-- The person can change the category and product type the app chose.
+- The person can change the product type the app chose, but never the category.
 - No fresh search of the brand's website for the product. Sources are the pictures and the brand KB.
 - Slice 2 is upload only. The link is a placeholder.
 - Fill in details runs in the background.
@@ -201,10 +199,9 @@ with Save changes where Add product was.
 - Products are found again only through Choose an existing product.
 - After Add product the person stays on the saved product.
 - At least one picture; no upper limit stated here beyond what the builder finds sensible.
-- A saved product's category can't be changed; its product type can.
 - The product type is always one from the category's list.
 - Unsaved typing is lost on leaving, after a warning; the pictures and the reading are kept.
-- A person's change to the name, category or product type is never overwritten by a new reading.
+- A person's change to the name or product type is never overwritten by a new reading.
 - A failed reading offers Try again, not a blank form.
 - No delete in this slice.
 - The product gets its name from the reading; the person can change it.
@@ -212,6 +209,8 @@ with Save changes where Add product was.
 
 **Open**
 - Nothing that blocks the plan.
+- For the day a second category is switched on: what a person does when the app picks the wrong
+  category. With only Skin it cannot happen; a product that isn't skin care is "not supported yet".
 
 ## 8. To do, not in this slice: pictures from a product page link
 
