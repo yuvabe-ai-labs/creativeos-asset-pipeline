@@ -54,6 +54,8 @@ Branch `feat/template-reels` in `.claude/worktrees/template-reels`. **Not pushed
   Night routine as one Seedance generation and as two joined. Costs credits; only works on hosted staging.
 - What "finished" means: captions, on-screen text, music, logo.
 - Slice 2: when a product detail is changed, is the app's first answer kept? (Suggested: yes.)
+- **Charging credits for every LLM call** (Cyril, 2026-12-17): wanted, app-wide, as a larger plan of
+  its own. Not on the canvas's To do board yet.
 - The rest: spec §12 and §13.
 
 ## Left over from slice 1

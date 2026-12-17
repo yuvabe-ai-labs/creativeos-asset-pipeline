@@ -92,7 +92,8 @@ with Save changes where Add product was.
 - **The category cannot be changed**, before or after saving. Every detail and every "for the
   reels" row belongs to the category, so a different category is a different product to fill in,
   not an edit.
-- It is paid work, charged to the brand like the app's other readings.
+- Its cost is recorded against the brand, like the app's other readings. It takes no credits and
+  is never refused for lack of them (D560; Cyril, 2026-12-17). See §8 for charging later.
 
 **The person's answers win**
 - An answer the person typed or changed is marked as theirs and shows "You" as its source.
@@ -134,7 +135,6 @@ with Save changes where Add product was.
 - **A picture fails to upload:** that picture says so and can be tried again; the others stay.
 - **No category is switched on at all:** From a template says reels from a template aren't set up
   yet, instead of opening the steps.
-- **The brand is out of credits:** Fill in details says so, as other paid actions do.
 
 **Who can use it**
 - Anyone who can make scripts for the brand. From a template follows New script: where New
@@ -190,6 +190,7 @@ with Save changes where Add product was.
 **Decided with Cyril (2026-12-17)**
 - The person can change the product type the app chose, but never the category.
 - No fresh search of the brand's website for the product. Sources are the pictures and the brand KB.
+- Fill in details takes no credits for now. Charging every LLM call is a larger plan (§8).
 - Slice 2 is upload only. The link is a placeholder.
 - Fill in details runs in the background.
 - A changed answer keeps what the app first found, and Fill in details never overwrites a
@@ -212,7 +213,9 @@ with Save changes where Add product was.
 - For the day a second category is switched on: what a person does when the app picks the wrong
   category. With only Skin it cannot happen; a product that isn't skin care is "not supported yet".
 
-## 8. To do, not in this slice: pictures from a product page link
+## 8. To do, not in this slice
+
+### Pictures from a product page link
 
 Shaped with Cyril on 2026-12-17, then put off:
 
@@ -225,6 +228,15 @@ Shaped with Cyril on 2026-12-17, then put off:
 
 Still to settle when it is picked up: which sites it is tried on first, and how many pictures a
 page may bring in.
+
+### Charging credits for every LLM call
+
+Cyril, 2026-12-17: every LLM interaction should be charged. Today none is: scripts, copilots, KB
+building, image analysis and now Fill in details record their cost and take no credits (D560).
+Changing that is a pricing change for every agency and touches every one of those features, so
+it is a plan of its own, not part of Add product. When it is done, Fill in details is charged
+with the rest. To settle then: the price of a call that costs well under a cent, and what a
+person sees when a copilot or a reading is refused for lack of credits.
 
 ## 9. Left to the builder (the plan)
 

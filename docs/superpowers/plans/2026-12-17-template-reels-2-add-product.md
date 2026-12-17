@@ -27,7 +27,7 @@
 **Calls made in this plan (flagged for Cyril):**
 - **One new table, `client_products`.** Pictures and details are jsonb on the row, not tables of their own: they are loaded, ordered and saved together with the product, as a category's fields are (D649).
 - **The reading is two model calls**, not one: the category has to be known before its fields can be asked for. Both use `gemini-3.8-flash`, one constant (`PRODUCT_READ_MODEL`).
-- **Cost is recorded against the brand, and nothing is gated on credits.** The app's other readings (image analysis) record their provider cost and are not charged in credits or refused when credits run out; this does the same, and its cost shows under the existing `image_analysis` type. The spec's "the brand is out of credits" case therefore has nothing to do in this slice.
+- **Cost is recorded against the brand; no credits are taken (Cyril, 2026-12-17).** As the app's other readings do (D560), each model call records its provider cost, under the existing `image_analysis` type. Charging credits for every LLM call is a larger plan of its own (spec §8); do not add a credit check here.
 - **Limits:** 1 to 12 pictures, each up to 10 MB, jpg, jpeg, png or webp. Name up to 80 characters; a detail up to 300; a "for the reels" value up to 80, up to 12 per row.
 - **Product type is one control.** Skin's field list contains a field with the key `product_type`. The form shows it as a pick-list bound to the product's own product type, and the model is not asked for it as a detail. This pick-list is the spec's Change control.
 - **Pages:** `/clients/[slug]/scripts/template` (a new product; `?job=` carries the reading) and `/clients/[slug]/scripts/template/products/[productId]` (a saved one).

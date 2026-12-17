@@ -598,6 +598,10 @@ shots).
   per site. Open: which sites first, what to do when a site blocks fetching, and whether pulled
   pictures need the same "real product" check as uploads.
 
+- **Charging credits for every LLM call (Cyril, 2026-12-17).** Every LLM interaction should be
+  charged; today none is (D560), including the readings in this flow. It is an app-wide pricing
+  change and needs its own plan. Detail: [the Add product spec §8](2026-12-17-template-reels-add-product-design.md).
+
 **Left to the builder (the plan)**
 - How scaffolds, concepts, clips, product cards and saved locations are stored.
 - The model used for each step, and how the rough board is drawn (one sheet or per panel). The
