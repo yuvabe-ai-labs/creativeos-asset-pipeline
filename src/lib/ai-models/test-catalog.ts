@@ -1,5 +1,5 @@
 // D561 — the ai_models rows the migrations leave behind (0077, 0079, 0082, 0113 and 0115 insert, 0084
-// updates), with the seeded prices, for tests anywhere in the app. Not imported by app code.
+// and 0123 update), with the seeded prices, for tests anywhere in the app. Not imported by app code.
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { SEED_JSON_TAG } from "./seed";
@@ -11,7 +11,7 @@ const INSERTS = [
   "0077_ai_models_seed.sql", "0079_ai_service_models.sql", "0082_ai_text_models.sql", "0113_ai_nano_banana_3_model.sql", "0117_ai_gpt_image_2_6_models.sql",
   "0115_ai_fal_video_models.sql",
 ];
-const UPDATES = ["0084_ai_models_adapters.sql"];
+const UPDATES = ["0084_ai_models_adapters.sql", "0123_ai_fal_video_frames_edit.sql"];
 
 type SeedJsonRow = Record<string, unknown> & { id: string };
 

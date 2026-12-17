@@ -114,6 +114,41 @@ describe("POST /api/nodes/[id]/video-edit", () => {
     expect(mocks.insertGeneration).not.toHaveBeenCalled();
   });
 
+  describe("a fal edit model (D651)", () => {
+    const HAPPY_WAN = "alibaba:happy-wan";
+    const falCatalog = async () => {
+      const { seededModelCatalog, withPrice } = await import("@/lib/ai-models/test-catalog");
+      const { falEditPriceRows } = await import("@/lib/ai-models/seeds/fal-video-frames-edit");
+      const { parseAiModelPriceRow } = await import("@/lib/ai-models/schema");
+      const row = falEditPriceRows().find((r) => r.model_id === HAPPY_WAN)!;
+      return withPrice(seededModelCatalog(), parseAiModelPriceRow({ id: "hw", ...row, effective_from: "2026-01-01T00:00:00Z" })!);
+    };
+    beforeEach(() => { process.env.FAL_KEY = "k"; });
+
+    it("runs on HappyWan with its own prompt wording, keeping a silent take silent", async () => {
+      cat.value = await falCatalog();
+      mocks.getVersionById.mockResolvedValue({ ...BASE, params_used: { ...BASE.params_used, audio: "off" } });
+      const res = await post({ ...BODY, modelId: HAPPY_WAN });
+      expect(res.status).toBe(202);
+      expect(mocks.trigger).toHaveBeenCalledWith("video-generate", expect.objectContaining({
+        modelId: HAPPY_WAN, editVideoUrl: TAKE,
+        prompt: expect.stringMatching(/^Edit Video 1: /),
+        params: { resolution: "720p", durationSeconds: 6, audio: "off" },
+      }));
+    });
+
+    it("refuses a resolution it doesn't offer, and runs without Google's key but not without fal's", async () => {
+      cat.value = await falCatalog();
+      const bad = await post({ ...BODY, modelId: HAPPY_WAN, resolution: "4k" });
+      expect(bad.status).toBe(400);
+      expect((await bad.json()).error).toBe("HappyWan edits at 480p, 720p, 1080p. Pick one of these.");
+      delete process.env.GOOGLE_GENAI_API_KEY;
+      expect((await post({ ...BODY, modelId: HAPPY_WAN })).status).toBe(202);
+      delete process.env.FAL_KEY;
+      expect((await post({ ...BODY, modelId: HAPPY_WAN })).status).toBe(400);
+    });
+  });
+
   it("records a video generation with the edit, reserves Omni credits and triggers video-generate", async () => {
     const res = await post(BODY);
     expect(res.status).toBe(202);

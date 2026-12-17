@@ -87,6 +87,15 @@ const videoCapabilitiesSchema = z.object({
     maxReferenceImages: z.number().int().nonnegative(),
     maxImagesWithFrames: z.number().int().positive().optional(),
   }),
+  videoEdit: z
+    .object({
+      resolutions: z.array(z.string()).min(1),
+      minSeconds: z.number().positive().optional(),
+      maxSeconds: z.number().positive(),
+      minTakeLines: z.number().int().positive().optional(),
+      maxReferences: z.number().int().nonnegative(),
+    })
+    .optional(),
 });
 
 export type ImageCapabilities = z.infer<typeof imageCapabilitiesSchema>;

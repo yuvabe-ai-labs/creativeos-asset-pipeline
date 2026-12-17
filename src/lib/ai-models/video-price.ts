@@ -18,6 +18,15 @@ export function videoSecondsUsd(
   return line ? durationSeconds * line.unit_usd : null;
 }
 
+/**
+ * D651 — an edit priced per second of the take, source and result together (HappyWan, Kling 4.0).
+ * Null on a model whose row has no such price: Omni bills an edit's tokens instead.
+ */
+export function videoEditSecondsUsd(price: AiModelPrice, takeSeconds: number, resolution: string | undefined): number | null {
+  const line = lineFor(price, "edit_second", videoDims(resolution, true));
+  return line ? takeSeconds * line.unit_usd : null;
+}
+
 /** The allowances videoEstimateUsd reads from a price row's estimate, for these resolutions. */
 export function videoEstimateKeys(resolutions: readonly string[]): string[] {
   return [
@@ -31,6 +40,10 @@ export function videoEstimateUsd(
   price: AiModelPrice,
   a: { durationSeconds: number; audioEnabled: boolean; resolution: string | undefined; images: number; editInputSeconds?: number },
 ): number | null {
+  if (a.editInputSeconds) {
+    const edit = videoEditSecondsUsd(price, a.editInputSeconds, a.resolution);
+    if (edit !== null) return edit;
+  }
   const base = videoSecondsUsd(price, a.durationSeconds, a.audioEnabled, a.resolution);
   if (base === null) return null;
   const e = price.estimate;
@@ -100,7 +113,11 @@ export function videoBillSource(usage: VideoProviderUsage): "provider_charge" | 
 /** What the run costs: the provider's usage when every meter of it is priced, else the seconds. */
 export function videoChargeUsd(
   price: AiModelPrice,
-  a: { usage: VideoProviderUsage | null; durationSeconds: number; audioEnabled: boolean; resolution: string | undefined },
+  a: {
+    usage: VideoProviderUsage | null; durationSeconds: number; audioEnabled: boolean; resolution: string | undefined;
+    /** D651 — the run edited a take: charged at the row's edit price when it has one. */
+    edit?: boolean;
+  },
 ): VideoCharge | null {
   if (a.usage) {
     const meters = videoUsageMeters(a.usage);
@@ -111,6 +128,8 @@ export function videoChargeUsd(
     const usd = videoSecondsUsd(price, a.durationSeconds, a.audioEnabled, a.resolution);
     return usd === null ? null : { usd, source, meters, unpriced: priced.unpriced };
   }
+  const editUsd = a.edit ? videoEditSecondsUsd(price, a.durationSeconds, a.resolution) : null;
+  if (editUsd !== null) return { usd: editUsd, source: "request", meters: { edit_second: a.durationSeconds } };
   const usd = videoSecondsUsd(price, a.durationSeconds, a.audioEnabled, a.resolution);
   return usd === null ? null : { usd, source: "request", meters: { video_second: a.durationSeconds } };
 }

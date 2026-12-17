@@ -412,6 +412,7 @@ export async function generateKling4(input: VideoGenInput): Promise<VideoGenResu
     startFrameUrl: fitted.startFrameUrl,
     endFrameUrl: fitted.endFrameUrl,
     referenceUrls: fitted.referenceUrls,
+    ...(input.editVideoUrl ? { editVideoUrl: input.editVideoUrl } : {}),
     params: input.params,
   });
 }

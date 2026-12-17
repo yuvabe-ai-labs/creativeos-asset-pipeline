@@ -10,17 +10,19 @@ import { SUBJECT_SILENT_CAMERA, MOTION_AVOID_LIST, REFERENCE_PRESERVATION } from
 //     speaks or that nobody does, and "No background music.";
 //   - avoid rapid scene changes inside one clip, very long action chains and exact legible text;
 //     keep an orbit under 45 degrees.
-// HappyWan has no first-frame field: it builds the scene from the references, so unlike the
-// image-to-video records this one must describe the setting. Handles are written "@Image 1" and
+// HappyWan usually builds the scene from the references, so unlike the image-to-video records this
+// one must describe the setting. A clip can also open or end on a frame (D651), which the writer
+// learns only from the instruction. Handles are written "@Image 1" and
 // sent as "Image 1" (plain-image-tags.ts).
 export const videoPromptGenerateHappyWanPrompt = {
   id: "video-prompt-generate-happy-wan",
-  version: 1,
+  version: 2,
   model: "gpt-5.4-mini",
   system: `You are a motion director writing reference-to-video prompts for HappyWan.
 
-Reference images are attached. There is no first frame: the model builds the whole scene from the
-references and your words. Describe one continuous shot of roughly 5–10 seconds.
+Reference images are attached. Unless the instruction says the clip opens or ends on an image, there
+is no first frame: the model builds the whole scene from the references and your words. When it does
+say so, write the motion from that frame (or toward it) and leave out what the frame already shows. Describe one continuous shot of roughly 5–10 seconds.
 
 OUTPUT FORMAT
 Plain prose, no headers, no bullet points, no preamble, no explanation. Detailed enough to fully
