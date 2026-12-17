@@ -1,0 +1,68 @@
+import { describe, it, expect } from "vitest";
+import { emptyDetails, detailsFromRead, mergeReading, setFixed, addValue, removeValue, detailsForFields, sourceLabel } from "../answers";
+
+const read = (over = {}) => ({ supported: true as const, categoryId: "c1", name: "Kojic Night Cream", productType: "Night cream",
+  fixed: { what_it_is: { value: "2% kojic acid night cream", source: "pictures" as const } },
+  variable: { concern: [{ value: "Pigmentation", source: "pictures" as const }, { value: "Dullness", source: "brand_kb" as const }] }, ...over });
+
+describe("product answers", () => {
+  it("turns a first reading into details, with what was found kept beside each answer", () => {
+    const d = detailsFromRead(read());
+    expect(d.fixed.what_it_is).toEqual({ value: "2% kojic acid night cream", source: "pictures", found: "2% kojic acid night cream" });
+    expect(d.variable.concern.values.map((v) => v.value)).toEqual(["Pigmentation", "Dullness"]);
+    expect(d.own).toEqual({ name: false, productType: false });
+  });
+  it("marks an answer the person typed as theirs and keeps what the app found", () => {
+    const d = setFixed(detailsFromRead(read()), "what_it_is", "Night cream with kojic acid");
+    expect(d.fixed.what_it_is).toEqual({ value: "Night cream with kojic acid", source: "you", found: "2% kojic acid night cream" });
+    expect(setFixed(d, "where_to_buy", "  Purplle ").fixed.where_to_buy).toEqual({ value: "Purplle", source: "you", found: "" });
+  });
+  it("a new reading never changes a person's answer, and refreshes the rest", () => {
+    let d = setFixed(detailsFromRead(read()), "what_it_is", "Mine");
+    d = mergeReading(d, read({ fixed: { what_it_is: { value: "New", source: "pictures" }, key_ingredient: { value: "Kojic acid", source: "pictures" } } }));
+    expect(d.fixed.what_it_is).toEqual({ value: "Mine", source: "you", found: "New" });
+    expect(d.fixed.key_ingredient.value).toBe("Kojic acid");
+  });
+  it("a new reading keeps added values, never brings back removed ones, and adds no repeats", () => {
+    let d = detailsFromRead(read());
+    d = removeValue(d, "concern", "Dullness");
+    d = addValue(d, "concern", "Dark spots");
+    expect(d.variable.concern.removed).toEqual(["Dullness"]);
+    d = mergeReading(d, read({ variable: { concern: [{ value: "dullness", source: "pictures" }, { value: "pigmentation", source: "pictures" }, { value: "Uneven tone", source: "pictures" }] } }));
+    expect(d.variable.concern.values).toEqual([
+      { value: "pigmentation", source: "pictures" }, { value: "Uneven tone", source: "pictures" }, { value: "Dark spots", source: "you" },
+    ]);
+  });
+  it("removing a value the person added leaves nothing behind; adding a repeat or a 13th does nothing", () => {
+    let d = addValue(emptyDetails(), "who", "New mum");
+    expect(removeValue(d, "who", "New mum").variable.who).toEqual({ values: [], removed: [] });
+    expect(addValue(d, "who", " new mum ").variable.who.values).toHaveLength(1);
+    for (let i = 0; i < 20; i++) d = addValue(d, "who", `v${i}`);
+    expect(d.variable.who.values).toHaveLength(12);
+  });
+  it("does not change its input", () => {
+    const d = detailsFromRead(read());
+    const frozen = JSON.stringify(d);
+    setFixed(d, "what_it_is", "x"); addValue(d, "concern", "y"); removeValue(d, "concern", "Pigmentation"); mergeReading(d, read());
+    expect(JSON.stringify(d)).toBe(frozen);
+  });
+  it("lays details out by the category's fields as they are now", () => {
+    const fields = [
+      { key: "product_type", name: "Product type", hint: "", kind: "fixed" as const },
+      { key: "what_it_is", name: "What it is", hint: "", kind: "fixed" as const },
+      { key: "new_field", name: "Shelf life", hint: "", kind: "fixed" as const },
+      { key: "concern", name: "Concern", hint: "", kind: "variable" as const },
+    ];
+    const d = { ...detailsFromRead(read()), fixed: { ...detailsFromRead(read()).fixed, gone: { value: "x", source: "you" as const, found: "" } } };
+    const laid = detailsForFields(d, fields);
+    expect(laid.fixed.map((r) => r.field.key)).toEqual(["what_it_is", "new_field"]);
+    expect(laid.fixed[1].answer).toEqual({ value: "", source: null, found: "" });
+    expect(laid.variable.map((r) => r.field.key)).toEqual(["concern"]);
+  });
+  it("says where an answer came from", () => {
+    expect(sourceLabel("brand_kb", "x")).toBe("Brand KB");
+    expect(sourceLabel("you", "x")).toBe("You");
+    expect(sourceLabel(null, "")).toBe("Not found");
+    expect(sourceLabel("pictures", "")).toBe("Not found");
+  });
+});
