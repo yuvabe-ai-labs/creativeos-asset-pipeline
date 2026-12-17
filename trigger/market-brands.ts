@@ -9,7 +9,7 @@ import { task, logger } from "@trigger.dev/sdk";
 
 export const marketBrandsTask = task({
   id: "market-brands",
-  // One gpt-5 + web_search call: usually 1–3 minutes, with room for a slow one.
+  // One web_search call: usually 1–3 minutes, with room for a slow one.
   maxDuration: 600,
   // runMarketBrands records every failure on the job row; a retry would search and pay again.
   retry: { maxAttempts: 1 },
