@@ -40,8 +40,10 @@ export function mergeReading(current: ProductDetails, read: Read): ProductDetail
   const variable = { ...current.variable };
   for (const [k, list] of Object.entries(read.variable)) {
     const row = current.variable[k] ?? { values: [], removed: [] };
-    const fresh = list.filter((v) => !has(row.removed, v.value)).map((v) => ({ value: v.value, source: v.source as AnswerSource }));
-    const merged = dedupe([...fresh, ...row.values.filter((v) => v.source === "you")]).slice(0, LIMITS.values);
+    const own = row.values.filter((v) => v.source === "you");
+    const fresh = dedupe(list.filter((v) => !has(row.removed, v.value) && !has(own.map((o) => o.value), v.value)).map((v) => ({ value: v.value, source: v.source })))
+      .slice(0, Math.max(0, LIMITS.values - own.length));
+    const merged = [...fresh, ...own];
     variable[k] = { values: merged, removed: row.removed };
   }
   return { fixed, variable, own: current.own };

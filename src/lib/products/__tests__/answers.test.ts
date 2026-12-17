@@ -33,6 +33,21 @@ describe("product answers", () => {
       { value: "pigmentation", source: "pictures" }, { value: "Uneven tone", source: "pictures" }, { value: "Dark spots", source: "you" },
     ]);
   });
+  it("a new reading of 12 values never drops the values the person added", () => {
+    let d = detailsFromRead(read({ variable: { concern: [] } }));
+    d = addValue(addValue(d, "concern", "Mine one"), "concern", "Mine two");
+    const twelve = Array.from({ length: 12 }, (_, i) => ({ value: `r${i}`, source: "pictures" as const }));
+    const row = mergeReading(d, read({ variable: { concern: twelve } })).variable.concern.values;
+    expect(row).toHaveLength(12);
+    expect(row.slice(-2)).toEqual([{ value: "Mine one", source: "you" }, { value: "Mine two", source: "you" }]);
+  });
+  it("a reading that matches a value the person added does not take it over", () => {
+    let d = addValue(emptyDetails(), "concern", "Dark spots");
+    d = mergeReading(d, read({ variable: { concern: [{ value: "dark spots", source: "pictures" }] } }));
+    expect(d.variable.concern.values).toEqual([{ value: "Dark spots", source: "you" }]);
+    d = mergeReading(d, read({ variable: { concern: [{ value: "Other", source: "pictures" }] } }));
+    expect(d.variable.concern.values).toContainEqual({ value: "Dark spots", source: "you" });
+  });
   it("removing a value the person added leaves nothing behind; adding a repeat or a 13th does nothing", () => {
     let d = addValue(emptyDetails(), "who", "New mum");
     expect(removeValue(d, "who", "New mum").variable.who).toEqual({ values: [], removed: [] });

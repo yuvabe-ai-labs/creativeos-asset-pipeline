@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { PRODUCT_PICTURES_MAX } from "./constants";
 
 export type AnswerSource = "pictures" | "brand_kb" | "you";
 export type FixedAnswer = { value: string; source: AnswerSource | null; found: string };
@@ -40,7 +41,7 @@ export const ProductFormSchema = z.object({
   categoryId: z.string(),
   name: z.string().trim().min(1, "Give the product a name.").max(LIMITS.name, `Keep it under ${LIMITS.name} characters.`),
   productType: z.string().trim().min(1, "Pick the product type."),
-  pictures: z.array(z.object({ url: z.string().min(1) })).min(1, "Add at least one picture.").max(12, "That is too many pictures."),
+  pictures: z.array(z.object({ url: z.string().min(1) })).min(1, "Add at least one picture.").max(PRODUCT_PICTURES_MAX, "That is too many pictures."),
   details: DetailsSchema,
 });
 export type ProductForm = z.infer<typeof ProductFormSchema>;
