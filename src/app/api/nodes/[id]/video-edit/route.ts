@@ -21,10 +21,12 @@ import {
   VIDEO_EDIT_RESOLUTIONS,
   editOwnModelId,
   firstOfferedEditModel,
+  isOmniEditModel,
   readVideoEdit,
   videoEditEstimateCredits,
   videoEditLimitsFor,
-  videoEditTooLongMessage,
+  videoEditModelIds,
+  videoEditTakeRefusal,
   videoEditTooManyReferencesMessage,
   type VideoEditRecord,
 } from "@/lib/video-edit/record";
@@ -42,7 +44,7 @@ const BodySchema = z.object({
 
 const START_FAILED = "Couldn't start the edit. Try again.";
 
-// D483 — edit a finished take with Gemini Omni (1.2 or 1.1, the operator's pick). Runs as an
+// D483, D651 — edit a finished take with Omni, Kling 4.0 or HappyWan (the operator's pick). Runs as an
 // `edit` generation on the existing video-generate task; completeGeneration appends the version
 // and settles credits. Its own type (like a voice change's `voice`) is what lets the focus view
 // keep Edit open and the take on screen while it runs.
@@ -54,7 +56,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (!parsed.success) return apiError("Describe the change and pick a resolution.", 400);
       const { baseVersionId, instruction, resolution, mock } = parsed.data;
       const tickedIds = [...new Set(parsed.data.referenceNodeIds)];
-      if (!process.env.GOOGLE_GENAI_API_KEY) return apiError("Video editing isn't set up yet.", 400);
 
       // D390 — an edit makes a new take: refused while the clip is in the Editor's reel.
       const [locked, base, running, connected, catalog] = await Promise.all([
@@ -72,8 +73,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const modelId = parsed.data.modelId ?? firstOfferedEditModel(videos, editedWith);
       const run = videoRun(catalog, modelId, { existingNodeModelId: editedWith });
       if (!run.ok) return apiError(run.message, 400);
+      if (!videoEditModelIds(videos).includes(modelId)) return apiError("This model can't edit videos. Pick another.", 400);
+      const providerKey = isOmniEditModel(modelId) ? process.env.GOOGLE_GENAI_API_KEY : process.env.FAL_KEY;
+      if (!providerKey) return apiError("Video editing isn't set up yet.", 400);
       // The model's limits only once it may run: a locked or refused edit never names them.
       const limits = videoEditLimitsFor(videos, modelId);
+      if (!limits.resolutions.includes(resolution)) {
+        return apiError(`${limits.label} edits at ${limits.resolutions.join(", ")}. Pick one of these.`, 400);
+      }
       if (tickedIds.length > limits.maxReferences) return apiError(videoEditTooManyReferencesMessage(videos, modelId), 400);
       if (running) return apiError("This node is already working. Try again when it finishes.", 409);
       if (!base || base.node_id !== nodeId) return apiError("That version isn't on this node.", 400);
@@ -82,7 +89,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
       const durationSeconds = durationOfParams(base.params_used ?? {});
       if (!durationSeconds) return apiError("This take has no recorded length, so it can't be priced.", 400);
-      if (durationSeconds > limits.maxSeconds) return apiError(videoEditTooLongMessage(videos, modelId), 400);
+      const refusal = videoEditTakeRefusal(videos, modelId, { durationSeconds, resolution: base.params_used?.resolution });
+      if (refusal) return apiError(refusal, 400);
 
       // Rule 14 — every reference must be an image connected to this node.
       const byId = new Map(connected.images.map((img) => [img.id, img]));
@@ -97,6 +105,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const editPrompt = composeVideoEditPrompt({
         instruction,
         references: references.map((r) => ({ id: r.id, label: r.filename ?? "a reference image" })),
+        modelId,
       });
       const referenceUrls = references.map((r) => r.imageUrl);
       const videoEdit: VideoEditRecord = {
@@ -109,7 +118,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         resolution,
         modelId,
       };
-      const editParams = { resolution, durationSeconds };
+      // D651 — HappyWan makes the sound again, so a take made without sound has to say so.
+      const takeAudio = isOmniEditModel(modelId) ? undefined : base.params_used?.audio;
+      const editParams = { resolution, durationSeconds, ...(takeAudio === undefined ? {} : { audio: takeAudio }) };
       const price = currentPrice(catalog, modelId, new Date());
       if (!price) return apiError(NO_PRICE_MESSAGE, 409);
       const generation = await insertGeneration({

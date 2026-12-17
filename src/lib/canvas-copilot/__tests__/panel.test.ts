@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppNode } from "@/lib/canvas-nodes";
-import { ACQUIRING_LINE, askBlockedLine, canvasFileKind, checkCanvasImage, composerContext, dismissalAfter, isInsideCopilotDock, MENTION_MAX_OPTIONS, mentionOptions, mentionQueryAt, mentionText, NOT_DISMISSED, UNREACHABLE_LINE, VIEW_ONLY_LINE } from "../panel";
+import { ACQUIRING_LINE, askBlockedLine, canvasFileKind, checkCanvasImage, composerContext, dismissalAfter, isInsideCopilotDock, mentionBackspace, mentionOptions, mentionSpans, mentionQueryAt, mentionText, NOT_DISMISSED, UNREACHABLE_LINE, VIEW_ONLY_LINE } from "../panel";
 
 const node = (id: string, type: string, data: Record<string, unknown> = {}, selected = false) =>
   ({ id, type, position: { x: 0, y: 0 }, data, selected }) as unknown as AppNode;
@@ -140,9 +140,9 @@ describe("the @-mention picker's list", () => {
     expect(ids("listing")).toEqual(["bbbb-s2"]);
     expect(ids("file-f1")).toEqual(["f1f1-file"]);
   });
-  it("lists no more than the limit", () => {
+  it("lists every node that matches, with no limit (D646)", () => {
     const many = Array.from({ length: 12 }, (_, i) => shot(`${i}000-s`, i + 1, "x"));
-    expect(mentionOptions(many, "")).toHaveLength(MENTION_MAX_OPTIONS);
+    expect(mentionOptions(many, "")).toHaveLength(12);
   });
 });
 
@@ -168,5 +168,37 @@ describe("what choosing a node writes into the message", () => {
   });
   it("is the handle and the plain name for anything else", () => {
     expect(mentionText({ id: "f", handle: "FILE-F1F1", label: null, name: "Product.png" })).toBe("@FILE-F1F1 Product.png ");
+  });
+});
+
+describe("node references shown as badges (D645)", () => {
+  const shot = node("1a2b0000-0000-4000-8000-000000000001", "shot", { order: 1 });
+  const nodes = [shot];
+  const ref = mentionText(mentionOptions(nodes, "shot 1")[0]);
+
+  it("spans the handle and the name the picker wrote", () => {
+    const text = `make ${ref}dynamic`;
+    expect(mentionSpans(text, nodes)).toEqual([{ start: 5, end: 5 + ref.trimEnd().length }]);
+  });
+
+  it("keeps the handle a badge when the name after it was edited, and skips unknown handles and emails", () => {
+    const handle = ref.split(" ")[0];
+    expect(mentionSpans(`${handle} Shot`, nodes)).toEqual([{ start: 0, end: handle.length }]);
+    expect(mentionSpans("@NOPE-0000 and a@b.co", nodes)).toEqual([]);
+  });
+
+  it("removes the whole reference on Backspace right after it, or after its space", () => {
+    const text = `make ${ref}dynamic`;
+    const spans = mentionSpans(text, nodes);
+    const end = spans[0].end;
+    expect(mentionBackspace(text, end + 1, spans)).toEqual({ text: "make dynamic", caret: 5 });
+    expect(mentionBackspace(text, end, spans)).toEqual({ text: "make  dynamic", caret: 5 });
+  });
+
+  it("leaves Backspace alone anywhere else", () => {
+    const text = `make ${ref}dynamic`;
+    const spans = mentionSpans(text, nodes);
+    expect(mentionBackspace(text, text.length, spans)).toBeNull();
+    expect(mentionBackspace(text, 3, spans)).toBeNull();
   });
 });

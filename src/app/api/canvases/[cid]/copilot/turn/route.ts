@@ -4,7 +4,7 @@ import {
   CANVAS_COPILOT_MODEL, CANVAS_SCRIPT_FILE_MAX_CHARS, CANVAS_TURN_FAILED_AFTER_CHANGE_REPLY, CANVAS_TURN_FAILED_REPLY,
   CANVAS_TURN_MAX_CHARS, CANVAS_TURN_MAX_IMAGES,
 } from "@/lib/canvas-copilot/constants";
-import { cardLabels, inPlayIds, lastTalkedAbout, namedShotIds, nodeLabels, renderCanvasContext, type InPlay } from "@/lib/canvas-copilot/context";
+import { cardLabels, inPlayIds, namedShotIds, nodeLabels, pointedCard, pointingNote, renderCanvasContext, turnInPlay, type InPlay } from "@/lib/canvas-copilot/context";
 import type { CanvasInstruction } from "@/lib/canvas-copilot/instructions";
 import { loadCanvasTurnContext } from "@/lib/canvas-copilot/load";
 import { lockRefusal } from "@/lib/canvas-copilot/lock";
@@ -102,13 +102,13 @@ export async function POST(req: Request, { params }: Ctx) {
       const history: ThreadMessage[] = stored.length > 0
         ? stored
         : [{ id: VIRTUAL_OPENING_ID, role: "assistant", content: opening, card: null, attachments: [], suggestions: [], createdAt: "" }];
-      await insertCanvasMessages(clientId, canvasId, userId, [{ role: "user", content: text, attachments }]);
-
       // Ids from the browser that are not on this canvas are dropped (inPlayIds); a typed @handle,
       // and a shot named as "shot N", count as mentioned even when the browser did not resolve them.
       const named = [...resolveMentions(text, snap.nodes), ...namedShotIds(text, snap.nodes)];
-      // And what the conversation last talked about: a follow-up's "it" (D607).
-      const inPlay: InPlay = { openNodeId, selectedIds, mentionedIds: [...mentionedIds, ...named], talkedAboutIds: lastTalkedAbout(history, snap.nodes) };
+      // And, only when nothing is pointed at now, what the conversation last talked about (D607, D642).
+      const inPlay: InPlay = turnInPlay(snap, history, { openNodeId, selectedIds, mentionedIds: [...mentionedIds, ...named] });
+      // The message keeps the node it was sent about (D647), so the thread shows it after a reload.
+      await insertCanvasMessages(clientId, canvasId, userId, [{ role: "user", content: text, attachments, card: pointedCard(snap, inPlay) }]);
       const context = renderCanvasContext({ snap, inPlay, kb, script, avatars });
       const labels = nodeLabels(snap);
       // The nodes whose fields the model is shown: the only ones it may rewrite (abilities.ts).
@@ -128,7 +128,7 @@ export async function POST(req: Request, { params }: Ctx) {
           let reply: { content: string; suggestions: string[] };
           try {
             const result = await runCanvasTurn({
-              context, history, text, images: attachments,
+              context, history, text, images: attachments, pointing: pointingNote(snap, inPlay),
               deps: { snap, labels, images: attachments, scriptFile, messageText: text, openNodeId, shownIds: shown, newId: () => crypto.randomUUID() },
               model: openaiAgentModel(CANVAS_COPILOT_MODEL, { orgId: effectiveOrgId, clientId, userId, userEmail: caller.email }),
               trace: recorder,

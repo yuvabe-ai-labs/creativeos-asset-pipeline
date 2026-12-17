@@ -5,7 +5,7 @@ import type { CanvasInstruction } from "../instructions";
 import { nodeHandle } from "@/lib/nodes/describe-node";
 import { ONE_EDITOR_PER_CANVAS } from "@/lib/editor/rules";
 import { CANVAS_OPEN_FIELD_MAX_CHARS } from "../constants";
-import { EDITOR, FRESH_PROMPT, PICTURE, PROMPT, REVIEW, row, SCRIPT, SHOT, SHOT2, shotRow, snapOf } from "./fixtures";
+import { EDITOR, FRESH_PROMPT, MULTISHOT, PICTURE, PROMPT, REVIEW, row, SCRIPT, SHOT, SHOT2, shotRow, snapOf } from "./fixtures";
 
 const NEW_ID = "9a9a0000-0000-4000-8000-00000000000a";
 const picture = { kind: "image" as const, id: PICTURE, name: "cup.png", url: "https://storage.googleapis.com/b/clients/c1/canvases/cv1/copilot/cup.png" };
@@ -46,6 +46,17 @@ describe("canvas abilities", () => {
     const t = setup({}, [row(REVIEW, "client-review")]);
     await t.run("add_node", { type: "client-review" });
     expect(t.emitted).toEqual([{ kind: "open_node", nodeId: REVIEW }]);
+  });
+
+  it("set_shot_action and set_prompt refuse a Multishot node, pointing the person to do it by hand (D644)", async () => {
+    for (const type of ["multishot", "multishot-prompt"]) {
+      const t = setup({}, [row(MULTISHOT, type, {}, "A wide pour, then a close smile")]);
+      for (const tool of ["set_shot_action", "set_prompt"]) {
+        const out = await t.run(tool, { node: h(MULTISHOT, type), text: "Moodier" });
+        expect(out).toMatch(/^Error: .*can't change Multishot nodes yet.*by hand/);
+      }
+      expect(t.emitted).toEqual([]);
+    }
   });
 
   it("create_script_node takes the message's text, and offers to split it", async () => {

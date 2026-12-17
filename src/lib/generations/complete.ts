@@ -378,7 +378,10 @@ export async function completeGeneration(
     : await pricingForGeneration(generation);
   const price = voiceChange ? null : rowPrice;
   const charge = price
-    ? videoChargeUsd(price, { usage, durationSeconds: input.durationSeconds, audioEnabled, resolution })
+    ? videoChargeUsd(price, {
+        usage, durationSeconds: input.durationSeconds, audioEnabled, resolution,
+        edit: readVideoEdit(generation.inputs_snapshot?.videoEdit) !== null,
+      })
     : null;
   if (charge?.unpriced) {
     console.error(

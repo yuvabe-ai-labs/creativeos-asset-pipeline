@@ -44,5 +44,14 @@ export const ADDABLE_NODE_TYPES = [
   "draw",
 ] as const;
 
+/** Node types the copilot cannot change yet (D644): asked to, it says so and leaves the change to
+ *  the person, on the node itself. */
+export const CANVAS_MANUAL_ONLY_TYPES: readonly string[] = ["multishot", "multishot-prompt"];
+/** What a tool answers when asked to change one of those nodes. */
+export const CANVAS_MANUAL_ONLY_REFUSAL = "I can't change Multishot nodes yet. Tell the person to make this change on the node by hand.";
+
+/** The most nodes a message's `pointed` card keeps (D647), as its schema allows. */
+export const POINTED_MAX_NODES = 50;
+
 /** The picture extensions a file node takes. */
 export const CANVAS_IMAGE_EXTENSIONS = FILE_NODE_IMAGE_EXTENSIONS;
