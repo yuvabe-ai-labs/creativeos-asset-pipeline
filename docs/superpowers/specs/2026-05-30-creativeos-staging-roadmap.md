@@ -10567,3 +10567,21 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 **Why.** The storyboard and video fixes save the creative team time now; the founder-led script type needs more testing before it changes how real scripts are written.
 
 **Rejected.** An environment setting per deployment: a constant in code is enough until founder-led ships.
+
+### D651 — HappyWan takes start and end frames, and Kling 4.0, HappyWan and HappyWan Prime edit videos, each as the same model *(recorded 2026-12-17; refines D635, D483, D566)*
+
+**Decision.** One model in the picker covers all of its fal endpoints; what is connected picks the endpoint.
+- **Frames.** HappyWan and HappyWan Prime with a start or end frame run on fal's image-to-video; with reference images, or neither, on reference-to-video as before. The two cannot be mixed, by the same pair of rules as Seedance's. With a frame the clip takes the frame's shape ("adaptive"). An unassigned image still goes as a reference, so existing nodes run unchanged.
+- **Editing.** The three models join the Edit video tab beside Omni. A model edits when its catalog row has `capabilities.videoEdit` (its resolutions, take length, smallest take and reference limit); Omni keeps its own limits. A take made on one of them starts on that model, any other take on Omni.
+- **Prompt.** The edit names the take and the images as the model reads them: "@Video1" and "@Image1" on Kling 4.0, "Video 1" and "Image 1" on HappyWan.
+- **Sound.** Kling 4.0 keeps the take's own audio (`keep_audio`). HappyWan has no such setting and makes the sound again.
+- **Price.** A new meter, `edit_second`: one second of the take, source and result together, since fal bills both. An edit is reserved and charged on it, and a fal model without it gives no estimate and does not run.
+- Migrations 0122 (prices) and 0123 (rules and capabilities).
+
+**Why.** D635 connected HappyWan through reference-to-video only, so a shot with a fixed opening frame could not use it, and edits could run only on Omni, which takes up to 15 seconds.
+
+**Rejected.**
+- Separate picker entries for each endpoint: the person chooses a model, and the connected images already say which endpoint is meant.
+- Sending a start frame as the first reference when references are also connected: fal does not promise it is used as the opening frame.
+- Editing on H3 Max: fal has no general edit endpoint for it, only single-purpose ones (relight, reframe, recast).
+- Charging an edit as twice the generation seconds: HappyWan Prime and Kling 4.0 bill the source at a different rate.

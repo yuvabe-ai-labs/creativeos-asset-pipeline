@@ -12,6 +12,18 @@ export type ImageInputCapabilities = {
   maxImagesWithFrames?: number;
 };
 
+/** D651 — a model that edits a finished take, and what it takes (the catalog row's
+ *  capabilities.videoEdit). Omni has none: its edits follow its generation limits (D483). */
+export type VideoEditCapability = {
+  /** The resolutions an edit comes back in. */
+  resolutions: string[];
+  minSeconds?: number;
+  maxSeconds: number;
+  /** The smallest take it accepts, in lines (720 for 720p). */
+  minTakeLines?: number;
+  maxReferences: number;
+};
+
 export type VideoGenInput = {
   prompt: string;
   startFrameUrl?: string;
@@ -25,8 +37,8 @@ export type VideoGenInput = {
    */
   referenceAudioUrl?: string;
   /**
-   * D483 — edit this stored take instead of generating. Gemini Omni only; the output has the
-   * take's length and shape, and `params.durationSeconds` carries that length for costing.
+   * D483, D651 — edit this stored take instead of generating (Gemini Omni, Kling 4.0, HappyWan
+   * and HappyWan Prime). The output has the take's length and shape, and `params.durationSeconds` carries that length for costing.
    */
   editVideoUrl?: string;
   params: Record<string, unknown>;
@@ -102,6 +114,7 @@ export type VideoGenModelSpec = {
   providerLabel: string;
   maxDurationSeconds: number;
   imageInputs: ImageInputCapabilities;
+  videoEdit?: VideoEditCapability;
   params: ParamSpec[];
   rules?: ConstraintRule[];
 };

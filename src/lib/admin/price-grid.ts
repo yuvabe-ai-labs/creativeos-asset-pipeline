@@ -74,6 +74,7 @@ const PARAM_OF: Record<AxisKey, (m: GridModel) => string> = {
 
 const METER_LABEL: Partial<Record<Meter, string>> = {
   video_second: "per second of video",
+  edit_second: "per second of video edited",
   output_image: "per image",
   audio_second: "per second of audio",
   text_input_token: "per 1M text input tokens",

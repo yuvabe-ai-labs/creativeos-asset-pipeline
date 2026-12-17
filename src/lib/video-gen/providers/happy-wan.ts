@@ -6,14 +6,18 @@ import { runFalJob } from "./fal-queue";
 import { toPlainImageTags } from "./plain-image-tags";
 
 /**
- * D635 — Alibaba's HappyWan and HappyWan Prime on fal, reference-to-video. The endpoint is the
- * catalog row's provider_model_id (alibaba/happy-wan/reference-to-video or
- * alibaba/happy-wan/prime/reference-to-video); both take the same request (fal schema, read
- * 2026-12-12):
+ * D635, D651 — Alibaba's HappyWan and HappyWan Prime on fal. One model, three fal endpoints; the
+ * catalog row's provider_model_id names the first (alibaba/happy-wan/reference-to-video or
+ * alibaba/happy-wan/prime/reference-to-video), and the request's inputs pick:
+ *   - reference-to-video: reference images, or words alone;
+ *   - image-to-video: a start frame, an end frame or both, with no references;
+ *   - edit-video: a finished take and up to 50 reference images.
+ * Fields (fal schemas, read 2026-12-12 and 2026-12-17):
  *   - prompt (required); reference_image_urls, up to 50, "Image 1 is the first URL";
  *   - duration an integer 2–45; resolution 480p / 720p / 1080p; aspect_ratio adaptive or a ratio;
  *   - audio, a boolean, default on.
- * There is no start or end frame field and no negative-prompt field. fal bills the generated
+ * With a frame, the shape follows it ("Adaptive follows the input media"). An edit has no duration or
+ * aspect_ratio: the output "follows the source length". None has a negative-prompt field. fal bills the generated
  * duration, which the result reports, so the clip's length is read from there.
  */
 export type HappyWanRequest = { endpoint: string; body: Record<string, unknown>; durationSeconds: number };
@@ -24,6 +28,11 @@ export const HAPPY_WAN_MIN_SECONDS = 2;
 export const HAPPY_WAN_MAX_SECONDS = 45;
 export const HAPPY_WAN_MAX_REFERENCES = 50;
 
+/** The endpoint beside the row's own: "…/reference-to-video" → "…/edit-video". */
+function siblingEndpoint(endpoint: string, name: "image-to-video" | "edit-video"): string {
+  return endpoint.replace(/[^/]+$/, name);
+}
+
 function duration(value: unknown): number {
   const n = Number(value ?? 5);
   if (!Number.isFinite(n)) return 5;
@@ -31,26 +40,49 @@ function duration(value: unknown): number {
 }
 
 export function buildHappyWanRequest(endpoint: string, input: VideoGenInput): HappyWanRequest {
-  // The catalog row offers no frame inputs; a request that still carries one is refused, never
-  // sent with the frame silently dropped.
-  if (input.startFrameUrl || input.endFrameUrl) {
-    throw new Error("HappyWan takes reference images only, not a start or end frame");
-  }
   const { params } = input;
-  const seconds = duration(params.duration);
   const resolution = String(params.resolution ?? "720p");
-  const ratio = String(params.aspect_ratio ?? "9:16");
   const references = input.referenceUrls.slice(0, HAPPY_WAN_MAX_REFERENCES);
+  const shared = {
+    prompt: toPlainImageTags(input.prompt),
+    ...(references.length > 0 ? { reference_image_urls: references } : {}),
+    resolution: RESOLUTIONS.includes(resolution) ? resolution : "720p",
+    audio: isVideoAudioEnabled(params.audio),
+  };
+
+  if (input.editVideoUrl) {
+    const takeSeconds = Number(params.durationSeconds);
+    if (!Number.isFinite(takeSeconds) || takeSeconds <= 0) throw new Error("Edit has no recorded take length");
+    return {
+      endpoint: siblingEndpoint(endpoint, "edit-video"),
+      // An edit has sound unless the take was made without it; only then does the request carry a setting.
+      body: { ...shared, video_url: input.editVideoUrl, audio: params.audio === undefined || isVideoAudioEnabled(params.audio) },
+      durationSeconds: takeSeconds,
+    };
+  }
+
+  const seconds = duration(params.duration);
+  if (input.startFrameUrl || input.endFrameUrl) {
+    // The row's rules keep these apart; a request that still carries both is refused, never sent
+    // with the references silently dropped.
+    if (references.length > 0) throw new Error("HappyWan can't use reference images together with a start or end frame");
+    return {
+      endpoint: siblingEndpoint(endpoint, "image-to-video"),
+      body: {
+        ...shared,
+        ...(input.startFrameUrl ? { start_image_url: input.startFrameUrl } : {}),
+        ...(input.endFrameUrl ? { end_image_url: input.endFrameUrl } : {}),
+        duration: seconds,
+        aspect_ratio: "adaptive",
+      },
+      durationSeconds: seconds,
+    };
+  }
+
+  const ratio = String(params.aspect_ratio ?? "9:16");
   return {
     endpoint,
-    body: {
-      prompt: toPlainImageTags(input.prompt),
-      ...(references.length > 0 ? { reference_image_urls: references } : {}),
-      duration: seconds,
-      resolution: RESOLUTIONS.includes(resolution) ? resolution : "720p",
-      aspect_ratio: ASPECT_RATIOS.includes(ratio) ? ratio : "9:16",
-      audio: isVideoAudioEnabled(params.audio),
-    },
+    body: { ...shared, duration: seconds, aspect_ratio: ASPECT_RATIOS.includes(ratio) ? ratio : "9:16" },
     durationSeconds: seconds,
   };
 }

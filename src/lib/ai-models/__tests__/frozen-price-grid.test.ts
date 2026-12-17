@@ -7,7 +7,7 @@ import { creditsFromUsd } from "@/lib/credits/units";
 import { imageModelsFrom, videoModelsFrom } from "../model-lists";
 import { seededModelCatalog, seededSettingsRow } from "../test-catalog";
 import { isVideoAudioEnabled } from "@/lib/video-gen/cost";
-import { videoEditEstimateCredits, VIDEO_EDIT_MODEL_IDS, VIDEO_EDIT_RESOLUTIONS } from "@/lib/video-edit/record";
+import { videoEditEstimateCredits, OMNI_EDIT_RESOLUTIONS, VIDEO_EDIT_MODEL_IDS, isOmniEditModel } from "@/lib/video-edit/record";
 import type { ParamSpec } from "@/lib/image-gen/types";
 
 // D557 — every price a model can quote in the browser, pinned over the whole grid of its own
@@ -78,9 +78,9 @@ describe("migration 0078's prices over every setting", () => {
 
   it("Omni edit video", () => {
     const grid: Record<string, number | null> = {};
-    for (const modelId of VIDEO_EDIT_MODEL_IDS) {
+    for (const modelId of VIDEO_EDIT_MODEL_IDS.filter(isOmniEditModel)) {
       const model = videoModelsFrom(seededModelCatalog()).get(modelId)!;
-      for (const resolution of VIDEO_EDIT_RESOLUTIONS)
+      for (const resolution of OMNI_EDIT_RESOLUTIONS)
         for (const durationSeconds of durations(param(model.params, "duration")))
           for (const references of REFERENCES) {
             grid[`${modelId}|res=${resolution}|s=${durationSeconds}|refs=${references}`] =
