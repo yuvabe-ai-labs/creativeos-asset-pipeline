@@ -13,6 +13,8 @@ import {
 import {
   pathForBrandAsset,
   pathForTemplateClip,
+  pathForProductPicture,
+  isProductPicturePath,
   isTemplateClipPath,
   pathForBrandImage,
   pathForClientLogo,
@@ -639,4 +641,15 @@ export async function signTemplateClip(args: { id: string; ext: string; contentT
 export function isTemplateClipUrl(url: string): boolean {
   const path = parsePathFromUrl(url);
   return path !== null && isTemplateClipPath(path);
+}
+
+/** A signed upload for one of a brand's product pictures. */
+export async function signProductPicture(args: { clientId: string; id: string; ext: string; contentType: string }): Promise<SignedUploadResult> {
+  return _sign(pathForProductPicture(args), args.contentType);
+}
+
+/** True when `url` is the public URL of a picture this app stored for this brand's products. */
+export function isProductPictureUrl(url: string, clientId: string): boolean {
+  const path = parsePathFromUrl(url);
+  return path !== null && isProductPicturePath(path, clientId);
 }

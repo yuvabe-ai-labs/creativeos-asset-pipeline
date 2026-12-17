@@ -389,3 +389,21 @@ const TEMPLATE_CLIP_PATH = /^templates\/clips\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{
 export function isTemplateClipPath(path: string): boolean {
   return TEMPLATE_CLIP_PATH.test(path);
 }
+
+// ── Products (template reels, slice 2) ─────────────────────────────────
+// A product's pictures sit under the brand that owns them.
+export function productPicturesPrefix(clientId: string): string {
+  return `clients/${clientId}/products/`;
+}
+
+export function pathForProductPicture(args: { clientId: string; id: string; ext: string }): string {
+  return `${productPicturesPrefix(args.clientId)}${args.id}.${args.ext}`;
+}
+
+/** True only for a path pathForProductPicture could have made for this client: no `..`, no other
+ *  client, no other folder. */
+export function isProductPicturePath(path: string, clientId: string): boolean {
+  const prefix = productPicturesPrefix(clientId);
+  if (!path.startsWith(prefix) || path.includes("..")) return false;
+  return /^[0-9a-f-]{36}\.(jpg|jpeg|png|webp)$/.test(path.slice(prefix.length));
+}

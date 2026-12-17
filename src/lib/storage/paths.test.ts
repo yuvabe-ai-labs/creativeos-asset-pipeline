@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   pathForTemplateClip,
+  pathForProductPicture,
+  isProductPicturePath,
   isTemplateClipPath,
   sanitizeSlug,
   timestampSuffix,
@@ -307,5 +309,17 @@ describe("template clips", () => {
     for (const path of ["clients/c1/x.mp4", `templates/clips/../${ID}.mp4`, `templates/clips/a/${ID}.mp4`, `templates/clips/${ID}.gif`, `templates/clips/${ID}.mp4?x=1`]) {
       expect(isTemplateClipPath(path), path).toBe(false);
     }
+  });
+});
+
+describe("product pictures", () => {
+  const ID = "2b1b1b1b-1b1b-4b1b-8b1b-1b1b1b1b1b1b";
+  it("tells a product picture path from anything else", () => {
+    expect(pathForProductPicture({ clientId: "c1", id: ID, ext: "jpg" })).toBe(`clients/c1/products/${ID}.jpg`);
+    expect(isProductPicturePath(pathForProductPicture({ clientId: "c1", id: ID, ext: "jpg" }), "c1")).toBe(true);
+    expect(isProductPicturePath(pathForProductPicture({ clientId: "c2", id: ID, ext: "jpg" }), "c1")).toBe(false);
+    expect(isProductPicturePath("clients/c1/products/../../x.jpg", "c1")).toBe(false);
+    expect(isProductPicturePath(`clients/c1/scripts/${ID}.jpg`, "c1")).toBe(false);
+    expect(isProductPicturePath(`clients/c1/products/${ID}.gif`, "c1")).toBe(false);
   });
 });
