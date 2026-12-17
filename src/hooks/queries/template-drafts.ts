@@ -12,15 +12,20 @@ export const templateDraftKeys = {
   status: (jobId: string) => ["template-draft", jobId] as const,
 };
 
-const DRAFT_POLL_MS = 1500;
+/** How often a live reading is asked about (shared by every reading that is followed this way). */
+export const READING_POLL_MS = 1500;
 
 /** A reading is lost only when it can no longer be found. A check that failed for any other
  *  reason (a blip, a deploy) says nothing about the reading, which is still running and paid for. */
 export const isDraftLost = (error: unknown) => isNotFound(error);
 
 /** When to check again: while the reading is live, through failed checks, until it is lost. */
+export function pollWhileLive(live: boolean, error: unknown): number | false {
+  return !isDraftLost(error) && live ? READING_POLL_MS : false;
+}
+
 export function draftPollMs(data: DraftStatus | undefined, error: unknown): number | false {
-  return !isDraftLost(error) && isDraftLive(data) ? DRAFT_POLL_MS : false;
+  return pollWhileLive(isDraftLive(data), error);
 }
 
 export const retryDraftStatus = (failures: number, error: unknown) => !isDraftLost(error) && failures < 1;

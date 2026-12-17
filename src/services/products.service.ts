@@ -1,0 +1,51 @@
+import { uploadViaSignedUrl } from "@/lib/uploads/client";
+import { contentTypeForExt } from "@/lib/storage/paths";
+import type { ClientProduct, ProductForm, ProductSummary } from "@/lib/products/schema";
+import type { ReadStatus } from "@/lib/products/read/types";
+import { readJson } from "./read-json";
+
+// A brand's products and the reading of their pictures (template reels, slice 2). One route per function.
+
+const base = (clientId: string) => `/api/clients/${clientId}/products`;
+const JSON_HEADERS = { "Content-Type": "application/json" };
+
+export const productsService = {
+  async list(clientId: string): Promise<{ products: ProductSummary[] }> {
+    return readJson(await fetch(base(clientId)), "Could not load the products.");
+  },
+
+  async get(clientId: string, productId: string): Promise<{ product: ClientProduct }> {
+    return readJson(await fetch(`${base(clientId)}/${productId}`), "Could not load the product.");
+  },
+
+  async add(clientId: string, form: ProductForm): Promise<{ id: string }> {
+    const res = await fetch(base(clientId), { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(form) });
+    return readJson(res, "Couldn't add the product. Try again.");
+  },
+
+  async save(clientId: string, productId: string, form: ProductForm): Promise<{ ok: true }> {
+    const res = await fetch(`${base(clientId)}/${productId}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(form) });
+    return readJson(res, "Couldn't save the product. Try again.");
+  },
+
+  /** Sends a picture straight to storage (its bytes never pass through a route). */
+  uploadPicture(clientId: string, file: File, onProgress?: (percent: number) => void): Promise<{ url: string }> {
+    // Some systems give a file no type; the sign route only takes picture types.
+    const contentType = file.type || contentTypeForExt(file.name.split(".").pop() ?? "") || undefined;
+    return uploadViaSignedUrl<{ url: string }>(file, {
+      signEndpoint: `${base(clientId)}/pictures/sign`,
+      finalizeEndpoint: `${base(clientId)}/pictures`,
+      contentType,
+      onProgress,
+    });
+  },
+
+  async startReading(clientId: string, pictures: string[]): Promise<{ jobId: string }> {
+    const res = await fetch(`${base(clientId)}/readings`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ pictures }) });
+    return readJson(res, "Couldn't start filling in the details. Try again.");
+  },
+
+  async readingStatus(clientId: string, jobId: string): Promise<ReadStatus> {
+    return readJson(await fetch(`${base(clientId)}/readings/${jobId}`), "Could not check on the reading.");
+  },
+};
