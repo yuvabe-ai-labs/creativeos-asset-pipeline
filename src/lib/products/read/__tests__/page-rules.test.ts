@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { skinCategory } from "../../__tests__/fixtures";
 import { emptyDetails } from "../../answers";
-import { mayStartReading, pendingStartFor, productCategoryToLoad, readingStarting, toProductForm, type PendingStart, type ProductFormState } from "../view";
+import { addressAfterSave, mayStartReading, pendingStartFor, productCategoryToLoad, readingStarting, toProductForm, type PendingStart, type ProductFormState } from "../view";
 
 const state: ProductFormState = {
   categoryId: "skin", categoryName: "Skin", name: "Glow Serum", productType: "Serum",
@@ -69,5 +69,15 @@ describe("productCategoryToLoad", () => {
   it("loads the product's own category when it has since been switched off", () => {
     expect(productCategoryToLoad([], skinCategory.id)).toBe(skinCategory.id);
     expect(productCategoryToLoad([{ ...skinCategory, id: "other" }], skinCategory.id)).toBe(skinCategory.id);
+  });
+});
+
+describe("addressAfterSave", () => {
+  it("drops the reading from a saved product's address, and leaves an address without one alone", () => {
+    expect(addressAfterSave("/clients/acme/scripts/template/products/p1", "job-1")).toBe("/clients/acme/scripts/template/products/p1");
+    expect(addressAfterSave("/clients/acme/scripts/template/products/p1", null)).toBeNull();
+  });
+  it("ends no start in progress wrongly: the address going to none ends a pending start, as any move does", () => {
+    expect(pendingStartFor({ job: "job-2", from: "job-1" }, null)).toBeNull();
   });
 });

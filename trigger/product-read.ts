@@ -16,6 +16,7 @@ export const productReadTask = task({
   run: async (payload: { jobId: string }) => {
     const { runProductRead } = await import("@/lib/products/read/run");
     // runProductRead settles the job itself, failed or succeeded, and never throws for a bad picture.
+    // A job that is no longer queued is skipped, untouched: null here marks nothing.
     const read = await runProductRead(payload.jobId);
     return { read: read !== null };
   },

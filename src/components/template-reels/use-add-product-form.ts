@@ -7,7 +7,7 @@ import type { StatusLine } from "@/lib/journey/thread/schema";
 import { addValue as addAnswer, removeValue as removeAnswer, setFixed as setFixedAnswer } from "@/lib/products/answers";
 import { READ_FAILED, templatePath } from "@/lib/products/constants";
 import {
-  applyReading, emptyProductForm, formFromProduct, isReadingLive, mayStartReading, readingLandsAtOnce, readingLines, readingStarting, pendingStartFor,
+  addressAfterSave, applyReading, emptyProductForm, formFromProduct, isReadingLive, mayStartReading, readingLandsAtOnce, readingLines, readingStarting, pendingStartFor,
   toProductForm, unsupportedLine, type PendingStart, type ProductFormState,
 } from "@/lib/products/read/view";
 import { LIMITS, type ClientProduct, type ProductRead } from "@/lib/products/schema";
@@ -138,7 +138,12 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
         onError: (e) => toast.error(e.message),
       });
     } else {
-      save.mutate(body, { onSuccess: () => { done(); toast.success("Saved"); }, onError: (e) => toast.error(e.message) });
+      save.mutate(body, { onSuccess: () => {
+        done();
+        toast.success("Saved");
+        const next = addressAfterSave(pathname, jobId); // its reading is in the form now; a reload must not offer it again
+        if (next) router.replace(next, { scroll: false });
+      }, onError: (e) => toast.error(e.message) });
     }
   }
 
@@ -148,6 +153,8 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
     uploads: pictures.uploads, isNew, lines, live, starting, failed, unsupported,
     /** Whether the form differs from what was last saved (Save changes). */
     changed: !same(form, saved),
+    /** Answers not yet saved or read in (leaving would lose them). */
+    dirty,
     saving: add.isPending || save.isPending,
     offered: offered !== null,
     addFiles: pictures.addFiles,

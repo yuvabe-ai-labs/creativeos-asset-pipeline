@@ -24,11 +24,13 @@ const [LOOKING, READING_KB, CATEGORY, DETAILS] = READ_STEPS.map((s) => s.now);
 type Deps = { fetchImpl?: typeof fetch; generate?: typeof generateStructured; prepare?: typeof imageAsJpegBase64 };
 
 /** Reads the job's pictures and stores the reading on the job. Returns it, or null when the job is
- *  missing or the reading failed (the job then carries a sentence the page shows). */
+ *  missing, no longer queued, or the reading failed (the job then carries a sentence the page shows). */
 export async function runProductRead(jobId: string, deps: Deps = {}): Promise<ProductRead | null> {
   const { fetchImpl = fetch, generate = generateStructured, prepare = imageAsJpegBase64 } = deps;
   const job = await getJob<ReadJobInput>(jobId);
-  if (!job) return null;
+  // Only a queued job is read. One already failed (the start could not record its run) or running
+  // must not be paid for again; retries are off, so nothing legitimate comes back here.
+  if (!job || job.status !== "queued") return null;
   try {
     await startJob(jobId, LOOKING);
     const { clientId, pictures } = job.input;

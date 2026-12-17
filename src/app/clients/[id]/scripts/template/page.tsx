@@ -3,7 +3,7 @@ import { loadClientPage } from "@/lib/permissions/page";
 import { redirectUnlessKbReady } from "@/lib/clients/kb-gate";
 import { scriptsLocked } from "@/lib/journey/stages";
 import { listActiveTemplateCategories } from "@/lib/db/templates";
-import { listClientProducts } from "@/lib/db/products";
+import { clientHasProducts } from "@/lib/db/products";
 import { ScriptBreadcrumb } from "@/components/scripts/script-breadcrumb";
 import { AddProduct } from "@/components/template-reels/add-product";
 import { TemplatesNotSetUp } from "@/components/template-reels/templates-not-set-up";
@@ -19,7 +19,7 @@ export default async function AddProductPage({ params }: { params: Promise<{ id:
   // From a template follows New script: while new scripts wait, so does this.
   if (scriptsLocked(client)) redirect(`/clients/${client.slug}/scripts`);
 
-  const [categories, products] = await Promise.all([listActiveTemplateCategories(), listClientProducts(client.id)]);
+  const [categories, hasProducts] = await Promise.all([listActiveTemplateCategories(), clientHasProducts(client.id)]);
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
@@ -33,7 +33,7 @@ export default async function AddProductPage({ params }: { params: Promise<{ id:
           clientName={client.name}
           categories={categories}
           product={null}
-          hasProducts={products.length > 0}
+          hasProducts={hasProducts}
         />
       )}
     </main>

@@ -6,7 +6,7 @@ const mockFrom = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom }) }));
 vi.mock("server-only", () => ({}));
 
-import { listClientProducts, getClientProduct, addClientProduct, saveClientProduct, ProductNameTakenError } from "./products";
+import { clientHasProducts, listClientProducts, getClientProduct, addClientProduct, saveClientProduct, ProductNameTakenError } from "./products";
 
 type Call = [method: string, ...args: unknown[]];
 function chain(result: { data?: unknown; error?: unknown }) {
@@ -44,6 +44,19 @@ describe("product db access", () => {
     expect(one.calls).toContainEqual(["eq", "id", "p1"]);
     queue(chain({ data: null }));
     expect(await getClientProduct("client-1", "nope")).toBeNull();
+  });
+  it("asks only whether the brand has a product: one id, never the list, and a failed read throws", async () => {
+    const some = chain({ data: [{ id: "p1" }] });
+    queue(some);
+    expect(await clientHasProducts("client-1")).toBe(true);
+    expect(some.arg("select")).toBe("id");
+    expect(some.calls).toContainEqual(["eq", "client_id", "client-1"]);
+    expect(some.calls).toContainEqual(["limit", 1]);
+    queue(chain({ data: [] }));
+    expect(await clientHasProducts("client-1")).toBe(false);
+    const boom = new Error("down");
+    queue(chain({ data: null, error: boom }));
+    await expect(clientHasProducts("client-1")).rejects.toBe(boom);
   });
   it("adds a product with its brand, agency and author and returns its id", async () => {
     const q = chain({ data: { id: "new-id" } });

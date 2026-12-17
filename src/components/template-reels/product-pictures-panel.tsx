@@ -13,10 +13,12 @@ const ACCEPT = PRODUCT_PICTURE_EXTENSIONS.map((e) => `.${e}`).join(",");
 
 /** The left of Add a product: choose a product already added, or bring in this one's pictures.
  *  Each picture still uploading shows its own percent; one that failed, its own Try again. */
-export function ProductPicturesPanel({ clientId, clientSlug, hasProducts, pictures, uploads, onAddFiles, onRemove, onRetry, onDismiss }: {
+export function ProductPicturesPanel({ clientId, clientSlug, hasProducts, dirty, pictures, uploads, onAddFiles, onRemove, onRetry, onDismiss }: {
   clientId: string;
   clientSlug: string;
   hasProducts: boolean;
+  /** Unsaved answers on the page: choosing another product asks first. */
+  dirty: boolean;
   pictures: ProductPicture[];
   uploads: PictureUpload[];
   onAddFiles: (files: File[]) => void;
@@ -47,7 +49,7 @@ export function ProductPicturesPanel({ clientId, clientSlug, hasProducts, pictur
       onDrop={(e) => { e.preventDefault(); setOver(false); onAddFiles(Array.from(e.dataTransfer.files ?? [])); }}
     >
       <h2 className="font-semibold">Product pictures</h2>
-      {hasProducts && <ChooseProductDialog clientId={clientId} clientSlug={clientSlug} />}
+      {hasProducts && <ChooseProductDialog clientId={clientId} clientSlug={clientSlug} dirty={dirty} />}
       <ProductLinkPlaceholder />
       <PictureSlotGrid
         pictures={slots}

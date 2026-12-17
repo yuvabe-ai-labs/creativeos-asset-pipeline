@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import * as z from "zod";
 import { apiError, apiOk, withClient, withTryCatch } from "@/lib/api/route-helpers";
 import { signProductPicture } from "@/lib/storage";
+import { contentTypeForExt } from "@/lib/storage/paths";
 import { PRODUCT_PICTURE_EXTENSIONS, PRODUCT_PICTURE_MAX_LABEL, PRODUCT_PICTURE_MAX_SIZE } from "@/lib/products/constants";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -22,7 +23,8 @@ export async function POST(req: Request, { params }: Ctx) {
       const ext = filename.split(".").pop()?.toLowerCase() ?? "";
       if (!(PRODUCT_PICTURE_EXTENSIONS as readonly string[]).includes(ext) || !contentType.startsWith("image/")) return apiError(NOT_A_PICTURE, 400);
       if (size > PRODUCT_PICTURE_MAX_SIZE) return apiError(`Pictures can be up to ${PRODUCT_PICTURE_MAX_LABEL}.`, 400);
-      return apiOk(await signProductPicture({ clientId, id: randomUUID(), ext, contentType }));
+      // Signed with the type the extension names, never the browser's claim; the client sends the same one.
+      return apiOk(await signProductPicture({ clientId, id: randomUUID(), ext, contentType: contentTypeForExt(ext) }));
     }),
   );
 }

@@ -17,7 +17,7 @@ const noop = () => {};
 /** What the hook hands the screen: a new product's page with nothing in it, unless told otherwise. */
 function api(over: Partial<Api> = {}): Api {
   return {
-    form: emptyProductForm(), category: null, uploads: [], isNew: true, changed: false,
+    form: emptyProductForm(), category: null, uploads: [], isNew: true, changed: false, dirty: false,
     lines: [], live: false, starting: false, failed: false, unsupported: null, offered: false, saving: false,
     addFiles: noop, retryUpload: noop, dismissUpload: noop, removePicture: noop, fill: noop,
     setName: noop, setProductType: noop, setFixed: noop, addValue: noop, removeValue: noop,
@@ -82,6 +82,13 @@ describe("AddProduct", () => {
   it("offers Choose an existing product only when the brand has one", () => {
     expect(render({ hasProducts: false })).not.toContain("Choose an existing product");
     expect(render({ hasProducts: true })).toContain("Choose an existing product");
+  });
+
+  it("passes the page's unsaved state to Choose an existing product, which asks only once something is picked", () => {
+    vi.mocked(useAddProductForm).mockReturnValue(api({ dirty: true }));
+    const html = render({ hasProducts: true });
+    expect(html).toContain("Choose an existing product");
+    expect(html).not.toContain("Leave without saving?");
   });
 
   it("during a reading: shows the lines and that the page can be left", () => {

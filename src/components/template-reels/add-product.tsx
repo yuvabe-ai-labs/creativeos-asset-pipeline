@@ -36,6 +36,7 @@ export function AddProduct({ clientId, clientSlug, clientName, categories, produ
           clientId={clientId}
           clientSlug={clientSlug}
           hasProducts={hasProducts}
+          dirty={api.dirty}
           pictures={api.form.pictures}
           uploads={api.uploads}
           onAddFiles={api.addFiles}

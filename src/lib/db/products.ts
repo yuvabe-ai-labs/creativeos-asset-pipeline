@@ -37,6 +37,14 @@ export async function listClientProducts(clientId: string): Promise<ProductSumma
   return ((data ?? []) as Row[]).map(toSummary);
 }
 
+/** Whether the brand has any product. Reads one id, not the list. A failed read throws. */
+export async function clientHasProducts(clientId: string): Promise<boolean> {
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase.from(TABLE).select("id").eq("client_id", clientId).limit(1);
+  if (error) throw error;
+  return (data ?? []).length > 0;
+}
+
 export async function getClientProduct(clientId: string, productId: string): Promise<ClientProduct | null> {
   const supabase = createServerSupabase();
   const { data, error } = await supabase.from(TABLE).select(PRODUCT_COLUMNS).eq("client_id", clientId).eq("id", productId).maybeSingle();

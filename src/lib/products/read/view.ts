@@ -95,6 +95,10 @@ export type PendingStart = { job: string; from: string | null };
 export const pendingStartFor = (pending: PendingStart | null, jobId: string | null): PendingStart | null =>
   pending && jobId === pending.from ? pending : null;
 
+/** Where a saved product's page goes once its changes are saved: its own address without `?job=`, so
+ *  a reload does not offer the reading again. Null when the address has no reading to drop. */
+export const addressAfterSave = (pathname: string, jobId: string | null): string | null => (jobId ? pathname : null);
+
 /** Whether this page is starting a reading: the request is in flight, or it answered and the address
  *  has not moved on yet. */
 export const readingStarting = (requesting: boolean, pending: PendingStart | null) => requesting || pending !== null;

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Package } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -10,13 +11,15 @@ import { useProducts } from "@/hooks/queries/products";
 import { templatePath } from "@/lib/products/constants";
 
 /** The brand's products, each with a picture, its name and its category. Loads only once opened;
- *  picking one opens it on this screen. */
-export function ChooseProductDialog({ clientId, clientSlug }: { clientId: string; clientSlug: string }) {
+ *  picking one opens it on this screen, after asking when the page has answers not yet saved. */
+export function ChooseProductDialog({ clientId, clientSlug, dirty }: { clientId: string; clientSlug: string; dirty: boolean }) {
   const [open, setOpen] = useState(false);
+  const [leavingFor, setLeavingFor] = useState<string | null>(null); // the product picked while answers are unsaved
   const router = useRouter();
   const products = useProducts(clientId, { enabled: open });
 
   return (
+    <>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="outline" className="w-full">Choose an existing product</Button>} />
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
@@ -35,7 +38,11 @@ export function ChooseProductDialog({ clientId, clientSlug }: { clientId: string
                 <Button
                   variant="ghost"
                   className="h-auto w-full justify-start gap-3 px-2 py-2 text-left"
-                  onClick={() => { setOpen(false); router.push(templatePath(clientSlug, p.id)); }}
+                  onClick={() => {
+                    setOpen(false);
+                    if (dirty) setLeavingFor(p.id);
+                    else router.push(templatePath(clientSlug, p.id));
+                  }}
                 >
                   <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
                     {p.pictureUrl ? (
@@ -56,5 +63,18 @@ export function ChooseProductDialog({ clientId, clientSlug }: { clientId: string
         )}
       </DialogContent>
     </Dialog>
+    <AlertDialog open={leavingFor !== null} onOpenChange={(next) => !next && setLeavingFor(null)}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Leave without saving?</AlertDialogTitle>
+          <AlertDialogDescription>The details you changed here haven&apos;t been saved.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Stay</AlertDialogCancel>
+          <AlertDialogAction onClick={() => leavingFor && router.push(templatePath(clientSlug, leavingFor))}>Leave</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

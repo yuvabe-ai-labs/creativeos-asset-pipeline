@@ -1,3 +1,4 @@
+import * as z from "zod";
 import { apiError, apiOk, withClient, withTryCatch } from "@/lib/api/route-helpers";
 import { addClientProduct, listClientProducts, ProductNameTakenError } from "@/lib/db/products";
 import { getTemplateCategoryOnly } from "@/lib/db/templates";
@@ -20,6 +21,7 @@ export async function POST(req: Request, { params }: Ctx) {
     withTryCatch("Could not save the product.", async () => {
       const parsed = parseProductBody(await req.json().catch(() => null), clientId);
       if (!parsed.ok) return apiError(parsed.error, 400);
+      if (!z.uuid().safeParse(parsed.form.categoryId).success) return apiError(NOT_SUPPORTED, 400);
       const category = await getTemplateCategoryOnly(parsed.form.categoryId);
       if (!category || !category.active) return apiError(NOT_SUPPORTED, 400);
       const prepared = prepareProductForm(parsed.form, category);

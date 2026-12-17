@@ -32,6 +32,13 @@ describe("POST /api/clients/[id]/products/pictures/sign", () => {
     expect(m.signProductPicture).toHaveBeenCalledWith({ clientId: "client-1", id: expect.stringMatching(UUID), ext: "jpg", contentType: "image/jpeg" });
     expect(await res.json()).toEqual({ signedUrl: "https://put.example", path: "clients/client-1/products/x.jpg", url: "https://storage.example/x.jpg" });
   });
+  it("signs the type the extension names, not the one the browser claims", async () => {
+    const res = await call({ filename: "logo.jpg", contentType: "image/svg+xml", size: 10 });
+    expect(res.status).toBe(200);
+    expect(m.signProductPicture).toHaveBeenCalledWith(expect.objectContaining({ ext: "jpg", contentType: "image/jpeg" }));
+    await call({ filename: "a.jpeg", contentType: "image/png", size: 10 });
+    expect(m.signProductPicture).toHaveBeenLastCalledWith(expect.objectContaining({ ext: "jpeg", contentType: "image/jpeg" }));
+  });
   it("refuses a file that is not a picture, or is over 10 MB", async () => {
     const gif = await call({ filename: "a.gif", contentType: "image/gif", size: 10 });
     expect(gif.status).toBe(400);

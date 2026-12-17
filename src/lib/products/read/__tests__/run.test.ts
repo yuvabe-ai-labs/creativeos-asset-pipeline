@@ -26,7 +26,7 @@ const rawDetails = {
 
 beforeEach(() => {
   for (const fn of Object.values(m)) fn.mockReset();
-  m.getJob.mockResolvedValue({ id: "j1", org_id: "org-1", created_by: "user-1", input: { clientId: "c1", pictures: PICS } });
+  m.getJob.mockResolvedValue({ id: "j1", status: "queued", org_id: "org-1", created_by: "user-1", input: { clientId: "c1", pictures: PICS } });
   m.getActiveKBVersion.mockResolvedValue({ output: {} });
   m.listActiveTemplateCategories.mockResolvedValue([skin]);
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -35,6 +35,19 @@ beforeEach(() => {
 const prep = () => vi.fn(async (url: string) => `b64:${url}`);
 
 describe("runProductRead", () => {
+  it("does nothing for a job that is no longer queued (marked failed, or already running), paying for nothing", async () => {
+    for (const status of ["failed", "running", "succeeded"]) {
+      m.getJob.mockResolvedValue({ id: "j1", status, org_id: "org-1", created_by: "user-1", input: { clientId: "c1", pictures: PICS } });
+      const generate = vi.fn();
+      const prepare = prep();
+      expect(await runProductRead("j1", { generate, prepare })).toBeNull();
+      expect(prepare).not.toHaveBeenCalled();
+      expect(generate).not.toHaveBeenCalled();
+      expect(m.startJob).not.toHaveBeenCalled();
+      expect(m.succeedJob).not.toHaveBeenCalled();
+      expect(m.failJob).not.toHaveBeenCalled();
+    }
+  });
   it("chooses the category, fills its details and stores the reading on the job", async () => {
     const generate = vi.fn().mockResolvedValueOnce(rawCategory).mockResolvedValueOnce(rawDetails);
     const read = await runProductRead("j1", { generate, prepare: prep() });

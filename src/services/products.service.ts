@@ -30,8 +30,8 @@ export const productsService = {
 
   /** Sends a picture straight to storage (its bytes never pass through a route). */
   uploadPicture(clientId: string, file: File, onProgress?: (percent: number) => void): Promise<{ url: string }> {
-    // Some systems give a file no type; the sign route only takes picture types.
-    const contentType = file.type || contentTypeForExt(file.name.split(".").pop() ?? "") || undefined;
+    // The type comes from the extension, as on the server.
+    const contentType = contentTypeForExt(file.name.split(".").pop() ?? "") || file.type || undefined; // the sign route signs the extension's type, and the PUT must match
     return uploadViaSignedUrl<{ url: string }>(file, {
       signEndpoint: `${base(clientId)}/pictures/sign`,
       finalizeEndpoint: `${base(clientId)}/pictures`,

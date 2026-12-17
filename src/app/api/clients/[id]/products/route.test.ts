@@ -52,6 +52,13 @@ describe("/api/clients/[id]/products", () => {
     expect((await res.json()).error).toBe("Give the product a name.");
     expect(m.addClientProduct).not.toHaveBeenCalled();
   });
+  it("refuses a category id that is not a uuid, without asking the database", async () => {
+    const res = await post(body({ categoryId: "skin" }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("That kind of product isn't supported yet.");
+    expect(m.getTemplateCategoryOnly).not.toHaveBeenCalled();
+    expect(m.addClientProduct).not.toHaveBeenCalled();
+  });
   it("refuses a picture from another brand", async () => {
     const res = await post(body({ pictures: [{ url: "https://s/clients/client-2/products/a.jpg" }] }));
     expect(res.status).toBe(400);

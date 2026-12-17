@@ -15,8 +15,8 @@ vi.mock("@/lib/products/read/status", () => ({ getProductReadStatus: m.getProduc
 import { getClientById } from "@/lib/db/clients";
 import { GET } from "./route";
 
-const params = Promise.resolve({ id: "client-1", jobId: "j1" });
-const get = () => GET(new Request("http://test/api/clients/client-1/products/readings/j1"), { params });
+const JOB = "7b0f7f0e-3c1a-4f7e-9d55-0c2d9a1b2c3d";
+const get = (jobId = JOB) => GET(new Request(`http://test/api/clients/client-1/products/readings/${jobId}`), { params: Promise.resolve({ id: "client-1", jobId }) });
 
 beforeEach(() => {
   m.getProductReadStatus.mockReset();
@@ -30,11 +30,15 @@ describe("GET /api/clients/[id]/products/readings/[jobId]", () => {
     const res = await get();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(status);
-    expect(m.getProductReadStatus).toHaveBeenCalledWith("j1", "client-1");
+    expect(m.getProductReadStatus).toHaveBeenCalledWith(JOB, "client-1");
   });
   it("answers 404 for a reading that belongs to another brand or is another kind of job", async () => {
     m.getProductReadStatus.mockResolvedValue(null);
     expect((await get()).status).toBe(404);
+  });
+  it("answers 404, without asking the database, for an id that is not a uuid", async () => {
+    expect((await get("not-a-uuid")).status).toBe(404);
+    expect(m.getProductReadStatus).not.toHaveBeenCalled();
   });
   it("answers 404 for another org's client", async () => {
     vi.mocked(getClientById).mockResolvedValue({ id: "client-1", org_id: "org-2" } as never);
