@@ -25,13 +25,13 @@ Scripts page  →  From a template  →  Add a product
   Product pictures        [Choose an existing product]     Product details
   Product page link  (coming soon, can't be used)          Not filled in yet
   [pic] [pic] [pic]                                        Fills in from: 4 pictures ·
-  [pic]  + Add pictures                                    the brand website · the brand KB
+  [pic]  + Add pictures                                    the brand KB
                                                                           [Fill in details]
 
             ↓ Fill in details: each step shows as it happens
 
   Product pictures                                         Kojic Acid Night Cream
-  [pic] [pic] [pic]                                        Skin › Night cream
+  [pic] [pic] [pic]                                        Skin › Night cream  [Change]
   [pic]  + Add pictures                                    Details
                                                              What it is      2% kojic…   Pictures
                                                              Where to buy    type it     Not found
@@ -45,9 +45,9 @@ Scripts page  →  From a template  →  Add a product
 2. **Pictures.** The person uploads the product's pictures: front, back label, open, texture, box.
    They can remove any. The pictures are always the brand's real product; nothing here generates one.
 3. **Fill in details.** Pressed when the pictures are in. The app looks at the pictures and at
-   what it already holds about the brand (its website and its brand KB), works out the category
-   and product type, names the product, and fills in every detail that category asks for.
-4. **Check.** Every detail shows where it came from: Pictures, Website or Brand KB. A detail the
+   the brand KB, works out the category and product type, names the product, and fills in every
+   detail that category asks for.
+4. **Check.** Every detail shows where it came from: Pictures or Brand KB. A detail the
    app could not find says Not found and waits to be typed. The person edits any answer, and adds
    or removes values in the "For the reels" rows.
 5. **Add product.** Pressed once. The product is saved to the brand's products.
@@ -70,14 +70,29 @@ with Save changes where Add product was.
 
 **Fill in details**
 - It runs in the background and the screen says what it is doing at each step (looking at the
-  pictures, reading the brand's website and KB, working out the category, filling in the details).
+  pictures, reading the brand KB, working out the category, filling in the details).
   Closing the tab and opening the page again finds the same reading, finished or not.
 - It fills in only the details of the category it chose, as that category is set up in
   Admin › Templates at that moment.
 - A fixed detail gets one answer. A "for the reels" detail gets every value the sources support,
   each one a short phrase.
 - It never invents. What the sources don't say is left as Not found.
-- Only categories that are switched on can be chosen.
+- Only categories that are switched on can be chosen, and the product type is always one from
+  the category's own list: the app picks the nearest.
+- **The sources are the pictures and the brand KB.** The pictures carry the product's facts
+  (what it is, ingredients, how it is used, the claims on the pack); the brand KB carries the
+  brand's (what it can't claim, who it is for). The app does not search the brand's website for
+  the product (Cyril, 2026-12-17). What isn't on the pack, such as where to buy it, shows as Not
+  found until the product page link exists (§8).
+
+**Changing what the app chose (Cyril, 2026-12-17)**
+- The category and product type shown on the product have a Change control.
+- **Changing the product type** reads nothing again and changes no detail. It only changes which
+  concepts suit the product in step 2.
+- **Changing the category**, before the product is saved, fills the details in again for the new
+  category: a second paid reading. The pictures and the name are kept, and a person's answers are
+  kept wherever the new category asks the same detail. With only Skin switched on there is
+  nothing to change to, and the control offers product types only.
 - It is paid work, charged to the brand like the app's other readings.
 
 **The person's answers win**
@@ -86,6 +101,15 @@ with Save changes where Add product was.
 - Pressing Fill in details again never changes an answer marked as the person's. It refreshes the
   rest, and adds values to "for the reels" rows without removing ones the person added or bringing
   back ones they removed.
+- A name, category or product type the person changed counts as theirs in the same way.
+- On a saved product, what Fill in details brings back is not saved until Save changes.
+
+**Before the product is saved**
+- The pictures and the reading are kept: opening the page again at the same address shows them.
+- What the person typed on top of the reading is not kept until Add product. Leaving the page
+  with unsaved answers warns first.
+- A person can have several unsaved readings; each is its own address. Nothing lists them, and
+  one nobody saves is simply never seen again.
 
 **Saving**
 - Nothing is saved as a product until Add product. A reading nobody saves leaves no product behind.
@@ -97,7 +121,8 @@ with Save changes where Add product was.
 
 **Editing later**
 - A saved product can have its name, pictures, product type, details and values changed.
-- Its category cannot be changed once saved. A product in the wrong category is added again.
+- Its product type can be changed. Its category cannot be changed once saved, because reels made
+  from it were written from that category's details; the category is put right before saving.
 - A change affects reels made after it, not ones already written.
 - If the category gains a detail after the product was saved, that detail shows as Not found on
   the product. If the category loses one, the product no longer shows it.
@@ -165,6 +190,8 @@ with Save changes where Add product was.
 ## 7. Decided, my calls, and open
 
 **Decided with Cyril (2026-12-17)**
+- The person can change the category and product type the app chose.
+- No fresh search of the brand's website for the product. Sources are the pictures and the brand KB.
 - Slice 2 is upload only. The link is a placeholder.
 - Fill in details runs in the background.
 - A changed answer keeps what the app first found, and Fill in details never overwrites a
@@ -174,15 +201,17 @@ with Save changes where Add product was.
 - Products are found again only through Choose an existing product.
 - After Add product the person stays on the saved product.
 - At least one picture; no upper limit stated here beyond what the builder finds sensible.
-- A saved product's category can't be changed.
+- A saved product's category can't be changed; its product type can.
+- The product type is always one from the category's list.
+- Unsaved typing is lost on leaving, after a warning; the pictures and the reading are kept.
+- A person's change to the name, category or product type is never overwritten by a new reading.
 - A failed reading offers Try again, not a blank form.
 - No delete in this slice.
 - The product gets its name from the reading; the person can change it.
 - From a template is hidden behind the same conditions as New script.
 
 **Open**
-- Whether the sources line on screen should name "the brand website" when the brand has none saved
-  (proposed: list only the sources that exist).
+- Nothing that blocks the plan.
 
 ## 8. To do, not in this slice: pictures from a product page link
 
@@ -201,7 +230,7 @@ page may bring in.
 ## 9. Left to the builder (the plan)
 
 - How products, their pictures, their answers and each answer's source are stored.
-- Which model looks at the pictures, and how the brand's website text reaches it.
+- Which model looks at the pictures.
 - How the screen is laid out, reusing the app's existing upload, status-line and source-label
   pieces. Boards 1a, 1b and 1c on the step-by-step canvas are the reference.
 - How many pictures a product may have and how large each may be.
