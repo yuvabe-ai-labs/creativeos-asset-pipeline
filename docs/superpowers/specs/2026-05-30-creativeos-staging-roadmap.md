@@ -10673,3 +10673,26 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 **Rejected.** Replacing the clip on each retry (nothing left to compare). Versioning boards as well (asked, then set aside for now).
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §8, §12.
+
+
+### D660 — A brand's products are a table of their own, `client_products` *(recorded 2026-12-17; refines D645)*
+
+**Decision.** A brand's products live in a new table, `client_products`: one row per product, with its category, name and product type, and its pictures and details as jsonb on the row. A product belongs to one brand and one agency, and two products of a brand can't share a name. Every reel made from a template reuses the product.
+
+**Why.** A product is a new thing with its own life: it is added, changed over time and reused by every reel. The brand kit's Products section is only loose pictures, and a script's products live inside that script (D446); neither holds details. The pictures and details sit on the row because they are always loaded, ordered and saved together with the product, as a category's fields are (D649).
+
+**Rejected.** Columns on the brand kit (one value per brand, but a brand has many products). A table for pictures and another for answers (two joins and three writes for no query that needs them). Reusing a script's products (they belong to the script and hold no details).
+
+**Originated →** [2026-12-17-template-reels-add-product-design.md](2026-12-17-template-reels-add-product-design.md) §4, §6; [2026-12-16-template-reels-database-schema.md](2026-12-16-template-reels-database-schema.md) Slice 2.
+
+### D661 — Fill in details reads the uploaded pictures and the brand KB in the background; a person's answer is never overwritten; the category is never editable *(recorded 2026-12-17; refines D645)*
+
+**Decision.** Fill in details runs in the background and reads two things: the pictures the person uploaded and the brand KB. It does not search the brand's website. Each answer keeps where it came from, and what the app first found stays next to a person's change. Pressing it again never changes an answer the person set, a name or product type they changed, or a "for the reels" value they added or removed. The product type can be changed, from the category's own list. The category can't be changed, before or after saving, because every detail on the product belongs to it: a different category is a different product. In this slice a product is added by upload only; the product page link is shown switched off, marked coming soon.
+
+**Why.** Cyril's calls, 2026-12-17. Pictures carry the product's facts and the brand KB carries the brand's, so a website search isn't needed to start. Reading takes a while, so the page shouldn't wait on it. People's corrections are the most reliable thing the product has, so a new reading must not undo them.
+
+**Rejected.** Pictures pulled from a product page link (put off to a later slice). A request the page waits on. An editable category (it would change which details the product has). Searching the website for the product.
+
+**Open.** What a person does when the app picks the wrong category: with only Skin switched on it can't happen. Charging credits for every model call is a larger plan of its own; for now Fill in details records its cost and takes no credits.
+
+**Originated →** [2026-12-17-template-reels-add-product-design.md](2026-12-17-template-reels-add-product-design.md) §4, §7, §8.

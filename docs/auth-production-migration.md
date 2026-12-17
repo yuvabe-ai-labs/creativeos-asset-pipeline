@@ -2548,3 +2548,26 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 ```
 
 **Rollback:** `drop table if exists template_concepts, template_categories;` (Admin › Templates then shows its error page; nothing else is affected).
+
+---
+
+## Migration 0120 — the brand's products (D660, 2026-12-17)
+
+`supabase/migrations/0120_client_products.sql`. Paste into the Supabase SQL editor → Run, after 0119. Adds `client_products`: a product a brand sells, with its pictures and details as jsonb on the row. Nothing is seeded. Re-running it changes nothing.
+
+**Apply before the code deploys:** Add product and Choose an existing product read and write this table, and fail with an error without it. Nothing else in the app reads it.
+
+**Also needed:** a Trigger.dev deploy, for the new task that does Fill in details. Without it, Fill in details fails with a sentence and the product can still be looked at.
+
+**Verify:**
+
+```sql
+-- expect 0 (no products yet)
+select count(*) from client_products;
+-- expect true
+select relrowsecurity from pg_class where relname = 'client_products';
+-- expect 4 rows: client_products_category_idx, client_products_client_name_idx, client_products_org_idx, client_products_pkey
+select indexname from pg_indexes where tablename = 'client_products' order by indexname;
+```
+
+**Rollback:** `drop table if exists client_products;` (Add product then shows an error; nothing else is affected).

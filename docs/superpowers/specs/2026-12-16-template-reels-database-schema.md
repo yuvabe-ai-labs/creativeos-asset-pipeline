@@ -111,3 +111,36 @@ Nothing else in the app reads these tables yet, so dropping both undoes it clean
 
 Products and their answers, ideas, and the reels made from a concept belong to slices 2 to 5 and
 have no tables yet. There is also no delete for a category or a concept in slice 1.
+
+
+## Slice 2: a brand's products (migration 0120)
+
+Migration `0120_client_products.sql` adds one table, `client_products`: a product a brand sells,
+which every reel made from a template reuses. Design:
+[2026-12-17-template-reels-add-product-design.md](2026-12-17-template-reels-add-product-design.md);
+decisions D660 and D661.
+
+It holds the brand and agency it belongs to (the pair must match a real client, so a product can't
+point across agencies), the category it was filled in for (never changed afterwards, and a category
+with products can't be deleted), its name (unique within the brand, case ignored), its product type
+(one of the category's, and it can be changed), who made and last changed it, and two jsonb columns.
+
+**`pictures`** is a list in display order: `[{ "url": "..." }]`.
+
+**`details`** is one object with three parts:
+- `fixed`: for each of the category's "one answer" fields, `{ value, source, found }`.
+- `variable`: for each of its "for the reels" fields, `{ values: [{ value, source }], removed: [...] }`;
+  `removed` remembers values the person took out so a new reading doesn't bring them back.
+- `own`: `{ name, productType }`, whether the person set them, so a new reading never overwrites them.
+
+`source` is `pictures`, `brand_kb`, `you` or empty. What the app first found is kept next to a
+person's change, so it can be compared later.
+
+**Why they are not tables.** The pictures and the details are always loaded, ordered and saved
+together with the product, never queried on their own, and their shape follows the category's
+fields, which a super admin can change. This is how a category's fields are kept too (D649). A
+picture table and an answer table would add two joins and a write in three places for no query
+that needs them.
+
+Applying and undoing it: [docs/auth-production-migration.md](../../auth-production-migration.md)
+under Migration 0120. Nothing else reads the table yet, so dropping it undoes it cleanly.
