@@ -36,6 +36,8 @@ export type KlingFalInput = {
   startFrameUrl?: string;
   endFrameUrl?: string;
   referenceUrls: string[];
+  /** D651 — Kling 4.0 only: the stored take to edit. */
+  editVideoUrl?: string;
   params: Record<string, unknown>;
 };
 
@@ -343,12 +345,38 @@ function kling40Request(input: KlingFalInput): KlingFalRequest {
   };
 }
 
+/**
+ * D651 — Kling 4.0's edit, per fal's kling/v4/video-to-video/edit schema (read 2026-12-17):
+ *   - the prompt names the take @Video1 and the images @Image1… (video-edit/prompt.ts writes them so);
+ *   - duration and aspect_ratio are left out, so the edit follows the take;
+ *   - keep_audio keeps the take's own voice and sound, as an edit changes only what it is asked to
+ *     (fal's default would generate new audio).
+ */
+const KLING_4_EDIT_ENDPOINT = "kling/v4/video-to-video/edit";
+
+function kling40EditRequest(input: KlingFalInput, videoUrl: string): KlingFalRequest {
+  const takeSeconds = Number(input.params.durationSeconds);
+  if (!Number.isFinite(takeSeconds) || takeSeconds <= 0) throw new Error("Edit has no recorded take length");
+  const resolution = String(input.params.resolution ?? "720p");
+  return {
+    endpoint: KLING_4_EDIT_ENDPOINT,
+    body: {
+      prompt: input.prompt,
+      video_url: videoUrl,
+      ...(input.referenceUrls.length > 0 ? { image_urls: input.referenceUrls } : {}),
+      resolution: KLING_4_RESOLUTIONS.includes(resolution) ? resolution : "720p",
+      keep_audio: true,
+    },
+    durationSeconds: takeSeconds,
+  };
+}
+
 export function buildKlingFalRequest(model: KlingFalModel, input: KlingFalInput): KlingFalRequest {
   switch (model) {
     case "kling-3-0": return kling30Request(input);
     case "kling-3-0-omni": return kling30OmniRequest(input);
     case "kling-o1": return klingO1Request(input);
-    case "kling-4-0": return kling40Request(input);
+    case "kling-4-0": return input.editVideoUrl ? kling40EditRequest(input, input.editVideoUrl) : kling40Request(input);
   }
 }
 

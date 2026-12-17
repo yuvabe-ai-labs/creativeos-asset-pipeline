@@ -10589,3 +10589,29 @@ Failures are said for what they are: the look failed (nothing changed); the look
 **Why.** A direction that changes the outfit changed only the four views, so the look and the views showed different clothes, and panels and video use both.
 
 **Rejected.** Changing a real person's uploaded photo: the edit comes back "generated", and picking it would make a real face read as generic (consent cleared, offered to Seedance), so the route refuses it. Doing both steps in one server request: the front pick already has its own route and checks, and two images in one request crowds `maxDuration`. Merging the Look and Profile sheet steps: considered separately, not done here.
+### D651 — HappyWan takes start and end frames, and Kling 4.0, HappyWan and HappyWan Prime edit videos, each as the same model *(recorded 2026-12-17; refines D635, D483, D566)*
+
+**Decision.** One model in the picker covers all of its fal endpoints; what is connected picks the endpoint.
+- **Frames.** HappyWan and HappyWan Prime with a start or end frame run on fal's image-to-video; with reference images, or neither, on reference-to-video as before. The two cannot be mixed, by the same pair of rules as Seedance's. With a frame the clip takes the frame's shape ("adaptive"). An unassigned image still goes as a reference, so existing nodes run unchanged.
+- **Editing.** The three models join the Edit video tab beside Omni. A model edits when its catalog row has `capabilities.videoEdit` (its resolutions, take length, smallest take and reference limit); Omni keeps its own limits. A take made on one of them starts on that model, any other take on Omni.
+- **Prompt.** The edit names the take and the images as the model reads them: "@Video1" and "@Image1" on Kling 4.0, "Video 1" and "Image 1" on HappyWan.
+- **Sound.** Kling 4.0 keeps the take's own audio (`keep_audio`). HappyWan has no such setting and makes the sound again.
+- **Price.** A new meter, `edit_second`: one second of the take, source and result together, since fal bills both. An edit is reserved and charged on it, and a fal model without it gives no estimate and does not run.
+- Migrations 0122 (prices) and 0123 (rules and capabilities).
+
+**Why.** D635 connected HappyWan through reference-to-video only, so a shot with a fixed opening frame could not use it, and edits could run only on Omni, which takes up to 15 seconds.
+
+**Rejected.**
+- Separate picker entries for each endpoint: the person chooses a model, and the connected images already say which endpoint is meant.
+- Sending a start frame as the first reference when references are also connected: fal does not promise it is used as the opening frame.
+- Editing on H3 Max: fal has no general edit endpoint for it, only single-purpose ones (relight, reframe, recast).
+- Charging an edit as twice the generation seconds: HappyWan Prime and Kling 4.0 bill the source at a different rate.
+### D650 — Website research and the market brand search run on GPT-6.2 Sol *(recorded 2026-12-16; refines D530, D560)*
+
+**Decision.** `websiteResearchPrompt.model` is `gpt-6.2-sol`; the market brand search reads the same constant. The prompts and the `web_search` tool are unchanged. Migrations 0120 and 0121 add its catalog and price rows ($2 input, $0.10 cached input, $10 output per million tokens). A test fails if either call names a model with no row or price.
+
+**Why.** OpenAI shut `gpt-5` down on 2026-12-11, so every brand build with a website failed with a 404. `gpt-6.2-sol` is the replacement OpenAI lists for it, and it supports `web_search`.
+
+**Rejected.** GPT-6.3 Astra: four times the price for a research brief. GPT-6 Luna or GPT-6.1 Terra: cheaper, but their research quality has not been compared, and a hotfix is not the place to find out.
+
+**Originated →** this entry.

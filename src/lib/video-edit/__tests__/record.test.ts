@@ -8,7 +8,7 @@ import { creditsFromUsd } from "@/lib/credits/units";
 import { GEMINI_OMNI_11_MODEL_ID, GEMINI_OMNI_12_MODEL_ID } from "@/lib/ai-models/model-ids";
 import {
   plainVideoEditFailure, VIDEO_EDIT_FAILED_MESSAGE, VIDEO_EDIT_REFUSED_MESSAGE, VIDEO_EDIT_DEFAULT_MODEL_ID,
-  readVideoEdit, videoEditEstimateCredits, videoEditGate, videoEditLimitsFor, editResolutionForTake,
+  readVideoEdit, videoEditEstimateCredits, videoEditGate, videoEditLimitsFor, editResolutionForTake, OMNI_EDIT_RESOLUTIONS,
 } from "../record";
 
 const RECORD = {
@@ -91,8 +91,8 @@ describe("plainVideoEditFailure", () => {
 
 describe("videoEditLimitsFor", () => {
   it("reads each model's take length and reference cap off its spec", () => {
-    expect(videoEditLimitsFor(videos, GEMINI_OMNI_12_MODEL_ID)).toEqual({ label: "Omni 1.2", maxSeconds: 15, maxReferences: 24 });
-    expect(videoEditLimitsFor(videos, GEMINI_OMNI_11_MODEL_ID)).toEqual({ label: "Omni 1.1", maxSeconds: 10, maxReferences: 12 });
+    expect(videoEditLimitsFor(videos, GEMINI_OMNI_12_MODEL_ID)).toEqual({ label: "Omni 1.2", maxSeconds: 15, maxReferences: 24, resolutions: OMNI_EDIT_RESOLUTIONS });
+    expect(videoEditLimitsFor(videos, GEMINI_OMNI_11_MODEL_ID)).toEqual({ label: "Omni 1.1", maxSeconds: 10, maxReferences: 12, resolutions: OMNI_EDIT_RESOLUTIONS });
     expect(VIDEO_EDIT_DEFAULT_MODEL_ID).toBe(GEMINI_OMNI_12_MODEL_ID);
   });
   it("reads the edit limits from the catalog", () => {
@@ -104,7 +104,7 @@ describe("videoEditLimitsFor", () => {
       pickerLabel: "Omni X",
       capabilities: { ...caps, maxDurationSeconds: 12, imageInputs: { ...caps.imageInputs, maxReferenceImages: 7 } },
     }));
-    expect(videoEditLimitsFor(list, id)).toEqual({ label: "Omni X", maxSeconds: 12, maxReferences: 7 });
+    expect(videoEditLimitsFor(list, id)).toEqual({ label: "Omni X", maxSeconds: 12, maxReferences: 7, resolutions: OMNI_EDIT_RESOLUTIONS });
     expect(videoEditTooLongMessage(list, id)).toBe("Omni X edits takes up to 12 seconds.");
   });
 });

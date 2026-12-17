@@ -140,12 +140,12 @@ describe("request shapes, per fal's schemas (D635)", () => {
     });
   });
 
-  it("HappyWan: a start or end frame is refused, not dropped", () => {
+  it("HappyWan: a frame together with references is refused, not dropped (D651)", () => {
     expect(() =>
       buildHappyWanRequest("alibaba/happy-wan/reference-to-video", {
-        prompt: "p", startFrameUrl: "https://x.test/s.png", referenceUrls: [], params: {},
+        prompt: "p", startFrameUrl: "https://x.test/s.png", referenceUrls: ["https://x.test/a.png"], params: {},
       }),
-    ).toThrow(/reference images only/);
+    ).toThrow(/can't use reference images together with a start or end frame/);
   });
 
   it("H3 Max: prompt expansion off, frames as image_url / end_image_url, upper-case resolution, at most 9 references", () => {
@@ -198,8 +198,8 @@ describe("each new model has its own prompt writer (D638)", () => {
     expect(videoPromptFor("kling-4")).toMatchObject({ id: "video-prompt-generate-kling-4", version: 1 });
     expect(videoPromptFor("kling-4").system).toMatch(/for Kling 4\.0/);
     expect(videoPromptFor("kling-4").system).toMatch(/One continuous shot with no cuts\./);
-    expect(videoPromptFor("happy-wan")).toMatchObject({ id: "video-prompt-generate-happy-wan", version: 1 });
-    expect(videoPromptFor("happy-wan").system).toMatch(/There is no first frame/);
+    expect(videoPromptFor("happy-wan")).toMatchObject({ id: "video-prompt-generate-happy-wan", version: 2 });
+    expect(videoPromptFor("happy-wan").system).toMatch(/there\s+is no first frame/);
     expect(videoPromptFor("happy-wan").system).toMatch(/Generate single shot\./);
     expect(videoPromptFor("h3")).toMatchObject({ id: "video-prompt-generate-h3", version: 1 });
     expect(videoPromptFor("h3").system).toMatch(/with small amplitude at slow speed/);
