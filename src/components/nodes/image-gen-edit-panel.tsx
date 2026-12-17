@@ -1,5 +1,6 @@
 "use client";
 
+import type { ComponentProps } from "react";
 import { Sparkles, AlertTriangle, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,9 @@ export type ImageGenEditPanelProps = {
   showAction?: boolean;
   /** D626 — chips before the usual ones (the Composite's Make real on a storyboard sketch). */
   leadChips?: EditLeadChip[];
+  /** What `@` offers, when the host's inputs go beyond the editor's default image types (the
+   *  Composite's products and locations). Image Gen leaves it out. */
+  mentionables?: ComponentProps<typeof MentionInstructionEditor>["mentionables"];
 };
 
 export function ImageGenEditPanel({
@@ -71,6 +75,7 @@ export function ImageGenEditPanel({
   estimating,
   showAction = true,
   leadChips = [],
+  mentionables,
 }: ImageGenEditPanelProps) {
   return (
     <div className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-card">
@@ -100,6 +105,7 @@ export function ImageGenEditPanel({
         onChange={onInstructionChange}
         placeholder="remove the cup… · replace the bottle with the product reference… · add the product…"
         upstream={upstream}
+        mentionables={mentionables}
         className="nodrag h-24 flex-none"
       />
       {referenceWarning && (

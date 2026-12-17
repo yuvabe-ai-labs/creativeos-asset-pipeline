@@ -10568,6 +10568,27 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Rejected.** An environment setting per deployment: a constant in code is enough until founder-led ships.
 
+### D650 — The Profile sheet step takes an optional direction for the four views *(recorded 2026-12-15; refines D395, D462)*
+
+**Decision.** The Profile sheet step has an optional "Direction for the views" text field (up to `AVATAR_SHEET_GUIDANCE_MAX`, 1500 characters, the same as the character description) above Generate / Regenerate. When it has text, `buildAvatarSheetPrompt` adds it as "Direction for these views: …", after the default pose and lighting lines and before the four-figures-only line, telling the model to keep the same person, the four-figure layout and the view order. When it is blank, nothing is sent and the prompt is byte-for-byte what it was before. The text lives in `useAvatarGeneration` next to the sheet model, so it survives leaving the step; it is not stored on the avatar (the generation row's prompt already records it). The cast avatar maker does not send one.
+
+**Why.** Operators wanted to steer a regenerate (pose, how a garment falls, a detail to keep) without changing the front image.
+
+**Rejected.** Hiding it under Advanced: it is what people reach for when regenerating, so it sits in view. Saving it on the avatar for the next regenerate: a one-off note would silently steer a later sheet.
+
+### D651 — "Also apply this to the look": the Profile sheet direction can change the front first *(recorded 2026-12-15; refines D395, D650)*
+
+**Decision.** Under the Profile sheet step's direction (D650) is a checkbox, **"Also apply this to the look"**, offered only when the front is AI-generated and enabled only when a direction is typed. Ticked, one click does two things in order:
+1. `POST …/avatars/:id/front-edit` makes ONE new front candidate: the current front as the only reference image, prompt `buildAvatarLookEditPrompt` (keep the face, hair, skin, build, age, expression and style; change only what the direction says; the usual framing clause). The route does not pick it.
+2. The browser picks it through `…/front` (the one place a front changes: precondition, stale sheet, person type), then makes the four views from the new front with the same direction.
+
+The button reads "Change the look and views" and its cost is the look plus the sheet; while running it says "Changing the look…", then "Generating the views…". The model is the sheet's model; when that would change what the look works with, the note under the checkbox says so. After the look has changed the checkbox unticks, so the next Regenerate does not change and bill the look again. The new look also stays in the Look step's results.
+
+Failures are said for what they are: the look failed (nothing changed); the look was made but could not be set (it is in the Look step's results); the look changed but the views failed (the sheet is marked out of date, "Generate them again").
+
+**Why.** A direction that changes the outfit changed only the four views, so the look and the views showed different clothes, and panels and video use both.
+
+**Rejected.** Changing a real person's uploaded photo: the edit comes back "generated", and picking it would make a real face read as generic (consent cleared, offered to Seedance), so the route refuses it. Doing both steps in one server request: the front pick already has its own route and checks, and two images in one request crowds `maxDuration`. Merging the Look and Profile sheet steps: considered separately, not done here.
 ### D651 — HappyWan takes start and end frames, and Kling 4.0, HappyWan and HappyWan Prime edit videos, each as the same model *(recorded 2026-12-17; refines D635, D483, D566)*
 
 **Decision.** One model in the picker covers all of its fal endpoints; what is connected picks the endpoint.

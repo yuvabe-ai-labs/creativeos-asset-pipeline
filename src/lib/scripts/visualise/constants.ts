@@ -19,6 +19,9 @@ export function isPanelModel(images: ImageModels, modelId: string, ownModelId?: 
  *  its face and its views by default; Advanced changes it. (The Studio keeps its own defaults.) */
 export const VISUALISE_AVATAR_MODEL_ID = "openai:gpt-image-2";
 
+// The cast slot's "Avatar instructions": the box's limit and the brief route's, the same number.
+export const CAST_INSTRUCTIONS_MAX = 1000;
+
 /** The script's aspect when the model takes it; every Jackfruit365 reel is 9:16. */
 export const PANEL_ASPECTS = ["9:16", "16:9", "1:1", "4:3", "3:4"] as const;
 export const PANEL_DEFAULT_ASPECT = "9:16";

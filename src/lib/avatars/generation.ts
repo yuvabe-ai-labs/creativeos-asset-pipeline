@@ -3,10 +3,10 @@ import { imageEstimateUsd } from "@/lib/ai-models/image-price";
 import type { AiModelPrice, CreditSettings } from "@/lib/ai-models/types";
 import { creditsFromUsd } from "@/lib/credits/units";
 import {
-  AVATAR_FRAMING_CLAUSE, AVATAR_SHEET_ASPECT, AVATAR_STYLES, AVATAR_WORKS_WITH, SEEDANCE_FACE_MODEL_ID,
+  AVATAR_DEFAULT_SHEET_MODEL_ID, AVATAR_FRAMING_CLAUSE, AVATAR_FRONT_ASPECT, AVATAR_SHEET_ASPECT, AVATAR_STYLES, AVATAR_WORKS_WITH, SEEDANCE_FACE_MODEL_ID,
   type AvatarAttributes, type AvatarStyleId,
 } from "./constants";
-import type { Avatar, AvatarCandidate } from "./schema";
+import type { Avatar, AvatarCandidate, AvatarImage } from "./schema";
 
 // Pure, and deliberately without a "server-only" guard: the Studio calls these to show a cost
 // before generating, and the routes call the same functions to reserve — so the number on the
@@ -30,6 +30,20 @@ export function buildAvatarFrontPrompt(input: {
     .join(" ");
 }
 
+/** D651 — the current front, changed only as the operator says (an outfit, a colour), with the
+ *  front as the one reference image. The person, the style and the framing stay, so the result is
+ *  still a usable front. It does not repeat the old description: the reference image carries it,
+ *  and an edit of an edit would otherwise nest prompts. */
+export function buildAvatarLookEditPrompt(change: string): string {
+  return [
+    "Edit the reference image. It shows this exact person: keep the same face, hair, skin tone, " +
+      "build, age and expression, and draw it in exactly the same style.",
+    `Change only this: ${change.trim()}`,
+    "Everything the change does not name stays as it is in the reference image.",
+    AVATAR_FRAMING_CLAUSE,
+  ].join(" ");
+}
+
 /** D471 — a blood relative's face beside the brief: a family likeness, never the same face. */
 export function familyClause(relatives: string[]): string {
   if (relatives.length === 0) return "";
@@ -44,6 +58,19 @@ export function familyClause(relatives: string[]): string {
  *  from it at no further cost. */
 export function estimateSheetCredits(images: ImageModels, price: AiModelPrice | null, modelId: string, settings: CreditSettings | null): number | null {
   return estimateAvatarImageCredits(images, price, { modelId, aspect: AVATAR_SHEET_ASPECT, referenceCount: 1 }, settings);
+}
+
+/** The Profile sheet's model (and a changed look's): the model the look was generated with, while
+ *  it is live — the server refuses a hidden one for an avatar (D563). An uploaded photo, or a look
+ *  whose model has gone, uses the sheet default (D425). There is no picker. */
+export function sheetModelFor(images: ImageModels, front: AvatarImage | null | undefined): string {
+  const look = front?.source.kind === "generated" ? front.source.modelId : null;
+  return look && images.status(look) === "live" ? look : images.liveOr(AVATAR_DEFAULT_SHEET_MODEL_ID);
+}
+
+/** D651 — a changed look: one front image with the current front as its reference. */
+export function estimateLookEditCredits(images: ImageModels, price: AiModelPrice | null, modelId: string, settings: CreditSettings | null): number | null {
+  return estimateAvatarImageCredits(images, price, { modelId, aspect: AVATAR_FRONT_ASPECT, referenceCount: 1 }, settings);
 }
 
 /** The model's own defaults with the aspect ratio forced. Null for a model the catalog lacks. */

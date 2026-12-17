@@ -1,7 +1,7 @@
 "use client";
 
 import type { EditIntent } from "@/lib/image-gen/edit-prompt";
-import type { CompositeUpstreamItem } from "@/lib/composite/upstream-items";
+import { compositeMentionables, type CompositeUpstreamItem } from "@/lib/composite/upstream-items";
 import { ImageGenEditReferences } from "./image-gen-edit-references";
 import { ImageGenEditPanel, type EditLeadChip } from "./image-gen-edit-panel";
 import type { DrawnFromItem } from "@/lib/scripts/make-real";
@@ -61,6 +61,11 @@ export function CompositeEditSection(props: Props) {
         intent={props.intent}
         instruction={props.instruction}
         upstream={props.items}
+        // Every wired picture the Instruction's `@` offers, products and locations included (the
+        // editor's default list keeps only file/sketch/generated/avatar inputs). Not the wired
+        // scripts and shots: an edit sends no shot context, so such a chip would reach the model
+        // as a bare name.
+        mentionables={compositeMentionables(props.items)}
         finalPrompt={props.finalPrompt}
         editing={props.editing}
         canEdit={props.canEdit}
