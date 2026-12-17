@@ -18,6 +18,7 @@ export const PRODUCT_DETAILS_SYSTEM = `These are pictures of one product, follow
 
 - Use only what the pictures show or print and what the knowledge base says. If neither says it, leave the value empty. Never guess.
 - source is pictures when the pack or a picture shows it, and brand_kb when it comes from the knowledge base.
+- Put each detail marked "one answer" in the list named fixed, and each detail marked "several" in the list named variable.
 - A detail marked "one answer" gets one short line.
 - A detail marked "several" gets every separate value the sources support, each a phrase of a few words, each of which could carry a different reel.
 - Claims the knowledge base forbids go under the detail about what can't be claimed, never into the others.`;

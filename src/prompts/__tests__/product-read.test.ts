@@ -26,7 +26,9 @@ describe("the product read prompts", () => {
   it("never shows the model the words fixed or variable", () => {
     const user = buildDetailsUser({ name: "Skin", fields: skinFields }, "Serum", "");
     expect(user).not.toMatch(/fixed|variable/i);
-    expect(PRODUCT_DETAILS_SYSTEM).not.toMatch(/fixed|variable/i);
+  });
+  it("ties each kind of detail to its list in the system text", () => {
+    expect(PRODUCT_DETAILS_SYSTEM).toContain('Put each detail marked "one answer" in the list named fixed, and each detail marked "several" in the list named variable.');
   });
   it("says what each system text asks for", () => {
     expect(PRODUCT_CATEGORY_SYSTEM).toContain("none");

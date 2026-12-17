@@ -25,7 +25,7 @@ export function cleanCategory(
   raw: RawCategory,
   categories: readonly TemplateCategory[],
 ): { category: TemplateCategory; productType: string; name: string } | null {
-  const category = categories.find((c) => c.key === raw.categoryKey && c.active);
+  const category = categories.find((c) => c.key === norm(raw.categoryKey) && c.active);
   if (!category) return null;
   return { category, productType: snapProductType(raw.productType, category.productTypes), name: tidy(raw.name, LIMITS.name) };
 }
