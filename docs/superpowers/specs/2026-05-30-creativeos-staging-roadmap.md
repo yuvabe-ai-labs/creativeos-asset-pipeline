@@ -10696,3 +10696,89 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 **Open.** What a person does when the app picks the wrong category: with only Skin switched on it can't happen. Charging credits for every model call is a larger plan of its own; for now Fill in details records its cost and takes no credits.
 
 **Originated →** [2026-12-17-template-reels-add-product-design.md](2026-12-17-template-reels-add-product-design.md) §4, §7, §8.
+
+### D662 — A concept is a shot sheet read from its video; it no longer lists variables *(recorded 2026-12-18; refines D646, D650, D653)*
+
+**Decision.** A concept keeps everything the app reads from its video, shot by shot: the beat, its job, how the shot begins, the camera, the light, the framing, the movement, where the product is in frame, and what the sample itself showed. Every reel made from the concept keeps the beat order, the job, how each shot begins, the camera and the light as written. The framing, the movement and the product in frame are a guide that each reel films again with its own product. What the sample showed is kept for reference and replaced in every reel. A concept no longer lists the variables it uses, and its beats no longer name the variables they draw on. One video still makes one concept (D650), read on measured cuts (D653).
+
+**Why.** Cyril's call after the spike (2026-12-18): "the detailed version is very important, I want all that to go into the concept". The camera work and the order of the story are what make a sample worth using, and a one-line "kind of shot" lost them. The per-concept variable list made setup harder and did not make ideas better; ideas came out alike or off the product's true use.
+
+**Rejected.** A short concept (label and kind of shot only): the clips lost the sample's camera work. Copying the sample's action into reels: a sample is a starting point, and the product's true use wins over what the sample's product did.
+
+**Open.** A sample that changes place between shots, when a reel has one place. The built Templates screens and the stored shape of a concept's beats (slice 1) still hold variables and need reworking.
+
+**Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §2, §4; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9, §12.
+
+### D663 — Ideas differ by angle, marked on the category; a category also holds rules for every reel *(recorded 2026-12-18; refines D645, D646, D649, D650)*
+
+**Decision.** A category marks which of its details give an idea its **angle**. For Skin: who the reel is for, the concern, and the moment of use. Each idea takes one answer from each, from the product's own details, and tells the concept's shots from that angle; two ideas for a product never share an angle. A category also holds a short list of **rules** true of every reel in it, whatever the concept (Skin starts with five: the true order of steps; the face is shown when the product goes on the face; only what a camera can see; with the sound off the product type is still clear; a product fact is said only in a spoken line, only if it is in the product's details, and in plain words). Details keep being fixed or variable (changed the same day by D666).
+
+**Why.** Without something that differs by design, ideas for one product repeat. The angle gives that with one setting per category, not one list per concept. The rules came from what went wrong in the spike: a face wash filmed with no face, steps out of order.
+
+**Rejected.** A list of variables on each concept (D650): more setup, no better ideas. No structure at all: ideas repeated each other.
+
+**Open.** What to show when a product has too few answers for three different angles. Whether "visible on camera" and "skin type" should also give the angle. Whether a concept can still be hidden for a product type (kept for now).
+
+**Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §2, §4; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9, §12.
+
+### D664 — A person can type a story at the ideas step, and an idea is built around it *(recorded 2026-12-18; refines D646)*
+
+**Decision.** The ideas step has an optional box for a story: one line about a real person or moment. Each line typed gets its own idea, built on the picked concept's shots, and that idea shows the story it came from. With the box empty, ideas come from the angle alone (D663). Stories are typed each time; nothing is saved as a list.
+
+**Why.** Cyril's question was where the lever for interesting ideas is. In the spike three typed stories gave three clearly different reels from one concept and one product, which the angle alone did not. A designer's one line is cheap to give and carries what a model does not invent.
+
+**Rejected.** More variables to make stories interesting (it only complicated setup). A saved deck of stories per category (not now; open below).
+
+**Open.** A saved list of stories per category. Which wins when a story goes against the product's true use (in the spike a story led to wiping off a face wash that must be rinsed).
+
+**Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §2, §4; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §12.
+
+### D665 — The rough board shows each shot's sketch with its full details, edited in place *(recorded 2026-12-18; refines D647, D657, D658)*
+
+**Decision.** On the rough board each shot has its sketch and, beside it, everything the clip is made from: seconds, what happens, framing, movement, product in frame, how it begins, camera, light, sound, the spoken line and who says it. Any of it is changed by clicking the text; there are no text boxes. What is written there is what the clip is made from, so a correction reaches the clip without another step.
+
+**Why.** Cyril's call (2026-12-18). In the spike the clip was made from exactly these written details, so the board is where a wrong shot is cheapest to fix; a board showing only a sentence and a voiceover hides most of what decides the clip.
+
+**Rejected.** The board as sketches with one line each (most of the shot unseen). A separate script table before the board (one more step for the same content).
+
+Text taken from the concept (how it begins, camera, light) can be changed here too, for that reel only; the concept is not changed (Cyril, 2026-12-18).
+
+**Open.** Whether a long shot description needs shortening for the video model: left as it is until we see what a model drops.
+
+**Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §3, §4; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §7, §12.
+
+### D666 — A category's details are one list; fixed and variable go, only the angle tick stays *(recorded 2026-12-18; refines D645, D649, D663)*
+
+**Decision.** A category asks for one list of details about a product. A detail has a name, a hint for the app, and a tick for whether it gives the angle (D663). It is no longer marked fixed or variable. A detail can still hold several answers for a product (three concerns, three moments of use); that is a property of the answer, not a setting on the category. On screen the list is called **Product details**, and each detail reads "Same in every idea" or "Changes between ideas". Skin's list drops Skin type and Routine step, leaving nine: what it is, product type, key ingredient, can't claim, where to buy, visible on camera, and the three that change between ideas (who, concern, moment of use).
+
+**Why.** Cyril asked to simplify the list to what the spike used. In the spike the fixed or variable mark did nothing once ideas came from the angle: every detail was passed to the idea as it was, and only the three angle details were picked from.
+
+**Rejected.** Keeping both marks (two settings where one decides anything). Keeping Skin type and Routine step: in the spike Skin type shaped no idea or shot that we saw, and Routine step repeats Moment of use and the rule on the true order of steps (a read of the outputs, not a measured test). Calling the list a "product template": template already names the whole feature.
+
+**Open.** The built category page, the Add product page ("for the reels" rows) and the stored fields still carry fixed and variable; how they move is for the slice 1 rework's plan. The later phase that proposes a category's list from sample reels (D652) sorts details into fixed and variable and needs rethinking.
+
+**Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §2; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §9, §12.
+
+### D667 — A team member can add a concept while making a reel; a video from a link becomes its cover clip *(recorded 2026-12-18; refines D650, D651)*
+
+**Decision.** The concept step of making a reel has Add a concept: the person adds a video (upload, or a Pinterest pin link), the app reads it into a shot sheet, the person checks it, and it is added and picked. This is no longer for super admins only. A video brought in by a link is stored and shown as the concept's cover clip, like an uploaded one.
+
+**Why.** Cyril's calls, 2026-12-18. In the spike adding a concept from a sample in the middle of the flow was the natural moment: a person finds a reel they like and wants that format for this product now.
+
+**Rejected.** Concepts added only in the admin (D651): the person making the reel has to stop and ask.
+
+**Open.** Whether a concept added this way is offered to every brand or only the brand it was added for. Whether a team member can also change or remove concepts, or only add them.
+
+**Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §3; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9, §12.
+
+### D668 — No concept is seeded; every concept comes from a video *(recorded 2026-12-18; refines D649, D650, D662)*
+
+**Decision.** The six Skin concepts seeded with the Templates admin are removed. A concept exists only once someone adds a video for it, by upload or a Pinterest link (D667), so every concept has a shot sheet and a cover clip. A concept can't be saved without a video. Skin keeps its seeded product details and rules, starts with no concepts, and can be switched on once it has at least one.
+
+**Why.** Cyril's call, 2026-12-18. A concept is now a shot sheet read from a video (D662), and a seeded concept has no video to read, so it would be a concept in name only. Adding one from a link takes a minute.
+
+**Rejected.** Keeping the seeded concepts hidden until a video is added (rows nobody can use). Drafting a shot sheet from a one-line idea, as the spike did for typed-in concepts (camera work invented by a model, which is the part a sample is for).
+
+Concepts already drafted from a video under the old shape are deleted too, not converted (Cyril, 2026-12-18): they are test concepts on staging, and adding them again also tests the new reading.
+
+**Originated →** [2026-12-18-template-reels-rework-design.md](2026-12-18-template-reels-rework-design.md) §4, §7; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9, §12.

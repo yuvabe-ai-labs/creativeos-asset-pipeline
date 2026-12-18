@@ -5,7 +5,12 @@
 §3, §8; the whole flow as numbered steps, §2, §3, §9, with a check against the problem, §13),
 revisions awaiting approval. Later on 2026-12-16: Make it only
 makes the clip; the canvas ending and the Review step are removed (§3, §8, D657); a made clip can be
-sent for client review or made again (§8, D658), and every clip made is kept (§8, D659) · ADRs D644–D659*
+sent for client review or made again (§8, D658), and every clip made is kept (§8, D659).
+Revised 2026-12-18 after the concept-to-reel spike ([2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md)): a concept is a shot sheet, ideas
+differ by angle, a typed story is optional, and the rough board shows each shot's full details (§5,
+§7, §9, §12, D662–D665); a category's details are one list with no fixed or variable (D666); a
+team member can add a concept while making a reel (D667); no concept is seeded (D668); these revisions await
+approval · ADRs D644–D668*
 
 ## 1. Why
 
@@ -36,7 +41,7 @@ these screens.
 | Step | What happens |
 |---|---|
 | Set up 1 · Create a category | Name a kind of product (Skin first) |
-| Set up 2 · Choose what it asks | The product types it covers and the details it asks about every product: fixed ones and variables. Phase 1: typed in by hand. Phase 2: the app proposes them from sample reels and the super admin checks (§9) |
+| Set up 2 · Set the product details | The product types it covers, the details it keeps for every product (ticking the ones that change between ideas), and its rules for every reel. Phase 1: typed in by hand. Phase 2: the app proposes them from sample reels and the super admin checks (§9) |
 | Set up 3 · Add concepts | Upload one video; the app drafts the concept from it; check it and save it. Repeat for a handful of concepts |
 | Set up 4 · Switch it on | The team can now use the category |
 
@@ -45,7 +50,7 @@ these screens.
 | Step | What happens |
 |---|---|
 | 1 · Product | On a brand's Scripts page, From a template. Add the product, or choose one already added; the app fills in its details and the person corrects them. Once per product |
-| 2 · Concept and ideas | Choose a concept by its example clip. The app writes ideas by changing the concept's variables to fit the product; tick up to 3. Nobody writes or stores ideas during setup |
+| 2 · Concept and ideas | Choose a concept by its example clip. The app writes ideas, each telling the concept from a different angle with this product's own details; an optional typed story gets its own idea; tick up to 3. A concept can be added here from a video. Nobody writes or stores ideas during setup |
 | 3 · Assets | Check each reel's avatar, location and product |
 | 4 · Rough boards | Check the sketches and their words; fix them here; press Make it |
 | 5 · Make it | The app makes each reel's clip. Send it for client review, or make it again |
@@ -67,7 +72,7 @@ category's concepts are what join them: the first flow makes them, the second pi
 ```
 SET UP, ONE TIME (super admin)                                     → §9
 1  Create a category      name it; it starts off, so the team doesn't see it yet
-2  Choose what it asks    product types, then details: fixed or variable
+2  Set the product details  product types, details (tick what changes between ideas), rules
 3  Add a concept          upload one video → the app drafts it → check, fix, Save concept
                           (repeat for each concept)
 4  Switch it on           turn it on and Save → the team can pick it
@@ -84,8 +89,8 @@ another way in: **From a template**. It is a guided sequence, not a conversation
 1  Product      paste the product's page link or upload its pictures (or choose one the brand
                 already has) → Fill in details; you check them → Add product
 2  Concept      concepts for this product, shown as example clips; pick one
-   Ideas        idea lines: the concept with its variables changed to this product's
-                values; tick up to 3
+   Ideas        the concept told from different angles (who, concern, moment of use)
+                with this product's details; an optional typed story; tick up to 3
 3  Assets       per idea: avatar · location (two angles) · product, each
                 saved / upload / generate → you check them
 4  Rough boards one quick storyboard per idea, shot text and voiceover under each panel;
@@ -127,9 +132,10 @@ research approval (copilot journey spec §5.3), From a template waits too.
 **It is adding a product to the brand's products.** Step 1 is the ordinary "add a product" of a
 product catalogue: the product goes into the brand's products, where every later reel of it finds
 it. If it is already there, the person chooses it and moves on. The screen uses the catalogue's
-plain words (product, details, Fill in details, Add product) and no unusual steps. "Card",
-"scaffold", "fixed" and "variable" are this spec's words for the builder and never appear on
-the team's screens (the admin page does say fixed and variable); in this spec, "the product card" means the product's details as saved.
+plain words (product, details, Fill in details, Add product) and no unusual steps. "Card"
+and "scaffold" are this spec's words for the builder and never appear on the team's screens; on
+screen the scaffold is **Product details**. In this spec, "the product card" means the product's
+details as saved. (Until 2026-12-18 details were marked fixed or variable; D666 removed that.)
 
 **Pictures first.** The person uploads the product's pictures (front, open, texture, box…) or picks
 a product the brand already has. The pictures are the client's real product; products are never
@@ -140,12 +146,11 @@ brand's website it works out the category (Skin › Night cream) and fills every
 category's scaffold it can. Each field shows where its answer came from (picture, website, brand
 KB), like the brand KB review.
 
-**Fixed fields and variables.** Each scaffold field is either **fixed** — a fact that is the same
-in every reel of this product (what it is, key ingredient, can't claim, where to buy) — or a
-**variable**, which holds a short list of values, each of which would make a different reel (several
-concerns it answers, several moments of use, several things to show, several kinds of person). The
-app fills variables with every value it can support from the sources; the person adds and removes
-values. Variables are where ideas come from (§5).
+**One list of details (D666).** Most details are a single fact, the same in every idea for this
+product (what it is, key ingredient, can't claim, where to buy). Some hold a short list of answers
+(several concerns, several moments of use, several kinds of person); the app fills in every answer
+it can support from the sources, and the person adds and removes answers. The category ticks which
+details **change between ideas**; each idea takes one answer from each, and that is its angle (§5).
 
 **The person checks it.** They confirm or edit each answer and type in what wasn't found. Nothing
 asks them questions. They press **Add product** once; the product is saved to the brand's
@@ -154,31 +159,42 @@ products and reused by every later reel of it. Editing it later changes future r
 If the category can't be worked out, or it is one with no scaffold yet, the person is told this
 product's category isn't supported yet (and which ones are).
 
-**The Skin scaffold (draft — a super admin owns it, §9).**
-- What it is *(fixed)* — one line ("2% kojic acid night cream")
-- Product type *(fixed)* — night cream, serum, sunscreen, face wash, moisturiser, face mask…
-- Key ingredient(s) *(fixed)* — kojic acid, niacinamide, vitamin C, hyaluronic acid, retinol, SPF…
-- Routine step *(fixed)* — morning / night, and where in the routine ("after serum")
-- Can't claim *(fixed)* — words and claims to avoid for this product ("removes" spots)
-- Where to buy *(fixed)* — the shop named in the outro
-- Concern *(variable)* — pigmentation · dullness · uneven tone
-- Skin type *(variable)* — oily · combination
-- Moment of use *(variable)* — before bed at the mirror · after a late shift · travel night
-- Visible on camera *(variable)* — rich texture · blends non-greasy · morning glow
-- Who *(variable)* — college student · working woman · new mum (within the brand's audience)
+**Skin's product details (a super admin owns them, §9).** Nine, after D666 dropped Skin type and
+Routine step.
 
-Moment of use, visible on camera and who are what make ideas differ; the fixed fields keep every
-idea true, on-brand and safe.
+Same in every idea:
+- What it is — one line ("2% kojic acid night cream")
+- Product type — night cream, serum, sunscreen, face wash, moisturiser, face mask…
+- Key ingredient(s) — kojic acid, niacinamide, vitamin C, hyaluronic acid, retinol, SPF…
+- Can't claim — words and claims to avoid for this product ("removes" spots)
+- Where to buy — the shop named in the outro
+- Visible on camera — rich texture · blends non-greasy · morning glow (what a shot may honestly show)
+
+Change between ideas (the angle):
+- Concern — pigmentation · dullness · uneven tone
+- Moment of use — before bed at the mirror · after a late shift · travel night
+- Who — college student · working woman · new mum (within the brand's audience)
+
+The three ticked details make ideas differ; the rest keep every idea true, on-brand and safe.
 The brand KB still supplies the audience, voice and look; the card never repeats them.
 
 ## 5. Step 2 — concepts as clips, then ideas
 
 Each category offers a set of **concepts**. A concept is one example video and what the app needs
 to write reels like it: a one-line idea, its length, who is on screen (a person, hands only, or
-nobody), a voice or music only, its beats with the kind of shot for each, and **the variables it
-uses, each with the value its video shows**. Each beat names the variables it draws on (the hook ←
-moment of use and who; the texture shot ← visible on camera), so the script knows where each value
-goes.
+nobody), a voice or music only, two short paragraphs on the whole reel (how the camera tells it;
+pace and look), and its **shot sheet** (D662): every shot of the video, in order, written down in
+full.
+
+| For each shot | In every reel made from the concept |
+|---|---|
+| Beat and its job | Kept as written |
+| How the shot begins, camera, light | Kept as written |
+| Framing, movement, product in frame | A guide: filmed again with the reel's own product |
+| What the sample showed | Kept for reference only; always replaced |
+
+A sample is a starting point, not something to copy. The reel keeps its camera work and the order
+of its story; the product, and the true way that product is used, come from the reel's own product.
 
 **One video makes one concept.** The person setting up the category picks a video that shows the format; the app
 watches it and drafts the whole concept (§9); a person checks the draft and saves it. The video
@@ -187,68 +203,72 @@ cost nothing per brand and load at once.
 
 ```
 Night routine · 20 s · person · voice                    (drafted from its video, then checked)
-  beats      hook (moment, who) · concern (concern) · the product · texture (visible) ·
-             result · outro
-  variables  Moment of use = before bed at the mirror      Concern = dark spots
-             Who           = woman 18–30                    Visible = rich, non-greasy texture
+  HOOK    show who and where        opens on her at the mirror · eye level, slight push in · warm light
+  INTRO   show the skin             hard cut · macro, locked off · soft side light
+  STORY   introduce the product     hard cut · slow tilt up to the label · product brightest
+  STEP    show it being used        match cut · macro, follows the fingers · bright, even
+  PAYOFF  how it feels after        slow dissolve · slow push in · low, soft light
+  OUTRO   product as last picture   hard cut · locked off, low angle · one highlight
 ```
+
+**Add a concept (D667).** Beside the concepts is Add a concept. The person adds a video or a
+Pinterest pin link, the app reads it as in §9, they check the draft, and the new concept is added
+and picked, without leaving the page.
 
 The person sees only the concepts that suit this product (a night cream sees routine and texture
 concepts, not sunscreen-on-the-beach ones). Each concept says which product types it suits.
 
-**Skin concepts (draft — a super admin owns them, §9).**
-- Night routine — the avatar's last step before bed, at the mirror; moment-of-use led. Person.
-  *Uses moment of use, who, concern, visible on camera.*
-- Texture close-up — macro on the cream, the scoop, the blend; no face needed. Hands only.
-  *Uses visible on camera.*
-- Mirror talk — avatar to camera: the concern, the product, how it feels. Person.
-  *Uses who, concern, skin type, visible on camera.*
-- Ingredient spotlight — the key ingredient named and shown; product-hero shots. Product only or hands.
-  *Uses concern, visible on camera.*
-- Morning routine — for day products (sunscreen, moisturiser): getting ready, the step, out the door. Person.
-  *Uses moment of use, who, concern, visible on camera.*
-- Product hero, no voice — clean macro shots, the texture, a hand blending it, and a final logo
-  lockup; music only, 15 s (DermDoc's Product Video). Hands only. *Uses visible on camera.*
+**No concept is seeded (D668).** Every concept is added from a video, uploaded or brought in by a
+Pinterest link, so every concept has a shot sheet and a cover clip. Skin starts with no concepts.
+The list below is no longer seeded; it stays as the formats worth finding a video for first.
 
-The seeded concepts have no video yet, so they list their variables without example values; each
-gets its values when a video drafts it.
+**Skin concepts to find videos for.**
+- Night routine — the avatar's last step before bed, at the mirror; moment-of-use led. Person.
+- Texture close-up — macro on the cream, the scoop, the blend; no face needed. Hands only.
+- Mirror talk — avatar to camera: the concern, the product, how it feels. Person.
+- Ingredient spotlight — the key ingredient named and shown; product-hero shots. Product only or hands.
+- Morning routine — for day products (sunscreen, moisturiser): getting ready, the step, out the door. Person.
+- Product hero, no voice — clean macro shots, the texture, a hand blending it, and a final logo
+  lockup; music only, 15 s (DermDoc's Product Video). Hands only.
 
 **Every reel is about 20 s, whatever its concept (D655).** A concept's example clip keeps the length
 its video has (DermDoc's Product Video is 15 s), and that length is only shown; the reels written from
 it are about 20 s, with about 5–8 shots and one location.
 
 Checked against DermDoc's two approved scripts: the 20 s UGC reel is Night routine with concern
-"dark spots", moment "last step before bed", visible "rich, non-greasy texture", who "woman 18–30";
-the 15 s Product Video is Product hero. Both come out of this flow as made, and moving the variables
-gives their siblings.
+"dark spots", moment "last step before bed", who "woman 18–30"; the 15 s Product Video is Product
+hero. Both come out of this flow as made, and another angle gives their siblings.
 
-**Ideas: the concept, with its variables changed.** Once a concept is picked, the app makes about
-five **idea lines**. Each keeps the concept's beats and kinds of shot, runs about 20 s, and changes the
-variables the concept uses to values from this product's own lists:
+**Ideas: the concept, told from an angle (D663).** Once a concept is picked, the app makes a few
+**ideas**. Each keeps the concept's shot sheet, runs about 20 s, and comes at it from a different
+**angle**: one answer each for who the reel is for, the concern, and the moment of use, taken from
+this product's own details. The category marks which details give the angle (§9).
 
 ```
 Concept: Night routine
-  ☐ After a late shift, one step and done — non-greasy, straight to bed
-  ☐ Hostel-room routine: dark spots, small budget, rich texture
-  ☐ Travel night: the one jar in the pouch
-  ☐ New mum, two minutes at the mirror, wakes to a morning glow
+  ☐ After a late shift, one step and done          Working woman · Uneven tone · After a late shift
+  ☐ Travel night: the one jar in the pouch         Working woman · Dullness · Travel night
+  ☐ Hostel-room routine: dark spots, small budget  College student · Dark spots · Before bed
 ```
 
-- Only the variables the concept uses change. A hands-only texture concept never changes who is on
-  screen; a variable the concept doesn't use plays no part in its ideas.
-- Every variable the concept uses can change; none is held to its video's value. (Holding one
-  could come later, if ideas drift too far from their clip.)
-- The video's values are an example, not a source: an idea uses the product's values, so it
-  matches the video only where the product shares them.
-- Combinations multiply fast (3 × 3 × 3 × 3 = 81 for Night routine's four variables), so the app
-  shows only a few, chosen to differ from each other as much as possible.
-- A combination that doesn't make sense for the product (a night cream in a breakfast scene) is
-  dropped, not shown.
-- Every idea line is built only from card values, so nothing in it is invented about the product.
+- No two ideas for a product share an angle, so they do not tell the same story.
+- An idea already holds its shots: for each beat it says what happens, the framing, the movement
+  and where the product is, with the concept's camera, light and how-it-begins unchanged. The
+  person can open an idea to see them before ticking it.
+- Every idea follows the category's rules (§9) and the product's true use, even where the sample
+  did something else.
+- An angle that makes no sense for the product is dropped, not shown. A product with few answers
+  gives fewer ideas (what to show then is open, §12).
+- Nothing in an idea is invented about the product: it uses only the product's saved details.
 - The person can ask for more ideas, and ticks **up to 3**. Each ticked idea becomes its own reel.
 
-An idea's values carry forward: its moment of use suggests the location, its "who" suggests the
-avatar, its concern and what's visible shape the script.
+**A story to tell (optional, D664).** Above the ideas is a box for one line about a real person or
+moment ("she does it with the baby asleep on her shoulder"). The app builds an idea around each
+line typed, on the same concept, and that idea shows the story under it. With the box empty, ideas
+come from the angle alone. Stories are typed each time.
+
+An idea's angle carries forward: its moment of use suggests the location, its "who" suggests the
+avatar, its concern shapes the script.
 
 ## 6. Step 3 — the assets
 
@@ -292,13 +312,18 @@ is kept for history; where the two differ, the step-by-step canvas is the curren
 
 ## 7. Step 4 — the rough board
 
-For each ticked idea, the app writes the script in one go from the product card, the concept,
-the idea's values and the assets — about 20 s, the concept's beats, the brand's voice and can't-claim rules — and draws a
-quick storyboard from it with the three assets as references. Up to three boards are drawn side by
-side, each its own script. Each panel shows its shot text and
-voiceover underneath, editable. The person can redraw one shot or the whole board, edit a shot's text, drop an idea, or
-go back to step 2 for other ideas or another concept, losing little. Each board has its own Make
-it, so one can go ahead while another is still being worked on.
+For each ticked idea, the app writes the script in one go from the product's details, the idea's
+shots and the assets: about 20 s, the brand's voice and can't-claim rules. The script adds to each
+shot its seconds, its sound, the spoken line and who says it. It then draws a quick storyboard from
+it with the three assets as references. Up to three boards are drawn, each its own script.
+
+**Each shot shows its sketch with its full details beside it (D665):** seconds, what happens,
+framing, movement, product in frame, how it begins, camera, light, sound and the spoken line. Any
+of it is changed by clicking the text, including what came from the concept (how it begins, camera,
+light), which changes for that reel only. What is written here is what the clip is made from. The
+person can also redraw one shot or the whole board, drop an idea, or go back to step 2 for other
+ideas or another concept, losing little. Each board has its own Make it, so one can go ahead while
+another is still being worked on.
 
 The rough board is cheap and fast; full quality comes only after approval.
 
@@ -357,22 +382,34 @@ category.
 
 What the category's page holds:
 
-- **A category's scaffold** (on screen: "What it asks about a product") — its fields, each with a name, a one-line hint for the app on what
-  to look for, and whether it is **fixed** or a **variable**. Add, edit, reorder, remove a field. Which product types the category covers.
+- **A category's scaffold** (on screen: "Product details") — its fields, each with a name, a one-line hint for the app on what
+  to look for. Add, edit, reorder, remove a field. Which product types the category covers. Fields
+are no longer marked fixed or variable (D666); a detail can still hold several answers for a product.
+- **Which details give the angle (D663).** A tick on a detail. Skin ticks who, concern and moment
+  of use. Each idea takes one answer from each ticked detail.
+- **The category's rules (D663).** A short list, true of every reel in the category whatever the
+  concept. Skin starts with five: show the steps in the order the product is truly used; if it goes
+  on the face, show the face; only what a camera can see; with the sound off it is still clear what
+  kind of product this is; a product fact is said only in a spoken line, only if it is in the
+  product's details, and in plain words (added after the spike, where details came out as ad copy
+  and one line stated a benefit nobody had checked; not yet tried).
 - A category can be **off** while it is being set up, so From a template doesn't offer it.
 
 - **A category's concepts** — each drafted from one video (below), then checked: its name, its
   one-line idea, its example clip, the product types it suits, who is on screen, a voice or music
-  only, its beats with the kind of shot and the variables each draws on, and the variables it uses
-  with the value its video shows.
-- A seeded concept can be on before its example clip exists; until then it shows its one-line idea
-  in the clip's place, so launch doesn't wait on making clips.
+  only, and its shot sheet (§5, D662). It no longer lists variables.
+- A concept always has its video (D668): there is no concept without a cover clip and a shot sheet.
 
 **Draft a concept from a video.** A concept is added from one video: uploaded, or brought in by
-pasting a link to a public Pinterest pin (the one kind of link tested; open question in §12). The
+pasting a link to a public Pinterest pin (the one kind of link tested). Either way the video is
+stored and becomes the concept's cover clip (D667), and the page shows what it got (the video,
+its title and description, who posted it, length, shots) for the admin to confirm before anything
+is read. A pin's title and description are kept with the concept and marked as not used: nothing
+reads them. The
 app watches it and fills the concept's form as a first pass: name, one-line idea, length, who is on
-screen, a voice or music only, each beat with where it falls in the video, its kind of shot and the
-variables it draws on, and each variable the video uses with the value it shows.
+screen, a voice or music only, and each beat with where it falls in the video and its row of the
+shot sheet: its job, how it begins, the camera, the framing, the light, the movement, the product
+in frame, and what the sample showed (D662).
 
 The reading has two parts, because a model left alone merges shots and drifts on times (D653):
 - **The app measures** the video's length and the seconds where the picture cuts. The form shows
@@ -388,11 +425,9 @@ Two rules keep drafts alike from one video to the next:
   the face hidden; *hands only* when only hands or arms ever appear; *nobody* when no part of a
   person appears.
 
-The draft uses only the
-category's own variables; if the video turns on something the category has no variable for, the
-draft says so, and the admin can add the variable and draft again. This includes what the model
-reads off the screen and the pack (in the test: ingredients and claims, which Skin holds as fixed
-details, not variables); those show as notes on the draft. Reading the video takes a
+The draft leaves out what belongs to the sample's own product: its name, its price line, and what
+the model reads off the screen and the pack (in the test: ingredients and claims). Those show as a
+note on the draft, not as part of the concept. Reading the video takes a
 little while and is paid, so it runs in the background, and the form says what it is doing until
 the draft arrives. The person corrects anything wrong and saves; nothing is saved before that. If
 the reading fails, the form says so and stays open to fill in by hand; a concept is never saved
@@ -401,8 +436,9 @@ half-drafted. Replacing a concept's clip offers to draft it again from the new v
 **Propose a category's fields from sample reels (phase 2, D652).** For a new category the super
 admin uploads a set of sample reels from it. The app works in two steps: it describes each reel on
 its own, then compares the descriptions and proposes the
-category's fields: what stays the same within one product's reels becomes a fixed detail, and what
-differs from reel to reel becomes a variable, each with a name and a one-line hint. Each proposed
+category's fields: what stays the same within one product's reels becomes a detail that is the same
+in every idea, and what differs from reel to reel becomes one that changes between ideas, each with
+a name and a one-line hint. (Written before D666; this phase needs a second look.) Each proposed
 field says how many of the reels it was seen in; the proposal also says how sure it is and lists
 what it left out, so a weak set of samples shows as a thin, unsure proposal, not a confident wrong
 one. It takes
@@ -415,7 +451,8 @@ is complete without this: fields are typed in by hand, and Skin is seeded.
 Changing a scaffold or a concept affects only what is made after the change. Existing product
 cards keep their answers; a newly added field shows as empty on them until someone fills it.
 
-Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyone edits them.
+Skin's scaffold and rules (§4, §9) are seeded. Its concepts are not (D668): a category can be
+switched on only once it has at least one concept.
 
 ## 10. Goals, non-goals, anti-goals
 
@@ -460,7 +497,7 @@ Skin's scaffold and concepts (§4, §5) are seeded so the flow works before anyo
 - **A person writes each concept by hand** — the original design. It is the step the
   designer would find hardest; it stays as the fallback when a draft fails.
 - **Several videos per concept, the app working out which values stay and which change** — not
-  needed once every variable a concept uses can change.
+  needed: ideas now differ by angle, not by a concept's own values (D663).
 
 **Which model watches the video (tested 2026-12-16, D653)**
 
@@ -536,6 +573,44 @@ shots).
   review puts it on the brand's review link. Make it again opens the board, where one shot or the
   whole board can be redrawn first.
 
+- (2026-12-18) **After the concept-to-reel spike (Cyril; D662–D665).** Findings: [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md).
+  - A concept keeps everything read from its video, as a shot sheet. It no longer lists variables;
+    this replaces "a concept lists the variables it uses" and "ideas are made by moving the
+    variables" above (D662).
+  - Ideas differ by angle (who, concern, moment of use), marked on the category, which also holds
+    rules for every reel (D663).
+  - A typed story at the ideas step is optional; no saved list of stories for now (D664).
+  - The rough board shows each shot's sketch with its full details, edited in place (D665).
+  - A long shot description is not shortened for the video model until we see what gets dropped.
+  - No concept is seeded: every concept comes from a video, so the six seeded Skin concepts are
+    removed (D668).
+  - A category's details are one list, called Product details on screen: no fixed or variable, only
+    a tick for what changes between ideas. Skin drops Skin type and Routine step, leaving nine (D666).
+    Skin's list in §4 and the seeded Skin category still show eleven.
+  - A team member can add a concept while making a reel; a video from a link is stored as the
+    concept's cover clip (D667). This changes "team members do not add concepts" above (D651).
+  - Text from the concept on the rough board can be changed, for that reel only (D665).
+
+**Open (from the concept-to-reel spike, 2026-12-18)**
+- A product with few answers runs out of angles: fewer ideas, or ask for more details?
+- When a typed story goes against the product's true use, which wins? (Proposed: true use.)
+- Product details leak into shots as if they were ad copy; a middle line can read as a product
+  fact nobody checked. A fifth Skin rule now forbids both (§9); whether the rule is enough is not
+  yet tried. Banned claims are still checked by eye.
+- A step sometimes comes out of order despite the rule.
+- A concept added while making a reel: offered to every brand, or only that brand? Can a team
+  member also change or remove concepts?
+- Where fixed and variable are still used (the Add product page's "for the reels" rows, phase 2's
+  proposal from sample reels, D652), what replaces them.
+- A sample that changes place between shots, when a reel has one place.
+- Which video model first. It decides the person on screen: one model in the spike refused
+  pictures of real people and needed an avatar; the others took a picture from the product page.
+  Models compared: findings §5.
+- "What happens" and "movement" overlap in a shot's details; one may be enough.
+- A saved list of stories per category.
+- The built Templates screens and stored concepts (slice 1) hold variables; how they move to the
+  shot sheet, and what happens to concepts already saved, is for the slice's plan.
+
 **Open (about the clip, 2026-12-16)**
 - (decided, D659) When a clip is made again the earlier ones are kept, and the review link
   shows the latest.
@@ -554,7 +629,7 @@ shots).
 - Whether about 10 skin reels give good fields for a category (phase 2). On two unrelated reels
   the proposal reported low confidence and proposed almost nothing, as it should; a real set from
   one category has not been run.
-- **For Cyril:** may a video brought in by a link be stored as the concept's example clip?
+- (decided 2026-12-18, D667) A video brought in by a link is stored as the concept's cover clip.
 
 **Open (phase 2, to settle before it is planned)**
 - How many sample reels a category needs (proposed: at least 5, at most 12).
@@ -565,15 +640,15 @@ shots).
 **My calls (correct any)**
 - (2026-12-16) The Reels list: the home page starts on your own reels, with a switch to everyone's; a
   brand starts on everyone's. A reel that failed sits under Needs you. Still up to 3 ideas at a time.
-- The seeded Skin concepts' lists of variables (§5).
-- A draft that finds something the category has no variable for says so, rather than inventing a
-  variable; replacing a clip offers a new draft; a failed reading leaves the form to fill by hand.
+- ~~The seeded Skin concepts' lists of variables (§5).~~ Gone with D662.
+- A draft notes what belongs to the sample's own product (price, pack text) and leaves it out of
+  the concept; replacing a clip offers a new draft; a failed reading leaves the form to fill by hand.
 - The template way in waits for market research approval, like New script.
 - About 5 idea lines are shown per concept, chosen to differ most; nonsense combinations are dropped;
   the limit of 3 at a time.
 - Hands-only concepts pick an avatar for the hands; product-only concepts skip it.
 - Make it shows its cost before it spends.
-- A concept can be on without its clip, showing its one-line idea instead.
+- ~~A concept can be on without its clip, showing its one-line idea instead.~~ Gone with D668.
 - Two checks before paying for full quality: the assets, then the board.
 - A category can be off while it is set up.
 - (2026-12-16) Bringing a concept's video in by a link waits for the answer on storing it; slice 1
@@ -609,6 +684,10 @@ shots).
 - How the guided page is laid out, using the existing script, avatar and storyboard components.
 
 **Suggested build order (slices, each useful alone)**
+0. (2026-12-18) Before slice 3: bring slice 1 in line with D662, D663 and D666. The concept page
+   shows the shot sheet instead of variables; the category page loses fixed and variable and gains
+   the angle ticks and the rules. Its
+   own short design spec and plan first.
 1. The Templates admin with Skin seeded, including drafting a concept from a video (phase 1).
    Phase 2 of the admin, proposing a new category's fields from sample reels, follows once
    phase 1 has read real reels; it is needed before the second category, not before Skin.
@@ -631,7 +710,7 @@ to do is tracked on the "To do" board of the step-by-step canvas (§3).
 |---|---|
 | Products rewritten in every script | Yes. Added once, with details and pictures, then reused |
 | No reuse of avatars and places | Yes. Saved ones come first, and anything new is saved |
-| A blank page for every script | Yes. A concept gives the format, its variables give the ideas |
+| A blank page for every script | Yes. A concept gives the format, the angle and an optional story give the ideas |
 | Story and board kept | Yes. Every reel has a script and a board, fixed before full cost |
 | Storyboard to composites by hand | Not in this flow: the app makes the clip from the board (D657) |
 | Finished | Partly: gaps 1 and 2 |
