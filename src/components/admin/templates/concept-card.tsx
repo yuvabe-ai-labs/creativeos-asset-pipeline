@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { conceptChanges, conceptSummary } from "@/lib/admin/templates-page";
+import { conceptSummary } from "@/lib/admin/templates-page";
 import { TEMPLATES_PAGE } from "@/lib/templates/constants";
-import type { ScaffoldField, TemplateConcept } from "@/lib/templates/schema";
+import type { TemplateConcept } from "@/lib/templates/schema";
 import { Badge } from "@/components/ui/badge";
 
 /** One concept on its category's page: its video (or, until it has one, its idea in the video's
- *  place), what it is and what its ideas change. Opens the concept. */
-export function ConceptCard({ concept, fields }: { concept: TemplateConcept; fields: ScaffoldField[] }) {
+ *  place), what it is. Opens the concept. */
+export function ConceptCard({ concept }: { concept: TemplateConcept }) {
   return (
     <Link
       href={`${TEMPLATES_PAGE}/${concept.categoryId}/concepts/${concept.id}`}
@@ -27,7 +27,6 @@ export function ConceptCard({ concept, fields }: { concept: TemplateConcept; fie
         <span className="text-muted-foreground">{concept.idea}</span>
         <span className="text-muted-foreground">{conceptSummary(concept)}</span>
         <span className="text-muted-foreground">Suits: {concept.productTypes.length ? concept.productTypes.join(", ") : "all types"}</span>
-        <span className="text-muted-foreground">{conceptChanges(concept, fields)}</span>
       </span>
     </Link>
   );

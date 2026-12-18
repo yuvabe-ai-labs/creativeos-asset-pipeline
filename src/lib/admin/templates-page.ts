@@ -8,16 +8,24 @@ export const SOUND_LABELS: Record<Sound, string> = { voice: "Voice", music: "Mus
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** "11 fields · 6 fixed, 5 variable · 6 concepts · 4 with a video" */
-export function categorySummary(c: { fields: ScaffoldField[]; conceptCount: number; clipCount: number }): string {
-  return `${fieldsSummary(c.fields)} · ${conceptsSummary(c.conceptCount, c.clipCount)}`;
+/** "9 details · 3 change between ideas · 5 rules · 6 concepts · 4 with a video" */
+export function categorySummary(c: { fields: readonly ScaffoldField[]; rules: readonly string[]; conceptCount: number; clipCount: number }): string {
+  return [detailsSummary(c.fields), rulesSummary(c.rules), conceptsSummary(c.conceptCount, c.clipCount)].join(" · ");
 }
 
-/** "11 fields · 6 fixed, 5 variable" */
-export function fieldsSummary(fields: readonly ScaffoldField[]): string {
-  const fixed = fields.filter((f) => f.kind === "fixed").length;
-  return `${count(fields.length, "field")} · ${fixed} fixed, ${fields.length - fixed} variable`;
+/** "9 details · 3 change between ideas" */
+export function detailsSummary(fields: readonly ScaffoldField[]): string {
+  const changing = fields.filter((f) => f.changes).length;
+  return `${count(fields.length, "detail")} · ${changing === 0 ? "none" : changing} change between ideas`;
 }
+
+/** "5 rules", "1 rule", "no rules yet" */
+export function rulesSummary(rules: readonly string[]): string {
+  return rules.length === 0 ? "no rules yet" : count(rules.length, "rule");
+}
+
+/** Shown under the rules once the list is long enough to dilute itself. */
+export const RULES_NOTE = "A long list makes each rule count for less. Keep the ones that matter most.";
 
 /** "6 concepts · 4 with a video" */
 export function conceptsSummary(concepts: number, withVideo: number): string {
@@ -28,10 +36,4 @@ export function conceptsSummary(concepts: number, withVideo: number): string {
 /** "20 s · person · voice · 6 beats" */
 export function conceptSummary(c: Pick<TemplateConcept, "lengthSeconds" | "onScreen" | "sound" | "beats">): string {
   return [`${c.lengthSeconds} s`, ON_SCREEN_LABELS[c.onScreen].toLowerCase(), SOUND_LABELS[c.sound].toLowerCase(), count(c.beats.length, "beat")].join(" · ");
-}
-
-/** "Changes: Moment of use, Who" — the variables a concept's ideas change, in the concept's order. */
-export function conceptChanges(c: Pick<TemplateConcept, "variables">, fields: readonly ScaffoldField[]): string {
-  const names = c.variables.map((v) => fields.find((f) => f.key === v.key)?.name ?? v.key);
-  return `Changes: ${names.join(", ")}`;
 }
