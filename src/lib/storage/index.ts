@@ -637,6 +637,11 @@ export async function signTemplateClip(args: { id: string; ext: string; contentT
   return _sign(pathForTemplateClip(args), args.contentType);
 }
 
+/** A concept's video the app itself fetched (a pin's video, spec §4). Returns its public URL. */
+export async function uploadTemplateClip(args: { id: string; ext: string; body: Buffer; contentType: string }): Promise<string> {
+  return (await _upload(pathForTemplateClip(args), args.body, args.contentType)).url;
+}
+
 /** True when `url` is the public URL of a concept video this app stored. */
 export function isTemplateClipUrl(url: string): boolean {
   const path = parsePathFromUrl(url);

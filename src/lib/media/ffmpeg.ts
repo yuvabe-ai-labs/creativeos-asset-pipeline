@@ -1,6 +1,6 @@
 // D282 — thin ffmpeg wrappers for the video-voice-change task. Buffers in, buffers out; temp
 // files live in a per-call directory that is always removed.
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -10,9 +10,21 @@ function ffmpegBin(): string {
   return process.env.FFMPEG_PATH ?? "ffmpeg";
 }
 
-function run(args: string[]): Promise<void> {
+/** Kills `proc` after `timeoutMs` (when given) and reports it; returns the clear-up. */
+function killAfter(proc: ChildProcess, timeoutMs: number | undefined, onTimeout: () => void): () => void {
+  if (!timeoutMs) return () => {};
+  const timer = setTimeout(() => {
+    proc.kill("SIGKILL");
+    onTimeout();
+  }, timeoutMs);
+  return () => clearTimeout(timer);
+}
+
+function run(args: string[], opts: { timeoutMs?: number } = {}): Promise<void> {
   return new Promise((resolve, reject) => {
     const proc = spawn(ffmpegBin(), ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: ["ignore", "ignore", "pipe"] });
+    const clear = killAfter(proc, opts.timeoutMs, () => reject(new Error(`ffmpeg took over ${opts.timeoutMs} ms`)));
+    proc.on("close", clear);
     let stderr = "";
     proc.stderr.on("data", (d: Buffer) => {
       stderr = (stderr + d.toString()).slice(-2000);
@@ -47,9 +59,11 @@ export async function extractAudio(video: Buffer): Promise<Buffer> {
 
 /** Everything ffmpeg wrote to stderr, whatever its exit code: for the calls that read what it
  *  prints (its input probe, showinfo) where `run`'s `-loglevel error` would hide it. */
-function stderrOf(args: string[]): Promise<string> {
+function stderrOf(args: string[], opts: { timeoutMs?: number } = {}): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     const proc = spawn(ffmpegBin(), ["-hide_banner", ...args], { stdio: ["ignore", "ignore", "pipe"] });
+    const clear = killAfter(proc, opts.timeoutMs, () => reject(new Error(`ffmpeg took over ${opts.timeoutMs} ms`)));
+    proc.on("close", clear);
     let out = "";
     proc.stderr.on("data", (d: Buffer) => { out += d.toString(); });
     proc.on("error", (e) => reject(new Error(`ffmpeg could not start: ${e.message}`)));
@@ -200,5 +214,31 @@ export async function measureVideo(video: Buffer, ext: string): Promise<{ length
     const measured = parseVideoMeasure(stderr);
     if (!measured) throw new Error("ffmpeg could not measure the video");
     return measured;
+  });
+}
+
+// ── A concept's video from a pin (spec §4) ───────────────────────────────────────────────
+
+/** How long one ffmpeg run for a pull may take before it is stopped. */
+const PULL_FFMPEG_TIMEOUT_MS = 120_000;
+
+/** Whether the video has a sound track, from ffmpeg's input probe ("Stream #0:1: Audio: …"). */
+export async function hasAudioStream(video: Buffer, ext: string): Promise<boolean> {
+  return inTempDir(async (dir) => {
+    const input = path.join(dir, `in.${ext}`);
+    await writeFile(input, video);
+    const stderr = await stderrOf(["-i", input], { timeoutMs: PULL_FFMPEG_TIMEOUT_MS }); // exits non-zero (no output file); the probe is the answer
+    return /Stream #[^\n]*Audio:/.test(stderr);
+  });
+}
+
+/** A stream (an .m3u8 address) saved as one mp4, its picture and sound copied as they are. Only
+ *  https is allowed to ffmpeg, so a playlist can't point it at a local file or plain http. The
+ *  caller checks the address and the size of what comes back. */
+export async function saveStream(url: string): Promise<Buffer> {
+  return inTempDir(async (dir) => {
+    const output = path.join(dir, "stream.mp4");
+    await run(["-protocol_whitelist", "https,tls,tcp,crypto", "-i", url, "-c", "copy", "-movflags", "+faststart", output], { timeoutMs: PULL_FFMPEG_TIMEOUT_MS });
+    return readFile(output);
   });
 }

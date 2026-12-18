@@ -21,3 +21,18 @@ export const DRAFT_STEPS = [
 ] as const;
 
 export const DRAFT_FAILED = "Couldn't read the video. Fill the concept in by hand, or try again.";
+
+/** Getting a concept's video (spec §4): from a pin link, or an upload that is only measured. The
+ *  admin confirms what came back before the reading starts. A pull records no cost. */
+export const TEMPLATE_PULL_JOB_KIND = "template-clip-pull";
+export const PULL_STEPS = [
+  { now: "Opening the pin…", done: "Opened the pin" },
+  { now: "Getting the video…", done: "Got the video from the pin" },
+  { now: "Measuring the cuts…", done: "Measured the cuts" },
+] as const;
+
+export const PULL_NOT_A_PIN = "Paste a link to a Pinterest pin.";
+export const PULL_UNREACHABLE = "Couldn't open that pin. It may be private or removed. Upload the video instead.";
+export const PULL_NO_VIDEO = "That pin has no video we can get. Upload the video instead.";
+export const PULL_TOO_BIG = `That pin's video is over ${TEMPLATE_CLIP_MAX_LABEL}. Upload a shorter one.`;
+export const PULL_FAILED = "Couldn't get the video. Try again, or upload it.";

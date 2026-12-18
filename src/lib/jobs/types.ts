@@ -12,6 +12,8 @@ export type JobKind =
   | "market-brands" | "market-fetch" | "market-draft"
   /** Admin › Templates (D650): one video read into a concept draft. Platform work, no client. */
   | "template-concept-draft"
+  /** Admin › Templates (spec §4): one concept video fetched from a pin, or an upload, stored and measured. No client. */
+  | "template-clip-pull"
   /** Add product (D661): a product's pictures and the brand KB read into its details. Belongs to the brand. */
   | "product-read";
 
