@@ -76,7 +76,7 @@ export function ConceptAboutFields({ form, categoryTypes, onChange }: {
               </Label>
             ))}
           </div>
-          <span className="text-xs text-muted-foreground">You set this. The app can't tell from the video. None ticked means it suits every type.</span>
+          <span className="text-xs text-muted-foreground">You set this. The app can&apos;t tell from the video. None ticked means it suits every type.</span>
         </div>
       )}
       <Label className="flex items-center gap-2 text-sm font-normal">
