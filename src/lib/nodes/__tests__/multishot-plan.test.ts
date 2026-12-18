@@ -7,6 +7,9 @@ import {
   checkPlanLimits,
   planIsDirty,
   setBeatText,
+  setBeatCamera,
+  withCamerasFrom,
+  beatCameras,
   planCoverage,
   storePlanRefs,
   renderPlanRefs,
@@ -17,7 +20,7 @@ import type { MultishotPlan } from "../multishot-plan";
 import type { MultishotCut } from "../multishot-cuts";
 import type { VoLine } from "../reel-script";
 import { multishotCapabilityFor } from "../multishot-models";
-import { GEMINI_OMNI_MODEL_ID, KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
+import { GEMINI_OMNI_MODEL_ID, KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID, HAPPY_WAN_MODEL_ID, H3_MAX_MODEL_ID } from "@/lib/ai-models/model-ids";
 
 const OMNI = multishotCapabilityFor(GEMINI_OMNI_MODEL_ID);
 const KLING = multishotCapabilityFor(KLING_OMNI_MODEL_ID);
@@ -877,5 +880,138 @@ describe("renderPlan — sequence voiceover", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toMatch(/whole prompt/);
     expect(checkPlanLimits(perModelPlan, planCuts, KLING).ok).toBe(true);
+  });
+});
+
+// D652 — a shot's camera is a field on its beat, and renderPlan adds the same sentence for every
+// model, placed where that model reads camera.
+describe("chosen cameras", () => {
+  const STATIC = "Camera: a locked-off static frame with no camera movement.";
+  const withStatic = (): MultishotPlan => {
+    const parsed = parsePlan(raw(), cuts);
+    if (!parsed.ok) throw new Error(parsed.reason);
+    return setBeatCamera(parsed.plan, "c2", "static");
+  };
+
+  it("parsePlan keeps a known camera and drops Auto or an unknown one", () => {
+    const result = parsePlan(
+      raw({
+        beats: [
+          { cutId: "c1", text: "a", camera: "auto" },
+          { cutId: "c2", text: "b", camera: "orbit" },
+          { cutId: "c3", text: "c", camera: "dolly-zoom" },
+        ],
+      }),
+      cuts,
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.plan.beats.map((b) => b.camera)).toEqual([undefined, "orbit", undefined]);
+  });
+
+  it("survives a one-shot refine of another shot and of its own shot", () => {
+    for (const target of ["c1", "c2"]) {
+      const merged = mergeRefinedPlan(withStatic(), "cut", { text: "New." }, target, cuts);
+      expect(merged.ok).toBe(true);
+      if (merged.ok) expect(merged.plan.beats[1].camera).toBe("static");
+    }
+  });
+
+  it("leads the beat on Omni, Kling, HappyWan and H3, and follows it on Seedance", () => {
+    const plan = withStatic();
+    expect(renderPlan(plan, cuts, OMNI)).toContain(`[2-4s] ${STATIC} A cab door swings open.`);
+    expect(renderPlan(plan, cuts, KLING)).toContain(`shot 2, 2, ${STATIC} A cab door swings open.;`);
+    expect(renderPlan(plan, cuts, multishotCapabilityFor(HAPPY_WAN_MODEL_ID))).toContain(
+      `Shot 2 [2–4 s] ${STATIC} A cab door swings open.`,
+    );
+    expect(renderPlan(plan, cuts, multishotCapabilityFor(H3_MAX_MODEL_ID))).toContain(
+      `[Shot 2] At 00:02.000, ${STATIC} A cab door swings open.`,
+    );
+    expect(renderPlan(plan, cuts, SEEDANCE)).toContain(`2-4s: A cab door swings open. ${STATIC}`);
+  });
+
+  it("adds nothing to a shot with no camera", () => {
+    const plan = withStatic();
+    expect(renderPlan(plan, cuts, OMNI)).toContain("[0-2s] Tight on a hand lifting keys.\n");
+    expect(renderPlan(plan, cuts, OMNI).match(/Camera:/g)).toHaveLength(1);
+  });
+
+  it("counts the camera sentence against a shot's character budget", () => {
+    const plan = withStatic();
+    // The longest shot 2 that fits on its own…
+    let n = 1;
+    while (checkPlanLimits(setBeatCamera(setBeatText(plan, "c2", "x".repeat(n + 1)), "c2", null), cuts, KLING).ok) n++;
+    const fits = setBeatText(plan, "c2", "x".repeat(n));
+    expect(checkPlanLimits(setBeatCamera(fits, "c2", null), cuts, KLING).ok).toBe(true);
+    // …does not fit once its camera is sent with it.
+    const result = checkPlanLimits(fits, cuts, KLING);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toMatch(/^Shot 2 /);
+  });
+
+  it("is an unsaved edit, and clearing it returns the saved plan", () => {
+    const saved = parsePlan(raw(), cuts);
+    if (!saved.ok) throw new Error(saved.reason);
+    expect(planIsDirty(saved.plan, withStatic())).toBe(true);
+    expect(planIsDirty(saved.plan, setBeatCamera(withStatic(), "c2", null))).toBe(false);
+  });
+
+  it("setBeatCamera keeps the other beats by reference and ignores an unknown shot", () => {
+    const plan = withStatic();
+    const next = setBeatCamera(plan, "c1", "pan");
+    expect(next.beats[0].camera).toBe("pan");
+    expect(next.beats[1]).toBe(plan.beats[1]);
+    expect(next.beats[2]).toBe(plan.beats[2]);
+    expect(setBeatCamera(plan, "c9", "pan")).toBe(plan);
+    expect(setBeatCamera(plan, "c2", "auto").beats[1].camera).toBeUndefined();
+  });
+
+  it("withCamerasFrom puts the operator's cameras back on a whole rewrite", () => {
+    const fresh = parsePlan(raw({ beats: [
+      { cutId: "c1", text: "One." },
+      { cutId: "c2", text: "Two." },
+      { cutId: "c3", text: "Three." },
+    ] }), cuts);
+    if (!fresh.ok) throw new Error(fresh.reason);
+    const back = withCamerasFrom(fresh.plan, withStatic());
+    expect(back.beats.map((b) => b.camera)).toEqual([undefined, "static", undefined]);
+    expect(back.beats[1].text).toBe("Two.");
+    expect(withCamerasFrom(fresh.plan, null)).toBe(fresh.plan);
+    expect(beatCameras(withStatic())).toEqual({ c2: "static" });
+  });
+});
+
+// D656 — the camera is picked in the text's `@` menu; `cameraAt` only says where its chip sits.
+describe("the camera chip's place (cameraAt)", () => {
+  const withChip = (at: number | null): MultishotPlan => {
+    const parsed = parsePlan(raw(), cuts);
+    if (!parsed.ok) throw new Error(parsed.reason);
+    return setBeatCamera(parsed.plan, "c2", "push-in", at);
+  };
+
+  it("is kept with a camera and dropped without one", () => {
+    expect(withChip(7).beats[1]).toMatchObject({ camera: "push-in", cameraAt: 7 });
+    expect(withChip(null).beats[1].cameraAt).toBeUndefined();
+    expect(withChip(-1).beats[1].cameraAt).toBeUndefined();
+    expect(setBeatCamera(withChip(7), "c2", null, 7).beats[1].cameraAt).toBeUndefined();
+  });
+
+  it("survives parsePlan, so a refine of the rules or of another shot keeps the chip in place", () => {
+    const reparsed = parsePlan(withChip(7), cuts);
+    expect(reparsed.ok).toBe(true);
+    if (reparsed.ok) expect(reparsed.plan.beats[1]).toMatchObject({ camera: "push-in", cameraAt: 7 });
+    const merged = mergeRefinedPlan(withChip(7), "cut", { text: "New." }, "c1", cuts);
+    expect(merged.ok).toBe(true);
+    if (merged.ok) expect(merged.plan.beats[1].cameraAt).toBe(7);
+  });
+
+  it("changes nothing that is sent: the prompt is the same wherever the chip sits", () => {
+    for (const cap of [OMNI, KLING, SEEDANCE]) {
+      expect(renderPlan(withChip(7), cuts, cap)).toBe(renderPlan(withChip(null), cuts, cap));
+    }
+  });
+
+  it("moving the chip is an edit to save", () => {
+    expect(planIsDirty(withChip(0), withChip(7))).toBe(true);
+    expect(planIsDirty(withChip(null), withChip(0))).toBe(false);
   });
 });

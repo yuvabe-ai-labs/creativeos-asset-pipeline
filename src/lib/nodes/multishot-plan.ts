@@ -12,8 +12,30 @@ import { renderVoiceover } from "./voiceover";
 import { NO_ON_SCREEN_TEXT_LINE, SHORT_SOUND_LINE_MAX_CHARS } from "@/lib/video-gen/compose-omni-prompt";
 import type { VoLine } from "./reel-script";
 import { asRefRoles, type RefRoleEntry } from "./ref-roles";
+import { isMultishotCamera, withCamera } from "./multishot-camera";
 
-export type MultishotBeat = { cutId: string; text: string };
+export type MultishotBeat = {
+  cutId: string;
+  text: string;
+  /**
+   * D652 — the camera move the operator chose for this shot (a VIDEO_CONTROLS camera value), or
+   * absent for "the writer decides". Kept OUT of the text: `renderPlan` adds its sentence when the
+   * prompt is built (`withCamera`), so the writer cannot reword it and no token sits in the prose.
+   */
+  camera?: string;
+  /**
+   * D656 — where the camera chip sits in this shot's text in the editor (an offset into `text`), for
+   * display only: the operator picks the move from the `@` menu at the cursor. Nothing that builds
+   * the prompt reads it; `withCamera` still places the camera sentence per model. Absent = the
+   * start of the shot. Kept only with a `camera`.
+   */
+  cameraAt?: number;
+};
+
+/** D656 — a stored chip position: a whole, non-negative number, or undefined. */
+function asCameraAt(raw: unknown): number | undefined {
+  return typeof raw === "number" && Number.isInteger(raw) && raw >= 0 ? raw : undefined;
+}
 
 export type MultishotPlan = {
   version: 1;
@@ -97,9 +119,12 @@ export function parsePlan(raw: unknown, cuts: MultishotCut[]): PlanParseResult {
   }
 
   const byId = new Map<string, string>();
+  const cameraById = new Map<string, string>();
+  const cameraAtById = new Map<string, number>();
   for (const beat of candidate.beats) {
     const cutId = (beat as MultishotBeat)?.cutId;
     const text = (beat as MultishotBeat)?.text;
+    const camera = (beat as MultishotBeat)?.camera;
     if (typeof cutId !== "string" || typeof text !== "string") {
       return { ok: false, reason: "A beat is missing its shot or its text." };
     }
@@ -112,6 +137,14 @@ export function parsePlan(raw: unknown, cuts: MultishotCut[]): PlanParseResult {
       return { ok: false, reason: "The writer referenced a shot that isn't in this node." };
     }
     byId.set(cutId, text);
+    // D652 — copied like the fields below, or every refine round-trip would drop it. A value that
+    // is not one of the moves (Auto, a stale name) is left out, so it can never reach the prompt.
+    if (isMultishotCamera(camera)) {
+      cameraById.set(cutId, camera);
+      // D656 — the chip's place in the editor, copied for the same reason (display only).
+      const at = asCameraAt((beat as MultishotBeat)?.cameraAt);
+      if (at !== undefined) cameraAtById.set(cutId, at);
+    }
   }
 
   if (byId.size !== cuts.length) {
@@ -136,7 +169,16 @@ export function parsePlan(raw: unknown, cuts: MultishotCut[]): PlanParseResult {
     plan: {
       version: 1,
       look,
-      beats: cuts.map((c) => ({ cutId: c.id, text: byId.get(c.id)! })),
+      beats: cuts.map((c) => {
+        const camera = cameraById.get(c.id);
+        const cameraAt = cameraAtById.get(c.id);
+        return {
+          cutId: c.id,
+          text: byId.get(c.id)!,
+          ...(camera ? { camera } : {}),
+          ...(camera && cameraAt !== undefined ? { cameraAt } : {}),
+        };
+      }),
       // D443 — copied for the same reason as the stamp below: a field this does not copy, every
       // refine round-trip silently deletes.
       ...(refRoles ? { refRoles } : {}),
@@ -242,7 +284,8 @@ export function renderPlan(
   sequenceVoiceover?: VoLine[],
 ): string {
   plan = renderPlanRefs(plan, cap, refIds);
-  const byId = new Map(plan.beats.map((b) => [b.cutId, b.text]));
+  // D652 — each beat as sent: the operator's camera sentence placed for this model's format.
+  const byId = new Map(plan.beats.map((b) => [b.cutId, withCamera(b.text, b.camera, cap.shotFormat)]));
   const total = cuts.reduce((n, c) => n + c.seconds, 0);
 
   if (cap.shotFormat === "triple") {
@@ -444,7 +487,8 @@ export function checkPlanLimits(
   // it becomes, and the budget is the vendor's, on the request.
   plan = renderPlanRefs(plan, cap, refIds);
   if (cap.maxCutChars !== null) {
-    const byId = new Map(plan.beats.map((b) => [b.cutId, b.text]));
+    // D652 — the camera sentence is sent inside the shot, so it counts against the shot's budget.
+    const byId = new Map(plan.beats.map((b) => [b.cutId, withCamera(b.text, b.camera, cap.shotFormat)]));
     // D484 — on fal a triple-format (Kling) ladder is sent as one entry per shot (providers/
     // kling-fal.ts buildShotList): a short rules line and the look in every shot, plus the sequence
     // voiceover and the speech timing in the first. So a shot's budget is what that entry carries,
@@ -548,7 +592,13 @@ export function planIsDirty(
   if (saved.look !== draft.look) return true;
   if (saved.beats.length !== draft.beats.length) return true;
   return saved.beats.some(
-    (b, i) => b.cutId !== draft.beats[i].cutId || b.text !== draft.beats[i].text,
+    (b, i) =>
+      b.cutId !== draft.beats[i].cutId ||
+      b.text !== draft.beats[i].text ||
+      // D652 — a camera the operator picked is an edit to save.
+      (b.camera ?? "") !== (draft.beats[i].camera ?? "") ||
+      // D656 — and so is moving its chip in the text.
+      (b.cameraAt ?? 0) !== (draft.beats[i].cameraAt ?? 0),
   );
 }
 
@@ -580,6 +630,55 @@ export function setBeatText(
     ...plan,
     beats: plan.beats.map((b) => (b.cutId === cutId ? { ...b, text } : b)),
   };
+}
+
+/**
+ * D652 — set or clear one shot's camera, returning a new plan. Same contract as `setBeatText`: pure,
+ * untouched beats keep their identity, an unknown `cutId` returns the same plan. `null` (or Auto, or
+ * an unknown value) clears it, so the writer decides that shot's camera again.
+ *
+ * D656 — `at` is where its chip sits in the editor (display only); omitted or invalid, none is kept
+ * and the chip shows at the start of the shot.
+ */
+export function setBeatCamera(
+  plan: MultishotPlan,
+  cutId: string,
+  camera: string | null,
+  at?: number | null,
+): MultishotPlan {
+  if (!plan.beats.some((b) => b.cutId === cutId)) return plan;
+  const cameraAt = asCameraAt(at);
+  return {
+    ...plan,
+    beats: plan.beats.map((b) => {
+      if (b.cutId !== cutId) return b;
+      const rest: MultishotBeat = { cutId: b.cutId, text: b.text };
+      if (!isMultishotCamera(camera)) return rest;
+      return cameraAt === undefined ? { ...rest, camera } : { ...rest, camera, cameraAt };
+    }),
+  };
+}
+
+/**
+ * D652 — the cameras of `from` laid onto `plan`, shot by shot. A whole write comes back from the
+ * writer with no cameras (they are not in its schema), so the route puts the operator's back.
+ * Only shots still in `plan` get one; a shot with no camera in `from` keeps none.
+ */
+export function withCamerasFrom(plan: MultishotPlan, from: MultishotPlan | null): MultishotPlan {
+  const cameras = beatCameras(from);
+  if (Object.keys(cameras).length === 0) return plan;
+  return {
+    ...plan,
+    beats: plan.beats.map((b) => (cameras[b.cutId] ? { ...b, camera: cameras[b.cutId] } : b)),
+  };
+}
+
+/** D652 — the operator's camera for each shot, by cut id, for the writer's turn. */
+export function beatCameras(plan: MultishotPlan | null): Record<string, string> {
+  if (!plan) return {};
+  return Object.fromEntries(
+    plan.beats.filter((b) => isMultishotCamera(b.camera)).map((b) => [b.cutId, b.camera!]),
+  );
 }
 
 /**

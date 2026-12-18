@@ -7,6 +7,8 @@ import {
   mergeRefinedPlan,
   storePlanRefs,
   renderPlanRefs,
+  withCamerasFrom,
+  beatCameras,
 } from "@/lib/nodes/multishot-plan";
 import { refEntriesOf, resolveRefMentions } from "@/lib/nodes/ref-binding";
 import { resolvePlanMentions } from "@/lib/nodes/plan-mentions";
@@ -147,6 +149,8 @@ export async function POST(
         story: resolved.story,
         // D442 — the operator's rules for every shot, which the writer obeys and never writes.
         rules: previousPlan?.look ?? "",
+        // D652 — the camera the operator chose per shot: code adds it, so the beat must not.
+        cameras: beatCameras(previousPlan),
         // D286 — lines spanning every shot, stated once so the writer frames for them.
         sequenceVoiceover: resolved.sequenceVoiceover,
         // D267 (Task 5) — the same per-cut ceiling `checkPlanLimits` measures the rendered
@@ -373,10 +377,12 @@ export async function POST(
           // `notes`, never `writerNotes`, so no older note survives); a one-shot refine keeps the
           // notes of the plan it merged into.
           const writerNotes = [...dropNotes, ...(scope === "all" ? asWriterNotes(raw?.notes) : [])].slice(0, 10);
+          // D652 — the writer's schema has no camera, so a whole write gets the operator's back
+          // from the plan it replaces. A one-shot refine merged into that plan and kept them.
           const stamped =
             scope === "all"
               ? {
-                  ...parsed.plan,
+                  ...withCamerasFrom(parsed.plan, previousPlan),
                   look: previousPlan?.look ?? "",
                   ...(refRoles.length > 0 ? { refRoles } : {}),
                   ...(writerNotes.length > 0 ? { writerNotes } : {}),

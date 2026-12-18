@@ -19,9 +19,19 @@ import { CameraMotionPreview } from "./camera-motion-preview";
 export function CameraSelect({
   value,
   onChange,
+  showCaption = true,
+  showLabel = true,
+  showTooltips = true,
 }: {
   value: string;
   onChange: (value: string) => void;
+  /** The line under the grid describing the chosen move ("Camera move chosen by the model" on
+   *  Auto). The Multishot `@` menu hides it: it closes on a pick, so it only ever read Auto. */
+  showCaption?: boolean;
+  /** The "Camera" heading. The Multishot `@` menu panel (D656) has its own title and hides it. */
+  showLabel?: boolean;
+  /** The "when to use this" hint on hovering a tile. Off in the Multishot `@` menu panel (D656). */
+  showTooltips?: boolean;
 }) {
   return (
     <ShotTileStrip
@@ -31,11 +41,12 @@ export function CameraSelect({
       value={value}
       onChange={onChange}
       tileLabel={cameraLabel}
-      tooltip={cameraTooltip}
-      caption={cameraCaption}
+      tooltip={showTooltips ? cameraTooltip : undefined}
+      caption={showCaption ? cameraCaption : undefined}
       renderMedia={(v) => <CameraMotionPreview value={v} />}
       columns={3}
       compact
+      showLabel={showLabel}
     />
   );
 }

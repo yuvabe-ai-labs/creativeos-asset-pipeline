@@ -41,7 +41,8 @@ import { MULTISHOT_AUTHORING_MODEL } from "./video-prompt-generate";
 // @23 (D634): hands, food and props, via the shared core.
 // @24 (D636): the food eval's fixes, via the shared core.
 // @25 (D637): the shot picture is the starting state, via the shared core.
-export const MULTISHOT_KLING_PROMPT_ID = "multishot-prompt-kling@25";
+// @26 (D652): no camera in a beat whose camera the operator chose, via the shared core.
+export const MULTISHOT_KLING_PROMPT_ID = "multishot-prompt-kling@26";
 
 /** Kling's own rules: its hard per-shot limit, and the merging it does with look-alike subjects. */
 const KLING_RULES = `LENGTH
