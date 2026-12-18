@@ -1,9 +1,10 @@
 import { JOB_LIVE_STATUSES } from "@/lib/jobs/types";
 import type { StatusLine } from "@/lib/journey/thread/schema";
-import { detailsFromRead, emptyDetails, mergeReading } from "../answers";
+import { detailsFromRead, emptyDetails, mergeReading, normaliseDetails } from "../answers";
 import {
   PRODUCT_PICTURES_MAX, PRODUCT_PICTURE_EXTENSIONS, PRODUCT_PICTURE_MAX_LABEL, PRODUCT_PICTURE_MAX_SIZE, READ_FAILED, READ_STEPS,
 } from "../constants";
+import type { ScaffoldField } from "@/lib/templates/schema";
 import type { ClientProduct, ProductForm, ProductRead } from "../schema";
 import type { ReadStatus } from "./types";
 
@@ -42,14 +43,16 @@ export function emptyProductForm(): ProductFormState {
   return { categoryId: "", categoryName: "", name: "", productType: "", pictures: [], details: emptyDetails() };
 }
 
-export function formFromProduct(product: ClientProduct, categoryName: string): ProductFormState {
+/** A saved product's form. Given its category's details, its answers are converted here, once, so
+ *  the page's state holds one group per detail from the start. */
+export function formFromProduct(product: ClientProduct, categoryName: string, fields?: readonly ScaffoldField[]): ProductFormState {
   const { categoryId, name, productType, pictures, details } = product;
-  return { categoryId, categoryName, name, productType, pictures, details };
+  return { categoryId, categoryName, name, productType, pictures, details: fields ? normaliseDetails(details, fields) : details };
 }
 
 /** A reading fills in what the person has not made their own and leaves the pictures alone. A
  *  product that already has a category never changes it: the form comes back as it was. */
-export function applyReading(form: ProductFormState, read: Extract<ProductRead, { supported: true }>, category: { id: string; name: string }): ProductFormState {
+export function applyReading(form: ProductFormState, read: Extract<ProductRead, { supported: true }>, category: { id: string; name: string; fields?: readonly ScaffoldField[] }): ProductFormState {
   if (form.categoryId && form.categoryId !== read.categoryId) return form;
   if (!form.categoryId) {
     return { ...form, categoryId: category.id, categoryName: category.name, name: read.name, productType: read.productType, details: detailsFromRead(read) };
@@ -58,7 +61,7 @@ export function applyReading(form: ProductFormState, read: Extract<ProductRead, 
     ...form,
     name: form.details.own.name ? form.name : read.name,
     productType: form.details.own.productType ? form.productType : read.productType,
-    details: mergeReading(form.details, read),
+    details: mergeReading(form.details, read, category.fields),
   };
 }
 

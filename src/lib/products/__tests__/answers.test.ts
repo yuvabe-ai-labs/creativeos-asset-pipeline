@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { emptyDetails, detailsFromRead, mergeReading, setFixed, addValue, removeValue, detailsForFields, sourceLabel, detailsForCategory, answerAsLine, answerAsList } from "../answers";
+import { emptyDetails, detailsFromRead, mergeReading, setFixed, addValue, removeValue, detailsForFields, sourceLabel, detailsForCategory, answerAsLine, answerAsList, normaliseDetails } from "../answers";
 import { LIMITS } from "../schema";
 import { skinFields } from "./fixtures";
 
@@ -175,5 +175,55 @@ describe("answers follow the category's ticks", () => {
     const sent = { ...emptyDetails(), variable: { skin_type: { values: [{ value: "Injected", source: "you" as const }], removed: [] } } };
     expect(detailsForCategory(sent, skinFields, emptyDetails()).variable.skin_type).toBeUndefined();
     expect(detailsForCategory(sent, skinFields).variable.skin_type).toBeUndefined();
+  });
+});
+
+describe("a product's answers are converted once, when it opens", () => {
+  const old = { fixed: { routine_step: { value: "Night, last", source: "you" as const, found: "" } },
+    variable: { visible_on_camera: { values: [{ value: "Rich cream", source: "pictures" as const }, { value: "Dewy finish", source: "you" as const }], removed: ["Shine"] },
+                skin_type: { values: [{ value: "Dry", source: "pictures" as const }], removed: [] } },
+    own: { name: false, productType: false } };
+  const withWho = { ...old, fixed: { ...old.fixed, who: { value: "New mothers", source: "you" as const, found: "" } } };
+  it("puts each detail's answer in the group its tick names and leaves the other group out", () => {
+    const n = normaliseDetails(withWho, skinFields);
+    expect(n.fixed.visible_on_camera.value).toBe("Rich cream, Dewy finish");
+    expect(n.variable.visible_on_camera).toBeUndefined();
+    expect(n.variable.skin_type).toEqual(old.variable.skin_type);
+    expect(n.fixed.routine_step).toEqual(old.fixed.routine_step);
+    expect(n.variable.who).toEqual({ values: [{ value: "New mothers", source: "you" }], removed: [] });
+    expect(n.fixed.who).toBeUndefined();
+    expect(n.own).toEqual(old.own);
+  });
+  it("gives the same result run twice", () => {
+    const once = normaliseDetails(withWho, skinFields);
+    expect(normaliseDetails(once, skinFields)).toEqual(once);
+  });
+  it("clearing a converted line stays cleared, shown and saved", () => {
+    const d = setFixed(normaliseDetails(old, skinFields), "visible_on_camera", "");
+    expect(detailsForFields(d, skinFields).fixed.find((r) => r.field.key === "visible_on_camera")?.answer.value).toBe("");
+    const saved = detailsForCategory(d, skinFields, old);
+    expect(saved.fixed.visible_on_camera?.value ?? "").toBe("");
+    expect(saved.variable.visible_on_camera).toBeUndefined();
+  });
+  it("removing the only value of a converted list stays empty, shown and saved", () => {
+    const d = removeValue(normaliseDetails(withWho, skinFields), "who", "New mothers");
+    expect(detailsForFields(d, skinFields).variable.find((r) => r.field.key === "who")?.answer.values).toEqual([]);
+    const saved = detailsForCategory(d, skinFields, withWho);
+    expect(saved.variable.who?.values ?? []).toEqual([]);
+    expect(saved.fixed.who).toBeUndefined();
+  });
+  it("adds to and removes from a converted list", () => {
+    const n = normaliseDetails(withWho, skinFields);
+    const added = addValue(n, "who", "Teenagers");
+    expect(added.variable.who.values.map((v) => v.value)).toEqual(["New mothers", "Teenagers"]);
+    expect(removeValue(added, "who", "New mothers").variable.who.values.map((v) => v.value)).toEqual(["Teenagers"]);
+  });
+  it("a new reading keeps the person's converted answers", () => {
+    const r = read({ fixed: { visible_on_camera: { value: "Tube", source: "pictures" as const } },
+      variable: { who: [{ value: "Students", source: "pictures" as const }] } });
+    const d = mergeReading(withWho, r, skinFields);
+    expect(d.fixed.visible_on_camera).toEqual({ value: "Rich cream, Dewy finish", source: "you", found: "Tube" });
+    expect(d.variable.who.values).toContainEqual({ value: "New mothers", source: "you" });
+    expect(d.fixed.who).toBeUndefined();
   });
 });

@@ -34,7 +34,9 @@ export function detailsFromRead(read: Read): ProductDetails {
   return { fixed, variable, own: { name: false, productType: false } };
 }
 
-export function mergeReading(current: ProductDetails, read: Read): ProductDetails {
+/** `current` is read through `fields` first, so an answer in the other group is not lost to a reading. */
+export function mergeReading(details: ProductDetails, read: Read, fields?: readonly ScaffoldField[]): ProductDetails {
+  const current = fields ? normaliseDetails(details, fields) : details;
   const fixed = { ...current.fixed };
   for (const [k, a] of Object.entries(read.fixed)) {
     const mine = current.fixed[k];
@@ -109,6 +111,23 @@ export function answerAsList(d: ProductDetails, key: string): VariableAnswer {
   return { values: [{ value, source: line.source ?? "you" }], removed: [] };
 }
 
+/**
+ * Converts a product's answers once, when it opens: every one of the category's details has its
+ * answer in the group its tick names, and its key is left out of the other group. Keys that are
+ * not among the category's details pass through where they are stored. Running it twice changes nothing.
+ */
+export function normaliseDetails(details: ProductDetails, fields: readonly ScaffoldField[]): ProductDetails {
+  const fixed = { ...details.fixed };
+  const variable = { ...details.variable };
+  for (const field of fields) {
+    const k = field.key;
+    if (k === PRODUCT_TYPE_FIELD_KEY || !(k in details.fixed || k in details.variable)) continue;
+    if (field.changes) { variable[k] = answerAsList(details, k); delete fixed[k]; }
+    else { fixed[k] = answerAsLine(details, k); delete variable[k]; }
+  }
+  return { fixed, variable, own: details.own };
+}
+
 export function detailsForFields(d: ProductDetails, fields: readonly ScaffoldField[]) {
   const fixed: Array<{ field: ScaffoldField; answer: FixedAnswer }> = [];
   const variable: Array<{ field: ScaffoldField; answer: VariableAnswer }> = [];
@@ -131,7 +150,8 @@ export function sourceLabel(source: AnswerSource | null, value: string): string 
  * the person cleared stays only while it remembers what the app first found. An answer to a detail
  * the category no longer has comes only from `stored`, never from `details` (the browser's).
  */
-export function detailsForCategory(details: ProductDetails, fields: readonly ScaffoldField[], stored?: ProductDetails): ProductDetails {
+export function detailsForCategory(sent: ProductDetails, fields: readonly ScaffoldField[], stored?: ProductDetails): ProductDetails {
+  const details = normaliseDetails(sent, fields);
   const fixed: Record<string, FixedAnswer> = {};
   const variable: Record<string, VariableAnswer> = {};
   const current = new Set<string>([PRODUCT_TYPE_FIELD_KEY]);

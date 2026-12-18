@@ -86,6 +86,12 @@ describe("/api/clients/[id]/products", () => {
     const saved = m.addClientProduct.mock.calls[0][0].form.details;
     expect(saved.fixed).toEqual({ what_it_is: { value: "Cream", source: "you", found: "" } });
   });
+  it("never keeps an answer to a detail the category does not have, and passes no stored details", async () => {
+    const details = { ...emptyDetails(), variable: { skin_type: { values: [{ value: "Injected", source: "you", }], removed: [] } } };
+    const res = await post(body({ details }));
+    expect(res.status).toBe(201);
+    expect(m.addClientProduct.mock.calls[0][0].form.details.variable.skin_type).toBeUndefined();
+  });
   it("answers 409 when the brand already has a product of that name", async () => {
     m.addClientProduct.mockRejectedValue(new m.ProductNameTakenError());
     const res = await post(body());

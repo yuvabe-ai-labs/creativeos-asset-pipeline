@@ -19,6 +19,9 @@ import { usePictureUploads } from "./use-picture-uploads";
 type Read = Extract<ProductRead, { supported: true }>;
 type Offer = { read: Read; category: TemplateCategory };
 
+const formFromCategory = (product: ClientProduct, category: TemplateCategory | undefined) =>
+  formFromProduct(product, category?.name ?? "", category?.fields); // the one place a saved product's answers are converted
+
 const same = (a: ProductFormState, b: ProductFormState) => JSON.stringify(toProductForm(a)) === JSON.stringify(toProductForm(b));
 
 /** Everything the Add a product page does: its form, the pictures' uploads, the reading (its job id
@@ -36,7 +39,7 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
   const jobId = useSearchParams().get("job");
   const isNew = product === null;
   const [form, setForm] = useState<ProductFormState>(() =>
-    product ? formFromProduct(product, categories.find((c) => c.id === product.categoryId)?.name ?? "") : emptyProductForm());
+    product ? formFromCategory(product, categories.find((c) => c.id === product.categoryId)) : emptyProductForm());
   const [saved, setSaved] = useState(form); // what was last saved (a new product: nothing yet)
   const [baseline, setBaseline] = useState(form); // what was last saved or read
   const [pendingStart, setPendingStart] = useState<PendingStart | null>(null); // started here, not in the address yet
