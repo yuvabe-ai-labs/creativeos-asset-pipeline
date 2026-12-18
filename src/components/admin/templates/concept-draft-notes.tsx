@@ -1,16 +1,15 @@
-import Link from "next/link";
-import { TEMPLATES_PAGE } from "@/lib/templates/constants";
-import type { TemplateCategory } from "@/lib/templates/schema";
+import { TriangleAlert } from "lucide-react";
+import { placesWarning } from "@/lib/templates/draft/view";
 import { Button } from "@/components/ui/button";
 
-/** Above a form a draft has filled: that it is a draft, and what the video turns on that the
- *  category has no variable for (the draft never invents one). */
-export function ConceptDraftNotes({ category, notCovered, busy, onDraftAgain }: {
-  category: Pick<TemplateCategory, "id" | "name">;
-  notCovered: string[];
+/** Above a form a draft has filled: that it is a draft, and a warning when the video is filmed in
+ *  more than one place (a reel uses one). */
+export function ConceptDraftNotes({ places, busy, onDraftAgain }: {
+  places: string[];
   busy: boolean;
   onDraftAgain: () => void;
 }) {
+  const warning = placesWarning(places);
   return (
     <div className="flex flex-col gap-3 rounded-xl border bg-muted/40 p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -20,15 +19,11 @@ export function ConceptDraftNotes({ category, notCovered, busy, onDraftAgain }: 
         </p>
         <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onDraftAgain}>Draft again</Button>
       </div>
-      {notCovered.length > 0 && (
-        <div className="flex flex-col gap-1 text-muted-foreground">
-          {notCovered.map((item) => (
-            <p key={item}>The video also turns on {item}. {category.name} has no variable for it.</p>
-          ))}
-          <Link href={`${TEMPLATES_PAGE}/${category.id}`} className="self-start font-medium text-primary underline-offset-4 hover:underline">
-            Add a field to {category.name}
-          </Link>
-        </div>
+      {warning && (
+        <p className="flex items-start gap-2 text-warning-text">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+          {warning}
+        </p>
       )}
     </div>
   );

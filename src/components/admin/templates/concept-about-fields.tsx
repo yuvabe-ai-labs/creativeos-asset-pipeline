@@ -9,9 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
-type About = Pick<ConceptForm, "name" | "idea" | "lengthSeconds" | "onScreen" | "sound" | "productTypes" | "active">;
+type About = Pick<ConceptForm, "name" | "idea" | "cameraStory" | "feel" | "lengthSeconds" | "onScreen" | "sound" | "productTypes" | "active">;
 
-/** What a concept is, apart from its beats and variables. */
+/** What a concept is, apart from its shots. */
 export function ConceptAboutFields({ form, categoryTypes, onChange }: {
   form: About;
   categoryTypes: string[];
@@ -41,6 +41,14 @@ export function ConceptAboutFields({ form, categoryTypes, onChange }: {
         <Label htmlFor="concept-idea">One-line idea</Label>
         <Textarea id="concept-idea" rows={2} value={form.idea} maxLength={LIMITS.idea} onChange={(e) => onChange({ idea: e.target.value })} />
       </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="concept-camera-story">How the camera tells it</Label>
+        <Textarea id="concept-camera-story" rows={4} value={form.cameraStory} maxLength={LIMITS.cameraStory} onChange={(e) => onChange({ cameraStory: e.target.value })} />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="concept-feel">Pace and look</Label>
+        <Textarea id="concept-feel" rows={3} value={form.feel} maxLength={LIMITS.feel} onChange={(e) => onChange({ feel: e.target.value })} />
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label>On screen</Label>
@@ -68,7 +76,7 @@ export function ConceptAboutFields({ form, categoryTypes, onChange }: {
               </Label>
             ))}
           </div>
-          <span className="text-xs text-muted-foreground">None ticked means it suits every type.</span>
+          <span className="text-xs text-muted-foreground">You set this. The app can't tell from the video. None ticked means it suits every type.</span>
         </div>
       )}
       <Label className="flex items-center gap-2 text-sm font-normal">

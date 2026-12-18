@@ -75,7 +75,7 @@ export function useConceptDraft({ categoryId, onDraft }: {
     upload, draftFrom, lines, reading, failed,
     /** True once this reading has produced a draft. */
     drafted: draft !== null,
-    notCovered: draft?.notCovered ?? [],
+    places: draft?.places ?? [],
     measured: draft?.measured ?? null,
     /** The video the reading is of: the form's own video is lost when the page is opened again. */
     clipUrl: data?.clipUrl ?? null,

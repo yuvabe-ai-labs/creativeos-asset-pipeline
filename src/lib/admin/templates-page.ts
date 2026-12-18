@@ -1,10 +1,14 @@
-import type { OnScreen, ScaffoldField, Sound, TemplateConcept } from "@/lib/templates/schema";
+import type { OnScreen, ScaffoldField, ShotCell, Sound, TemplateConcept } from "@/lib/templates/schema";
 
 // The words Admin › Templates uses for a category and a concept. Pure, so the list, the cards and
 // the concept form say the same thing.
 
 export const ON_SCREEN_LABELS: Record<OnScreen, string> = { person: "Person", hands: "Hands only", none: "Nobody" };
 export const SOUND_LABELS: Record<Sound, string> = { voice: "Voice", music: "Music only" };
+/** What each cell of a shot is called on the concept page. */
+export const CELL_LABELS: Record<ShotCell, string> = {
+  begins: "How it begins", camera: "Camera", light: "Light", framing: "Framing", movement: "Movement", product: "Product in frame",
+};
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 

@@ -5,7 +5,7 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 type Props = Record<string, unknown> & { children?: ReactNode };
 
 // Our own hook-free components that a search should look inside (library components are not opened).
-const OPENED = new Set(["ListRowActions"]);
+const OPENED = new Set(["ListRowActions", "ConceptShotCard"]);
 
 export function findAll(node: ReactNode, test: (props: Props) => boolean): ReactElement<Props>[] {
   if (Array.isArray(node)) return node.flatMap((n) => findAll(n, test));

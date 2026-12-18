@@ -6,23 +6,23 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { saveTemplateConceptAction } from "@/lib/actions/templates";
 import { TEMPLATES_PAGE } from "@/lib/templates/constants";
-import { applyDraft, draftLandsAtOnce, emptyConceptForm, measuredLine, showsDraftCard } from "@/lib/templates/draft/view";
+import { applyDraft, conceptSaveProblem, draftLandsAtOnce, emptyConceptForm, measuredLine, showsDraftCard } from "@/lib/templates/draft/view";
 import type { ConceptDraft } from "@/lib/templates/draft/clean";
 import type { ConceptForm, TemplateCategory, TemplateConcept } from "@/lib/templates/schema";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConceptAboutFields } from "./concept-about-fields";
-import { ConceptBeatsEditor } from "./concept-beats-editor";
 import { ConceptDraftNotes } from "./concept-draft-notes";
 import { ConceptDraftStatus } from "./concept-draft-status";
-import { ConceptVariablesEditor } from "./concept-variables-editor";
+import { ConceptShotSheet } from "./concept-shot-sheet";
 import { ConceptVideoPanel } from "./concept-video-panel";
 import { useConceptDraft } from "./use-concept-draft";
 
 const toForm = (c: TemplateConcept): ConceptForm => ({
-  id: c.id, categoryId: c.categoryId, name: c.name, idea: c.idea, clipUrl: c.clipUrl, productTypes: c.productTypes,
-  onScreen: c.onScreen, sound: c.sound, lengthSeconds: c.lengthSeconds, beats: c.beats, variables: c.variables, active: c.active,
+  id: c.id, categoryId: c.categoryId, name: c.name, idea: c.idea, cameraStory: c.cameraStory, feel: c.feel, clipUrl: c.clipUrl,
+  source: c.source, productTypes: c.productTypes, onScreen: c.onScreen, sound: c.sound, lengthSeconds: c.lengthSeconds,
+  beats: c.beats, leftOut: c.leftOut, active: c.active,
 });
 const card = "flex flex-col gap-3 rounded-xl border bg-card p-5 shadow-card";
 
@@ -73,8 +73,7 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
     }
   }
   const draftAgain = () => { if (!clipUrl) return; if (dirty) setAsking(clipUrl); else startDraft(clipUrl); };
-  const setVariables = (variables: ConceptForm["variables"]) =>
-    setForm((f) => ({ ...f, variables, beats: f.beats.map((b) => ({ ...b, variables: b.variables.filter((k) => variables.some((v) => v.key === k)) })) }));
+  const saveProblem = conceptSaveProblem({ ...form, clipUrl });
 
   const save = () =>
     startSaving(async () => {
@@ -94,7 +93,7 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
           <h1 className="font-display text-2xl font-semibold tracking-tight">{title}</h1>
           <p className="text-sm text-muted-foreground">
             {showForm
-              ? "A concept made from one video. Ideas keep its beats and shots, and change its variables."
+              ? "A concept made from one video. Every reel keeps its shots, camera and light, and films them again with its own product."
               : draft.reading
                 ? "The app is watching the video and filling in the concept. You check it before anything is saved."
                 : "One video makes one concept. The app watches it and writes the first draft."}
@@ -102,8 +101,9 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
         </div>
         <div className="flex gap-2">
           <Button variant="outline" nativeButton={false} render={<Link href={categoryPage} />}>Cancel</Button>
-          {showForm && <Button onClick={save} disabled={saving || draft.reading}>{saving ? "Saving…" : "Save concept"}</Button>}
+          {showForm && <Button onClick={save} disabled={saving || draft.reading || saveProblem !== null}>{saving ? "Saving…" : "Save concept"}</Button>}
         </div>
+        {showForm && saveProblem && <p className="basis-full text-right text-sm text-muted-foreground">{saveProblem}</p>}
       </div>
 
       {!clipUrl && !showForm && draft.lines.length === 0 ? (
@@ -126,19 +126,16 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
             )}
             {showForm && (
               <>
-                {draft.drafted && <ConceptDraftNotes category={category} notCovered={draft.notCovered} busy={draft.reading} onDraftAgain={draftAgain} />}
+                {draft.drafted && <ConceptDraftNotes places={draft.places} busy={draft.reading} onDraftAgain={draftAgain} />}
                 <section className={card}>
                   <h2 className="font-semibold">About</h2>
                   <ConceptAboutFields form={form} categoryTypes={category.productTypes} onChange={patch} />
                 </section>
                 <section className={card}>
-                  <h2 className="font-semibold">Beats</h2>
+                  <h2 className="font-semibold">Shot sheet</h2>
                   {draft.drafted && <p className="text-sm text-muted-foreground">{measuredLine(draft.measured)}{draft.measured ? " One beat per shot, each starting on a cut." : ""}</p>}
-                  <ConceptBeatsEditor beats={form.beats} used={form.variables.map((v) => v.key)} fields={category.fields} onChange={(beats) => patch({ beats })} />
-                </section>
-                <section className={card}>
-                  <h2 className="font-semibold">Variables this concept uses</h2>
-                  <ConceptVariablesEditor fields={category.fields} variables={form.variables} onChange={setVariables} />
+                  <ConceptShotSheet beats={form.beats} lengthSeconds={form.lengthSeconds} onChange={(beats) => patch({ beats })} />
+                  {form.leftOut.length > 0 && <p className="text-sm text-muted-foreground">Left out of the concept: {form.leftOut.join(", ")}.</p>}
                 </section>
               </>
             )}
