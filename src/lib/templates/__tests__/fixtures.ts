@@ -1,23 +1,29 @@
-// Shared by the template tests: the seeded Skin category and two of its concepts (migration 0119).
+// Shared by the template tests: the seeded Skin category and one concept (migration 0119, reworked).
 import type { ScaffoldField, TemplateCategory, TemplateConcept } from "../schema";
 
-const f = (key: string, name: string, kind: ScaffoldField["kind"], hint: string): ScaffoldField => ({ key, name, hint, kind });
+const f = (key: string, name: string, hint: string, changes = false): ScaffoldField => ({ key, name, hint, changes });
 
 export const skinFields: ScaffoldField[] = [
-  f("what_it_is", "What it is", "fixed", "One line: the product and its strength"),
-  f("product_type", "Product type", "fixed", "One of the category's product types"),
-  f("key_ingredient", "Key ingredient", "fixed", "The actives named on the pack"),
-  f("routine_step", "Routine step", "fixed", "Morning or night, and where in the routine"),
-  f("cant_claim", "Can't claim", "fixed", "Words and claims to avoid for this product"),
-  f("where_to_buy", "Where to buy", "fixed", "The shop named in the outro"),
-  f("concern", "Concern", "variable", "Each skin concern it answers"),
-  f("skin_type", "Skin type", "variable", "Each skin type it suits"),
-  f("moment_of_use", "Moment of use", "variable", "When and where it is used, as a scene"),
-  f("visible_on_camera", "Visible on camera", "variable", "What a 2–3 s shot can show"),
-  f("who", "Who", "variable", "Kinds of person within the brand's audience"),
+  f("what_it_is", "What it is", "One line: the product and its strength"),
+  f("product_type", "Product type", "One of the category's product types"),
+  f("key_ingredient", "Key ingredient", "The actives named on the pack"),
+  f("cant_claim", "Can't claim", "Words and claims to avoid for this product"),
+  f("where_to_buy", "Where to buy", "The shop named in the outro"),
+  f("concern", "Concern", "Each skin concern it answers", true),
+  f("moment_of_use", "Moment of use", "When and where it is used, as a scene", true),
+  f("visible_on_camera", "Visible on camera", "What a 2–3 s shot can show"),
+  f("who", "Who", "Kinds of person within the brand's audience", true),
 ];
 
 export const oneFixed: ScaffoldField = skinFields[0];
+
+export const skinRules: string[] = [
+  "Show the steps in the order the product is truly used.",
+  "If it goes on the face, show the face.",
+  "Only what a camera can see. No claims the picture can't show.",
+  "With the sound off, it is still clear what kind of product this is.",
+  "Say a product fact only in a spoken line, only if it is in the product's details, and in plain words. Never as ad copy.",
+];
 
 export const SKIN_ID = "11111111-1111-4111-8111-111111111111";
 export const CONCEPT_ID = "22222222-2222-4222-8222-222222222222";
@@ -25,29 +31,29 @@ export const CONCEPT_ID = "22222222-2222-4222-8222-222222222222";
 export const skin: TemplateCategory = {
   id: SKIN_ID, key: "skin", name: "Skin", active: false,
   productTypes: ["Night cream", "Face cream", "Moisturiser", "Serum", "Sunscreen", "Face wash", "Face mask", "Toner"],
-  fields: skinFields, sort: 0,
+  fields: skinFields, rules: skinRules, sort: 0,
 };
-
-const beat = (label: TemplateConcept["beats"][number]["label"], shot: string, variables: string[] = []) => ({ label, shot, at: null, variables });
 
 export const nightRoutine: TemplateConcept = {
-  id: CONCEPT_ID, categoryId: SKIN_ID, name: "Night routine", idea: "The last step before bed, at the mirror.", clipUrl: null,
+  id: CONCEPT_ID, categoryId: SKIN_ID, name: "Night routine", idea: "The last step before bed, at the mirror.",
+  cameraStory: "A handheld camera follows one person through the last minute of her day, staying close and never cutting away from her face.",
+  feel: "Quiet, warm, unhurried. Soft lamp light and the hush of a bathroom at night.",
+  clipUrl: null, source: null,
   productTypes: ["Night cream", "Face cream", "Moisturiser", "Serum"], onScreen: "person", sound: "voice", lengthSeconds: 20,
   beats: [
-    beat("HOOK", "close-up, the avatar at the mirror with the product", ["moment_of_use", "who"]),
-    beat("INTRO", "close crop of the concern on skin", ["concern"]),
-    beat("STORY", "product hero on the vanity"),
-    beat("STEP", "macro, the scoop and the blend", ["visible_on_camera"]),
-    beat("PAYOFF", "face close-up, calm finish"),
-    beat("OUTRO", "product and logo lockup"),
+    {
+      label: "HOOK", at: null, job: "Open on the person at the mirror with the product in hand.",
+      begins: "She looks up into the mirror.", camera: "Handheld, at eye level.", light: "Warm lamp from the left.",
+      framing: "Close-up, face and the jar.", movement: "Slow push in.", product: "The jar held at chin height.",
+      sample: "Last thing before bed.",
+    },
+    {
+      label: "PAYOFF", at: null, job: "Show the calm finish on her skin.",
+      begins: "She lowers the jar.", camera: "Handheld, same height.", light: "Same lamp, softer.",
+      framing: "Face close-up.", movement: "Hold still.", product: "The jar on the vanity edge.",
+      sample: "Skin that feels settled.",
+    },
   ],
-  variables: ["moment_of_use", "who", "concern", "visible_on_camera"].map((key) => ({ key, example: "" })),
+  leftOut: ["the jar's brand name"],
   active: true, sort: 0,
-};
-
-export const productHero: TemplateConcept = {
-  ...nightRoutine, id: "33333333-3333-4333-8333-333333333333", name: "Product hero, no voice", idea: "Clean macro shots and a logo lockup.",
-  productTypes: [], onScreen: "hands", sound: "music",
-  beats: ["HOOK", "INTRO", "STORY", "STEP", "BODY", "PAYOFF", "OUTRO"].map((l) => beat(l as "HOOK", "macro")),
-  variables: [{ key: "visible_on_camera", example: "" }], sort: 5,
 };
