@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isPinterestHost, parsePinUrl, pinSource, pinVideoLinks } from "../pin";
+import { isPinterestHost, parsePinUrl, pinSource, pinVideoLinks, playlistLinks } from "../pin";
 
 describe("parsePinUrl", () => {
   it("accepts public pin links only", () => {
@@ -44,5 +44,31 @@ describe("pinSource", () => {
     expect(source.description).toHaveLength(2000);
     expect(source.by).toBe("Pinterest");
     expect(pinSource("", "https://www.pinterest.com/pin/2/")).toEqual({ url: "https://www.pinterest.com/pin/2/", by: "", title: "", description: "" });
+  });
+});
+
+describe("playlistLinks", () => {
+  const BASE = "https://v1.pinimg.com/videos/mc/hls/ab/cd/abc123.m3u8";
+  it("lists a playlist's segments, resolved against its own address", () => {
+    const text = "#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4.0,\nabc123_0.ts\n\n#EXTINF:4.0,\n/videos/other/abc123_1.ts\n#EXT-X-ENDLIST\n";
+    expect(playlistLinks(text, BASE)).toEqual(["https://v1.pinimg.com/videos/mc/hls/ab/cd/abc123_0.ts", "https://v1.pinimg.com/videos/other/abc123_1.ts"]);
+  });
+  it("lists a master's variants and every URI in a tag line", () => {
+    const text = [
+      "#EXTM3U",
+      '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",URI="abc123_audio.m3u8"',
+      "#EXT-X-STREAM-INF:BANDWIDTH=1000,AUDIO=\"a\"",
+      "abc123_720w.m3u8",
+      '#EXT-X-KEY:METHOD=AES-128,URI="https://evil.example/key"',
+    ].join("\r\n");
+    expect(playlistLinks(text, BASE)).toEqual([
+      "https://v1.pinimg.com/videos/mc/hls/ab/cd/abc123_audio.m3u8",
+      "https://v1.pinimg.com/videos/mc/hls/ab/cd/abc123_720w.m3u8",
+      "https://evil.example/key",
+    ]);
+  });
+  it("is null when a named address can't be read as one", () => {
+    expect(playlistLinks("#EXTM3U\nhttp://[bad\n", BASE)).toBeNull();
+    expect(playlistLinks('#EXT-X-KEY:URI="http://[bad"', BASE)).toBeNull();
   });
 });

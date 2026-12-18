@@ -54,6 +54,28 @@ export function pinVideoLinks(html: string): { mp4: string | null; stream: strin
   };
 }
 
+/** Every address a stream playlist names, resolved against the playlist's own address: each line
+ *  that is not a tag, and each `URI="…"` inside a tag line (keys, audio, other renditions). Null
+ *  when any of them is not an address. Pure: the pull checks every one before ffmpeg reads it. */
+export function playlistLinks(text: string, base: string): string[] | null {
+  const named: string[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (!line.startsWith("#")) named.push(line);
+    else if (line.startsWith("#EXT")) for (const m of line.matchAll(/URI="([^"]*)"/g)) named.push(m[1]);
+  }
+  const links: string[] = [];
+  for (const link of named) {
+    try {
+      links.push(new URL(link, base).href);
+    } catch {
+      return null;
+    }
+  }
+  return links;
+}
+
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
 function decodeEntities(s: string): string {

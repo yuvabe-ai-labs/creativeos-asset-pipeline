@@ -1,9 +1,10 @@
 // D282 — thin ffmpeg wrappers for the video-voice-change task. Buffers in, buffers out; temp
 // files live in a per-call directory that is always removed.
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { TEMPLATE_CLIP_MAX_SIZE } from "@/lib/templates/constants";
 
 function ffmpegBin(): string {
   // Set by Trigger.dev's ffmpeg build extension in deployed tasks.
@@ -232,13 +233,32 @@ export async function hasAudioStream(video: Buffer, ext: string): Promise<boolea
   });
 }
 
-/** A stream (an .m3u8 address) saved as one mp4, its picture and sound copied as they are. Only
- *  https is allowed to ffmpeg, so a playlist can't point it at a local file or plain http. The
- *  caller checks the address and the size of what comes back. */
-export async function saveStream(url: string): Promise<Buffer> {
+/** Thrown by saveStream when what ffmpeg saved is over the limit; the file is never read. */
+export class StreamTooBigError extends Error {
+  constructor(readonly maxBytes: number) {
+    super(`the saved stream is over ${maxBytes} bytes`);
+  }
+}
+
+/** ffmpeg's arguments for saving a stream: https only (a playlist can't point it at a local file
+ *  or plain http), picture and sound copied as they are, and writing stopped one byte past the limit. */
+export function saveStreamArgs(url: string, output: string, maxBytes: number): string[] {
+  return ["-protocol_whitelist", "https,tls,tcp,crypto", "-i", url, "-c", "copy", "-fs", String(maxBytes + 1), "-movflags", "+faststart", output];
+}
+
+/** The file's bytes, or StreamTooBigError without reading it when it is over `maxBytes`. */
+export async function readFileWithin(file: string, maxBytes: number): Promise<Buffer> {
+  const { size } = await stat(file);
+  if (size > maxBytes) throw new StreamTooBigError(maxBytes);
+  return readFile(file);
+}
+
+/** A stream (an .m3u8 address) saved as one mp4. The caller vets the address and every address
+ *  its playlist names first. Throws StreamTooBigError when the video is over `maxBytes`. */
+export async function saveStream(url: string, maxBytes: number = TEMPLATE_CLIP_MAX_SIZE): Promise<Buffer> {
   return inTempDir(async (dir) => {
     const output = path.join(dir, "stream.mp4");
-    await run(["-protocol_whitelist", "https,tls,tcp,crypto", "-i", url, "-c", "copy", "-movflags", "+faststart", output], { timeoutMs: PULL_FFMPEG_TIMEOUT_MS });
-    return readFile(output);
+    await run(saveStreamArgs(url, output, maxBytes), { timeoutMs: PULL_FFMPEG_TIMEOUT_MS });
+    return readFileWithin(output, maxBytes);
   });
 }

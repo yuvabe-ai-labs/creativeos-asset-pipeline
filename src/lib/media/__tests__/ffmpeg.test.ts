@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { extractAudio, replaceAudio, probeDurationSeconds, parseVideoMeasure, measureVideo } from "../ffmpeg";
+import { extractAudio, replaceAudio, probeDurationSeconds, parseVideoMeasure, measureVideo, readFileWithin, saveStreamArgs, StreamTooBigError } from "../ffmpeg";
 
 const bin = process.env.FFMPEG_PATH ?? "ffmpeg";
 const hasFfmpeg = spawnSync(bin, ["-version"]).status === 0;
@@ -133,4 +133,25 @@ describe("measuring a video's length and cuts (D653)", () => {
   it.skipIf(!hasFfmpeg)("says so when the bytes are not a video", async () => {
     await expect(measureVideo(Buffer.from("not a video"), "mp4")).rejects.toThrow("ffmpeg could not measure the video");
   }, 30_000);
+});
+
+// Spec §4 — a pin's stream. Never run against a real address: only what can be checked without one.
+describe("saving a pin's stream", () => {
+  it("lets ffmpeg use https only, copies as it is, and stops writing past the limit", () => {
+    expect(saveStreamArgs("https://v1.pinimg.com/videos/a.m3u8", "/tmp/out.mp4", 100)).toEqual([
+      "-protocol_whitelist", "https,tls,tcp,crypto", "-i", "https://v1.pinimg.com/videos/a.m3u8",
+      "-c", "copy", "-fs", "101", "-movflags", "+faststart", "/tmp/out.mp4",
+    ]);
+  });
+  it("reads the saved file only when it is within the limit", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "stream-size-"));
+    try {
+      const file = path.join(dir, "stream.mp4");
+      writeFileSync(file, Buffer.alloc(100));
+      expect((await readFileWithin(file, 100)).length).toBe(100);
+      await expect(readFileWithin(file, 99)).rejects.toBeInstanceOf(StreamTooBigError);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

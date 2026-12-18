@@ -1,6 +1,6 @@
 import "server-only";
 import { PULL_FAILED, PULL_TOO_BIG, PULL_UNREACHABLE, TEMPLATE_CLIP_MAX_SIZE } from "../constants";
-import { isPinterestHost, parsePinUrl, PIN_VIDEO_HOST } from "./pin";
+import { isPinterestHost, parsePinUrl, PIN_VIDEO_HOST, playlistLinks } from "./pin";
 
 // The pull's requests to addresses that came from what an admin pasted (spec §4). Every request
 // is checked immediately before it is made: a pin page only on Pinterest's own hosts, a video
@@ -18,6 +18,13 @@ export class PullError extends Error {
 export const MAX_PAGE_HOPS = 5;
 /** A pin page is far under this; anything past it is not read. */
 export const PAGE_MAX_BYTES = 2 * 1024 * 1024;
+/** A stream playlist is far under this. */
+export const PLAYLIST_MAX_BYTES = 1024 * 1024;
+/** A master playlist names one playlist per size and sound; more than this is not a pin's. */
+export const MAX_VARIANT_PLAYLISTS = 12;
+/** How long a page, hop or playlist request may take, and how long a video download may. */
+const PAGE_TIMEOUT_MS = 30_000;
+const VIDEO_TIMEOUT_MS = 120_000;
 
 /** A normal desktop browser, and nothing that names this app, its user or the project. */
 const BROWSER_HEADERS = {
@@ -64,6 +71,25 @@ export async function readUpTo(res: Response, max: number): Promise<{ bytes: Buf
 
 const discard = (res: Response) => res.body?.cancel().catch(() => {});
 
+/** A request that never follows a redirect and gives up after `timeoutMs`. Any failure to get an
+ *  answer (a timeout, a dropped connection) ends as `sentence`. */
+async function ask(fetchImpl: typeof fetch, href: string, timeoutMs: number, sentence: string, headers?: Record<string, string>): Promise<Response> {
+  try {
+    return await fetchImpl(href, { redirect: "manual", headers, signal: AbortSignal.timeout(timeoutMs) });
+  } catch {
+    throw new PullError(sentence);
+  }
+}
+
+/** Reads a body up to `max` bytes; a body that breaks off (a timeout mid-read) ends as `sentence`. */
+async function readOrFail(res: Response, max: number, sentence: string): Promise<{ bytes: Buffer; over: boolean }> {
+  try {
+    return await readUpTo(res, max);
+  } catch {
+    throw new PullError(sentence);
+  }
+}
+
 /** Opens a pin's page, following its redirects by hand: every hop is checked before it is asked
  *  for, and the page that answers must be a pin. Returns the page (cut to PAGE_MAX_BYTES) and the
  *  address it answered at. Anything else is PULL_UNREACHABLE, with no further request. */
@@ -71,7 +97,7 @@ export async function openPinPage(start: URL, fetchImpl: typeof fetch): Promise<
   let url = start;
   for (let hop = 0; hop <= MAX_PAGE_HOPS; hop++) {
     if (!isPinPageUrl(url)) throw new PullError(PULL_UNREACHABLE);
-    const res = await fetchImpl(url.href, { redirect: "manual", headers: BROWSER_HEADERS });
+    const res = await ask(fetchImpl, url.href, PAGE_TIMEOUT_MS, PULL_UNREACHABLE, BROWSER_HEADERS);
     if (res.status >= 300 && res.status < 400) {
       const location = res.headers.get("location");
       await discard(res);
@@ -87,7 +113,7 @@ export async function openPinPage(start: URL, fetchImpl: typeof fetch): Promise<
       await discard(res);
       throw new PullError(PULL_UNREACHABLE);
     }
-    const { bytes } = await readUpTo(res, PAGE_MAX_BYTES);
+    const { bytes } = await readOrFail(res, PAGE_MAX_BYTES, PULL_UNREACHABLE);
     return { html: bytes.toString("utf8"), url: url.href };
   }
   throw new PullError(PULL_UNREACHABLE);
@@ -96,7 +122,7 @@ export async function openPinPage(start: URL, fetchImpl: typeof fetch): Promise<
 /** Downloads a pin's video file from v1.pinimg.com, never past the size limit. */
 export async function downloadPinVideo(href: string, fetchImpl: typeof fetch): Promise<Buffer> {
   if (!isPinVideoUrl(href)) throw new PullError(PULL_FAILED);
-  const res = await fetchImpl(href, { redirect: "manual", headers: BROWSER_HEADERS });
+  const res = await ask(fetchImpl, href, VIDEO_TIMEOUT_MS, PULL_FAILED, BROWSER_HEADERS);
   if (res.status !== 200) {
     await discard(res);
     throw new PullError(PULL_FAILED);
@@ -105,7 +131,7 @@ export async function downloadPinVideo(href: string, fetchImpl: typeof fetch): P
     await discard(res);
     throw new PullError(PULL_TOO_BIG);
   }
-  const { bytes, over } = await readUpTo(res, TEMPLATE_CLIP_MAX_SIZE);
+  const { bytes, over } = await readOrFail(res, TEMPLATE_CLIP_MAX_SIZE, PULL_FAILED);
   if (over) throw new PullError(PULL_TOO_BIG);
   if (bytes.length === 0) throw new PullError(PULL_FAILED);
   return bytes;
@@ -113,12 +139,41 @@ export async function downloadPinVideo(href: string, fetchImpl: typeof fetch): P
 
 /** Downloads a video this app stored, never past the size limit (it was checked when uploaded). */
 export async function downloadStoredClip(href: string, fetchImpl: typeof fetch): Promise<Buffer> {
-  const res = await fetchImpl(href, { redirect: "manual" });
+  const res = await ask(fetchImpl, href, VIDEO_TIMEOUT_MS, PULL_FAILED);
   if (res.status !== 200) {
     await discard(res);
     throw new PullError(PULL_FAILED);
   }
-  const { bytes, over } = await readUpTo(res, TEMPLATE_CLIP_MAX_SIZE);
+  const { bytes, over } = await readOrFail(res, TEMPLATE_CLIP_MAX_SIZE, PULL_FAILED);
   if (over || bytes.length === 0) throw new PullError(PULL_FAILED);
   return bytes;
+}
+
+const isPlaylist = (href: string) => new URL(href).pathname.endsWith(".m3u8");
+
+/** One playlist's links, each checked to be on v1.pinimg.com. The playlist itself is asked for
+ *  only from there, never through a redirect, and read only up to 1 MB. */
+async function vettedPlaylist(href: string, fetchImpl: typeof fetch): Promise<string[]> {
+  if (!isPinVideoUrl(href)) throw new PullError(PULL_FAILED);
+  const res = await ask(fetchImpl, href, PAGE_TIMEOUT_MS, PULL_FAILED, BROWSER_HEADERS);
+  if (res.status !== 200) {
+    await discard(res);
+    throw new PullError(PULL_FAILED);
+  }
+  const { bytes, over } = await readOrFail(res, PLAYLIST_MAX_BYTES, PULL_FAILED);
+  if (over) throw new PullError(PULL_FAILED);
+  const links = playlistLinks(bytes.toString("utf8"), href);
+  if (!links || !links.every(isPinVideoUrl)) throw new PullError(PULL_FAILED);
+  return links;
+}
+
+/** Checks a pin's stream before ffmpeg reads it: every address its playlist names, and every
+ *  address each variant playlist names (one level down, at most 12 variants), must be on
+ *  v1.pinimg.com. Anything else is PULL_FAILED. ffmpeg then reads the stream itself. */
+export async function vetPinStream(href: string, fetchImpl: typeof fetch): Promise<void> {
+  const variants = (await vettedPlaylist(href, fetchImpl)).filter(isPlaylist);
+  if (variants.length > MAX_VARIANT_PLAYLISTS) throw new PullError(PULL_FAILED);
+  for (const variant of variants) {
+    if ((await vettedPlaylist(variant, fetchImpl)).some(isPlaylist)) throw new PullError(PULL_FAILED);
+  }
 }
