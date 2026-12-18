@@ -1,6 +1,7 @@
 import { uploadViaSignedUrl } from "@/lib/uploads/client";
 import { contentTypeForExt } from "@/lib/storage/paths";
 import type { DraftStatus } from "@/lib/templates/draft/types";
+import type { ConceptSource } from "@/lib/templates/schema";
 import { readJson } from "./read-json";
 
 // Admin › Templates: a concept's video and the reading of it (D650). One route per function.
@@ -20,7 +21,7 @@ export const templateDraftsService = {
     });
   },
 
-  async start(input: { categoryId: string; clipUrl: string }): Promise<{ jobId: string }> {
+  async start(input: { categoryId: string; clipUrl: string; source?: ConceptSource | null }): Promise<{ jobId: string }> {
     const res = await fetch(`${BASE}/drafts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
     return readJson(res, "Couldn't start reading the video. Try again.");
   },

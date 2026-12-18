@@ -12,6 +12,14 @@ describe("draftLandsAtOnce: a finished draft never replaces work nobody agreed t
   it("ignores the video, which is set as the reading starts", () => {
     expect(draftLandsAtOnce({ form: { ...empty, clipUrl: "https://x/clip.mp4" }, startedFrom: empty, baseline: empty, isNew: true })).toBe(true);
   });
+  it("ignores the pulled video's source too, which is set with the video before the reading starts", () => {
+    const S = { url: "https://in.pinterest.com/pin/1/", by: "a", title: "t", description: "d" };
+    const U = "https://x/clip.mp4";
+    const pulled = { ...empty, clipUrl: U, source: S };
+    expect(draftLandsAtOnce({ form: pulled, startedFrom: pulled, baseline: empty, isNew: true })).toBe(true);
+    expect(draftLandsAtOnce({ form: pulled, startedFrom: null, baseline: empty, isNew: true })).toBe(true); // after a reload
+    expect(draftLandsAtOnce({ form: { ...pulled, name: "typed" }, startedFrom: pulled, baseline: empty, isNew: true })).toBe(false);
+  });
   it("is offered when the form was filled in by hand while the video was being read", () => {
     expect(draftLandsAtOnce({ form: typed, startedFrom: empty, baseline: empty, isNew: true })).toBe(false);
   });

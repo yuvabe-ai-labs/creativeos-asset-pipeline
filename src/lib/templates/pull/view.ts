@@ -1,6 +1,7 @@
 import { JOB_LIVE_STATUSES } from "@/lib/jobs/types";
 import type { StatusLine } from "@/lib/journey/thread/schema";
-import { PULL_FAILED, PULL_STEPS } from "../constants";
+import { PULL_FAILED, PULL_NOT_A_PIN, PULL_STEPS } from "../constants";
+import { parsePinUrl } from "./pin";
 import type { PulledClip, PullStatus } from "./types";
 
 // What the concept page shows of a pull, and of what it brought back. Pure.
@@ -39,4 +40,15 @@ export function pulledFacts(pulled: PulledClip): Array<{ label: string; value: s
   if (!measured) return [...facts, { label: "Length", value: "Couldn't measure this video" }];
   const shots = measured.cuts.length === 0 ? "1, with no cuts" : `${measured.cuts.length + 1}, cutting at ${listed(measured.cuts)} s`;
   return [...facts, { label: "Length", value: `${measured.lengthSeconds} s` }, { label: "Shots", value: shots }];
+}
+
+/** The sentence for text that is not a pin link, or null when it is one. */
+export const pinLinkProblem = (text: string): string | null => (parsePinUrl(text) ? null : PULL_NOT_A_PIN);
+
+/** What Get the video does with the typed text: sends it (trimmed) when it is a pin link and returns
+ *  null, else sends nothing and returns the sentence to show. */
+export function submitPinLink(text: string, onLink: (url: string) => void): string | null {
+  const problem = pinLinkProblem(text);
+  if (!problem) onLink(text.trim());
+  return problem;
 }

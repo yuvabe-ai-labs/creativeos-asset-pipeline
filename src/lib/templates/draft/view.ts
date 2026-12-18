@@ -38,7 +38,8 @@ export function applyDraft(form: ConceptForm, draft: ConceptDraft): ConceptForm 
   return { ...form, name, idea, cameraStory, feel, lengthSeconds, onScreen, sound, beats, leftOut };
 }
 
-const sansVideo = (f: ConceptForm) => JSON.stringify({ ...f, clipUrl: null });
+/** The form without its video and where that came from: a pulled video sets both before the reading starts. */
+const sansVideo = (f: ConceptForm) => JSON.stringify({ ...f, clipUrl: null, source: null });
 
 /** Whether a finished draft goes straight into the form, or is offered first. It goes straight in
  *  only where nobody's work is lost: this page asked for it and the form is as it was then

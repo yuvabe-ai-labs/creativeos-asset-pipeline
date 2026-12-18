@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { StatusLine } from "@/lib/journey/thread/schema";
+import type { ConceptSource } from "@/lib/templates/schema";
 import { DRAFT_FAILED } from "@/lib/templates/constants";
 import type { ConceptDraft } from "@/lib/templates/draft/clean";
 import { clipProblem, draftLines, isDraftLive } from "@/lib/templates/draft/view";
@@ -11,10 +12,10 @@ import { isDraftLost, useConceptDraftStatus, useStartConceptDraft, useUploadConc
 /** The video side of the concept page: upload, start a reading, follow it, hand over its draft.
  *  The reading's job id lives in the address (`?job=`), so opening the page again mid-reading, or
  *  after it finished, lands on the same reading. `onDraft` is called once per reading, with the
- *  video it was read from and whether this page started it. */
+ *  video it was read from, where that came from and whether this page started it. */
 export function useConceptDraft({ categoryId, onDraft }: {
   categoryId: string;
-  onDraft: (draft: ConceptDraft, from: { clipUrl: string | null; startedHere: boolean }) => void;
+  onDraft: (draft: ConceptDraft, from: { clipUrl: string | null; source: ConceptSource | null; startedHere: boolean }) => void;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -33,7 +34,7 @@ export function useConceptDraft({ categoryId, onDraft }: {
   useEffect(() => {
     if (jobId && data?.status === "succeeded" && data.draft && applied.current !== jobId) {
       applied.current = jobId;
-      handOver.current(data.draft, { clipUrl: data.clipUrl ?? null, startedHere: startedHere.current.has(jobId) });
+      handOver.current(data.draft, { clipUrl: data.clipUrl ?? null, source: data.source ?? null, startedHere: startedHere.current.has(jobId) });
     }
   }, [jobId, data]);
 
@@ -50,9 +51,9 @@ export function useConceptDraft({ categoryId, onDraft }: {
     }
   }
 
-  function draftFrom(clipUrl: string) {
+  function draftFrom(clipUrl: string, source: ConceptSource | null) {
     setProblem(null);
-    start.mutate({ categoryId, clipUrl }, {
+    start.mutate({ categoryId, clipUrl, source }, {
       onSuccess: ({ jobId: next }) => {
         startedHere.current.add(next);
         router.replace(`${pathname}?job=${next}`, { scroll: false });
@@ -79,5 +80,9 @@ export function useConceptDraft({ categoryId, onDraft }: {
     measured: draft?.measured ?? null,
     /** The video the reading is of: the form's own video is lost when the page is opened again. */
     clipUrl: data?.clipUrl ?? null,
+    /** Where that video came from (null for an upload). */
+    source: data?.source ?? null,
+    /** True while a file is being sent to storage. */
+    uploading: uploadPercent !== null,
   };
 }
