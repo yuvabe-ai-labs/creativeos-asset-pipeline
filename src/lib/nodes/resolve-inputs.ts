@@ -10,6 +10,7 @@ import { SINGLE_TAKE_LINE } from "@/prompts/video-prompt-generate";
 import { selectImageUpstreams } from "@/lib/nodes/shot-compose";
 import type { ReelScript, VoLine } from "@/lib/nodes/reel-script";
 import type { MultishotCut } from "@/lib/nodes/multishot-cuts";
+import { multishotCameraProse } from "@/lib/nodes/multishot-camera";
 import { describeVoLineForWriter, multishotVoiceover } from "@/lib/nodes/voiceover";
 import { isGeneratedImageType } from "@/lib/nodes/image-node-types";
 import { scriptAssetTagOf } from "@/lib/scripts/asset-nodes";
@@ -392,6 +393,8 @@ export function buildMultishotUserTurn(args: {
   rules?: string;
   /** D621 — who the shots follow. Optional so a caller with none need not pass it. */
   story?: MultishotStory;
+  /** D652 — the camera move the operator chose per shot (VIDEO_CONTROLS value), by cut id. */
+  cameras?: Record<string, string>;
 }): string {
   const blocks: string[] = [];
 
@@ -434,6 +437,13 @@ export function buildMultishotUserTurn(args: {
       if (onScreen) lines.push(onScreen);
       const steer = (args.cutInstructions[cut.id] ?? "").trim();
       if (steer) lines.push(`  Operator's order for THIS shot (write it into this beat): ${steer}`);
+      // D652 — code adds the chosen move to the beat, so the writer must not write a second one.
+      const camera = multishotCameraProse(args.cameras?.[cut.id]);
+      if (camera) {
+        lines.push(
+          `  Camera chosen by the operator (added to this beat for you): ${camera}. Write no camera move, framing change or zoom in this beat.`,
+        );
+      }
 
       // D307 — no voiceover rides a cut; every line is in the sequence block below.
 

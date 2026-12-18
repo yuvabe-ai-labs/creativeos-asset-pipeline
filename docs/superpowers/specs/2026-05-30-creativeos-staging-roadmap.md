@@ -10615,3 +10615,48 @@ Failures are said for what they are: the look failed (nothing changed); the look
 **Rejected.** GPT-6.3 Astra: four times the price for a research brief. GPT-6 Luna or GPT-6.1 Terra: cheaper, but their research quality has not been compared, and a hotfix is not the place to find out.
 
 **Originated →** this entry.
+
+### D652 — A Multishot shot can carry a chosen camera move, added to its beat by code in the same words for every model *(recorded 2026-12-16; refines D24, D263, D458, D615)*
+
+**Decision.** Each shot in the Multishot Prompt node's breakup view has a Camera chip. It opens the Motion Prompt node's own picker (`CameraSelect`) and shows the chosen move as a pill with a clear button. The choice is stored on the beat (`MultishotBeat.camera`, a `VIDEO_CONTROLS` camera value), never in its text.
+- `renderPlan` adds `Camera: <prose>.` to that shot (`withCamera`, `src/lib/nodes/multishot-camera.ts`). The prose is the `VIDEO_CONTROLS` text, the same for every model. Only the place differs: after the action on Seedance (its guide reads camera after the action), first in the shot on every other format.
+- `checkPlanLimits` counts the sentence against the shot's budget (Kling's 512).
+- The writer is told which shots have a camera and writes no camera, framing change or zoom in them (user turn and the shared core; prompt ids bumped: generate@29, kling@26, seedance@25, the fal writers @2).
+- `parsePlan` keeps the camera, so a one-shot rewrite keeps it. A whole rewrite gets it back from the plan it replaces (`withCamerasFrom`). Choosing one is an unsaved edit (`planIsDirty`).
+- The 9 existing moves only (Static, Push in, Pull back, Orbit, Tracking, Pan, Tilt, Handheld, Crane). `VIDEO_CONTROLS` is unchanged, so the Motion Prompt node is unaffected.
+
+**Why.** Multishot clips came out as a push-in on most shots: the writer adds "a steady frame or one slow, simple move" when a shot gives no camera, and the models drift to a push-in. The operator needs to set the move per shot, as in other tools' camera buttons.
+
+**Rejected.** An `@Crane Shot` chip in the beat text: it would be read as an image reference (`renderRefs` / missing-reference guard) and block generation, and Seedance and Kling read `@` as image handles. Different wording per model: the test first checks whether the shared words work; a model that ignores them gets its own phrase for that move only. Directional moves (pan left/right, tilt up/down…): added after the test shows the wording works.
+
+### D653 — Scripting credits are a brand total on the Scripts page; a canvas counts only its own nodes *(recorded 2026-12-17)*
+
+**Decision.** Credits are shown where the work happens:
+- **Canvas:** the "Canvas Consumption" chip counts only the canvas's own nodes, as before (`/api/canvas/[id]/cost`, unchanged).
+- **Scripting:** the client's Scripts library shows "Scripting Consumption": every settled, charged run owned by any of the client's scripts (storyboard panels, location plates), as one brand total (`sumScriptingCredits`, `src/lib/db/generations.ts`). It is one query on `generations` (`client_id` is indexed), read in the page's existing `Promise.all`; a failed read hides the figure and never fails the page. Writing and regenerating scripts are record-only (D560) and add nothing.
+- **Avatars:** not counted in either figure for now.
+- Both figures render through one component (`CreditsUsed`, `src/components/shared/credits-used.tsx`).
+
+**Why.** A script can feed one canvas, several or none, so its cost belongs to the brand's scripting, not to a canvas. Counting an avatar on every canvas whose script cast it counted one avatar on several canvases.
+
+**Rejected.** Adding the script's and its cast's avatar credits to the canvas chip, with a Canvas / Scripting / Avatars breakdown (built and withdrawn on the mentor's review). A figure per script: the brand total was asked for; a per-script figure is the same query grouped by script, if wanted later.
+
+### D654 — Avatar credits are a brand total on the Avatars page *(recorded 2026-12-18; refines D653)*
+
+**Decision.** The client's Avatars library shows "Avatar Consumption": every settled, charged run owned by any of the client's avatars (face, profile sheet, edits, voice previews), as one brand total (`sumClientAvatarCredits`, `src/lib/db/generations.ts`), through the same `CreditsUsed` chip as the canvas and Scripts pages. Built like D653: one query on `generations` (`client_id` indexed) read in the page's `Promise.all`; a failed read hides the figure and never fails the page. The canvas and scripting figures still leave avatars out.
+
+**Why.** Spend is shown where the work happens (D653). A run has one owner (node, avatar or script), so an avatar made while scripting counts here only, and no run is in two figures.
+
+**Rejected.** Folding avatars into the canvas or scripting figure (D653). A sum in the database (one SQL function for both totals): it removes the API's row cap and the row download, and is the next step; this first version matches the scripting total.
+
+### D656 — A shot's camera is picked from the `@` menu and shown as a chip where the cursor was; only the interface changes *(recorded 2026-12-18; refines D652)*
+
+**Decision.** In a Multishot shot's text, `@` offers the reference images and then one **Camera movement** row, under a search line (`mention-menu.tsx`; no section heading or sub-line, no scrollbar shown, and the grid has no hover tooltips there). The search line is a real search box: typing after `@` or in the box filters the images by name and shows the camera row for its words (camera, move, movement, angle, shot), and a pick from the box still replaces the `@` in the text. It opens the same nine-move grid as before (`CameraSelect`, in `mention-camera-panel.tsx`), and the pick shows as a chip at the `@`. Clicking the chip changes or removes the move; Backspace removes it. The shot pill under the text (`MultishotBeatCamera`) is deleted.
+- **Only the interface changes.** The chip is never part of the shot's text: the editor keeps it out and writes the move to the shot's existing `camera` field (`setBeatCamera`). `withCamera` still adds the same sentence per model (after the action for Seedance, first for the others), the writer still never words the camera, and the route still puts cameras back after a rewrite. The prompt sent is byte-for-byte what it was.
+- **One new display-only field, `cameraAt`**, says where the chip sits in the text, so it stays where the operator put it after a reload. `parsePlan` copies it (as it copies `camera`) and `planIsDirty` counts a moved chip as an edit; nothing that builds the prompt reads it. Absent, or after a whole rewrite, the chip shows at the start of the shot.
+- **One move per shot**, as before: picking a move where the shot already has one moves the chip and replaces the move.
+- Camera is offered in shot fields only (Direction and Rules for every shot have no camera field).
+
+**Why.** People choose the camera where they write the shot, as they do references, and a pill under the text read as separate from it. The per-model placement already worked and is kept. Research on Figma Weave, OpenArt, Pletor and Kling (artifact "Camera moves per shot: how other tools do it") found every tool sets one camera move per shot.
+
+**Rejected.** Storing the camera sentence in the shot's text and moving it per model at send time: it changes what is sent and lets the writer reword it. Two moves in one shot: advised against by every tool read; a second move is a second shot.

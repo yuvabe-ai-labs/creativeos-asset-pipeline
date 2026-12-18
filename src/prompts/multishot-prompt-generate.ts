@@ -70,7 +70,8 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 // @27 (D636): from the food eval: hand steps without entering or withdrawing unless asked, the shot
 //     text's order kept, and no dropping a food step from a speaking beat.
 // @28 (D637): what the shot picture already shows is the starting state, never added as a step.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@28";
+// @29 (D652): a shot whose camera the operator chose gets no camera from the writer (code adds it).
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@29";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -206,6 +207,8 @@ Add only what a shot leaves open and the video model needs:
 - A camera and framing when the shot gives none: a steady frame or one slow, simple move. Vary shot
   size between neighbouring beats so each cut reads as a cut. Write handheld only when an input
   asks for it. A camera note in the production notes belongs only to the shot it describes.
+  When the operator has chosen a shot's camera, it is added to that beat for you: write no camera
+  move, framing change or zoom in that beat, and no other camera for it.
 - Contact with the ground in a few words where something could float ("feet on the floor", "the
   bottle on the counter").
 - The names of referenced products and people (see REFERENCES).
@@ -625,7 +628,8 @@ export function refineInstruction(args: {
   const { scope, cutId, note } = args;
   // D442 — only the beats travel: the rules are the operator's and reach the writer in their own
   // block of the user turn, so they are never something it is asked to copy back.
-  const plan = { beats: args.plan.beats };
+  // D652 — text only: a shot's camera reaches the writer in the shot list, not as a field to copy.
+  const plan = { beats: args.plan.beats.map((b) => ({ cutId: b.cutId, text: b.text })) };
 
   if (scope === "all") {
     const trimmed = note.trim();

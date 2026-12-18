@@ -152,6 +152,24 @@ describe("POST multishot-prompt — refine scopes", () => {
     expect(vi.mocked(buildMultishotUserTurn).mock.calls[0][0]).toMatchObject({ rules: PLAN.look });
   });
 
+  // D652 — the writer's schema has no camera, so the route puts the operator's back after a whole
+  // write, tells the writer which shots have one, and keeps it through a one-shot rewrite.
+  it("keeps the operator's cameras through a whole regenerate and a one-shot rewrite", async () => {
+    const withCamera: MultishotPlan = {
+      ...PLAN,
+      beats: [PLAN.beats[0], { ...PLAN.beats[1], camera: "static" }],
+    };
+    returns({ references: [], beats: [{ cutId: "c1", text: "New one." }, { cutId: "c2", text: "New two." }] });
+    const whole = (await (await post({ plan: withCamera })).json()) as { plan: MultishotPlan; prompt: string };
+    expect(whole.plan.beats.map((b) => b.camera)).toEqual([undefined, "static"]);
+    expect(whole.prompt).toContain("[2-4s] Camera: a locked-off static frame with no camera movement. New two.");
+    expect(vi.mocked(buildMultishotUserTurn).mock.calls[0][0]).toMatchObject({ cameras: { c2: "static" } });
+
+    returns({ text: "Tighter two." });
+    const cut = (await (await post({ scope: "cut", cutId: "c2", plan: withCamera })).json()) as { plan: MultishotPlan };
+    expect(cut.plan.beats[1]).toEqual({ cutId: "c2", text: "Tighter two.", camera: "static" });
+  });
+
   // The look-rewrite scope is gone; an old client sending it gets a plain whole write.
   it("treats a stale look scope as a whole-sequence write", async () => {
     returns({ references: [], beats: PLAN.beats });
