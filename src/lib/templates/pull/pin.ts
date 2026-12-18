@@ -54,19 +54,49 @@ export function pinVideoLinks(html: string): { mp4: string | null; stream: strin
   };
 }
 
-/** Every address a stream playlist names, resolved against the playlist's own address: each line
- *  that is not a tag, and each `URI="…"` inside a tag line (keys, audio, other renditions). Null
- *  when any of them is not an address. Pure: the pull checks every one before ffmpeg reads it. */
+// A playlist is read by ffmpeg more loosely than any parser here could match form by form, so the
+// pull refuses any playlist that is not plainly well-formed (spec §4). A refused stream ends as
+// PULL_FAILED and the admin uploads the video instead.
+
+/** A control character other than \n, or \r not followed by \n, or DEL. */
+const BAD_CONTROL = /[\u0000-\u0009\u000B\u000C\u000E-\u001F\u007F]|\r(?!\n)/;
+/** What a raw link may never contain: whitespace, \ @ " ' < > | ^ ` { }, or anything outside ASCII. */
+const BAD_LINK_CHAR = /[\s\\@"'<>|^`{}]|[^\x00-\x7F]/;
+const HAS_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
+const PIN_VIDEO_PREFIX = "https://v1.pinimg.com/";
+
+/** A raw link as ffmpeg would read it: plain ASCII, and either on v1.pinimg.com exactly or a plain relative path. */
+function plainLink(link: string): boolean {
+  if (!link || BAD_LINK_CHAR.test(link)) return false;
+  if (HAS_SCHEME.test(link)) return link.startsWith(PIN_VIDEO_PREFIX);
+  if (link.startsWith("//")) return false;
+  const slash = link.indexOf("/");
+  return !(slash < 0 ? link : link.slice(0, slash)).includes(":");
+}
+
+/** Every address a stream playlist names (each link line, and each `URI="…"` in a tag line),
+ *  resolved against the playlist's own address. Null — refuse the playlist — unless it is plainly
+ *  well-formed: no control characters but line breaks, no indented lines, every URI attribute
+ *  exactly `URI="…"`, and every raw link plain (see plainLink). Pure. */
 export function playlistLinks(text: string, base: string): string[] | null {
-  const named: string[] = [];
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.trim();
+  const body = text.startsWith("﻿") ? text.slice(1) : text;
+  if (BAD_CONTROL.test(body)) return null;
+  const raw: string[] = [];
+  for (const line of body.split(/\r?\n/)) {
     if (!line) continue;
-    if (!line.startsWith("#")) named.push(line);
-    else if (line.startsWith("#EXT")) for (const m of line.matchAll(/URI="([^"]*)"/g)) named.push(m[1]);
+    if (/^\s/.test(line)) return null;
+    if (!line.startsWith("#")) {
+      raw.push(line);
+      continue;
+    }
+    const attributes = line.match(/URI\s*=/gi)?.length ?? 0;
+    const quoted = [...line.matchAll(/URI="([^"]*)"/g)].map((m) => m[1]);
+    if (quoted.length !== attributes) return null;
+    raw.push(...quoted);
   }
   const links: string[] = [];
-  for (const link of named) {
+  for (const link of raw) {
+    if (!plainLink(link)) return null;
     try {
       links.push(new URL(link, base).href);
     } catch {
@@ -74,6 +104,11 @@ export function playlistLinks(text: string, base: string): string[] | null {
     }
   }
   return links;
+}
+
+/** Whether a playlist is a master: it names variant streams or renditions, each a playlist of its own. */
+export function isMasterPlaylist(text: string): boolean {
+  return /^#EXT-X-(?:STREAM-INF|I-FRAME-STREAM-INF|MEDIA):/m.test(text);
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };

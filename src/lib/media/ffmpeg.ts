@@ -4,7 +4,6 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { TEMPLATE_CLIP_MAX_SIZE } from "@/lib/templates/constants";
 
 function ffmpegBin(): string {
   // Set by Trigger.dev's ffmpeg build extension in deployed tasks.
@@ -255,7 +254,7 @@ export async function readFileWithin(file: string, maxBytes: number): Promise<Bu
 
 /** A stream (an .m3u8 address) saved as one mp4. The caller vets the address and every address
  *  its playlist names first. Throws StreamTooBigError when the video is over `maxBytes`. */
-export async function saveStream(url: string, maxBytes: number = TEMPLATE_CLIP_MAX_SIZE): Promise<Buffer> {
+export async function saveStream(url: string, maxBytes: number): Promise<Buffer> {
   return inTempDir(async (dir) => {
     const output = path.join(dir, "stream.mp4");
     await run(saveStreamArgs(url, output, maxBytes), { timeoutMs: PULL_FFMPEG_TIMEOUT_MS });

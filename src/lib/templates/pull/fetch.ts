@@ -1,6 +1,6 @@
 import "server-only";
 import { PULL_FAILED, PULL_TOO_BIG, PULL_UNREACHABLE, TEMPLATE_CLIP_MAX_SIZE } from "../constants";
-import { isPinterestHost, parsePinUrl, PIN_VIDEO_HOST, playlistLinks } from "./pin";
+import { isMasterPlaylist, isPinterestHost, parsePinUrl, PIN_VIDEO_HOST, playlistLinks } from "./pin";
 
 // The pull's requests to addresses that came from what an admin pasted (spec §4). Every request
 // is checked immediately before it is made: a pin page only on Pinterest's own hosts, a video
@@ -20,8 +20,8 @@ export const MAX_PAGE_HOPS = 5;
 export const PAGE_MAX_BYTES = 2 * 1024 * 1024;
 /** A stream playlist is far under this. */
 export const PLAYLIST_MAX_BYTES = 1024 * 1024;
-/** A master playlist names one playlist per size and sound; more than this is not a pin's. */
-export const MAX_VARIANT_PLAYLISTS = 12;
+/** A master playlist names one playlist per size, sound and trick-play track; more than this is not a pin's. */
+export const MAX_VARIANT_PLAYLISTS = 24;
 /** How long a page, hop or playlist request may take, and how long a video download may. */
 const PAGE_TIMEOUT_MS = 30_000;
 const VIDEO_TIMEOUT_MS = 120_000;
@@ -149,11 +149,10 @@ export async function downloadStoredClip(href: string, fetchImpl: typeof fetch):
   return bytes;
 }
 
-const isPlaylist = (href: string) => new URL(href).pathname.endsWith(".m3u8");
-
-/** One playlist's links, each checked to be on v1.pinimg.com. The playlist itself is asked for
- *  only from there, never through a redirect, and read only up to 1 MB. */
-async function vettedPlaylist(href: string, fetchImpl: typeof fetch): Promise<string[]> {
+/** One playlist's links, each checked to be on v1.pinimg.com, and whether it is a master. The
+ *  playlist is asked for only from there, never through a redirect, read only up to 1 MB, and
+ *  refused unless plainly well-formed (playlistLinks). */
+async function vettedPlaylist(href: string, fetchImpl: typeof fetch): Promise<{ links: string[]; master: boolean }> {
   if (!isPinVideoUrl(href)) throw new PullError(PULL_FAILED);
   const res = await ask(fetchImpl, href, PAGE_TIMEOUT_MS, PULL_FAILED, BROWSER_HEADERS);
   if (res.status !== 200) {
@@ -162,18 +161,21 @@ async function vettedPlaylist(href: string, fetchImpl: typeof fetch): Promise<st
   }
   const { bytes, over } = await readOrFail(res, PLAYLIST_MAX_BYTES, PULL_FAILED);
   if (over) throw new PullError(PULL_FAILED);
-  const links = playlistLinks(bytes.toString("utf8"), href);
+  const text = bytes.toString("utf8");
+  const links = playlistLinks(text, href);
   if (!links || !links.every(isPinVideoUrl)) throw new PullError(PULL_FAILED);
-  return links;
+  return { links, master: isMasterPlaylist(text) };
 }
 
-/** Checks a pin's stream before ffmpeg reads it: every address its playlist names, and every
- *  address each variant playlist names (one level down, at most 12 variants), must be on
- *  v1.pinimg.com. Anything else is PULL_FAILED. ffmpeg then reads the stream itself. */
+/** Checks a pin's stream before ffmpeg reads it. A playlist of segments: every address it names
+ *  must be on v1.pinimg.com. A master: every address it names is a playlist (ffmpeg opens each as
+ *  one, whatever its ending), so each is fetched and checked the same way, at most 24, and none
+ *  may be a master itself. Anything else is PULL_FAILED. ffmpeg then reads the stream itself. */
 export async function vetPinStream(href: string, fetchImpl: typeof fetch): Promise<void> {
-  const variants = (await vettedPlaylist(href, fetchImpl)).filter(isPlaylist);
-  if (variants.length > MAX_VARIANT_PLAYLISTS) throw new PullError(PULL_FAILED);
-  for (const variant of variants) {
-    if ((await vettedPlaylist(variant, fetchImpl)).some(isPlaylist)) throw new PullError(PULL_FAILED);
+  const top = await vettedPlaylist(href, fetchImpl);
+  if (!top.master) return;
+  if (top.links.length > MAX_VARIANT_PLAYLISTS) throw new PullError(PULL_FAILED);
+  for (const variant of top.links) {
+    if ((await vettedPlaylist(variant, fetchImpl)).master) throw new PullError(PULL_FAILED);
   }
 }

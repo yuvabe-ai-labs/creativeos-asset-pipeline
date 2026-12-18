@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isPinterestHost, parsePinUrl, pinSource, pinVideoLinks, playlistLinks } from "../pin";
+import { isMasterPlaylist, isPinterestHost, parsePinUrl, pinSource, pinVideoLinks, playlistLinks } from "../pin";
 
 describe("parsePinUrl", () => {
   it("accepts public pin links only", () => {
@@ -50,25 +50,62 @@ describe("pinSource", () => {
 describe("playlistLinks", () => {
   const BASE = "https://v1.pinimg.com/videos/mc/hls/ab/cd/abc123.m3u8";
   it("lists a playlist's segments, resolved against its own address", () => {
-    const text = "#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4.0,\nabc123_0.ts\n\n#EXTINF:4.0,\n/videos/other/abc123_1.ts\n#EXT-X-ENDLIST\n";
-    expect(playlistLinks(text, BASE)).toEqual(["https://v1.pinimg.com/videos/mc/hls/ab/cd/abc123_0.ts", "https://v1.pinimg.com/videos/other/abc123_1.ts"]);
+    const text = "#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4.0,\nabc123_0.ts\n\n#EXTINF:4.0,\n/videos/other/abc123_1.ts\n#EXTINF:4.0,\n../720p/a.ts\n#EXT-X-ENDLIST\n";
+    expect(playlistLinks(text, BASE)).toEqual([
+      "https://v1.pinimg.com/videos/mc/hls/ab/cd/abc123_0.ts", "https://v1.pinimg.com/videos/other/abc123_1.ts", "https://v1.pinimg.com/videos/mc/hls/ab/720p/a.ts"]);
   });
-  it("lists a master's variants and every URI in a tag line", () => {
-    const text = [
+  it("lists a master's variants and every quoted URI, with CRLF endings and a leading BOM", () => {
+    const text = "﻿" + [
       "#EXTM3U",
       '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",URI="abc123_audio.m3u8"',
-      "#EXT-X-STREAM-INF:BANDWIDTH=1000,AUDIO=\"a\"",
-      "abc123_720w.m3u8",
-      '#EXT-X-KEY:METHOD=AES-128,URI="https://evil.example/key"',
+      '#EXT-X-STREAM-INF:BANDWIDTH=1000,AUDIO="a"',
+      "seg_1.ts",
+      '#EXT-X-KEY:METHOD=AES-128,URI="https://v1.pinimg.com/videos/k.key"',
+      '#EXT-X-MAP:URI="init.mp4"',
     ].join("\r\n");
     expect(playlistLinks(text, BASE)).toEqual([
       "https://v1.pinimg.com/videos/mc/hls/ab/cd/abc123_audio.m3u8",
-      "https://v1.pinimg.com/videos/mc/hls/ab/cd/abc123_720w.m3u8",
-      "https://evil.example/key",
+      "https://v1.pinimg.com/videos/mc/hls/ab/cd/seg_1.ts",
+      "https://v1.pinimg.com/videos/k.key",
+      "https://v1.pinimg.com/videos/mc/hls/ab/cd/init.mp4",
     ]);
   });
-  it("is null when a named address can't be read as one", () => {
-    expect(playlistLinks("#EXTM3U\nhttp://[bad\n", BASE)).toBeNull();
-    expect(playlistLinks('#EXT-X-KEY:URI="http://[bad"', BASE)).toBeNull();
+  it.each([
+    ["an unquoted URI", "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=https://evil.example/k\n"],
+    ["an unquoted MAP URI", "#EXTM3U\n#EXT-X-MAP:URI=init.mp4\n"],
+    ["a URI with spaces round its =", '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI = "k.key"\n'],
+    ["a lower-case uri", '#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,uri="k.key"\n'],
+    ["a quoted URI beside an unquoted one", '#EXTM3U\n#EXT-X-MEDIA:URI="a.m3u8",X-URI=b.m3u8\n'],
+    ["a lone carriage return", "#EXTM3U\r#EXTINF:4,\rhttps://evil.example/s.ts\r"],
+    ["a NUL", "#EXTM3U\n#EXTINF:4,\u0000https://evil.example/s.ts\n"],
+    ["a tab", "#EXTM3U\n#EXTINF:4,\n\tseg.ts\n"],
+    ["a DEL", "#EXTM3U\nseg\u007F.ts\n"],
+    ["a link line with leading space", "#EXTM3U\n seg.ts\n"],
+    ["a backslash and @ that ffmpeg reads as a login", "#EXTM3U\nhttps://v1.pinimg.com\\@evil.example/seg.ts\n"],
+    ["an @ in a link", "#EXTM3U\nseg@x.ts\n"],
+    ["an absolute link on another host", "#EXTM3U\nhttps://evil.example/seg.ts\n"],
+    ["an absolute link on another scheme", "#EXTM3U\nhttp://v1.pinimg.com/seg.ts\n"],
+    ["a scheme-relative link", "#EXTM3U\n//evil.example/x.ts\n"],
+    ["a javascript: link", "#EXTM3U\njavascript:x\n"],
+    ["a colon before the first slash", "#EXTM3U\nfile:/etc/passwd\n"],
+    ["a non-ASCII link", "#EXTM3U\nsegé.ts\n"],
+    ["a quote in a link", "#EXTM3U\nseg'.ts\n"],
+    ["an empty URI", '#EXTM3U\n#EXT-X-MAP:URI=""\n'],
+    ["an address that can't be read", "#EXTM3U\nhttp://[bad\n"],
+  ])("refuses a playlist with %s", (_name, text) => {
+    expect(playlistLinks(text, BASE)).toBeNull();
+  });
+});
+
+describe("isMasterPlaylist", () => {
+  it("is a master when it names variant streams or renditions", () => {
+    expect(isMasterPlaylist("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\na\n")).toBe(true);
+    expect(isMasterPlaylist("#EXTM3U\r\n#EXT-X-I-FRAME-STREAM-INF:URI=\"i\"\r\n")).toBe(true);
+    expect(isMasterPlaylist('#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,URI="a"\n')).toBe(true);
+  });
+  it("is not a master when it lists segments", () => {
+    expect(isMasterPlaylist("#EXTM3U\n#EXTINF:4,\nseg.ts\n#EXT-X-ENDLIST\n")).toBe(false);
+    expect(isMasterPlaylist("#EXTM3U\nnot #EXT-X-STREAM-INF at the start\n")).toBe(false);
+    expect(isMasterPlaylist("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:4,\nseg.ts\n")).toBe(false);
   });
 });

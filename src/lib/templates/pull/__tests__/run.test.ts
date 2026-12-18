@@ -39,6 +39,9 @@ const text = (body: string): Route => () => new Response(body, { status: 200 });
 const timesOut: Route = () => { throw new DOMException("The operation was aborted due to timeout", "TimeoutError"); };
 /** The stream's playlists, answered as v1.pinimg.com would. */
 const stream = { [M3U8]: text(MASTER), [VARIANT]: text(MEDIA) };
+/** A master whose variant's address has no .m3u8 ending: ffmpeg still opens it as a playlist. */
+const BARE_VARIANT = `${HLS}variant_720`;
+const BARE_MASTER = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nvariant_720\n";
 const redirect = (location: string, code = 302): Route => () => new Response(null, { status: code, headers: { location } });
 
 /** A fetch stand-in that answers each address from `routes`, and anything else with a 404. */
@@ -106,6 +109,14 @@ describe("runClipPull", () => {
     expect(deps.store.mock.calls[0][0].body).toBe(saved);
     expect(m.succeedJob).toHaveBeenCalled();
   });
+  it("fetches and checks a master's variant whatever its address ends with", async () => {
+    const fetchImpl = fetchFrom({ [PIN]: page(`${META}"${M3U8}"`), [M3U8]: text(BARE_MASTER), [BARE_VARIANT]: text(MEDIA) });
+    await runClipPull("j1", { fetchImpl, ...deps });
+    expect(calls(fetchImpl)).toEqual([PIN, M3U8, BARE_VARIANT]);
+    expect(deps.saveStream).toHaveBeenCalledTimes(1);
+    expect(deps.saveStream).toHaveBeenCalledWith(M3U8, 20 * MB);
+    expect(m.succeedJob).toHaveBeenCalled();
+  });
   it("uses the stream when the pin has no file", async () => {
     const fetchImpl = fetchFrom({ [PIN]: page(`${META}"${M3U8}"`), [M3U8]: text(MEDIA) });
     await runClipPull("j1", { fetchImpl, ...deps });
@@ -143,7 +154,7 @@ describe("runClipPull", () => {
   const pinJob = { pinUrl: PIN };
   const streamOnly = page(`${META}"${M3U8}"`);
   const hops = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`${PIN}?n=${i}`, redirect(`${PIN}?n=${i + 1}`)]));
-  const manyVariants = `#EXTM3U\n${Array.from({ length: 13 }, (_, i) => `#EXT-X-STREAM-INF:BANDWIDTH=${i}\nv${i}.m3u8`).join("\n")}`;
+  const manyVariants = `#EXTM3U\n${Array.from({ length: 25 }, (_, i) => `#EXT-X-STREAM-INF:BANDWIDTH=${i}\nv${i}.m3u8`).join("\n")}`;
   type Case = { name: string; input: object; routes: Record<string, Route>; sentence: string; fetches: number; stores?: number; arrange?: () => void };
   it.each<Case>([
     { name: "a link that is not a pin", input: { pinUrl: "https://example.com/pin/1/" }, routes: {}, sentence: PULL_NOT_A_PIN, fetches: 0 },
@@ -167,8 +178,12 @@ describe("runClipPull", () => {
     { name: "a stream whose playlist names a segment on another host", input: pinJob, routes: { [PIN]: streamOnly, [M3U8]: text("#EXTM3U\n#EXTINF:4,\nhttps://evil.example/seg.ts\n") }, sentence: PULL_FAILED, fetches: 2 },
     { name: "a stream whose key is on another host", input: pinJob, routes: { [PIN]: streamOnly, [M3U8]: text('#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="https://evil.example/k"\nabc123_0.ts\n') }, sentence: PULL_FAILED, fetches: 2 },
     { name: "a master whose variant names another host", input: pinJob, routes: { [PIN]: streamOnly, [M3U8]: text(MASTER), [VARIANT]: text("#EXTM3U\nhttps://evil.example/seg.ts\n") }, sentence: PULL_FAILED, fetches: 3 },
-    { name: "a variant that names another playlist", input: pinJob, routes: { [PIN]: streamOnly, [M3U8]: text(MASTER), [VARIANT]: text("#EXTM3U\nabc123_deeper.m3u8\n") }, sentence: PULL_FAILED, fetches: 3 },
-    { name: "a master with more than 12 variants", input: pinJob, routes: { [PIN]: streamOnly, [M3U8]: text(manyVariants) }, sentence: PULL_FAILED, fetches: 2 },
+    { name: "a variant that is itself a master", input: pinJob, routes: { [PIN]: streamOnly, [M3U8]: text(MASTER), [VARIANT]: text("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\ndeeper.m3u8\n") }, sentence: PULL_FAILED, fetches: 3 },
+    { name: "a master whose variant, named without .m3u8, names another host", input: pinJob, routes: { [PIN]: streamOnly, [M3U8]: text(BARE_MASTER), [BARE_VARIANT]: text("#EXTM3U\nhttps://evil.example/seg.ts\n") }, sentence: PULL_FAILED, fetches: 3 },
+    { name: "a master whose audio rendition names another host", input: pinJob, routes: { [PIN]: streamOnly, [M3U8]: text(`#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",URI="audio"\n#EXT-X-STREAM-INF:BANDWIDTH=1\nabc123_720w.m3u8\n`), [`${HLS}audio`]: text("#EXTM3U\nhttps://evil.example/a.aac\n"), [VARIANT]: text(MEDIA) }, sentence: PULL_FAILED, fetches: 3 },
+    { name: "a playlist with an unquoted key address", input: pinJob, routes: { [PIN]: streamOnly, [M3U8]: text("#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=https://evil.example/k\nabc123_0.ts\n") }, sentence: PULL_FAILED, fetches: 2 },
+    { name: "a playlist broken by lone carriage returns", input: pinJob, routes: { [PIN]: streamOnly, [M3U8]: text("#EXTM3U\r#EXTINF:4,\rhttps://evil.example/s.ts\r") }, sentence: PULL_FAILED, fetches: 2 },
+    { name: "a master with more than 24 variants", input: pinJob, routes: { [PIN]: streamOnly, [M3U8]: text(manyVariants) }, sentence: PULL_FAILED, fetches: 2 },
     { name: "a playlist that redirects", input: pinJob, routes: { [PIN]: streamOnly, [M3U8]: redirect("https://evil.example/a.m3u8") }, sentence: PULL_FAILED, fetches: 2 },
     { name: "a playlist over 1 MB", input: pinJob, routes: { [PIN]: streamOnly, [M3U8]: text(`#EXTM3U\n#${"x".repeat(MB)}\n`) }, sentence: PULL_FAILED, fetches: 2 },
     { name: "a playlist naming something that is not an address", input: pinJob, routes: { [PIN]: streamOnly, [M3U8]: text("#EXTM3U\nhttp://[bad\n") }, sentence: PULL_FAILED, fetches: 2 },
