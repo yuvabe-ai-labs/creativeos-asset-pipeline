@@ -13,7 +13,7 @@ const CONCEPTS = "template_concepts";
 type Row = Record<string, unknown>;
 
 /** A new category asks one thing until its list is written (a category can't be saved with none). */
-const STARTER_FIELD: ScaffoldField = { key: "what_it_is", name: "What it is", hint: "One line: the product", kind: "fixed" };
+const STARTER_FIELD: ScaffoldField = { key: "what_it_is", name: "What it is", hint: "One line: the product", changes: false };
 
 export type TemplateCategorySummary = TemplateCategory & { conceptCount: number; clipCount: number };
 
@@ -76,7 +76,7 @@ export async function addTemplateCategory(name: string, userId: string): Promise
   const keys = ((existing.data ?? []) as { key: string }[]).map((r) => r.key);
   const { data, error } = await supabase
     .from(CATEGORIES)
-    .insert({ key: fieldKeyFor(name, keys), name, active: false, fields: [STARTER_FIELD], sort: keys.length, updated_by: userId })
+    .insert({ key: fieldKeyFor(name, keys), name, active: false, fields: [STARTER_FIELD], rules: [], sort: keys.length, updated_by: userId })
     .select("id")
     .single();
   if (error) throw error;
@@ -92,6 +92,7 @@ export async function saveTemplateCategory(form: CategoryForm, userId: string): 
       active: form.active,
       product_types: form.productTypes,
       fields: withFieldKeys(form.fields),
+      rules: form.rules,
       updated_by: userId,
       updated_at: new Date().toISOString(),
     })
@@ -105,13 +106,16 @@ export async function saveTemplateConcept(form: ConceptForm, userId: string): Pr
   const values = {
     name: form.name,
     idea: form.idea,
+    camera_story: form.cameraStory,
+    feel: form.feel,
     clip_url: form.clipUrl,
+    source: form.source,
     product_types: form.productTypes,
     on_screen: form.onScreen,
     sound: form.sound,
     length_seconds: form.lengthSeconds,
     beats: form.beats,
-    variables: form.variables,
+    left_out: form.leftOut,
     active: form.active,
     updated_by: userId,
     updated_at: new Date().toISOString(),

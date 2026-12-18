@@ -6,7 +6,8 @@ import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import { addTemplateCategory, getTemplateCategory, saveTemplateCategory, saveTemplateConcept } from "@/lib/db/templates";
 import { isTemplateClipUrl } from "@/lib/storage";
 import { TEMPLATES_PAGE } from "@/lib/templates/constants";
-import { conceptVariableError, typesStillInUse, variablesStillInUse, withFieldKeys } from "@/lib/templates/fields";
+import { typesStillInUse } from "@/lib/templates/fields";
+import { parsePinUrl } from "@/lib/templates/pull/pin";
 import { CategoryFormSchema, ConceptFormSchema, NewCategorySchema, type CategoryForm, type ConceptForm } from "@/lib/templates/schema";
 
 // Admin › Templates (spec 2026-12-09-template-reels-design.md §9, D649–D651). Platform
@@ -42,8 +43,8 @@ export async function addTemplateCategoryAction(input: { name: string }): Promis
   return run(null, async () => ({ id: await addTemplateCategory(parsed.data.name, admin.userId) }));
 }
 
-/** A category's name, switch, product types and fields. Refuses to take away a product type or a
- *  variable that one of its concepts still uses, naming the concept. */
+/** A category's name, switch, product types, details and rules. Refuses to take away a product type that
+ *  one of its concepts still uses, naming the concept, and to switch it on while it has no concept. */
 export async function saveTemplateCategoryAction(form: CategoryForm): Promise<TemplateActionResult> {
   const admin = await requireSuperAdmin();
   const parsed = CategoryFormSchema.safeParse(form);
@@ -52,9 +53,11 @@ export async function saveTemplateCategoryAction(form: CategoryForm): Promise<Te
     const found = await getTemplateCategory(parsed.data.id);
     if (!found) return { error: GONE };
     const removedTypes = found.category.productTypes.filter((t) => !parsed.data.productTypes.includes(t));
-    const inUse = typesStillInUse(removedTypes, found.concepts)
-      ?? variablesStillInUse(found.category.fields, withFieldKeys(parsed.data.fields), found.concepts);
+    const inUse = typesStillInUse(removedTypes, found.concepts);
     if (inUse) return { error: inUse };
+    if (parsed.data.active && found.concepts.length === 0) {
+      return { error: `Add a concept before switching ${parsed.data.name} on. Each concept comes from a video.` };
+    }
     await saveTemplateCategory(parsed.data, admin.userId);
     return {};
   });
@@ -73,11 +76,10 @@ export async function saveTemplateConceptAction(form: ConceptForm): Promise<Temp
     const { category, concepts } = found;
     const stray = concept.productTypes.find((t) => !category.productTypes.includes(t));
     if (stray) return { error: `${category.name} doesn't cover ${stray}. Add it to the category's product types first.` };
-    const variables = conceptVariableError(concept, category);
-    if (variables) return { error: variables };
     const twin = concepts.find((c) => c.id !== concept.id && c.name.toLowerCase() === concept.name.toLowerCase());
     if (twin) return { error: `${category.name} already has a concept called ${twin.name}. Give this one another name.` };
     if (concept.clipUrl !== null && !isTemplateClipUrl(concept.clipUrl)) return { error: "Upload the video again." };
+    if (concept.source !== null && !parsePinUrl(concept.source.url)) return { error: "Add the video again." };
     return { id: await saveTemplateConcept(concept, admin.userId) };
   });
 }
