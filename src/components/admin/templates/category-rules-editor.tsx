@@ -1,12 +1,11 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { RULES_NOTE, rulesSummary } from "@/lib/admin/templates-page";
 import { moveItem } from "@/lib/templates/fields";
 import { LIMITS } from "@/lib/templates/schema";
 import { AddChip } from "@/components/admin/models/add-chip";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ListRowActions } from "./list-row-actions";
 
 /** Set up 2: the rules every reel of a category follows, one line each. Rows can be edited, moved
  *  and removed. A long list gets a note, because each rule then counts for less. */
@@ -28,17 +27,13 @@ export function CategoryRulesEditor({ categoryName, rules, onChange }: { categor
               aria-label={`Rule ${i + 1}`}
               onChange={(e) => onChange(rules.map((r, at) => (at === i ? e.target.value : r)))}
             />
-            <span className="flex flex-none items-center">
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move rule ${i + 1} up`} disabled={i === 0} onClick={() => onChange(moveItem(rules, i, i - 1))}>
-                <ArrowUp strokeWidth={1.5} />
-              </Button>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move rule ${i + 1} down`} disabled={i === rules.length - 1} onClick={() => onChange(moveItem(rules, i, i + 1))}>
-                <ArrowDown strokeWidth={1.5} />
-              </Button>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove rule ${i + 1}`} onClick={() => onChange(rules.filter((_, at) => at !== i))}>
-                <Trash2 strokeWidth={1.5} />
-              </Button>
-            </span>
+            <ListRowActions
+              index={i}
+              count={rules.length}
+              labels={{ up: `Move rule ${i + 1} up`, down: `Move rule ${i + 1} down`, remove: `Remove rule ${i + 1}` }}
+              onMove={(from, to) => onChange(moveItem(rules, from, to))}
+              onRemove={() => onChange(rules.filter((_, at) => at !== i))}
+            />
           </li>
         ))}
       </ul>

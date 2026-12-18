@@ -4,10 +4,14 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 // element tree is searched: a test finds a control by its props and calls the handler it was given.
 type Props = Record<string, unknown> & { children?: ReactNode };
 
+// Our own hook-free components that a search should look inside (library components are not opened).
+const OPENED = new Set(["ListRowActions"]);
+
 export function findAll(node: ReactNode, test: (props: Props) => boolean): ReactElement<Props>[] {
   if (Array.isArray(node)) return node.flatMap((n) => findAll(n, test));
   if (!isValidElement<Props>(node)) return [];
-  return [...(test(node.props) ? [node] : []), ...findAll(node.props.children, test)];
+  const opened = typeof node.type === "function" && OPENED.has(node.type.name) ? findAll((node.type as (p: Props) => ReactNode)(node.props), test) : [];
+  return [...(test(node.props) ? [node] : []), ...opened, ...findAll(node.props.children, test)];
 }
 
 export function findOne(node: ReactNode, test: (props: Props) => boolean): Props {

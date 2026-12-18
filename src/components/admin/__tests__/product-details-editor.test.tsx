@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ProductDetailsEditor } from "../templates/product-details-editor";
 import { skinFields } from "@/lib/templates/__tests__/fixtures";
-import { byLabel, findOne } from "./element-tree";
+import { byLabel, findAll, findOne } from "./element-tree";
 
 const count = (html: string, text: string) => html.split(`>${text}<`).length - 1;
 
@@ -35,7 +35,7 @@ describe("ProductDetailsEditor", () => {
     const tree = ProductDetailsEditor({ fields: skinFields, onChange: () => {} });
     const remove = findOne(tree, byLabel(sentence));
     expect(remove.disabled).toBe(true);
-    expect(findOne(tree, (p) => p.reason === sentence)).toBeTruthy(); // the tooltip's text
+    expect(findAll(tree, (p) => p.reason === sentence).length).toBeGreaterThan(0); // the tooltip's text
     expect(renderToStaticMarkup(<ProductDetailsEditor fields={skinFields} onChange={() => {}} />)).toContain(`aria-label="${sentence}"`);
     // an unticked detail removes normally
     const onChange = vi.fn();
@@ -52,5 +52,11 @@ describe("ProductDetailsEditor", () => {
     expect(onChange.mock.calls[0][0].at(-1)).toEqual({ name: "", hint: "", changes: false });
     (findOne(tree, (p) => p.value === "Who" && p["aria-label"] === "Detail name").onChange as (e: unknown) => void)({ target: { value: "Whom" } });
     expect(onChange.mock.calls[1][0].find((f: { key: string }) => f.key === "who").name).toBe("Whom");
+  });
+
+  it("says why the last detail can't be removed", () => {
+    const tree = ProductDetailsEditor({ fields: [skinFields[0]], onChange: () => {} });
+    expect(findOne(tree, byLabel("Remove What it is")).disabled).toBe(true);
+    expect(findAll(tree, (p) => p.reason === "A category needs at least one detail.").length).toBeGreaterThan(0);
   });
 });

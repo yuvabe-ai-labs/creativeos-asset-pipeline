@@ -1,15 +1,13 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { detailsSummary } from "@/lib/admin/templates-page";
 import { moveItem } from "@/lib/templates/fields";
 import { LIMITS, type CategoryForm } from "@/lib/templates/schema";
 import { AddChip } from "@/components/admin/models/add-chip";
-import { DisabledReason } from "@/components/nodes/disabled-reason";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ListRowActions } from "./list-row-actions";
 
 type Fields = CategoryForm["fields"];
 
@@ -46,26 +44,14 @@ export function ProductDetailsEditor({ fields, onChange }: { fields: Fields; onC
                 <Checkbox checked={field.changes} aria-label={`${called} changes between ideas`} onCheckedChange={(on) => set(i, { changes: Boolean(on) })} />
                 {field.changes ? "Changes between ideas" : "Same in every idea"}
               </Label>
-              <span className="flex items-center">
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move ${called} up`} disabled={i === 0} onClick={() => onChange(moveItem(fields, i, i - 1))}>
-                  <ArrowUp strokeWidth={1.5} />
-                </Button>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Move ${called} down`} disabled={i === fields.length - 1} onClick={() => onChange(moveItem(fields, i, i + 1))}>
-                  <ArrowDown strokeWidth={1.5} />
-                </Button>
-                <DisabledReason reason={field.changes ? stuck : null} className="inline-flex">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={field.changes ? stuck : `Remove ${called}`}
-                    disabled={field.changes || fields.length === 1}
-                    onClick={() => onChange(fields.filter((_, at) => at !== i))}
-                  >
-                    <Trash2 strokeWidth={1.5} />
-                  </Button>
-                </DisabledReason>
-              </span>
+              <ListRowActions
+                index={i}
+                count={fields.length}
+                labels={{ up: `Move ${called} up`, down: `Move ${called} down`, remove: field.changes ? stuck : `Remove ${called}` }}
+                reason={field.changes ? stuck : fields.length === 1 ? "A category needs at least one detail." : null}
+                onMove={(from, to) => onChange(moveItem(fields, from, to))}
+                onRemove={() => onChange(fields.filter((_, at) => at !== i))}
+              />
             </li>
           );
         })}
