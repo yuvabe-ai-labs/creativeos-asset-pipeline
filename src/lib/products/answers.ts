@@ -4,6 +4,9 @@ import { LIMITS, NOT_FOUND, SOURCE_LABEL } from "./schema";
 import type { AnswerSource, FixedAnswer, ProductDetails, ProductRead, VariableAnswer } from "./schema";
 
 // Pure rules for a product's answers: a person's answer always wins over a new reading.
+// "fixed" is a detail with one line, "variable" is a detail with a list: the stored names from
+// migration 0120, never shown. A detail's tick decides which one is read; an answer sitting in the
+// other group is converted on read and written to the right group on the next save.
 
 type Read = Extract<ProductRead, { supported: true }>;
 type Values = VariableAnswer["values"];
@@ -80,13 +83,39 @@ export function removeValue(d: ProductDetails, key: string, value: string): Prod
   return { ...d, variable: { ...d.variable, [key]: { values, removed } } };
 }
 
+const noLine = (): FixedAnswer => ({ value: "", source: null, found: "" });
+
+/** The stored line, else the stored list joined with ", ". */
+export function answerAsLine(d: ProductDetails, key: string): FixedAnswer {
+  const line = d.fixed[key];
+  if (line && (line.value.trim() || line.found.trim())) return line;
+  const values = d.variable[key]?.values.filter((v) => v.value.trim()) ?? [];
+  if (!values.length) return line ?? noLine();
+  const sources = new Set(values.map((v) => v.source));
+  return {
+    value: values.map((v) => v.value.trim()).join(", ").slice(0, LIMITS.fixed),
+    source: sources.size === 1 ? values[0].source : "you",
+    found: "",
+  };
+}
+
+/** The stored list, else the stored line as one value. */
+export function answerAsList(d: ProductDetails, key: string): VariableAnswer {
+  const row = d.variable[key];
+  if (row && (row.values.length || row.removed.length)) return row;
+  const line = d.fixed[key];
+  const value = line?.value.trim().slice(0, LIMITS.value) ?? "";
+  if (!line || !value) return row ?? { values: [], removed: [] };
+  return { values: [{ value, source: line.source ?? "you" }], removed: [] };
+}
+
 export function detailsForFields(d: ProductDetails, fields: readonly ScaffoldField[]) {
   const fixed: Array<{ field: ScaffoldField; answer: FixedAnswer }> = [];
   const variable: Array<{ field: ScaffoldField; answer: VariableAnswer }> = [];
   for (const field of fields) {
     if (field.key === PRODUCT_TYPE_FIELD_KEY) continue;
-    if (field.kind === "fixed") fixed.push({ field, answer: d.fixed[field.key] ?? { value: "", source: null, found: "" } });
-    else variable.push({ field, answer: d.variable[field.key] ?? { values: [], removed: [] } });
+    if (field.changes) variable.push({ field, answer: answerAsList(d, field.key) });
+    else fixed.push({ field, answer: answerAsLine(d, field.key) });
   }
   return { fixed, variable };
 }
@@ -97,31 +126,36 @@ export function sourceLabel(source: AnswerSource | null, value: string): string 
 }
 
 /**
- * Keeps only what the category asks for: a key that is one of its fields, of the right kind (never
- * product_type), every value trimmed and cut to its limit. Empty values leave a row; a fixed answer
- * the person cleared stays only while it remembers what the app first found.
+ * Keeps only what the category asks for: each of its details (never product_type), written to the
+ * group its tick names, every value trimmed and cut to its limit. Empty values leave a row; a line
+ * the person cleared stays only while it remembers what the app first found. An answer to a detail
+ * the category no longer has comes only from `stored`, never from `details` (the browser's).
  */
-export function detailsForCategory(details: ProductDetails, fields: readonly ScaffoldField[]): ProductDetails {
+export function detailsForCategory(details: ProductDetails, fields: readonly ScaffoldField[], stored?: ProductDetails): ProductDetails {
   const fixed: Record<string, FixedAnswer> = {};
   const variable: Record<string, VariableAnswer> = {};
+  const current = new Set<string>([PRODUCT_TYPE_FIELD_KEY]);
   for (const field of fields) {
     if (field.key === PRODUCT_TYPE_FIELD_KEY) continue;
-    if (field.kind === "fixed") {
-      const a = details.fixed[field.key];
-      if (!a) continue;
-      const value = a.value.trim().slice(0, LIMITS.fixed);
-      const found = a.found.trim().slice(0, LIMITS.fixed);
-      if (value || found) fixed[field.key] = { value, source: a.source, found };
-    } else {
-      const row = details.variable[field.key];
-      if (!row) continue;
+    current.add(field.key);
+    if (field.changes) {
+      const row = answerAsList(details, field.key);
       const values = row.values
         .map((v) => ({ value: v.value.trim().slice(0, LIMITS.value), source: v.source }))
         .filter((v) => v.value)
         .slice(0, LIMITS.values);
       const removed = row.removed.map((r) => r.trim()).filter(Boolean);
-      variable[field.key] = { values, removed };
+      if (values.length || removed.length || details.variable[field.key]) variable[field.key] = { values, removed };
+    } else {
+      const a = answerAsLine(details, field.key);
+      const value = a.value.trim().slice(0, LIMITS.fixed);
+      const found = a.found.trim().slice(0, LIMITS.fixed);
+      if (value || found) fixed[field.key] = { value, source: a.source, found };
     }
+  }
+  if (stored) {
+    for (const [k, a] of Object.entries(stored.fixed)) if (!current.has(k)) fixed[k] = a;
+    for (const [k, a] of Object.entries(stored.variable)) if (!current.has(k)) variable[k] = a;
   }
   return { fixed, variable, own: details.own };
 }

@@ -66,6 +66,17 @@ describe("/api/clients/[id]/products/[productId]", () => {
     expect(await res.json()).toEqual({ ok: true });
     expect(m.saveClientProduct).toHaveBeenCalledWith({ clientId: "client-1", productId: PID, userId: "user-1", form: expect.objectContaining({ name: "Kojic 2", productType: "Serum" }) });
   });
+  it("saving a product keeps its answers to details the category no longer asks", async () => {
+    const old = { fixed: { routine_step: { value: "Night, last", source: "you" as const, found: "" } },
+      variable: { skin_type: { values: [{ value: "Dry", source: "pictures" as const }], removed: [] } }, own: { name: false, productType: false } };
+    m.getClientProduct.mockResolvedValue({ ...stored, details: old });
+    const injected = { ...emptyDetails(), variable: { skin_type: { values: [{ value: "Injected", source: "you" as const }], removed: [] } } };
+    const res = await patch(body({ details: injected }));
+    expect(res.status).toBe(200);
+    const form = m.saveClientProduct.mock.calls[0][0].form;
+    expect(form.details.variable.skin_type).toEqual(old.variable.skin_type);
+    expect(form.details.fixed.routine_step).toEqual(old.fixed.routine_step);
+  });
   it("keeps the stored category on PATCH even when the body names another", async () => {
     const res = await patch(body({ categoryId: OTHER_CAT }));
     expect(res.status).toBe(200);

@@ -112,6 +112,15 @@ describe("AddProduct", () => {
     expect(html).toContain("Fill in details again");
   });
 
+  it("a Skin product shows Visible on camera as one line, and three rows under For the reels", () => {
+    vi.mocked(useAddProductForm).mockReturnValue(api({ form: filled, category: skinCategory }));
+    const html = render();
+    const [lines, rows] = html.split("For the reels");
+    expect(lines).toContain("Visible on camera");
+    expect(rows).not.toContain("Visible on camera");
+    for (const name of ["Concern", "Moment of use", "Who"]) expect(rows).toContain(name);
+  });
+
   it("shows the category as text and the product type as a pick-list", () => {
     vi.mocked(useAddProductForm).mockReturnValue(api({ form: filled, category: skinCategory }));
     const html = render();

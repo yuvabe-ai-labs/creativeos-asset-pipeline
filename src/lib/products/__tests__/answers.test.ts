@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { emptyDetails, detailsFromRead, mergeReading, setFixed, addValue, removeValue, detailsForFields, sourceLabel, detailsForCategory } from "../answers";
+import { emptyDetails, detailsFromRead, mergeReading, setFixed, addValue, removeValue, detailsForFields, sourceLabel, detailsForCategory, answerAsLine, answerAsList } from "../answers";
 import { LIMITS } from "../schema";
 import { skinFields } from "./fixtures";
 
@@ -65,10 +65,10 @@ describe("product answers", () => {
   });
   it("lays details out by the category's fields as they are now", () => {
     const fields = [
-      { key: "product_type", name: "Product type", hint: "", kind: "fixed" as const },
-      { key: "what_it_is", name: "What it is", hint: "", kind: "fixed" as const },
-      { key: "new_field", name: "Shelf life", hint: "", kind: "fixed" as const },
-      { key: "concern", name: "Concern", hint: "", kind: "variable" as const },
+      { key: "product_type", name: "Product type", hint: "", changes: false },
+      { key: "what_it_is", name: "What it is", hint: "", changes: false },
+      { key: "new_field", name: "Shelf life", hint: "", changes: false },
+      { key: "concern", name: "Concern", hint: "", changes: true },
     ];
     const d = { ...detailsFromRead(read()), fixed: { ...detailsFromRead(read()).fixed, gone: { value: "x", source: "you" as const, found: "" } } };
     const laid = detailsForFields(d, fields);
@@ -134,5 +134,46 @@ describe("product answers", () => {
       expect(out.fixed.what_it_is).toEqual({ value: "", source: "you", found: "Night cream" });
       expect(out.fixed).not.toHaveProperty("where_to_buy");
     });
+  });
+});
+
+describe("answers follow the category's ticks", () => {
+  const old = { fixed: { routine_step: { value: "Night, last", source: "you" as const, found: "" } },
+    variable: { visible_on_camera: { values: [{ value: "Rich cream", source: "pictures" as const }, { value: "Dewy finish", source: "you" as const }], removed: ["Shine"] },
+                skin_type: { values: [{ value: "Dry", source: "pictures" as const }], removed: [] } },
+    own: { name: false, productType: false } };
+  it("a list answer to a detail that now takes one line opens as one line, nothing lost", () => {
+    expect(answerAsLine(old, "visible_on_camera")).toEqual({ value: "Rich cream, Dewy finish", source: "you", found: "" });
+    const { fixed, variable } = detailsForFields(old, skinFields);
+    expect(fixed.find((r) => r.field.key === "visible_on_camera")?.answer.value).toBe("Rich cream, Dewy finish");
+    expect(variable.map((r) => r.field.key)).toEqual(["concern", "moment_of_use", "who"]);
+  });
+  it("keeps the source when every joined value shares it", () => {
+    expect(answerAsLine({ ...old, variable: { x: { values: [{ value: "a", source: "pictures" as const }, { value: "b", source: "pictures" as const }], removed: [] } } }, "x").source).toBe("pictures");
+  });
+  it("a stored line always wins over a stored list for the same detail", () => {
+    const d = { ...old, fixed: { x: { value: "L", source: "you" as const, found: "" } }, variable: { x: { values: [{ value: "a", source: "you" as const }], removed: [] } } };
+    expect(answerAsLine(d, "x").value).toBe("L");
+  });
+  it("a one-line answer to a detail that now takes a list opens as one value", () => {
+    expect(answerAsList({ ...old, fixed: { who: { value: "New mothers", source: "brand_kb" as const, found: "New mothers" } } }, "who"))
+      .toEqual({ values: [{ value: "New mothers", source: "brand_kb" }], removed: [] });
+  });
+  it("does not show the two removed details", () => {
+    const laid = detailsForFields(old, skinFields);
+    const keys = [...laid.fixed, ...laid.variable].map((r) => r.field.key);
+    expect(keys).not.toContain("skin_type"); expect(keys).not.toContain("routine_step");
+  });
+  it("on save, writes each answer to its detail's own group and carries removed details over from what is stored", () => {
+    const saved = detailsForCategory(old, skinFields, old);
+    expect(saved.fixed.visible_on_camera.value).toBe("Rich cream, Dewy finish");
+    expect(saved.variable.visible_on_camera).toBeUndefined();
+    expect(saved.variable.skin_type).toEqual(old.variable.skin_type);
+    expect(saved.fixed.routine_step).toEqual(old.fixed.routine_step);
+  });
+  it("never takes a removed detail's answer from the browser", () => {
+    const sent = { ...emptyDetails(), variable: { skin_type: { values: [{ value: "Injected", source: "you" as const }], removed: [] } } };
+    expect(detailsForCategory(sent, skinFields, emptyDetails()).variable.skin_type).toBeUndefined();
+    expect(detailsForCategory(sent, skinFields).variable.skin_type).toBeUndefined();
   });
 });

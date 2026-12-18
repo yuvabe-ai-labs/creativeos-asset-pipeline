@@ -44,4 +44,12 @@ describe("cleanProductRead", () => {
     expect(out.variable.who).toHaveLength(12);
     expect(out.variable.who[0].value).toHaveLength(80);
   });
+  it("takes one answer for an unticked detail and several for a ticked one", () => {
+    const out = cleanProductRead(skin, { productType: "Serum", name: "X" }, {
+      fixed: [{ key: "visible_on_camera", value: "Glossy tube", source: "pictures" }, { key: "who", value: "Wrong group", source: "pictures" }],
+      variable: [{ key: "visible_on_camera", values: [{ value: "dropped", source: "pictures" }] }, { key: "who", values: [{ value: "New mothers", source: "brand_kb" }] }],
+    });
+    expect(out.fixed).toEqual({ visible_on_camera: { value: "Glossy tube", source: "pictures" } });
+    expect(out.variable).toEqual({ who: [{ value: "New mothers", source: "brand_kb" }] });
+  });
 });

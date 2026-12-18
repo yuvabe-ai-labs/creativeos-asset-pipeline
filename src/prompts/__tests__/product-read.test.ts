@@ -3,7 +3,7 @@ import {
   buildCategoryUser, buildDetailsUser, rawCategorySchema, rawDetailsSchema, productReadPrompt,
   PRODUCT_CATEGORY_SYSTEM, PRODUCT_DETAILS_SYSTEM,
 } from "../product-read";
-import { skinFields } from "@/lib/products/__tests__/fixtures";
+import { skinFields, skinCategory as skin } from "@/lib/products/__tests__/fixtures";
 import { PRODUCT_READ_MODEL } from "@/lib/products/constants";
 
 describe("the product read prompts", () => {
@@ -19,6 +19,12 @@ describe("the product read prompts", () => {
     expect(user).not.toContain("product_type —");
     expect(user).toContain("Product type: Night cream");
     expect(user).toContain("DermDoc never says 'removes'.");
+  });
+  it("asks for one answer or several by the tick, and never for the removed details", () => {
+    const u = buildDetailsUser(skin, "Night cream", "");
+    expect(u).toContain("- visible_on_camera — Visible on camera (one answer)");
+    expect(u).toContain("- who — Who (several)");
+    expect(u).not.toContain("skin_type"); expect(u).not.toContain("routine_step");
   });
   it("says so when the brand has no KB text", () => {
     expect(buildDetailsUser({ name: "Skin", fields: skinFields }, "Serum", "")).toContain("The brand has no knowledge base yet.");

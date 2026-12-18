@@ -4,8 +4,7 @@ import { PRODUCT_TYPE_FIELD_KEY } from "../constants";
 import { LIMITS, type ProductRead } from "../schema";
 
 // The model's reading of a product's pictures, made safe to put in the form: only a category that
-// is switched on, a product type from its list, only the category's own details of the right
-// kind, and everything inside the limits. An empty answer stays out (the app never invents one).
+// is switched on, a product type from its list, only the category's own details, one answer or several by its tick, and everything inside the limits. An empty answer stays out (the app never invents one).
 
 const tidy = (s: string, max: number) => s.trim().slice(0, max);
 const norm = (s: string) => s.trim().toLowerCase();
@@ -35,16 +34,16 @@ export function cleanProductRead(
   picked: { productType: string; name: string },
   raw: RawDetails,
 ): Extract<ProductRead, { supported: true }> {
-  const kindOf = new Map(category.fields.map((f) => [f.key, f.kind]));
+  const changes = new Map(category.fields.map((f) => [f.key, f.changes]));
   const fixed: Extract<ProductRead, { supported: true }>["fixed"] = {};
   for (const a of raw.fixed) {
-    if (a.key === PRODUCT_TYPE_FIELD_KEY || kindOf.get(a.key) !== "fixed" || fixed[a.key]) continue;
+    if (a.key === PRODUCT_TYPE_FIELD_KEY || changes.get(a.key) !== false || fixed[a.key]) continue;
     const value = tidy(a.value, LIMITS.fixed);
     if (value) fixed[a.key] = { value, source: a.source };
   }
   const variable: Extract<ProductRead, { supported: true }>["variable"] = {};
   for (const row of raw.variable) {
-    if (row.key === PRODUCT_TYPE_FIELD_KEY || kindOf.get(row.key) !== "variable") continue;
+    if (row.key === PRODUCT_TYPE_FIELD_KEY || changes.get(row.key) !== true) continue;
     const kept = variable[row.key] ?? [];
     const seen = new Set(kept.map((k) => norm(k.value)));
     for (const v of row.values) {

@@ -36,7 +36,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
       if (!parsed.ok) return apiError(parsed.error, 400);
       const category = await getTemplateCategoryOnly(stored.categoryId);
       if (!category) return apiError(NOT_SUPPORTED, 400);
-      const prepared = prepareProductForm({ ...parsed.form, categoryId: stored.categoryId }, category);
+      const prepared = prepareProductForm({ ...parsed.form, categoryId: stored.categoryId }, category, stored.details);
       if (!prepared.ok) return apiError(prepared.error, 400);
       try {
         const saved = await saveClientProduct({ clientId, productId, userId: caller.userId, form: prepared.form });

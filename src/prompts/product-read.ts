@@ -51,7 +51,7 @@ export function buildDetailsUser(category: Pick<TemplateCategory, "name" | "fiel
     "The details to fill in (key — name (how many answers): what it holds):",
     ...category.fields
       .filter((f) => f.key !== PRODUCT_TYPE_FIELD_KEY)
-      .map((f) => `- ${f.key} — ${f.name} (${f.kind === "fixed" ? "one answer" : "several"}): ${f.hint}`),
+      .map((f) => `- ${f.key} — ${f.name} (${f.changes ? "several" : "one answer"}): ${f.hint}`),
     "",
     "What the brand's knowledge base says:",
     kbText.trim() || "The brand has no knowledge base yet.",
