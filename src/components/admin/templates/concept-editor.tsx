@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { saveTemplateConceptAction } from "@/lib/actions/templates";
 import { TEMPLATES_PAGE } from "@/lib/templates/constants";
+import { shownVideo } from "@/lib/templates/pull/view";
 import { applyDraft, conceptSaveProblem, draftLandsAtOnce, emptyConceptForm, measuredLine, showsDraftCard } from "@/lib/templates/draft/view";
 import type { ConceptDraft } from "@/lib/templates/draft/clean";
 import type { ConceptForm, ConceptSource, TemplateCategory, TemplateConcept } from "@/lib/templates/schema";
@@ -58,20 +59,21 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
   });
   const pull = useClipPull();
   const got = pull.pulled; // a video the app has got and the admin has not yet said to read
-  const clipUrl = got?.clipUrl ?? form.clipUrl ?? draft.clipUrl;
-  const source = got ? got.source : form.clipUrl ? form.source : draft.source;
+  // The form's own video (a page opened again mid-reading has it only from the reading), and what the page shows.
+  const held = { clipUrl: form.clipUrl ?? draft.clipUrl, source: form.clipUrl ? form.source : draft.source };
+  const { clipUrl, source } = shownVideo({ form: held, pulled: got });
   const edited = JSON.stringify({ ...form, clipUrl: null, source: null }) !== JSON.stringify({ ...baseline, clipUrl: null, source: null });
-  const flow = useConceptVideoFlow({ saved: concept, form, patch, edited, current: { clipUrl, source }, draft, pull, startedFromRef: startedFrom });
+  const flow = useConceptVideoFlow({ form, patch, edited, held, draft, pull, startedFromRef: startedFrom });
   const showForm = concept !== null || byHand || draft.drafted || draft.failed;
   const title = showForm ? form.name.trim() || "New concept" : "New concept";
   const busy = draft.reading || pull.pulling;
   const gettingVideo = draft.uploading || (!got && pull.lines.length > 0);
   const lines = draft.uploading || got || pull.lines.length === 0 ? draft.lines : pull.lines;
-  const saveProblem = conceptSaveProblem({ ...form, clipUrl, source });
+  const saveProblem = conceptSaveProblem({ ...form, ...held });
 
   const save = () =>
     startSaving(async () => {
-      const result = await saveTemplateConceptAction({ ...form, clipUrl, source });
+      const result = await saveTemplateConceptAction({ ...form, ...held });
       if (result.error) {
         toast.error(result.error);
         return;
@@ -88,7 +90,9 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
           <p className="text-sm text-muted-foreground">
             {showForm
               ? "A concept made from one video. Every reel keeps its shots, camera and light, and films them again with its own product."
-              : draft.reading
+              : draft.uploading || pull.pulling
+                ? "Getting the video."
+                : draft.reading
                 ? "The app is watching the video and filling in the concept. You check it before anything is saved."
                 : "One video makes one concept. The app watches it and writes the first draft."}
           </p>
@@ -113,7 +117,7 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
             {got && (
               <div className={card}>
                 <ConceptClipCheck pulled={got} busy={busy} onRead={flow.readPulled} onAnother={flow.chooseAnother} />
-                {!showForm && <Button type="button" variant="ghost" size="sm" className="self-center" onClick={() => setByHand(true)}>Fill it in by hand</Button>}
+                {!showForm && <Button type="button" variant="ghost" size="sm" className="self-center" onClick={() => { flow.fillByHand(); setByHand(true); }}>Fill it in by hand</Button>}
               </div>
             )}
             {!got && showsDraftCard({ hasLines: lines.length > 0, drafted: draft.drafted, formShown: showForm, failed: draft.failed || pull.failed }) && (

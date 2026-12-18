@@ -1,43 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { toast } from "sonner";
-import type { ConceptForm, ConceptSource, TemplateConcept } from "@/lib/templates/schema";
+import { confirmedVideo } from "@/lib/templates/pull/view";
+import type { ConceptForm, ConceptSource } from "@/lib/templates/schema";
 import type { useClipPull } from "./use-clip-pull";
 import type { useConceptDraft } from "./use-concept-draft";
 
 type Video = { clipUrl: string; source: ConceptSource | null };
 
 /** Adding a concept's video: a file or a pin link is got and measured, the admin checks what the
- *  app got, and only then is it read. Holds no form of its own: the editor passes the form, and
- *  the video the page is showing now (`current`). `edited` is whether the form holds changes that
- *  reading would replace (its video and source do not count: a pulled video sets both first). */
-export function useConceptVideoFlow({ saved, form, patch, edited, current, draft, pull, startedFromRef }: {
-  saved: TemplateConcept | null;
+ *  app got, and only then is it read. The form is untouched until the admin confirms (Read this
+ *  video, or Fill it in by hand): a video awaiting its check, a replaced one and a failed one never
+ *  leave anything in it. `held` is the video the form has now; `edited` is whether the form holds
+ *  changes that reading would replace (its video and source do not count). */
+export function useConceptVideoFlow({ form, patch, edited, held, draft, pull, startedFromRef }: {
   form: ConceptForm;
   patch: (next: Partial<ConceptForm>) => void;
   edited: boolean;
-  current: { clipUrl: string | null; source: ConceptSource | null };
+  held: { clipUrl: string | null; source: ConceptSource | null };
   draft: ReturnType<typeof useConceptDraft>;
   pull: ReturnType<typeof useClipPull>;
   startedFromRef: RefObject<ConceptForm | null>;
 }) {
   const [asking, setAsking] = useState<Video | null>(null); // the video a new draft would be read from
-  const applied = useRef<string | null>(null);
-
-  // A video that arrives is the form's video, so it plays on the left while it is checked.
-  useEffect(() => {
-    const got = pull.pulled;
-    if (got && pull.jobId && applied.current !== pull.jobId) {
-      applied.current = pull.jobId;
-      patch({ clipUrl: got.clipUrl, source: got.source });
-    }
-  }, [pull.pulled, pull.jobId, patch]);
 
   /** Reads the video: it is now the form's, the pull is over, and the page follows the reading. */
-  function startDraft({ clipUrl, source }: Video) {
-    startedFromRef.current = form;
-    draft.draftFrom(clipUrl, source);
+  function startDraft(video: Video) {
+    startedFromRef.current = { ...form, ...video };
+    patch(video);
+    draft.draftFrom(video.clipUrl, video.source);
     pull.clear();
   }
   const readOrAsk = (video: Video) => (edited ? setAsking(video) : startDraft(video));
@@ -53,10 +45,13 @@ export function useConceptVideoFlow({ saved, form, patch, edited, current, draft
   return {
     asking,
     addVideo,
-    readPulled: () => { if (pull.pulled) readOrAsk({ clipUrl: pull.pulled.clipUrl, source: pull.pulled.source }); },
-    /** Back to the video the concept had: nothing for a new concept. */
-    chooseAnother: () => { patch({ clipUrl: saved?.clipUrl ?? null, source: saved?.source ?? null }); pull.clear(); },
-    draftAgain: () => { if (current.clipUrl) readOrAsk({ clipUrl: current.clipUrl, source: current.source }); },
+    readPulled: () => { if (pull.pulled) readOrAsk(confirmedVideo(pull.pulled) as Video); },
+    /** Fill it in by hand under the check: the pulled video becomes the form's, nothing is read. */
+    fillByHand: () => { if (pull.pulled) { patch(confirmedVideo(pull.pulled)); pull.clear(); } },
+    /** Only forgets the pull: the form shows the video it already held. */
+    chooseAnother: () => pull.clear(),
+    /** Reads the video the form holds again, never one still awaiting its check. */
+    draftAgain: () => { if (held.clipUrl) readOrAsk({ clipUrl: held.clipUrl, source: held.source }); },
     keepForm: () => setAsking(null),
     confirmAsk: () => { const video = asking; setAsking(null); if (video) startDraft(video); },
   };

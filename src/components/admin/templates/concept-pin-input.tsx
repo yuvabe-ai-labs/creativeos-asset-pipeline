@@ -22,6 +22,7 @@ export function ConceptPinInput({ busy, onLink }: { busy: boolean; onLink: (url:
           placeholder="Paste a Pinterest pin link"
           aria-label="Pinterest pin link"
           aria-invalid={problem !== null}
+          aria-describedby={problem ? "pin-link-problem" : undefined}
           onChange={(e) => { setText(e.target.value); setProblem(null); }}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); send(); } }}
         />
@@ -29,7 +30,7 @@ export function ConceptPinInput({ busy, onLink }: { busy: boolean; onLink: (url:
           <InputGroupButton disabled={busy} onClick={send}>Get the video</InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
-      {problem && <p className="text-sm text-destructive">{problem}</p>}
+      {problem && <p id="pin-link-problem" role="alert" className="text-sm text-destructive">{problem}</p>}
     </div>
   );
 }

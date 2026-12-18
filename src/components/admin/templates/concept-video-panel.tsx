@@ -60,8 +60,8 @@ export function ConceptVideoPanel({ clipUrl, source = null, busy, onFile, onLink
         <Button type="button" className="mt-2" disabled={busy} onClick={pick}>Choose a video</Button>
         {picker}
       </div>
-    <span className="text-sm text-muted-foreground">or</span>
-    <ConceptPinInput busy={busy} onLink={onLink} />
+      <span className="text-sm text-muted-foreground">or</span>
+      <ConceptPinInput busy={busy} onLink={onLink} />
     </div>
   );
 }

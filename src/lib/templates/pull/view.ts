@@ -2,6 +2,7 @@ import { JOB_LIVE_STATUSES } from "@/lib/jobs/types";
 import type { StatusLine } from "@/lib/journey/thread/schema";
 import { PULL_FAILED, PULL_NOT_A_PIN, PULL_STEPS } from "../constants";
 import { parsePinUrl } from "./pin";
+import type { ConceptForm } from "../schema";
 import type { PulledClip, PullStatus } from "./types";
 
 // What the concept page shows of a pull, and of what it brought back. Pure.
@@ -52,3 +53,14 @@ export function submitPinLink(text: string, onLink: (url: string) => void): stri
   if (!problem) onLink(text.trim());
   return problem;
 }
+
+type Video = Pick<ConceptForm, "clipUrl" | "source">;
+
+/** The video the page plays and describes: one awaiting its check while there is one, else the form's.
+ *  Looking never changes the form. */
+export const shownVideo = ({ form, pulled }: { form: Video; pulled: PulledClip | null }): Video =>
+  pulled ? confirmedVideo(pulled) : { clipUrl: form.clipUrl, source: form.source };
+
+/** The form's video and source once the admin confirms a pulled video (Read this video, or Fill it
+ *  in by hand). The form takes them from nowhere else; Use another video leaves the form alone. */
+export const confirmedVideo = (pulled: PulledClip): Video => ({ clipUrl: pulled.clipUrl, source: pulled.source });
