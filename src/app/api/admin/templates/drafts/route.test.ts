@@ -37,7 +37,20 @@ describe("POST /api/admin/templates/drafts", () => {
     const res = await POST(req({ categoryId: C, clipUrl: CLIP }));
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ jobId: "j1" });
-    expect(m.startConceptDraft).toHaveBeenCalledWith({ categoryId: C, clipUrl: CLIP, orgId: "org-1", userId: "admin-1" });
+    expect(m.startConceptDraft).toHaveBeenCalledWith({ categoryId: C, clipUrl: CLIP, orgId: "org-1", userId: "admin-1", source: null });
+  });
+  it("passes the video's source along when it is a real pin link", async () => {
+    m.startConceptDraft.mockResolvedValue({ jobId: "j1" });
+    const source = { url: "https://www.pinterest.com/pin/123/", by: "someone", title: "A reel", description: "" };
+    expect((await POST(req({ categoryId: C, clipUrl: CLIP, source }))).status).toBe(202);
+    expect(m.startConceptDraft).toHaveBeenCalledWith({ categoryId: C, clipUrl: CLIP, orgId: "org-1", userId: "admin-1", source });
+  });
+  it("refuses a source that is not a pin link", async () => {
+    const source = { url: "https://elsewhere.example/pin/123/", by: "", title: "", description: "" };
+    const res = await POST(req({ categoryId: C, clipUrl: CLIP, source }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("Add the video again.");
+    expect(m.startConceptDraft).not.toHaveBeenCalled();
   });
   it("answers 502 with a sentence when the task can't be started", async () => {
     m.startConceptDraft.mockRejectedValue(new Error("anything"));

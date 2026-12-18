@@ -14,8 +14,12 @@ const CLIP = "https://storage.example/templates/clips/2b1b1b1b-1b1b-4b1b-8b1b-1b
 const FAILED = "Couldn't read the video. Fill the concept in by hand, or try again.";
 const rawDraft = {
   name: "Night routine", idea: "Last step before bed.", lengthSeconds: 14, onScreen: "person", sound: "voice",
-  beats: [{ label: "HOOK", shot: "At the mirror", startSeconds: 0.1, variables: ["who"] }, { label: "STEP", shot: "The scoop", startSeconds: 3.3, variables: [] }],
-  variables: [{ key: "who", example: "woman 18–30" }], notCovered: [],
+  cameraStory: "Close and handheld.", feel: "Quiet.",
+  beats: [
+    { label: "HOOK", startSeconds: 0.1, job: "Open", begins: "b", camera: "c", light: "l", framing: "f", movement: "m", product: "p", sample: "s" },
+    { label: "STEP", startSeconds: 3.3, job: "Scoop", begins: "b", camera: "c", light: "l", framing: "f", movement: "m", product: "p", sample: "s" },
+  ],
+  leftOut: ["Glow jar"], places: ["bathroom"],
 };
 const videoFetch = (bytes: number, type: string | null, ok = true) =>
   vi.fn(async () => new Response(new Uint8Array(bytes), { status: ok ? 200 : 404, headers: type ? { "content-type": type } : {} })) as unknown as typeof fetch;
@@ -39,6 +43,8 @@ describe("runConceptDraft", () => {
     expect(generate.mock.calls[0][0].parts[0].text).toContain("The picture cuts at these seconds: 3.1, 6.6, 11.1.");
     expect(draft?.measured).toEqual({ lengthSeconds: 15, shots: 4 });
     expect(draft?.beats.map((b) => b.at)).toEqual([0, 3.1]);
+    expect(draft).toMatchObject({ cameraStory: "Close and handheld.", leftOut: ["Glow jar"], places: ["bathroom"] });
+    expect(generate.mock.calls[0][0].parts[0].text).not.toMatch(/variable/i);
     expect(generate.mock.calls[0][0].parts[1]).toEqual({ inlineData: { mimeType: "video/mp4", data: expect.any(String) } });
     expect(generate.mock.calls[0][0].recordFor).toBeUndefined();
     expect(generate.mock.calls[0][0].model).toBe("gemini-3.8-flash");

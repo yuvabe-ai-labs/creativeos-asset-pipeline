@@ -87,7 +87,7 @@ const BeatSchema = z.object({
   framing: cell, movement: cell, product: cell, sample: cell,
 });
 
-const SourceSchema = z.object({
+export const ConceptSourceSchema = z.object({
   url: z.string().trim().max(2000),
   by: z.string().trim().max(LIMITS.sourceBy),
   title: z.string().trim().max(LIMITS.sourceTitle),
@@ -102,7 +102,7 @@ export const ConceptFormSchema = z.object({
   cameraStory: z.string().trim().max(LIMITS.cameraStory, `Keep it under ${LIMITS.cameraStory} characters.`),
   feel: z.string().trim().max(LIMITS.feel, `Keep it under ${LIMITS.feel} characters.`),
   clipUrl: z.string().nullable(),
-  source: SourceSchema.nullable(),
+  source: ConceptSourceSchema.nullable(),
   productTypes,
   onScreen: z.enum(ON_SCREEN),
   sound: z.enum(SOUND),

@@ -20,9 +20,15 @@ describe("starting and reading a concept draft", () => {
   it("queues a job for the admin's own org with no client, and starts the task", async () => {
     m.trigger.mockResolvedValue({ id: "run-1" });
     expect(await startConceptDraft(args)).toEqual({ jobId: "j1" });
-    expect(m.insertJob).toHaveBeenCalledWith({ orgId: "org-1", clientId: null, kind: "template-concept-draft", input: { categoryId: "c1", clipUrl: args.clipUrl }, phaseMessage: "Queued…", createdBy: "admin-1" });
+    expect(m.insertJob).toHaveBeenCalledWith({ orgId: "org-1", clientId: null, kind: "template-concept-draft", input: { categoryId: "c1", clipUrl: args.clipUrl, source: null }, phaseMessage: "Queued…", createdBy: "admin-1" });
     expect(m.trigger).toHaveBeenCalledWith("template-concept-draft", { jobId: "j1" });
     expect(m.setJobRunId).toHaveBeenCalledWith("j1", "run-1");
+  });
+  it("carries the video's source into the job when there is one", async () => {
+    m.trigger.mockResolvedValue({ id: "run-1" });
+    const source = { url: "https://www.pinterest.com/pin/1/", by: "someone", title: "A reel", description: "" };
+    await startConceptDraft({ ...args, source });
+    expect(m.insertJob).toHaveBeenCalledWith(expect.objectContaining({ input: { categoryId: "c1", clipUrl: args.clipUrl, source } }));
   });
   it("fails the job and throws when the task can't be started", async () => {
     m.trigger.mockRejectedValue(new Error("no worker"));
@@ -32,9 +38,9 @@ describe("starting and reading a concept draft", () => {
   it("gives the status, the line and the draft", async () => {
     const draft = { name: "Night routine" };
     m.getJob.mockResolvedValue({ kind: "template-concept-draft", status: "succeeded", phase_message: "Draft ready", error: null, result: draft, input: { categoryId: "c1", clipUrl: args.clipUrl } });
-    expect(await getConceptDraftStatus("j1")).toEqual({ status: "succeeded", phase: "Draft ready", error: null, draft, clipUrl: args.clipUrl });
-    m.getJob.mockResolvedValue({ kind: "template-concept-draft", status: "running", phase_message: "Watching the video…", error: null, result: null, input: { categoryId: "c1", clipUrl: args.clipUrl } });
-    expect(await getConceptDraftStatus("j1")).toEqual({ status: "running", phase: "Watching the video…", error: null, draft: null, clipUrl: args.clipUrl });
+    expect(await getConceptDraftStatus("j1")).toEqual({ status: "succeeded", phase: "Draft ready", error: null, draft, clipUrl: args.clipUrl, source: null });
+    m.getJob.mockResolvedValue({ kind: "template-concept-draft", status: "running", phase_message: "Watching the video…", error: null, result: null, input: { categoryId: "c1", clipUrl: args.clipUrl, source: { url: "https://www.pinterest.com/pin/1/", by: "", title: "", description: "" } } });
+    expect(await getConceptDraftStatus("j1")).toEqual({ status: "running", phase: "Watching the video…", error: null, draft: null, clipUrl: args.clipUrl, source: { url: "https://www.pinterest.com/pin/1/", by: "", title: "", description: "" } });
   });
   it("is null for a missing job or a job of another kind", async () => {
     m.getJob.mockResolvedValue(null);

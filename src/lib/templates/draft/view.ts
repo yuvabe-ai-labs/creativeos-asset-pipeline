@@ -1,7 +1,7 @@
 import { JOB_LIVE_STATUSES } from "@/lib/jobs/types";
 import type { StatusLine } from "@/lib/journey/thread/schema";
 import { DRAFT_FAILED, DRAFT_STEPS, TEMPLATE_CLIP_EXTENSIONS, TEMPLATE_CLIP_MAX_LABEL, TEMPLATE_CLIP_MAX_SIZE } from "../constants";
-import type { ConceptForm } from "../schema";
+import { ConceptFormSchema, type ConceptBeat, type ConceptForm } from "../schema";
 import type { ConceptDraft } from "./clean";
 import type { DraftStatus } from "./types";
 
@@ -25,14 +25,17 @@ export function draftLines(status: DraftStatus | undefined, uploadPercent: numbe
 export const isDraftLive = (status: DraftStatus | undefined) => !status || JOB_LIVE_STATUSES.has(status.status);
 
 export function emptyConceptForm(categoryId: string): ConceptForm {
-  return { id: null, categoryId, name: "", idea: "", clipUrl: null, productTypes: [], onScreen: "person", sound: "voice", lengthSeconds: 20, beats: [], variables: [], active: true };
+  return {
+    id: null, categoryId, name: "", idea: "", cameraStory: "", feel: "", clipUrl: null, source: null, productTypes: [],
+    onScreen: "person", sound: "voice", lengthSeconds: 20, beats: [], leftOut: [], active: true,
+  };
 }
 
-/** A draft replaces what it describes and leaves the rest: which concept this is, its video, the
- *  product types it suits and whether it is on. */
+/** A draft replaces what it describes and leaves the rest: which concept this is, its video and
+ *  its source, the product types it suits and whether it is on. */
 export function applyDraft(form: ConceptForm, draft: ConceptDraft): ConceptForm {
-  const { name, idea, lengthSeconds, onScreen, sound, beats, variables } = draft;
-  return { ...form, name, idea, lengthSeconds, onScreen, sound, beats, variables };
+  const { name, idea, cameraStory, feel, lengthSeconds, onScreen, sound, beats, leftOut } = draft;
+  return { ...form, name, idea, cameraStory, feel, lengthSeconds, onScreen, sound, beats, leftOut };
 }
 
 const sansVideo = (f: ConceptForm) => JSON.stringify({ ...f, clipUrl: null });
@@ -58,7 +61,7 @@ export function showsDraftCard({ hasLines, drafted, formShown, failed }: { hasLi
   return hasLines && (failed || !(drafted && formShown));
 }
 
-/** The line above a drafted concept's beats: what the app measured, or that it couldn't. */
+/** The line above a drafted concept's shots: what the app measured, or that it couldn't. */
 export function measuredLine(measured: ConceptDraft["measured"]): string {
   if (!measured) return "Couldn't measure this video, so the times are the app's best guess. Check them against the video.";
   return `Measured: ${measured.lengthSeconds} s, ${measured.shots} ${measured.shots === 1 ? "shot" : "shots"}.`;
@@ -70,4 +73,25 @@ export function clipProblem(file: { name: string; size: number }): string | null
   if (!(TEMPLATE_CLIP_EXTENSIONS as readonly string[]).includes(ext)) return "Upload a video: mp4, mov or webm.";
   if (file.size > TEMPLATE_CLIP_MAX_SIZE) return `That video is over ${TEMPLATE_CLIP_MAX_LABEL}. Upload a shorter or smaller one.`;
   return null;
+}
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+
+/** A shot's span in the video, like "0:00–0:03": from its start to the next shot's start, or the end. "" when it has no time. */
+export function shotTime(beats: readonly ConceptBeat[], i: number, lengthSeconds: number): string {
+  const at = beats[i]?.at;
+  if (at == null) return "";
+  return `${clock(at)}–${clock(beats[i + 1]?.at ?? lengthSeconds)}`;
+}
+
+/** A sentence when the video is filmed in more than one place (a reel uses one), else null. */
+export function placesWarning(places: readonly string[]): string | null {
+  if (places.length < 2) return null;
+  return `This video uses ${places.length} places: ${places.join(", ")}. A reel uses one, so check the shots still make sense in one place.`;
+}
+
+/** Why the form can't be saved yet: the first message of the schema, or null. */
+export function conceptSaveProblem(form: ConceptForm): string | null {
+  const parsed = ConceptFormSchema.safeParse(form);
+  return parsed.success ? null : parsed.error.issues[0].message;
 }

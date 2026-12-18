@@ -57,7 +57,7 @@ export async function runConceptDraft(jobId: string, deps: Deps = {}): Promise<C
     const raw = await generate({ model: conceptDraftPrompt.model, system: conceptDraftPrompt.system, schema: rawConceptDraftSchema, parts });
 
     await setJobPhase(jobId, WRITING);
-    const draft = cleanConceptDraft(raw, found.category, measured);
+    const draft = cleanConceptDraft(raw, measured);
     await succeedJob(jobId, draft, "Draft ready");
     return draft;
   } catch (e) {
