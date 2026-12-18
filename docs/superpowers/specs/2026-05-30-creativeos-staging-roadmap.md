@@ -10782,3 +10782,39 @@ Text taken from the concept (how it begins, camera, light) can be changed here t
 Concepts already drafted from a video under the old shape are deleted too, not converted (Cyril, 2026-12-18): they are test concepts on staging, and adding them again also tests the new reading.
 
 **Originated →** [2026-12-18-template-reels-rework-design.md](2026-12-18-template-reels-rework-design.md) §4, §7; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9, §12.
+
+### D669 — What a concept and a category must have before they are saved or switched on *(recorded 2026-12-18; refines D662, D663)*
+
+**Decision.** Saving a concept needs every shot to have a label, a job and a kept row; the filmed-again row may be empty. A category can be switched on only once it has a concept. Rules have no limit; a note shows past eight. A video with more than one place gets a warning, and nothing is blocked.
+
+**Why.** A shot with no kept row says nothing about what stays in every reel. The filmed-again row is empty for a shot that never changes. Nothing else needs to be forced: the admin can see the sheet.
+
+**Rejected.** Every cell required (the reading sometimes leaves one thin). A hard cap on rules (only five were tried). Blocking a video with two places.
+
+**Refines.** D662, D663.
+
+**Originated →** [2026-12-18-template-reels-rework-design.md](2026-12-18-template-reels-rework-design.md) §7.
+
+### D670 — A video is confirmed before it is read; a pin's own words are kept, unused *(recorded 2026-12-18; refines D667)*
+
+**Decision.** A video is uploaded or brought in from a pin. Either way, the admin sees what the app got and presses Read this video. The pin's link and who posted it show under the cover clip. Its title and description are stored and marked Not used, and are never given to the reading, the ideas or a reel.
+
+**Why.** The admin should check the right video was fetched before a paid reading starts. The pin's words are kept so they can be looked at later without fetching the pin again.
+
+**Rejected.** Suggesting the product type from the pin's title. Passing the title to the reading. Both risk the sample's brand reaching a reel, and neither has been tested.
+
+**Refines.** D667.
+
+**Originated →** [2026-12-18-template-reels-rework-design.md](2026-12-18-template-reels-rework-design.md) §4.
+
+### D671 — How the rework is stored *(recorded 2026-12-18; refines D649, D660)*
+
+**Decision.** A product's answers keep their two stored groups and are converted when read; a removed detail's answers stay on the product row and are never shown. Getting and measuring a concept's video (the pull) is a background job of kind `template-clip-pull`, and it records no cost. A pin is fetched with a plain request to its page, with no Apify fallback. What the reading left out is stored with the concept (`left_out`).
+
+**Why.** Converting on read means no product row is rewritten and nothing a person typed is lost. The pull can take a while, so it runs in the background. A plain request to the pin's page is enough, and a paid fallback was not worth its cost.
+
+**Rejected.** Rewriting every product row in the migration (migration 0124 is one run with no way back for rows it rewrote).
+
+**Refines.** D649, D660.
+
+**Originated →** [2026-12-18-template-reels-1b-rework.md](../plans/2026-12-18-template-reels-1b-rework.md).
