@@ -10615,3 +10615,19 @@ Failures are said for what they are: the look failed (nothing changed); the look
 **Rejected.** GPT-6.3 Astra: four times the price for a research brief. GPT-6 Luna or GPT-6.1 Terra: cheaper, but their research quality has not been compared, and a hotfix is not the place to find out.
 
 **Originated →** this entry.
+
+### D657 — Lines are placed in their shots when the Multishot prompt is written; who is who comes from the script's cast by id *(recorded 2026-12-21; refines D307, D619, D640, D648)*
+
+**Decision.**
+- **The writer places the lines.** Each beat of the Multishot plan gains `speech` (`lineId`, `to`, `onScreen`, `runsInto`, `delivery`, `gesture`) and `listeners` (`who`, `does`). `lineId`, `to`, `who` and `runsInto` are schema enums. The writer never writes a line's words or picks its speaker: code fills both in from the line's id, as the script has them.
+- **Checks in code.** Every line is placed once and in order; an on-camera speaker must be on screen in that shot, else the line goes off-screen with a note; a line runs on only into the next cut; timing is per shot by D648's rule; problems get one retry, then a line in the notes.
+- **Built by code.** `renderPlan` writes each shot's speech in fixed words, naming a person the first time with their picture and look, and ending with "Only <name>'s lips move." Kling gets lines in every shot's entry. A plan with speech no longer gets the block above the shots.
+- **Who is who.** The script's cast is the one list. A canvas line keeps its speaker's cast id (`VoLine.castId`); an Avatar node is joined by `avatarId`. Each cast member gets a short `look` to tell people apart, written once from the avatar and editable. Lines with no cast id match by exact name to one connected avatar, otherwise they are linked by hand once.
+- **The Multishot node** keeps shots and lengths. The voiceover card and its speaker list move to the Multishot prompt, where lines are edited with pickers at no cost; the words and the speaker are changed in the script.
+- **No migration.** All new fields are optional and sit in JSON already stored; old plans and nodes render as before.
+
+**Why.** In the Madras Sarees reels, 140 of 217 extra tries were talking or group shots: the wrong mouth moved, eyes went to the wrong person, a line landed in the wrong shot, or, on Kling, lines reached only the first shot. One block of lines above the shots (D307) left the model to decide all of that, and speakers were joined to pictures by name.
+
+**Rejected.** Lines lanes on the Multishot node's shot cards (prototype A): the same request to the model with more controls on the node. Making voices first and cutting to them (B) and lip-matching after (C): kept for later, for voiceover across a cut and for fixing one line. Letting the writer retype the lines or choose the speaker: the words drift and the speaker is the script's call. Matching speakers to avatars by name: "Female 27" and shared first names break it.
+
+**Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md); prototype in the design folder `CreativeOS/MultiCharacterDialogue/`.
