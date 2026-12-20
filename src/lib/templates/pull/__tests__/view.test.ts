@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { PULL_FAILED } from "../../constants";
-import { isPullLive, pulledFacts, pullLines } from "../view";
+import { isPulling, isPullLive, pulledFacts, pullLines } from "../view";
 import type { PulledClip } from "../types";
 
 const clipUrl = "https://storage.example/templates/clips/2b1b1b1b-1b1b-4b1b-8b1b-1b1b1b1b1b1b.mp4";
@@ -51,5 +51,23 @@ describe("pulledFacts", () => {
   it("leaves out words the pin did not have", () => {
     const facts = pulledFacts({ ...pinPulled, source: { url: "https://in.pinterest.com/pin/1/", by: "", title: "", description: "" } });
     expect(facts.map((f) => f.label)).toEqual(["From", "Length", "Shots"]);
+  });
+});
+
+describe("isPulling: whether a pull is under way", () => {
+  const idle = { starting: false, failed: false, pulled: null, following: false, live: false };
+  it("a pending start counts as pulling, whatever an earlier pull brought back or how it ended", () => {
+    expect(isPulling({ ...idle, starting: true })).toBe(true);
+    expect(isPulling({ ...idle, starting: true, pulled: pinPulled, following: true })).toBe(true);
+    expect(isPulling({ ...idle, starting: true, failed: true, following: true })).toBe(true);
+  });
+  it("a followed pull that is still live counts, until it brings a video back or fails", () => {
+    expect(isPulling({ ...idle, following: true, live: true })).toBe(true);
+    expect(isPulling({ ...idle, following: true, live: true, pulled: pinPulled })).toBe(false);
+    expect(isPulling({ ...idle, following: true, live: true, failed: true })).toBe(false);
+  });
+  it("nothing followed and nothing starting is not pulling", () => {
+    expect(isPulling(idle)).toBe(false);
+    expect(isPulling({ ...idle, live: true })).toBe(false);
   });
 });

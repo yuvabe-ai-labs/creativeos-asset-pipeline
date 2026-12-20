@@ -76,7 +76,11 @@ export function clipProblem(file: { name: string; size: number }): string | null
   return null;
 }
 
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+/** "1:05". The whole seconds are rounded first, so 59.6 s reads "1:00", never "0:60". */
+function clock(seconds: number): string {
+  const s = Math.round(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
 
 /** A shot's span in the video, like "0:00–0:03": from its start to the next shot's start, or the end. "" when it has no time. */
 export function shotTime(beats: readonly ConceptBeat[], i: number, lengthSeconds: number): string {

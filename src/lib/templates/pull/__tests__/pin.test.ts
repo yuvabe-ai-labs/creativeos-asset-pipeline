@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isMasterPlaylist, isPinterestHost, parsePinUrl, pinSource, pinVideoLinks, playlistLinks } from "../pin";
+import { isFinishedPlaylist, isMasterPlaylist, isPinterestHost, parsePinUrl, pinSource, pinVideoLinks, playlistLinks } from "../pin";
 
 describe("parsePinUrl", () => {
   it("accepts public pin links only", () => {
@@ -107,5 +107,18 @@ describe("isMasterPlaylist", () => {
     expect(isMasterPlaylist("#EXTM3U\n#EXTINF:4,\nseg.ts\n#EXT-X-ENDLIST\n")).toBe(false);
     expect(isMasterPlaylist("#EXTM3U\nnot #EXT-X-STREAM-INF at the start\n")).toBe(false);
     expect(isMasterPlaylist("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:4,\nseg.ts\n")).toBe(false);
+  });
+});
+
+describe("isFinishedPlaylist", () => {
+  it("is finished when a line is exactly #EXT-X-ENDLIST", () => {
+    expect(isFinishedPlaylist("#EXTM3U\n#EXTINF:4,\nseg.ts\n#EXT-X-ENDLIST\n")).toBe(true);
+    expect(isFinishedPlaylist("#EXTM3U\r\n#EXTINF:4,\r\nseg.ts\r\n#EXT-X-ENDLIST")).toBe(true);
+  });
+  it("is not finished without that line: ffmpeg would load it again, and the new text is never checked", () => {
+    expect(isFinishedPlaylist("#EXTM3U\n#EXTINF:4,\nseg.ts\n")).toBe(false);
+    expect(isFinishedPlaylist("#EXTM3U\n#EXTINF:4,\nseg.ts\n#EXT-X-ENDLIST:1\n")).toBe(false);
+    expect(isFinishedPlaylist("#EXTM3U\n#EXTINF:4,\nseg.ts\n #EXT-X-ENDLIST\n")).toBe(false);
+    expect(isFinishedPlaylist("#EXTM3U\n#EXTINF:4,\nseg.ts #EXT-X-ENDLIST\n")).toBe(false);
   });
 });

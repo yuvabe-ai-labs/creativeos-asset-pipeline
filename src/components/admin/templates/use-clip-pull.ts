@@ -4,7 +4,7 @@ import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { StatusLine } from "@/lib/journey/thread/schema";
 import { PULL_FAILED } from "@/lib/templates/constants";
-import { isPullLive, pullLines } from "@/lib/templates/pull/view";
+import { isPulling, isPullLive, pullLines } from "@/lib/templates/pull/view";
 import { isDraftLost } from "@/hooks/queries/template-drafts";
 import { useClipPullStatus, useStartClipPull } from "@/hooks/queries/template-pulls";
 
@@ -27,7 +27,8 @@ export function useClipPull() {
     setFromPin(pin);
     start.mutate(input, {
       onSuccess: ({ jobId: next }) => {
-        const keep = new URLSearchParams(params.toString());
+        // The address as it is now, not as it was when the pull was asked for: a reading may have set `?job=` since.
+        const keep = new URLSearchParams(window.location.search);
         keep.set("pull", next);
         router.replace(`${pathname}?${keep}`, { scroll: false });
       },
@@ -46,7 +47,7 @@ export function useClipPull() {
   const lost = Boolean(jobId) && isDraftLost(status.error); // the pull can no longer be found
   const failed = problem !== null || lost || data?.status === "failed";
   const pulled = data?.status === "succeeded" ? data.pulled : null;
-  const pulling = !failed && pulled === null && (start.isPending || (Boolean(jobId) && isPullLive(data)));
+  const pulling = isPulling({ starting: start.isPending, failed, pulled, following: Boolean(jobId), live: isPullLive(data) });
 
   let lines: StatusLine[] = [];
   if (problem !== null) lines = [{ text: problem, state: "failed" }];

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { saveTemplateConceptAction } from "@/lib/actions/templates";
 import { TEMPLATES_PAGE } from "@/lib/templates/constants";
-import { shownVideo } from "@/lib/templates/pull/view";
+import { shownVideo, videoWithDraft } from "@/lib/templates/pull/view";
 import { applyDraft, conceptSaveProblem, draftLandsAtOnce, emptyConceptForm, measuredLine, showsDraftCard } from "@/lib/templates/draft/view";
 import type { ConceptDraft } from "@/lib/templates/draft/clean";
 import type { ConceptForm, ConceptSource, TemplateCategory, TemplateConcept } from "@/lib/templates/schema";
@@ -42,9 +42,11 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
   const [offered, setOffered] = useState<{ draft: ConceptDraft; clipUrl: string | null; source: ConceptSource | null } | null>(null); // a finished draft waiting for a yes
   const startedFrom = useRef<ConceptForm | null>(null); // the form when this page last started a reading
   const patch = (next: Partial<ConceptForm>) => setForm((f) => ({ ...f, ...next }));
-  /** Puts a draft in the form, with the video it was read from: the two are never mixed. */
+  /** Puts a draft in the form together with the video it was read from. A video enters the form
+   *  only that way, or by the admin's own choice: Fill it in by hand, or Read this video on a concept
+   *  with no video yet. Keep the form leaves the form, its video included, as it was. */
   const putDraft = (o: { draft: ConceptDraft; clipUrl: string | null; source: ConceptSource | null }) => {
-    const next = { ...applyDraft(form, o.draft), clipUrl: o.clipUrl ?? form.clipUrl, source: o.clipUrl ? o.source : form.source };
+    const next = { ...applyDraft(form, o.draft), ...videoWithDraft({ form, from: o }) };
     setForm(next);
     setBaseline(next);
   };
@@ -59,9 +61,10 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
   });
   const pull = useClipPull();
   const got = pull.pulled; // a video the app has got and the admin has not yet said to read
-  // The form's own video (a page opened again mid-reading has it only from the reading), and what the page shows.
+  // The form's own video (a page opened again mid-reading has it only from the reading), and what
+  // the page shows: a video awaiting its check, else the one being read, else the form's.
   const held = { clipUrl: form.clipUrl ?? draft.clipUrl, source: form.clipUrl ? form.source : draft.source };
-  const { clipUrl, source } = shownVideo({ form: held, pulled: got });
+  const { clipUrl, source } = shownVideo({ form: held, pulled: got, reading: draft.live ? draft.video : null });
   const edited = JSON.stringify({ ...form, clipUrl: null, source: null }) !== JSON.stringify({ ...baseline, clipUrl: null, source: null });
   const flow = useConceptVideoFlow({ form, patch, edited, held, draft, pull, startedFromRef: startedFrom });
   const showForm = concept !== null || byHand || draft.drafted || draft.failed;
@@ -117,6 +120,7 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
             {got && (
               <div className={card}>
                 <ConceptClipCheck pulled={got} busy={busy} onRead={flow.readPulled} onAnother={flow.chooseAnother} />
+                {pull.failed && <ConceptDraftStatus lines={pull.lines} live={false} />}
                 {!showForm && <Button type="button" variant="ghost" size="sm" className="self-center" onClick={() => { flow.fillByHand(); setByHand(true); }}>Fill it in by hand</Button>}
               </div>
             )}
@@ -126,7 +130,7 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
                 <ConceptDraftStatus
                   lines={lines} live={!gettingVideo && draft.reading}
                   onFillByHand={showForm || gettingVideo ? undefined : () => setByHand(true)}
-                  onTryAgain={clipUrl && !gettingVideo ? flow.draftAgain : undefined}
+                  onTryAgain={clipUrl && !gettingVideo ? flow.tryAgain : undefined}
                 />
                 {!showForm && !pull.failed && <div className="flex flex-col gap-2" aria-hidden><Skeleton className="h-9 w-2/3" /><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-5/6" /></div>}
               </div>

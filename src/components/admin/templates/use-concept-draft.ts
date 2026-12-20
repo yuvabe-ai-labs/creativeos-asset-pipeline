@@ -66,6 +66,10 @@ export function useConceptDraft({ categoryId, onDraft }: {
   const failed = problem !== null || lost || data?.status === "failed";
   const reading = !failed && (uploadPercent !== null || start.isPending || (Boolean(jobId) && isDraftLive(data)));
   const draft = data?.status === "succeeded" ? data.draft : null;
+  // The newest reading's video: the one asked for while its start waits or after it failed to
+  // start, else the followed reading's (all a page opened again knows).
+  const asked = start.isPending || problem !== null ? start.variables : undefined;
+  const video: { clipUrl: string | null; source: ConceptSource | null } = asked ? { clipUrl: asked.clipUrl, source: asked.source ?? null } : { clipUrl: data?.clipUrl ?? null, source: data?.source ?? null };
 
   let lines: StatusLine[] = [];
   if (problem !== null) lines = [{ text: problem, state: "failed" }];
@@ -82,6 +86,11 @@ export function useConceptDraft({ categoryId, onDraft }: {
     clipUrl: data?.clipUrl ?? null,
     /** Where that video came from (null for an upload). */
     source: data?.source ?? null,
+    /** The video the newest reading is of, from the moment it is asked for: what the page shows
+     *  while it runs, and what Try again reads after it failed. */
+    video,
+    /** True while a reading is starting or running (not while a file is being sent). */
+    live: !failed && (start.isPending || (Boolean(jobId) && isDraftLive(data))),
     /** True while a file is being sent to storage. */
     uploading: uploadPercent !== null,
   };

@@ -61,6 +61,9 @@ describe("a shot's time", () => {
     expect(shotTime(beats, 0, 20)).toBe("0:00–0:03");
     expect(shotTime(beats, 2, 20)).toBe("0:17–0:20");
   });
+  it("never reads :60: the whole seconds are rounded first", () => {
+    expect(shotTime([{ ...beats[0], at: 59.6 }], 0, 61)).toBe("1:00–1:01");
+  });
   it("is empty when the shot has no time", () => {
     expect(shotTime([{ ...beats[0], at: null }], 0, 20)).toBe("");
   });

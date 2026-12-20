@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import { CategoryFormSchema, ConceptFormSchema, NewCategorySchema } from "../schema";
 import { nightRoutine, skinFields, skinRules, SKIN_ID } from "./fixtures";
 
-const { sort: _sort, ...rest } = nightRoutine;
-const conceptForm = { ...rest, id: null as string | null, clipUrl: "https://example.com/clip.mp4" };
+// A saved concept as its form: the schema drops the concept's `sort`, which the form does not have.
+const conceptForm = { ...nightRoutine, id: null as string | null, clipUrl: "https://example.com/clip.mp4" };
 
 describe("template form schemas", () => {
   it("refuses a category with no details or two details of the same name", () => {

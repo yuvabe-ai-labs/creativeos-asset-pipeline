@@ -1,6 +1,6 @@
 import "server-only";
 import { PULL_FAILED, PULL_TOO_BIG, PULL_UNREACHABLE, TEMPLATE_CLIP_MAX_SIZE } from "../constants";
-import { isMasterPlaylist, isPinterestHost, parsePinUrl, PIN_VIDEO_HOST, playlistLinks } from "./pin";
+import { isFinishedPlaylist, isMasterPlaylist, isPinterestHost, parsePinUrl, PIN_VIDEO_HOST, playlistLinks } from "./pin";
 
 // The pull's requests to addresses that came from what an admin pasted (spec §4). Every request
 // is checked immediately before it is made: a pin page only on Pinterest's own hosts, a video
@@ -151,7 +151,8 @@ export async function downloadStoredClip(href: string, fetchImpl: typeof fetch):
 
 /** One playlist's links, each checked to be on v1.pinimg.com, and whether it is a master. The
  *  playlist is asked for only from there, never through a redirect, read only up to 1 MB, and
- *  refused unless plainly well-formed (playlistLinks). */
+ *  refused unless plainly well-formed (playlistLinks) and, when it lists segments, finished
+ *  (isFinishedPlaylist): ffmpeg would load an unfinished one again, unchecked. */
 async function vettedPlaylist(href: string, fetchImpl: typeof fetch): Promise<{ links: string[]; master: boolean }> {
   if (!isPinVideoUrl(href)) throw new PullError(PULL_FAILED);
   const res = await ask(fetchImpl, href, PAGE_TIMEOUT_MS, PULL_FAILED, BROWSER_HEADERS);
@@ -164,11 +165,13 @@ async function vettedPlaylist(href: string, fetchImpl: typeof fetch): Promise<{ 
   const text = bytes.toString("utf8");
   const links = playlistLinks(text, href);
   if (!links || !links.every(isPinVideoUrl)) throw new PullError(PULL_FAILED);
-  return { links, master: isMasterPlaylist(text) };
+  const master = isMasterPlaylist(text);
+  if (!master && !isFinishedPlaylist(text)) throw new PullError(PULL_FAILED);
+  return { links, master };
 }
 
 /** Checks a pin's stream before ffmpeg reads it. A playlist of segments: every address it names
- *  must be on v1.pinimg.com. A master: every address it names is a playlist (ffmpeg opens each as
+ *  must be on v1.pinimg.com, and it must be finished. A master: every address it names is a playlist (ffmpeg opens each as
  *  one, whatever its ending), so each is fetched and checked the same way, at most 24, and none
  *  may be a master itself. Anything else is PULL_FAILED. ffmpeg then reads the stream itself. */
 export async function vetPinStream(href: string, fetchImpl: typeof fetch): Promise<void> {

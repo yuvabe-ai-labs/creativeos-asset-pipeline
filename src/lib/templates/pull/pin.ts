@@ -111,6 +111,12 @@ export function isMasterPlaylist(text: string): boolean {
   return /^#EXT-X-(?:STREAM-INF|I-FRAME-STREAM-INF|MEDIA):/m.test(text);
 }
 
+/** Whether a playlist of segments is finished: one of its lines is exactly `#EXT-X-ENDLIST`. ffmpeg
+ *  loads an unfinished one again and again, and the text it loads later is never checked here. */
+export function isFinishedPlaylist(text: string): boolean {
+  return text.split(/\r?\n/).includes("#EXT-X-ENDLIST");
+}
+
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
 function decodeEntities(s: string): string {

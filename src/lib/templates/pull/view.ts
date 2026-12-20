@@ -22,8 +22,6 @@ export function pullLines(status: PullStatus | undefined, fromPin: boolean): Sta
   ];
 }
 
-export const isPullLive = (status: PullStatus | undefined) => !status || JOB_LIVE_STATUSES.has(status.status);
-
 /** "3 and 6", "1.5, 4 and 9.2". */
 const listed = (ns: readonly number[]) => (ns.length < 2 ? ns.join("") : `${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]}`);
 
@@ -54,13 +52,50 @@ export function submitPinLink(text: string, onLink: (url: string) => void): stri
   return problem;
 }
 
+export const isPullLive = (status: PullStatus | undefined) => !status || JOB_LIVE_STATUSES.has(status.status);
+
+/** Whether a pull is under way. A start still waiting for its answer always is, whatever an
+ *  earlier pull brought back or how it ended; a followed pull is while it is live and has brought
+ *  nothing back. */
+export function isPulling({ starting, failed, pulled, following, live }: {
+  starting: boolean;
+  failed: boolean;
+  pulled: PulledClip | null;
+  following: boolean;
+  live: boolean;
+}): boolean {
+  return starting || (!failed && pulled === null && following && live);
+}
+
 type Video = Pick<ConceptForm, "clipUrl" | "source">;
 
-/** The video the page plays and describes: one awaiting its check while there is one, else the form's.
- *  Looking never changes the form. */
-export const shownVideo = ({ form, pulled }: { form: Video; pulled: PulledClip | null }): Video =>
-  pulled ? confirmedVideo(pulled) : { clipUrl: form.clipUrl, source: form.source };
+// A video enters the form with the draft read from it, or by the admin's own choice: Fill it in by
+// hand, or Read this video on a concept that has no video yet. Keep the form leaves the form, its
+// video included, as it was. The functions below are each of those steps.
 
-/** The form's video and source once the admin confirms a pulled video (Read this video, or Fill it
- *  in by hand). The form takes them from nowhere else; Use another video leaves the form alone. */
+/** The video the page plays and describes: one awaiting its check while there is one, else the one
+ *  being read while a reading runs, else the form's. Looking never changes the form. */
+export function shownVideo({ form, pulled, reading }: { form: Video; pulled: PulledClip | null; reading: Video | null }): Video {
+  if (pulled) return confirmedVideo(pulled);
+  if (reading?.clipUrl) return { clipUrl: reading.clipUrl, source: reading.source };
+  return { clipUrl: form.clipUrl, source: form.source };
+}
+
+/** A pulled video's address and source, as the admin confirmed it (Read this video, or Fill it in by
+ *  hand). Use another video leaves the form alone. */
 export const confirmedVideo = (pulled: PulledClip): Video => ({ clipUrl: pulled.clipUrl, source: pulled.source });
+
+/** The form's video once Read this video is pressed. A form with no video (a new concept) takes the
+ *  one being read, so a failed reading still leaves it to fill in by hand and save. A form with a
+ *  video keeps it: the new one comes in only with the draft read from it (videoWithDraft). */
+export const videoOnRead = ({ form, read }: { form: Video; read: Video }): Video =>
+  form.clipUrl ? { clipUrl: form.clipUrl, source: form.source } : { clipUrl: read.clipUrl, source: read.source };
+
+/** The form's video once a draft lands in it: the video the draft was read from, or the form's own
+ *  when the reading does not know its video. */
+export const videoWithDraft = ({ form, from }: { form: Video; from: Video }): Video =>
+  from.clipUrl ? { clipUrl: from.clipUrl, source: from.source } : { clipUrl: form.clipUrl, source: form.source };
+
+/** What Try again reads after a reading failed: that reading's own video, else the form's. */
+export const retriedVideo = ({ form, reading }: { form: Video; reading: Video | null }): Video =>
+  reading?.clipUrl ? { clipUrl: reading.clipUrl, source: reading.source } : { clipUrl: form.clipUrl, source: form.source };
