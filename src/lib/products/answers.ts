@@ -6,7 +6,8 @@ import type { AnswerSource, FixedAnswer, ProductDetails, ProductRead, VariableAn
 // Pure rules for a product's answers: a person's answer always wins over a new reading.
 // "fixed" is a detail with one line, "variable" is a detail with a list: the stored names from
 // migration 0120, never shown. A detail's tick decides which one is read; an answer sitting in the
-// other group is converted on read and written to the right group on the next save.
+// other group is converted once when the product opens, and again on save, which writes it to the
+// right group.
 
 type Read = Extract<ProductRead, { supported: true }>;
 type Values = VariableAnswer["values"];

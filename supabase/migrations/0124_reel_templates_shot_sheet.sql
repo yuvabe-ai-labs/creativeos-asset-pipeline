@@ -7,7 +7,7 @@
 -- Routine step, leaving nine details, and gets its five rules.
 -- template_concepts: gains `camera_story` and `feel` (read from the video), `left_out` (what the
 -- reading did not put in the sheet) and `source` (the pin a video came from: url, by, title,
--- description; null for an upload). Loses `variables`: details are now named by each shot.
+-- description; null for an upload). Loses `variables`: a concept no longer names any detail.
 -- No concept saved so far has a shot sheet, so all of them are deleted and every category is
 -- switched off until it has a new one (D668). Their videos stay in storage, unused.
 --

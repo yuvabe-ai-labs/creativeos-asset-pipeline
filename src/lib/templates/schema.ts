@@ -11,7 +11,7 @@ export type Sound = (typeof SOUND)[number];
 export const BEAT_LABELS = ["HOOK", "INTRO", "STORY", "STEP", "BODY", "PAYOFF", "OUTRO"] as const;
 export type BeatLabel = (typeof BEAT_LABELS)[number];
 
-/** One product detail. `key` never changes once saved: products store answers under it and concepts refer to it.
+/** One product detail. `key` never changes once saved: products store answers under it.
  *  `changes` is the tick: the detail changes between ideas (the angle), rather than staying the same in every idea. */
 export type ScaffoldField = { key: string; name: string; hint: string; changes: boolean };
 

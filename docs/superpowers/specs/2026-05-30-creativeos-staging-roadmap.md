@@ -10785,7 +10785,7 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 ### D669 — What a concept and a category must have before they are saved or switched on *(recorded 2026-12-18; refines D662, D663)*
 
-**Decision.** Saving a concept needs every shot to have a label, a job and a kept row; the filmed-again row may be empty. A category can be switched on only once it has a concept. Rules have no limit; a note shows past eight. A video with more than one place gets a warning, and nothing is blocked.
+**Decision.** Saving a concept needs every shot to have a label, a job and a kept row; the filmed-again row may be empty. A category can be switched on only once it has a concept. Rules have no limit the page mentions (a safety stop at 100); a note shows past eight. A video with more than one place gets a warning, and nothing is blocked.
 
 **Why.** A shot with no kept row says nothing about what stays in every reel. The filmed-again row is empty for a shot that never changes. Nothing else needs to be forced: the admin can see the sheet.
 
@@ -10809,12 +10809,28 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 ### D671 — How the rework is stored *(recorded 2026-12-18; refines D649, D660)*
 
-**Decision.** A product's answers keep their two stored groups and are converted when read; a removed detail's answers stay on the product row and are never shown. Getting and measuring a concept's video (the pull) is a background job of kind `template-clip-pull`, and it records no cost. A pin is fetched with a plain request to its page, with no Apify fallback. What the reading left out is stored with the concept (`left_out`).
+**Decision.** A product's answers keep their two stored groups. They are converted once, when the product opens (and again on save): each answer goes to the group its detail's tick names. A list joined into one line is cut at 300 characters, and a line made into a list value at 80. When a list becomes a line, its removed values and each value's source are dropped. A removed detail's answers stay on the product row and are never shown. Getting and measuring a concept's video (the pull) is a background job of kind `template-clip-pull`, and it records no cost. A pin is fetched as D672 says, with no Apify fallback. What the reading left out is stored with the concept (`left_out`).
 
-**Why.** Converting on read means no product row is rewritten and nothing a person typed is lost. The pull can take a while, so it runs in the background. A plain request to the pin's page is enough, and a paid fallback was not worth its cost.
+**Why.** Converting when the product opens means the migration rewrites no product row. The pull can take a while, so it runs in the background. A request to the pin's page, checked as D672 says, is enough, and a paid fallback was not worth its cost.
+
+**Open, for Cyril.** Whether the cut is acceptable: when a detail's tick changes, a long answer loses its end, and a list's removed values and sources are dropped.
 
 **Rejected.** Rewriting every product row in the migration (migration 0124 is one run with no way back for rows it rewrote).
 
 **Refines.** D649, D660.
 
 **Originated →** [2026-12-18-template-reels-1b-rework.md](../plans/2026-12-18-template-reels-1b-rework.md).
+
+### D672 — How a pin's video is fetched safely, and when a video enters a concept *(recorded 2026-12-18; refines D667, D670, D671)*
+
+**Decision.** A pin link's host must be on an explicit list of Pinterest's own domains, plus pin.it. Redirects are followed by hand, each hop checked against the list, at most 5. The video is only requested from v1.pinimg.com. A page is read up to 2 MB and a video up to 20 MB on every path, each with a time limit. A pin's stream is read by ffmpeg only after the app has fetched its playlists itself and found them plainly well-formed, finished (`#EXT-X-ENDLIST`), and naming only v1.pinimg.com addresses. The stored link drops its query string. A pulled video enters a concept's form only with the draft read from it, or by the admin's own choice.
+
+**Why.** The plan's host pattern let `pinterest.evil.com` through. A server that follows a pasted link must check every address before it asks for it. Writing the video into the form as soon as it was read let a concept be saved with a video that did not match its shot sheet.
+
+**Rejected.** A host pattern. Letting fetch follow redirects. Matching known-bad playlist forms one at a time. Dropping the stream path (a pin whose 720p file has no sound would be refused).
+
+**Accepted risk, for Cyril to confirm.** ffmpeg fetches the playlists again itself, and would follow a redirect answered by v1.pinimg.com. It is limited to https, 20 MB and 120 s, and only a super admin can start it.
+
+**Refines.** D667, D670, D671.
+
+**Originated →** the task reviews and the whole-branch review of slice 1b ([2026-12-18-template-reels-1b-rework.md](../plans/2026-12-18-template-reels-1b-rework.md)).

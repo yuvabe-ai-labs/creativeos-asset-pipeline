@@ -1,5 +1,7 @@
 # Template reels, slice 1b: the shot-sheet rework — Implementation Plan
 
+Built on 2026-12-18. Where this plan differs from the code (migration number 0124, the host list, confirm-before-form, convert-once), the handoff's "Changed from the plan" list and D672 are right.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Bring the built Templates admin and Add product pages in line with the model the spike settled: a category has one list of product details (some ticked "Changes between ideas") and a list of rules; a concept is a shot sheet read from one video, which can be uploaded or brought in from a Pinterest pin and is checked before it is read.

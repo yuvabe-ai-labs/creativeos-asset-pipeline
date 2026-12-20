@@ -2582,6 +2582,8 @@ Adds `rules` to `template_categories` and `camera_story`, `feel`, `left_out` and
 
 **Apply after 0120 and before this code is deployed:** the new code reads the new columns and the new shape of `fields`, and fails without them.
 
+Until 0124 is applied, Admin › Templates and Add product show the app's error page, because the code reads the new columns.
+
 **Also needed:** a Trigger.dev deploy, for the new `template-clip-pull` task that gets and measures a concept's video.
 
 **Verify:**

@@ -15,7 +15,7 @@ Short reels at scale: a product becomes up to 3 reels of about 20 s, from a temp
 |---|---|
 | 1 · Templates admin | **Built**, reviewed. Migration `0119` applied on staging. Its concept page and category page were reworked by 1b. Not clicked through yet |
 | 2 · Add product | **Built**, reviewed. Migration `0120` **not applied yet**; Skin must be switched on in Admin › Templates. 1b changed its details rows (see 1b). Not clicked through yet |
-| 1b · Slice 1 rework (2026-12-18) | **Built**, reviewed task by task (17 commits on the branch, `b097fc2c` to `97ef99ec`). Concept page is a shot sheet read from a video, with a pin link or an upload (D662, D667, D669 to D671). Category page has one details list with angle ticks and rules (D663, D666). Migration `0124_reel_templates_shot_sheet.sql` **not applied**: it deletes every concept and switches every category off. A whole-branch review has **not** been run. Not clicked through yet |
+| 1b · Slice 1 rework (2026-12-18) | **Built**, reviewed task by task (17 commits on the branch, `b097fc2c` to `97ef99ec`). Concept page is a shot sheet read from a video, with a pin link or an upload (D662, D667, D669 to D672). Category page has one details list with angle ticks and rules (D663, D666). Migration `0124_reel_templates_shot_sheet.sql` **not applied**: it deletes every concept and switches every category off. A whole-branch review ran on 2026-12-20; its two must-fix findings are fixed. Not clicked through yet |
 | 3 · Concept, ideas, assets, rough boards, the Reels list | No design spec, no plan, not built. Now includes ideas by angle, the optional story (D664) and the board with full shot details (D665) |
 | 4 · Make it: the clip, Send for client review, Make it again, clip versions | No design spec, no plan, not built. Hold its spec until the clip-quality test |
 
@@ -26,7 +26,7 @@ Branch `feat/template-reels` in `.claude/worktrees/template-reels`. **Not pushed
 | What | Where |
 |---|---|
 | Design spec | `docs/superpowers/specs/2026-12-09-template-reels-design.md` (§4 slice 2, §5–§7 slice 3, §8 slice 4) |
-| Decisions | D644–D671, roadmap §7. Next free: **D672** (staging has its own D644–D651; renumber on merge) |
+| Decisions | D644–D672, roadmap §7. Next free: **D673** (staging has its own D644–D651; renumber on merge) |
 | What the spike found (2026-12-18) | `docs/superpowers/specs/2026-12-17-concept-to-reel-spike-findings.md`; as a page: https://claude.ai/artifact/W8HVm1qyLb5Vkcws5HinNU |
 | Screens | https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX, rows "Make a reel 1" to "5" and "Reels in progress" |
 | Slice 1b design spec and plan (approved 2026-12-18) | `docs/superpowers/specs/2026-12-18-template-reels-rework-design.md`, `docs/superpowers/plans/2026-12-18-template-reels-1b-rework.md` |
@@ -34,7 +34,7 @@ Branch `feat/template-reels` in `.claude/worktrees/template-reels`. **Not pushed
 | Slice 1b code: concept page | `concept-shot-sheet.tsx`, `concept-shot-card.tsx`, `concept-pin-input.tsx`, `concept-clip-check.tsx`, `concept-source-note.tsx`, `use-clip-pull.ts`, `use-concept-video-flow.ts`, all in `src/components/admin/templates/` |
 | Slice 1b code: category page | `product-details-editor.tsx`, `category-rules-editor.tsx`, `list-row-actions.tsx`, same folder |
 | Slice 1 plan (the model for the next plans) | `docs/superpowers/plans/2026-12-09-template-reels-1-admin.md` |
-| Slice 1 database | `docs/superpowers/specs/2026-12-16-template-reels-database-schema.md` |
+| Slice 1 database | `docs/superpowers/specs/2026-12-16-template-reels-database-schema.md`; `0124` reshaped both tables since, and `docs/database-schema.md` is current |
 | Slice 2 design spec and plan | `docs/superpowers/specs/2026-12-17-template-reels-add-product-design.md`, `docs/superpowers/plans/2026-12-17-template-reels-2-add-product.md` |
 | Slice 2 code | `src/lib/products/`, `src/lib/db/products.ts`, `src/prompts/product-read.ts`, `trigger/product-read.ts`, `src/app/api/clients/[id]/products/`, `src/hooks/queries/products.ts`, `src/components/template-reels/`, pages under `src/app/clients/[id]/scripts/template/` |
 | Slice 1 code | `src/lib/templates/`, `src/lib/db/templates.ts`, `src/components/admin/templates/`, `trigger/template-concept-draft.ts` |
@@ -72,7 +72,7 @@ Cyril does, in order:
 3. Add Skin's first concept from a pin he chooses (Admin › Templates › Skin › Add a concept from a
    video), then switch Skin on. Add product needs Skin on, so it takes no new Skin product until then.
 4. Do the click-through listed under "Slice 1b, as built", and answer its three questions.
-5. Have the whole-branch review run, and renumber ADRs and migrations on merge (see "Rules for building").
+5. Renumber ADRs and migrations on merge (see "Rules for building"). The whole-branch review ran on 2026-12-20.
 
 Then, one slice at a time:
 
@@ -149,9 +149,10 @@ Then, one slice at a time:
 ## Slice 1b, as built (2026-12-18)
 
 - Built and reviewed task by task: commits `b097fc2c` to `97ef99ec` (17), on top of the docs commit
-  `0173b7fb`. Not pushed. **A whole-branch review has not been run yet.**
+  `0173b7fb`. Not pushed. A whole-branch review ran on 2026-12-20; its fixes are commit `e71f6373`
+  (code) and the docs commit after it.
 - The migration is `0124_reel_templates_shot_sheet.sql` (not `0121`: staging took `0121` to `0123`).
-  **Not applied.** ADRs added: D669, D670, D671.
+  **Not applied.** ADRs added: D669 to D672.
 - New Trigger.dev task `template-clip-pull` (needs a deploy, with `template-concept-draft` and
   `product-read`). New job kind `template-clip-pull` (no migration needed for it). The reading's prompt
   is now `template-concept-draft` version 2.0.0.
@@ -176,6 +177,7 @@ Then, one slice at a time:
 - A video filmed in two places: the two-places warning shows, nothing is blocked.
 - Save concept is blocked by an empty kept cell, and the page names the shot.
 - A saved concept reopened shows the source link, who posted it, and the pin's own words marked Not used.
+- A pin whose 720p file has no sound (the stream path): the video still arrives with sound. This path depends on the installed ffmpeg version and was never run.
 - Add product for Skin: nine details; Visible on camera is one line; three rows under "For the reels".
 - Only if a product row saved before `0124` exists: it opens with Visible on camera as one line and saves.
 
@@ -190,12 +192,14 @@ Then, one slice at a time:
 - The 20 MB limit holds on the stream path too; a pin page is read up to 2 MB; requests have time
   limits (30 s pages, 120 s videos).
 - Before ffmpeg reads a pin's stream, the app fetches the stream's playlists itself and refuses unless
-  they are plainly well-formed and name only `v1.pinimg.com` addresses. An unusual but honest stream is
+  they are plainly well-formed, finished (`#EXT-X-ENDLIST`) and name only `v1.pinimg.com` addresses. An unusual but honest stream is
   refused ("Couldn't get the video. Try again, or upload it.").
 - A pin's stored link drops its query string.
-- A pulled video is written into the concept's form only when the admin confirms it (Read this video,
-  or Fill it in by hand under the check), not when it arrives as the plan said: otherwise Use another
-  video or a failed second pull could save a concept whose video does not match its shot sheet.
+- A pulled video enters the concept's form only with the draft read from it, or by the admin's own
+  choice (Fill it in by hand under the check, or Read this video on a concept with no video yet), not
+  when it arrives as the plan said: otherwise Use another video, a failed second pull or a failed
+  reading could save a concept whose video does not match its shot sheet (D672). While a reading runs
+  the page shows the video being read; Try again reads that video again.
 - A product's answers are converted once when the product opens (and again on save), not at every
   read: otherwise clearing or editing a converted answer misbehaved.
 - The move up, move down and remove buttons of the details list and the rules list are one shared
@@ -215,33 +219,33 @@ Then, one slice at a time:
    so nothing real is at risk today. Should the limits stretch for converted answers?
 2. On a saved concept, Replace video takes a file only; there is no way to replace it from a pin link,
    and no way to replace the video without a new reading. Wanted?
-3. Accepted risk on the pin's stream path: ffmpeg fetches the stream's playlists a second time itself,
+3. Accepted risk on the pin's stream path (D672): ffmpeg fetches the stream's playlists a second time itself,
    and would follow a redirect if a `v1.pinimg.com` address answered with one. Closing it means the app
    downloading the stream itself. Accept for now, or drop the stream path (a pin whose 720p file has no
    sound would then be refused)?
 
-### Small review findings, not fixed (for the whole-branch review to triage)
+### Small review findings, not fixed
+
+A whole-branch review was run on 2026-12-20. Its two must-fix findings (a failed reading left the
+new video on the old shot sheet; a second pull's pending start did not count as pulling) are fixed,
+with the small items below that it chose to fix. What remains:
+
 
 - Pull: the check's safety against `../` links relies on ffmpeg 4.4 or newer, and `trigger.config.ts`
-  installs ffmpeg unpinned (5.1 today); a live stream (no end marker) is reloaded by ffmpeg unvetted,
-  and refusing it would close that; a stream whose top playlist names an encryption key is refused; a
+  installs ffmpeg unpinned (5.1 today); a stream whose top playlist names an encryption key is refused; a
   dead pull swept by the reconciler shows the general "stopped" message; the stored file is orphaned if
   settling the job fails after storing; an upload over 20 MB ends with the general failure sentence.
 - Concept page: a shot cell longer than its limit is cut when the edit ends, with no sign while typing
   (`EditableField` has no max length); while a cell is edited its text box has no label for screen
   readers (`EditableField`); shot cards are keyed by position; while a check shows on a drafted concept
-  "Draft again" is clickable and drops the check; a failed start of a second pull while a check shows
-  is silent; pressing Read this video in the instant a second pull is starting can lose one job id
-  from the address; after a reload, an upload's pull shows the pin steps; after Read this video, a
-  failed reading (or "Keep the form") leaves the old shot sheet with the new video until it is read or
-  filled in.
-- Reading: a shot time can show "0:60" for 59.6 s; `places` is not capped in count.
+  "Draft again" is clickable and drops the check; after a reload, an upload's pull shows the pin steps.
+- Reading: `places` is not capped in count.
 - Add product: a list's removed values and each value's source are dropped when it becomes one line; a
   converted old product shows as unchanged, so the conversion is written on the next real edit and save.
 - Tests: the repo has no browser test setup, so hooks and page wiring (reload, Replace video, dialogs)
   are checked by reading only; `element-tree.ts` (new test helper under
   `src/components/admin/__tests__/`) only works for components without hooks; the migration test
-  checks strings, not placement; two "sequence" tests in `pull/__tests__/confirm.test.ts` assert little.
+  checks strings, not placement.
 
 ## Left over from slice 1
 
