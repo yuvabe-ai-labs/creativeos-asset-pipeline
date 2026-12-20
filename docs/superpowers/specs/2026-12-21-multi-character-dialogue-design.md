@@ -63,6 +63,50 @@ says its line (`voSpeaker`, D648). This design uses those ids end to end and sto
   matches none or more than one is shown once on the Multishot prompt, to link by hand, and saved on
   the line. After that it is never matched again.
 
+### Several avatars on one script
+
+Today a Script node uses one avatar: the newest one connected to it (`getScriptPresenterSource`).
+Connecting a second quietly replaces the first, and anyone else has to be wired into each prompt
+node by hand (D436). With this design a Script node takes one avatar per cast member.
+
+- **Joined by id.** Each Avatar node connected to the script is the cast member with the same
+  `avatarId`. With one avatar connected, everything behaves as it does today.
+- **An avatar the cast does not have.** The Script node shows it as "Not in this script's cast",
+  with a picker of the cast members who have no avatar yet. Picking one sets that cast member's
+  `avatarId` in the script, the same field the script page sets.
+- **Two avatars for one cast member.** The newest wins, as today, and the older one is shown as "Not
+  used: Ramya already has an avatar".
+- **Reads stay flat.** The prompt node's upstream reads every avatar edge of the script in one query
+  and the avatars in parallel. The browser reads them from the client's avatar list query, never
+  one request per avatar.
+
+### In this shot, per person
+
+The single "In this shot" switch becomes a **People** list on the prompt node, one row per avatar
+the script brings. It replaces `PresenterSwitch` everywhere it shows today (Multishot prompt, Shot
+prompt, Video Gen), so the switch looks and behaves the same on every screen.
+
+Each row has the face, the name, the switch and one line saying why it is on or off:
+
+| State | Switch | Line under the name |
+|---|---|---|
+| The script puts them on screen in these shots | on | "On screen in shots 1 and 3, from the script" |
+| The script keeps them out of every shot here | off | "Not on screen in these shots. Their lines are heard, not seen." |
+| The script does not say who is on screen | on (D438) | "In every shot unless you switch it off" |
+| Set by hand | as set | "Set by you" and a "Use the script's" link |
+
+- **Default from the script.** A person is in the shot when the script puts them on screen in any of
+  this node's shots, and out when it puts them in none. Where the script does not say, the D438
+  default (on) stays.
+- **A choice by hand sticks**, per person, until "Use the script's" clears it.
+- **Switched off with an on-camera line here:** the row says "Ramya has a line on camera in shot 2.
+  With her switched off, it is said off-screen." The checks in §6 then place the line off-screen.
+- **Switched on with nobody's line:** no warning. A person can be in a shot without speaking.
+- **Avatars wired straight into the node** (D436) are listed too, marked "Connected to this node",
+  with no switch: they are always sent, and taking them out means removing the connection.
+- **What switching changes.** An avatar switched off sends no picture, is left out of the cast block
+  for this node, and cannot be named as on screen. Its lines stay, as off-screen.
+
 ### What the writer gets
 
 A cast block in the brief, built by code:
@@ -178,6 +222,8 @@ No migration. Every new field sits in JSON already stored:
 
 - `look` on a cast member, in the script doc. Optional; docs saved before it read as empty.
 - `castId` on a `VoLine`, in the node's data. Optional; lines without it are linked once (§4).
+- `presenters` on a prompt node: the "In this shot" choice per avatar node id, only for people
+  switched by hand. The old single `presenter` key is read as the choice for the script's lead.
 - `speech` and `listeners` on a beat, in the plan saved on each prompt version. Optional; a plan
   without them renders as today.
 
@@ -194,6 +240,10 @@ voices are applied; until that is decided, a clip with two speakers keeps the mo
   speaker.
 - **Who is who:** a line's speaker comes from its cast id even when two people share a first name; a
   pasted script links by exact name and asks for the rest; a cast member without an avatar blocks.
+- **Several avatars:** two avatars on one script each reach the prompt node; a second avatar for the
+  same cast member does not replace the first person's; the "In this shot" default follows the
+  script's on-screen lists, a hand choice sticks, and an old node's `presenter` key still applies to
+  the lead; on a 300-node canvas the avatar reads stay one query plus one per avatar, not per node.
 - **Prompt per model:** fixed expected output for Omni, Kling and Seedance, including a line that
   runs on and a voiceover line.
 - **Old data:** a plan without speech and a node without cast ids render exactly as today.
