@@ -155,10 +155,12 @@ of them an operator set the switch by hand. Every script had one avatar.
 | When this rule says off | 34 of 41 |
 | When this rule says on because the script puts them on screen | 9 of 23 |
 
-The weak row is the last: operators switched off 14 people the script puts on screen. One cause to
-check is a scene picture of that person already attached (a Composite or Image Gen made from the
-avatar), which would make the avatar's own picture a second copy. That is not yet confirmed, and the
-rule does not use it until it is.
+The weak row is the last: operators switched off 14 people the script puts on screen. A scene
+picture of that person already attached (a Composite or Image Gen made from the avatar) does not
+explain it: with one attached, operators switched the person off 12 times in 23, and adding "off
+when one is attached" to the rule leaves it at 70 of 101 ("off when any scene picture is attached":
+71). Nothing else in the node tells these cases apart, so the rule stays as above, and these stay a
+choice made by hand, which the row's "Set by you" keeps.
 
 ### What the writer gets
 
