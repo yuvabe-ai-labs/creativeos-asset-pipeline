@@ -97,7 +97,7 @@ Each row has the face, the name, the switch and one line saying why it is on or 
 
 - **Default from the script.** A person is in the shot when the script puts them on screen in any of
   this node's shots, and out when it puts them in none. Where the script does not say, the D438
-  default (on) stays.
+  default (on) stays. How it is worked out is below.
 - **A choice by hand sticks**, per person, until "Use the script's" clears it.
 - **Switched off with an on-camera line here:** the row says "Ramya has a line on camera in shot 2.
   With her switched off, it is said off-screen." The checks in §6 then place the line off-screen.
@@ -106,6 +106,42 @@ Each row has the face, the name, the switch and one line saying why it is on or 
   with no switch: they are always sent, and taking them out means removing the connection.
 - **What switching changes.** An avatar switched off sends no picture, is left out of the cast block
   for this node, and cannot be named as on screen. Its lines stay, as off-screen.
+
+### How the default is worked out, so it can be trusted
+
+The default was set to always on (D438) because the earlier rule, "on only when the shot has an
+on-camera line", guessed from the lines, and the lines reached the canvas as the narrator (fixed
+later by D648). The new rule never guesses: it reads the script's on-screen lists by cast id, and
+when anything it needs is missing, it says it does not know and leaves the person on.
+
+One pure function, `inShotDefault`, used by the browser for the switch and by the server for the
+request, so the switch always shows what is sent (the same pattern as D640's `isOffScreenSpeaker`):
+
+```
+inShotDefault({ castId, shots }) → { inShot: boolean, why: Reason }
+  shots: for each of this node's shots, the script's on-screen cast ids, or null when not known
+```
+
+| Case | Result | Why shown |
+|---|---|---|
+| The avatar is not linked to a cast member | on | "Not linked to anyone in the script" |
+| No shot of this node can be traced to a script shot | on | "The script doesn't say who is in these shots" |
+| On screen in at least one known shot | on | "On screen in shots 1 and 3, from the script" |
+| Not on screen in any known shot, but some shots are not known | on | "Not in shots 1 and 2; shot 3 isn't in the script" |
+| A known shot's text or line names them, but its on-screen list leaves them out | on | "Shot 2 mentions Ramya" |
+| Not on screen in any shot, and every shot is known | off | "Not on screen in these shots" |
+
+- **Off only when certain.** The switch defaults to off in one case only: every shot of this node is
+  traced to a script shot, and none of them has this person on screen or mentions them. When the
+  answer is unsure, it stays on, because a person's face missing from a shot they are in gives the
+  wrong person, which is worse than an extra face.
+- **A shot is "known"** when the node's cut maps to a script shot (`seededFrom.shotIndexes`) and
+  that script shot has an on-screen list. A cut added by hand on the Multishot node is not known.
+- **The mention check uses names as a safety net only.** It can switch a person on, never off.
+- **Always read fresh.** The default is worked out each time from the saved script, never stored,
+  so a script edited after the canvas was made is followed. Only a hand choice is stored.
+- **Measured before release.** Prompt nodes where operators set the switch by hand are the answer
+  key: the default must match their choice, and every mismatch is read before this ships.
 
 ### What the writer gets
 
@@ -243,7 +279,9 @@ voices are applied; until that is decided, a clip with two speakers keeps the mo
 - **Several avatars:** two avatars on one script each reach the prompt node; a second avatar for the
   same cast member does not replace the first person's; the "In this shot" default follows the
   script's on-screen lists, a hand choice sticks, and an old node's `presenter` key still applies to
-  the lead; on a 300-node canvas the avatar reads stay one query plus one per avatar, not per node.
+  the lead; `inShotDefault` has a test for every row of its table, including a hand-added cut, an
+  unlinked avatar and a shot whose text names a person its list leaves out; the browser and the
+  server give the same answer for the same node; on a 300-node canvas the avatar reads stay one query plus one per avatar, not per node.
 - **Prompt per model:** fixed expected output for Omni, Kling and Seedance, including a line that
   runs on and a voiceover line.
 - **Old data:** a plan without speech and a node without cast ids render exactly as today.
