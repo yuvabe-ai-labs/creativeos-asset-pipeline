@@ -226,10 +226,14 @@ Then, one slice at a time:
 
 ### Small review findings, not fixed
 
-A whole-branch review was run on 2026-12-20. Its two must-fix findings (a failed reading left the
-new video on the old shot sheet; a second pull's pending start did not count as pulling) are fixed,
-with the small items below that it chose to fix. What remains:
+A whole-branch review was run on 2026-12-20. Its two must-fix findings are fixed: a failed reading
+left the new video on the old shot sheet, and the schema map and the 0124 comment said shots name
+product details. A few small items were fixed with them. A re-review of the fixes found nothing
+that blocks a merge. What is still not fixed:
 
+- Concept page, after the fixes: when a drafted reading is offered and the admin presses Keep the
+  form, the notes and the measured line above the shot sheet still describe the other video; when a
+  reading lands, the left panel can show the old video for a moment before the new one.
 
 - Pull: the check's safety against `../` links relies on ffmpeg 4.4 or newer, and `trigger.config.ts`
   installs ffmpeg unpinned (5.1 today); a stream whose top playlist names an encryption key is refused; a
