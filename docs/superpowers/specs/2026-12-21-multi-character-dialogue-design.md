@@ -137,11 +137,28 @@ inShotDefault({ castId, shots }) → { inShot: boolean, why: Reason }
   wrong person, which is worse than an extra face.
 - **A shot is "known"** when the node's cut maps to a script shot (`seededFrom.shotIndexes`) and
   that script shot has an on-screen list. A cut added by hand on the Multishot node is not known.
-- **The mention check uses names as a safety net only.** It can switch a person on, never off.
+- **The mention check uses names as a safety net only.** It can switch a person on, never off. It
+  matches the whole name as words ("Woman 1" does not match "Woman 3"), without the cast's
+  bracketed notes ("(Lead)").
 - **Always read fresh.** The default is worked out each time from the saved script, never stored,
   so a script edited after the canvas was made is followed. Only a hand choice is stored.
 - **Measured before release.** Prompt nodes where operators set the switch by hand are the answer
   key: the default must match their choice, and every mismatch is read before this ships.
+
+Measured on production, 21 Dec 2026: 255 prompt nodes are fed by a script with an avatar, and on 101
+of them an operator set the switch by hand. Every script had one avatar.
+
+| | Matches the operator's choice |
+|---|---|
+| Today's default (always on) | 43 of 101 |
+| This rule | 70 of 101 |
+| When this rule says off | 34 of 41 |
+| When this rule says on because the script puts them on screen | 9 of 23 |
+
+The weak row is the last: operators switched off 14 people the script puts on screen. One cause to
+check is a scene picture of that person already attached (a Composite or Image Gen made from the
+avatar), which would make the avatar's own picture a second copy. That is not yet confirmed, and the
+rule does not use it until it is.
 
 ### What the writer gets
 
