@@ -315,11 +315,23 @@ fits its shot, so 15 of 20 were right.
 
 **Clips.** Omni 1.2 at 360p, three scenes, today's request and this one, two takes each. All 12 clips
 said every word, in order, in the right shot, with the right person's mouth moving. **This design did
-not beat today's request on these scenes.** Each had one line per shot and one speaker per shot. Two
-people speaking inside one shot has not been tried on video, and is where a difference would show.
+not beat today's request on these scenes.** Each had one line per shot and one speaker per shot.
+
+**Two speakers in one shot.** The café shot where Devi joins two others was generated 8 times in
+production with today's request. Devi said her own line in 2 of the 8; in one of those another
+person's face changed into hers. With this design's wording, the same pictures and the same scene
+text, 6 of 6 new takes were right, with no face changing. The new takes are 360p, the production ones
+1080p. **This is the case the design is for.** It is one shot, and its lines were written by hand in
+the new form, not by the writer. Which part of the wording did it (the look, the listener, "Only X's
+lips move", or no separate block at the top) was not separated.
+
+**Off-screen lines.** In production, a line sent as "Voiceover, off-screen" was mouthed by the person
+standing in the shot. This design's wording for that has not been tried on video.
 
 Changes this asks for:
 
+- **Every line carries both looks.** The speaker and the person spoken to are named with their picture
+  and their look on each line, and everyone else on screen is told to keep their mouth closed.
 - **Code works out `runsInto`** from the speaking time (`neededSeconds`) and the shot's length. It is
   not in the writer's schema.
 - **Listeners belong to a line, not a shot.** With two lines in one shot, the speaker of one was also
