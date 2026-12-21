@@ -330,8 +330,10 @@ standing in the shot. This design's wording ("Nobody on screen speaks", both peo
 mouths closed) did not stop it: 0 of 4 takes on Omni at 360p. A second wording gave the voice to "a
 narrator who is not in the scene" and described the woman's lips as closed and at rest. It was better but
 still 0 of 4 fully right: in 2 takes her lips moved only over the first words, in 2 she mouthed the
-line. **Neither wording is reliable enough to send this case.** Takes
-the team made of the same shot with no line in the request did not have the problem.
+line. A third, much stricter wording (called a silent shot, lips and jaw described from the first frame
+to the last, no voice in the first second, mouth movement listed under what to avoid) gave 1 clean take
+of 2, with a very slight parting of the lips in the other. **That is promising but too few takes to
+rely on, so the rule below stays until it is tested on more shots.** Takes the team made of the same shot with no line in the request did not have the problem.
 
 Changes this asks for:
 
