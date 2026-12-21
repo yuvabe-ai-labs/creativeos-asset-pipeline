@@ -327,7 +327,10 @@ lips move", or no separate block at the top) was not separated.
 
 **Off-screen lines.** In production, a line sent as "Voiceover, off-screen" was mouthed by the person
 standing in the shot. This design's wording ("Nobody on screen speaks", both people told to keep their
-mouths closed) did not stop it: 0 of 4 takes on Omni at 360p. **Wording does not fix this case.** Takes
+mouths closed) did not stop it: 0 of 4 takes on Omni at 360p. A second wording gave the voice to "a
+narrator who is not in the scene" and described the woman's lips as closed and at rest. It was better but
+still 0 of 4 fully right: in 2 takes her lips moved only over the first words, in 2 she mouthed the
+line. **Neither wording is reliable enough to send this case.** Takes
 the team made of the same shot with no line in the request did not have the problem.
 
 Changes this asks for:
