@@ -326,10 +326,15 @@ the new form, not by the writer. Which part of the wording did it (the look, the
 lips move", or no separate block at the top) was not separated.
 
 **Off-screen lines.** In production, a line sent as "Voiceover, off-screen" was mouthed by the person
-standing in the shot. This design's wording for that has not been tried on video.
+standing in the shot. This design's wording ("Nobody on screen speaks", both people told to keep their
+mouths closed) did not stop it: 0 of 4 takes on Omni at 360p. **Wording does not fix this case.** Takes
+the team made of the same shot with no line in the request did not have the problem.
 
 Changes this asks for:
 
+- **An off-screen line from someone visible in the shot is not sent to Omni.** The shot is made without
+  it and the voice is added afterwards. Where that voice comes from and who adds it is not designed yet,
+  so it is an open question in §15. An off-screen line over a shot with nobody in it is still sent.
 - **Every line carries both looks.** The speaker and the person spoken to are named with their picture
   and their look on each line, and everyone else on screen is told to keep their mouth closed.
 - **Code works out `runsInto`** from the speaking time (`neededSeconds`) and the shot's length. It is
@@ -349,6 +354,8 @@ Changes this asks for:
 
 ## 15. Open questions
 
+- When a line is off-screen but its speaker is in the shot, how does the voice get onto the finished
+  clip: a voice made in the app, or left to the editor with a note on the node?
 - Should the script ask who each line is said to, or should the writer work it out each time?
 - How should two speakers' saved voices be applied to one clip?
 - On a model that takes a voice per person, should the voice travel with the person's picture?
