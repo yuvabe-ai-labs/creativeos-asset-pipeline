@@ -38,21 +38,38 @@ branch (`docs/superpowers/specs/2026-12-09-template-reels-design.md` and
 
 You need Node 20.12 or newer.
 
+The easiest way is a separate worktree, so your current branch and any unfinished work stay as
+they are. From your normal checkout of the repo:
+
 ```
 git fetch origin spike
-git checkout spike
+git worktree add .claude/worktrees/spike origin/spike
+cd .claude/worktrees/spike
 npm install
-```
-
-Put your keys in a file called `.env.local` in the repo's top folder (see the table below). That
-file is ignored by git; never commit it.
-
-```
 node spikes/concept-to-reel/server.mjs
 ```
 
 Then open http://localhost:4488. The Pinterest reference page is at http://localhost:4488/ref.
 The server's log is printed in the terminal and also written to `out/server.log`.
+
+**Keys.** The spike reads `.env.local` from its own top folder, and, when it sits in
+`.claude/worktrees/<name>`, from your main checkout as well. So with the commands above, the
+`.env.local` you already use for the app is found without copying it. Check it has the names in
+the table below. If you put the worktree somewhere else, copy `.env.local` into it. That file is
+ignored by git; never commit it.
+
+**A new worktree has no installed packages**, which is why `npm install` is in the list. It
+takes a few minutes the first time.
+
+**If port 4488 is taken**, start it on another one: `PORT=4499 node spikes/concept-to-reel/server.mjs`
+(in PowerShell: `$env:PORT = 4499; node spikes/concept-to-reel/server.mjs`).
+
+**When you are done**, stop the server and, from your main checkout, run
+`git worktree remove .claude/worktrees/spike`. This also deletes the runs you made. If Windows
+refuses because of long file paths, delete the folder by hand and run `git worktree prune`.
+
+**Without a worktree:** `git checkout spike`, `npm install`, then the same `node` command. Commit
+or stash your own work first.
 
 ## Keys
 
