@@ -18,8 +18,6 @@ files in `out/` on your own computer.
 | What the spike showed, in full | [FINDINGS.md](FINDINGS.md) in this folder | Everyone |
 | The whole flow on one board, with the steps for a developer | https://claude.ai/artifact/65cg8RQ1NgTFUCjgmgQ2dM#artboard-8eef399f90af | Anyone with the link |
 | Each screen of the planned feature, step by step (Set up, then Make a reel) | https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX | Anyone with the link |
-| The model in one picture: category, concept, product, idea, reel | https://claude.ai/artifact/16A72mRgHqyShZPWiJkyGh | Private for now, ask Cyril to share it |
-| The findings as a page, written for the product spec | https://claude.ai/artifact/W8HVm1qyLb5Vkcws5HinNU | Private for now, ask Cyril to share it |
 
 The product spec and the build plan that came out of this are on the `feat/template-reels`
 branch (`docs/superpowers/specs/2026-12-09-template-reels-design.md` and
