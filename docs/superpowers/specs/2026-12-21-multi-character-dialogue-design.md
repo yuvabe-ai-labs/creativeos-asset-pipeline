@@ -307,6 +307,28 @@ voices are applied; until that is decided, a clip with two speakers keeps the mo
 - **Real clips:** a paid run on three Madras scenes (Café, Vending machine, College fest), today's
   request against this one. It needs a cost estimate and approval before it runs.
 
+### What the first runs showed (21 December 2026)
+
+**The writer, text only.** Ten scenes, twice each: 18 of 20 passed the checks. One put a line in the
+wrong shot and one placed a line twice. Read by hand, three more marked a line as running on when it
+fits its shot, so 15 of 20 were right.
+
+**Clips.** Omni 1.2 at 360p, three scenes, today's request and this one, two takes each. All 12 clips
+said every word, in order, in the right shot, with the right person's mouth moving. **This design did
+not beat today's request on these scenes.** Each had one line per shot and one speaker per shot. Two
+people speaking inside one shot has not been tried on video, and is where a difference would show.
+
+Changes this asks for:
+
+- **Code works out `runsInto`** from the speaking time (`neededSeconds`) and the shot's length. It is
+  not in the writer's schema.
+- **Listeners belong to a line, not a shot.** With two lines in one shot, the speaker of one was also
+  told to keep their mouth closed.
+- **Omni's sound clause changes with the renderer.** `soundDesignClause` looks for `says on camera: "`
+  and would add "Nobody speaks" to this design's wording.
+- **Beats are matched to shots by `cutId`, never by position.** The writer once returned an extra
+  beat; that is a failed check and a rewrite.
+
 ## 14. Not in this design
 
 - Making each line as a voice first and cutting to it (prototype direction B).
