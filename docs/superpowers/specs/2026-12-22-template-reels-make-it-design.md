@@ -280,6 +280,14 @@ Cyril left the how to the builder; the first is the builder's pick.
 
 - How a reel's clip, its state and its versions are stored. A clip needs its own state; the
   board's state is not overloaded.
+- **Use the canvas's generation and version framework wherever it can take a reel** (Cyril asked
+  for this on 2026-12-22). A clip's charge is a generation owned by the reel, as a sketch's is.
+  Its versions show in the app's one version list. For storing them, first try giving the
+  canvas's versions a second kind of owner, the reel, each version belonging to exactly one node
+  or one reel; that table is tied to the canvas in three places (a saved version marks its canvas
+  as changed, its organisation is found through the canvas, approvals read it), and each must
+  be shown to leave reel versions alone. If that can't be done safely, a reel keeps its versions
+  in a list of its own with the same fields.
 - How the paid video path and the stuck-video sweep take a reel, with tests that hold canvas
   videos as they are first.
 - The wording each model needs, from the spike's findings. Never copy from `spikes/`.
