@@ -1,31 +1,36 @@
-# Reels from a template: handoff (updated 2026-12-22, after slice 3)
+# Reels from a template: handoff (updated 2026-12-22, after slice 4)
 
 Short reels at scale: a product becomes up to 3 reels of about 20 s, from a template instead of a script.
 
 ## To start a new conversation
 
 > Read `.claude/worktrees/template-reels/docs/superpowers/specs/2026-12-16-template-reels-handoff.md`
-> and continue from "Slice 4: where it stands". The design spec is approved. The plan is written
-> to my answer on the versions table (D702) and waits for my go-ahead. Ask me for it, and how to
-> build it (a fresh agent per task, or one session), then build it.
+> and continue from "Slice 4: where it stands". Slice 4 (Make it) is built and committed locally;
+> nothing is pushed. Ask me first whether I have applied migration `0128`, and what I decided
+> about pushing and merging. Then read "Slice 4, as built" and its click-through list.
 
-## Slice 4: where it stands (2026-12-22, end of the design conversation)
+## Slice 4: where it stands (2026-12-22, after the build)
 
-**Nothing of slice 4 is built.** Branch `feat/template-reels`, worktree
-`.claude/worktrees/template-reels`. Slice 3 and slice 4's documents are local only, about 27
-commits on top of `1f46d7f5` (what `origin/staging` and `origin/feat/template-reels` hold).
-**Nothing is pushed; ask before every push or merge.** Next ADR **D703**. Next migration **0128**.
+**Slice 4 is built, reviewed task by task, and committed locally. Nothing is pushed.** Branch
+`feat/template-reels`, worktree `.claude/worktrees/template-reels`. Slice 3 and slice 4 are local
+only, on top of `1f46d7f5` (what `origin/staging` and `origin/feat/template-reels` hold). Slice 4's
+commits are `8a37e4a9..HEAD` (12 commits). **Ask before every push or merge.** Next ADR **D703**.
+Next migration **0129**. It has not been clicked through: video only finishes on staging.
 
-**Done in this conversation:**
+**Owed, all Cyril's decisions:**
 
-- **Design spec, approved by Cyril:** `docs/superpowers/specs/2026-12-22-template-reels-make-it-design.md`.
-  Decisions **D695–D702** are in the ADR log.
-- **Boards redrawn and published** on the canvas: 3a (the Make it row)
-  https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-87905d457ee6 and 4a (the clips)
-  https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-59ef20438841 . The edited files are in
-  `C:\tmp\make-it-boards\project\`; read the live canvas again before any new publish.
-- **Plan, written and not yet approved:** `docs/superpowers/plans/2026-12-22-template-reels-4-make-it.md`
-  (nine tasks). Cyril has not chosen how it is built (a fresh agent per task, or one session).
+- **Apply `0128_reel_clip_versions.sql` before this branch runs anywhere, local included.** From
+  the first task on, the reels pages read `node_versions.reel_id` and the function
+  `template_reel_latest_video`, so they error on a database without it. It changes two tables the
+  canvas uses (`node_versions`, `generations`): apply it at a quiet moment and run its verify
+  queries (steps in `docs/auth-production-migration.md`).
+- **Push `feat/template-reels` and merge it into `staging`.** Slices 3 and 4 both ride on it. The
+  staging Trigger project gets `template-reel-ideas` and `template-reel-board` only then;
+  `video-generate` is already deployed and is not changed.
+- **The click-through on staging**, listed under "Slice 4, as built".
+- **Confirm or correct the calls** under "Slice 4, as built", above all the new Create avatar sentence.
+- **The final whole-branch review** was running separately when this was written; its result goes
+  under "Final review" below.
 
 **What Cyril decided (do not ask again):**
 
@@ -42,36 +47,19 @@ commits on top of `1f46d7f5` (what `origin/staging` and `origin/feat/template-re
 - **Client review is not part of this slice.** One link per reel is decided for later (D700).
 - A reel has one board and keeps every clip made as a version. Screens say "clip".
 - Use the canvas's generation and version framework wherever it can take a reel.
-
-**Settled 2026-12-22 (D702): clips are versions in the canvas's versions table, the reel as a
-second owner.** Cyril chose it; the plan's Tasks 1, 3 and 4, the spec's §8 and the ADR log now say
-so, and the plan waits for his go-ahead. One thing differs from the note below: a small stuck rule
-stays (`CLIP_STUCK_MS`), for a run that died before it reserved credits, which the sweep can't see.
-The earlier note, kept for the reasoning:
-
-- **Recommended: the same table, with the reel as a second owner.** `node_id` becomes optional, a
-  `reel_id` column is added, a check says each version has exactly one; the trigger that fills a
-  version's agency (`set_node_version_org_id`, 0030) learns to find it through the reel. The
-  "touch the canvas" trigger (0008) already does nothing without a node. A clip's making and
-  failed states then come from its generation, as on the canvas, and the existing sweep alone
-  handles a stuck clip (no clip status column, no `CLIP_STUCK_MS`).
-- **I was wrong earlier** that reel clips would show as waiting for approval: the queue
-  (`review_queue_items`, 0032) starts from canvas nodes, so a version without a node never appears.
-- **Costs to plan for:** about 30 places read a version's or row's node id (`grep "\.node_id"`);
-  each must be checked. The browser's read rule on `node_versions` (0065) goes through the node, so
-  reel versions are read on the server only. "One clip being made per reel" then needs its guard on
-  `generations` (a running video for the reel), not on a clips table.
-- **Not recommended: a hidden canvas per reel.** A canvas video needs a prompt node wired to a
-  video node, hidden canvases must be kept out of every list, count, lock and autosave, and it
-  reverses D665.
+- **D702 holds: a reel's clips are versions in the canvas's versions table, the reel as a second
+  owner** (`node_id` optional, a `reel_id` column, a check that each version has exactly one). No
+  hidden canvas per reel.
 
 **Also open, not blocking:** a made reel opened from the Reels list opens the page with its
 sibling reels (assumed); the voice is left to the model; HappyWan's own guide warns about
 lip-sync and many cuts; an uploaded photo is offered only on the reel it was uploaded to.
 
-**Traps:** video never completes on localhost, so slice 4 is clicked through on staging, which
-needs migration `0128` applied by Cyril and the branch pushed and merged into staging (his call).
-`npm run build` is the only check that catches a screen importing a server-only module.
+**Traps:** video never completes on localhost, so slice 4 is clicked through on staging.
+`npm run build` is the only check that catches a screen importing a server-only module (it passed
+on the second run; see the checks under "Slice 4, as built").
+
+The section "Next: slice 4, Make it" below is the earlier plan, kept for its reasoning.
 
 ## Next: slice 4, Make it (written 2026-12-22, late)
 
@@ -308,7 +296,7 @@ check of the same settings before this reaches `main`; the plan workspace
 | 1b · Slice 1 rework (2026-12-18) | **Built**, reviewed task by task (17 commits on the branch, `b097fc2c` to `97ef99ec`). Concept page is a shot sheet read from a video, with a pin link or an upload (D670, D675, D677 to D680). Category page has one details list with angle ticks and rules (D671, D674). Migration `0124_reel_templates_shot_sheet.sql` **not applied**: it deletes every concept and switches every category off. A whole-branch review ran on 2026-12-20; its two must-fix findings are fixed. Not clicked through yet |
 | Product page link on Add product (2026-12-22) | **Built**, one whole-branch review, its six important findings fixed. **On staging** at `1f46d7f5`; migration `0126` applied (Cyril). Add product no longer reads the brand KB (D681–D685); unticked page pictures are not kept once the product is stored (D686). Used by Cyril on staging; the full click-through list is not reported back |
 | 3 · Concept, ideas, rough boards, the Reels list | **Built** 2026-12-22 (D687–D694), one whole-branch review, its five important findings fixed. **Local only** at `6133f03e`, not pushed. Migration `0127` applied to staging (Cyril). Run locally by Cyril: ideas, boards, redraw with a note. See "Slice 3, as built" |
-| 4 · Make it: the clip, Send for client review, Make it again, clip versions | **Next.** No design spec, no plan, not built. See "Next: slice 4" at the top |
+| 4 · Make it: the clip, Send for client review, Make it again, clip versions | **Built** 2026-12-22 (D695–D702), nine tasks, each reviewed; whole-branch review running. **Local only**, not pushed. Migration `0128` **not applied**: apply it before the branch runs anywhere. Send for client review is not in this slice (D700). Not clicked through. See "Slice 4, as built" |
 
 Branch `feat/template-reels` in `.claude/worktrees/template-reels`. Pushed, and on `staging`, at `1f46d7f5`; slice 3 is 18 local commits beyond that (`6133f03e`), not pushed. **Ask before every push.** `.env.example` is changed and uncommitted in the worktree on purpose: never commit it, and add files by path, never `git commit -a`.
 
@@ -407,6 +395,142 @@ Then, one slice at a time:
 - **Charging credits for every LLM call** (Cyril, 2026-12-17): wanted, app-wide, as a larger plan of
   its own. On the canvas's To do board. Fill in details takes no credits today (cost is recorded).
 - The rest: spec §12 and §13.
+
+## Slice 4, as built (2026-12-22)
+
+Spec: `2026-12-22-template-reels-make-it-design.md`. Plan:
+`docs/superpowers/plans/2026-12-22-template-reels-4-make-it.md`. Decisions D695–D702. Built on
+`feat/template-reels` in nine tasks (a fresh agent each, each reviewed), commits `8a37e4a9..HEAD`,
+local only, nothing pushed. Not clicked through in a browser: video only finishes on staging.
+
+**Migration `0128_reel_clip_versions.sql` must be applied before this branch runs anywhere, local
+included.** From the first task on, the reels pages read `node_versions.reel_id` and the function
+`template_reel_latest_video`, so they error on a database without it. (A failed read is never
+treated as "empty", so there is no fallback.) It changes two tables the canvas uses, `node_versions`
+and `generations`.
+
+What a person can now do: on a ready board, under the shots, choose the video model, the shape and
+the avatar, see the cost, and press Make it. They can leave; the clip is made in the background.
+The reel shows under "The app is working", then under Done. On the clips page they play the clip,
+step through earlier versions, Make it again (back to the board) or Try again after a failure.
+
+- **Make it row** (board 3a), under every ready board: Video model (Seedance 2.5, HappyWan,
+  HappyWan Prime), Shape (9:16 default, 16:9), the avatar tile, and the cost. On Seedance: Create
+  avatar (Seedream, from the reel's "Who"; its cost shows beside it) and ticks on the product's
+  pictures. On the other two: the product's pictures to choose from, and Upload. Every model also
+  offers the brand's existing avatars. A reel with hands only, or nobody, has no avatar part.
+- **Clips page** (board 4a), `/clients/<slug>/scripts/template/reels/<page id>/make`: one card per
+  reel with a clip: status line, the video, "Version n of m" arrows, Make it again, Try again with
+  its cost. While a clip is made, the board's words are locked and its header links to this page.
+- **Reels list**: the row says what the clip is doing; a row with a ready or making clip opens the
+  clips page, any other opens the board. The Done group now has reels.
+- **Refusals**, all before anything is recorded or charged: a board whose seconds don't fit the
+  model (31 s on Seedance), a Seedance clip with every picture unticked, a photo sent to Seedance,
+  a picture or avatar that is not this reel's or this brand's, credits that don't cover it.
+- **Press twice, or in two tabs:** one clip, one charge (a unique index on the reel's running video).
+- **A failed clip is refunded**, and a clip is never paid for twice (one attempt per run).
+- **A canvas never sees a reel's version:** not in a version list, the approval queue, or the
+  browser. Canvas videos and versions are unchanged (their tests pass unchanged).
+
+Routes (all `withClient`, `need: "generate"` where they spend):
+
+- `POST /api/clients/[id]/reels/[reelId]/clip`: start a clip (`modelId`, `shape`, `skipped`
+  pictures, the avatar, `mock`). Answers 202 with the clip's id.
+- `POST /api/clients/[id]/reels/[reelId]/avatar`: Create avatar. 201 with the avatar.
+- The draw, shot-text and DELETE routes now answer 409 while a clip is being made.
+- The finished video arrives through the existing video webhook, which settles a reel's clip
+  through `src/lib/reels/clip/complete.ts`.
+
+Files, by place:
+
+- Migration and docs: `supabase/migrations/0128_reel_clip_versions.sql`,
+  `docs/auth-production-migration.md`, `docs/database-schema.md`.
+- Data: `src/lib/db/versions.ts`, `generations.ts`, `reels.ts`, `types.ts`; `src/lib/reels/rows.ts`,
+  `constants.ts`, `rules.ts`, `schema.ts`; `src/lib/generations/complete.ts` (settling a finished
+  video is now one shared function); `src/lib/image-gen/billed-run.ts`, `src/lib/avatars/generate.ts`.
+- The clip, in `src/lib/reels/clip/`: `models.ts`, `prompt.ts`, `cost.ts`, `price.ts`, `request.ts`,
+  `rows.ts`, `refused.ts`, `start.ts`, `complete.ts`, `avatar.ts`.
+- Screens: `src/components/template-reels/make/` (`make-it-row`, `avatar-tile`, `picture-choices`,
+  `clip-card`, `making-reels`, `use-make-it`, `use-clip-view`), the board and reels-list components,
+  and the clips page. Query layer: `src/services/reels.service.ts`, `src/hooks/queries/reels.ts`.
+
+### What Cyril must do before it works on staging
+
+1. Apply `0128_reel_clip_versions.sql` (steps in `docs/auth-production-migration.md`). It changes
+   `node_versions` and `generations`, tables the canvas uses: apply it at a quiet moment and run
+   its verify queries.
+2. Decide on pushing `feat/template-reels` and merging it into `staging`: slices 3 and 4 both ride
+   on it, and the staging Trigger project gets `template-reel-ideas` and `template-reel-board` only
+   then. `video-generate` is already deployed and is not changed.
+
+### Click-through owed on staging
+
+- Make it on Seedance with Create avatar: the avatar's cost, then the clip's, both land in "credits
+  so far"; the avatar appears in the brand's avatars.
+- Make it on HappyWan with a product picture, and on HappyWan Prime with an upload, in both shapes.
+- Seedance with a picture of a person left ticked: the plain sentence, nothing charged; untick it
+  and try again.
+- Make it pressed twice quickly, and in two tabs: one clip.
+- After a reel's clip is made: open a canvas of the same brand; its video versions, the approval
+  queue and its counts are as before.
+- Leave while a clip is made; find the reel under "The app is working", then under Done.
+- Make it again after rewording a shot: version 2 appears, version 1 still plays with the arrows.
+- A board edited to 31 s on Seedance: Make it is off and says why.
+- A member without Generate: Make it, Create avatar and Try again are off, with the reason.
+- A concept with hands only, and one with nobody on screen: no avatar part.
+- HappyWan: do the lips follow the spoken lines, and do six shots hold? (The model's own guide warns
+  about both.)
+
+### Calls made while building, that the spec did not pin (for Cyril to confirm or correct)
+
+- **Create avatar has a new sentence the spec does not have; confirm or reword it:** "The avatar's
+  picture was made and charged, but could not be set. Open it in Avatars to use it." It shows when
+  the paid picture was made but saving it on the avatar failed; the avatar is kept. A credit-limit
+  refusal shows its own message, not "could not make the avatar".
+- **A clip whose run is still running after 70 minutes reads as failed**, with "This clip stopped.
+  Nothing was charged. Try again." This covers a run that died before it reserved anything, which
+  the stuck-video sweep can't see; without it the reel would stay locked. (The provider's own limit
+  is 40 minutes, so a genuine clip can't be caught by it.) The plan's rewrite had dropped this rule;
+  the build restored it.
+- **On the clips page, when a failed clip follows a made one,** the card's head shows the made
+  clip's model and shape, while Try again sends the failed clip's choices. Not decided; a product
+  note.
+- An avatar sent for a reel with hands only or nobody on screen is checked but not used or recorded.
+- Seedance's pictures: the ticks start all on; the avatar for the other two models is one of the
+  product's pictures or an upload.
+- A failed clip's error text is kept on the run; a clip with no price or no estimate is refused 409
+  as the canvas does.
+- Sketches are never sent to the model; the board says so.
+
+### Known small gaps (not fixed)
+
+- Try again's disabled reason ignores the "make" reason (a member without Generate sees it off, but
+  with the cost-pending reason only); "Version N of M" mixes the stored number with a count; a
+  finished clip is not announced to a screen reader; some arbitrary sizes (`rounded-[10px]`) instead
+  of tokens; no test presses Try again and checks what is sent; no tests for `useClipCredits` and
+  `useAvatarCredits`, the place fallback in the avatar prompt, a model refusal answering 400, or
+  `generationToImage` returning nothing.
+- The browser's reading of a model's duration limits and shape options repeats `price.ts` and could
+  drift from it (the final review checks the shown cost equals the reserved one).
+- Make it checks then writes: the shot-text, draw and DELETE locks are check-then-write, so a
+  removal pressed in the same instant as Make it can slip through.
+- If settling a finished video throws after its version is written, a redelivered webhook could
+  write a second version (the canvas path has the same gap).
+- `generations/complete.ts` and `reels/clip/complete.ts` import each other (used only at call time;
+  the build passed).
+
+### Checks run at the end (2026-12-22)
+
+- `npx tsc --noEmit`: clean.
+- `npx vitest run`: 10355 passed, 4 failed, 6 skipped. The four are the old ones: `with-team.test.ts`
+  ×2, `model-page.test.tsx`, `video-edit/route.test.ts`.
+- `npx eslint src trigger`: 66 errors, none in a file slice 4 touched.
+- `npm run build`: the first run failed fetching a Google font (`noto_sans_tamil`, not slice 4's
+  code); the second succeeded and lists the new clips page.
+
+### Final review
+
+To be filled in.
 
 ## Slice 3, as built (2026-12-22)
 
