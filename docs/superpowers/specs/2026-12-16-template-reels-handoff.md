@@ -29,8 +29,8 @@ Next migration **0129**. It has not been clicked through: video only finishes on
   `video-generate` is already deployed and is not changed.
 - **The click-through on staging**, listed under "Slice 4, as built".
 - **Confirm or correct the calls** under "Slice 4, as built", above all the new Create avatar sentence.
-- **The final whole-branch review** was running separately when this was written; its result goes
-  under "Final review" below.
+- **The final whole-branch review** is done; its result and what is still open are under "Final
+  review" below.
 
 **What Cyril decided (do not ask again):**
 
@@ -528,7 +528,42 @@ Files, by place:
 
 ### Final review
 
-To be filled in.
+The whole-slice review found no way to pay twice for a clip or to leak a reel's clip onto a canvas,
+and nothing a customer who only uses the canvas could notice. It found two things a person would
+have hit, both fixed in `583e2712`:
+
+- **Running out of credits read as a failed clip.** Pressing Make it with too few credits recorded
+  the clip, was then refused, and left the reel saying "Could not make this clip…"; a Done reel
+  left Done. Make it now checks the credits left first and refuses with nothing recorded or
+  charged. The check at reservation stays, for two spends racing.
+- **A failed clip's reason and Try again could not be reached.** After a reel's first clip failed,
+  the Reels list offered only Open board, and the board said nothing about the failure. A reel
+  with any clip, failed included, now opens on its clip (Open reel), and a failed clip's card has
+  Open board beside Try again, so "Untick that picture on the board" can be followed.
+
+Smaller fixes in the same commit: Try again explains itself while its cost is being worked out; a
+test presses Try again and checks it resends the failed clip's model, shape, avatar and unticked
+pictures; a clip's params come from the model's defaults the same way as in the browser; a reel's
+pictures are read once; only a reel's video run is handed to the clip on completion; a voice reel's
+prompt now ends "Natural sound and the spoken lines only. No music."; a dead helper was removed.
+
+**Before this code runs anywhere:** migration 0127 must be applied, and 0128 before any brand with
+reels loads them.
+
+**Open for Cyril:**
+
+- (a) The new sentence "The avatar's picture was made and charged, but could not be set. Open it in
+  Avatars to use it." Confirm or reword.
+- (b) When a clip finishes while the person is on the board, the board says nothing about it.
+- (c) Try again after Seedance refuses a person's picture resends the same pictures.
+- (d) The prompt's last line for a voice reel was changed to allow the spoken lines. Check it on the
+  first staging clips.
+- (e) If starting the background task fails after it was in fact queued, the person is refunded
+  but the provider may still be paid. Canvas videos have the same gap.
+- (f) Small gaps left as they are: a clip delivered and then refunded if settling fails after the
+  version is written (same as canvas videos); a reel removed in the instant a clip starts; an
+  uploaded photo is offered only on the reel it was uploaded to; the clips page is empty when no
+  reel has a clip.
 
 ## Slice 3, as built (2026-12-22)
 
