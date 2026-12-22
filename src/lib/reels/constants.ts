@@ -17,3 +17,14 @@ export const REEL_STATE_LABEL: Record<ReelStatus, string> =
 export const ideasPath = (slug: string, productId: string) => `${templatePath(slug, productId)}/ideas`;
 export const reelsPath = (slug: string, batchId: string, reelId?: string) =>
   `/clients/${slug}/scripts/template/reels/${batchId}${reelId ? `#reel-${reelId}` : ""}`;
+
+/** Writing ideas for a product and a concept (D692): its own kind of background job. */
+export const REEL_IDEAS_JOB_KIND = "template-reel-ideas";
+/** The lines of writing ideas, in order. */
+export const IDEAS_STEPS = [
+  { now: "Reading the concept and the product…", done: "Read the concept and the product" },
+  { now: "Writing ideas…", done: "Ideas written" },
+] as const;
+export const IDEAS_FAILED = "Could not write ideas. Try again.";
+/** The product has no answer for a detail every idea needs. */
+export const IDEAS_NO_ROOM = (detail: string) => `Add more answers to "${detail}" on the product to get ideas.`;
