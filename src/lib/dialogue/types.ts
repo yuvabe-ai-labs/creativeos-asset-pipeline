@@ -25,6 +25,8 @@ export type StoredLine = {
   text: string;
   delivery: string;
   language: string;
+  /** The speaker as the line named them when the plan was written; absent on plans before it. */
+  saidBy?: string;
 };
 
 /** A person of the clip when the plan was written: handle, picture, look and voice. */

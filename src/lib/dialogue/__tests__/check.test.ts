@@ -3,7 +3,7 @@ import { checkSpeech, fixSpeech, speechRetryFeedback, type SpeechArgs } from "..
 import type { DialogueLine, DialoguePerson } from "../lines";
 
 const line = (id: string, castId: string | null, seconds = 2, speaker?: string): DialogueLine =>
-  ({ id, text: "words", castId, speaker: speaker ?? castId ?? "narrator", narrator: castId === null && !speaker, delivery: "", language: "", seconds });
+  ({ id, text: "words", castId, speaker: speaker ?? castId ?? "narrator", saidBy: speaker ?? castId ?? "narrator", narrator: castId === null && !speaker, delivery: "", language: "", seconds });
 const people: DialoguePerson[] = [
   { castId: "ramya", name: "Ramya", handle: "ramya", refId: "n1", look: "", voice: "", isLead: true },
   { castId: "ram", name: "Ram", handle: "ram", refId: "n2", look: "", voice: "", isLead: false },

@@ -1069,6 +1069,14 @@ describe("speech on the plan (D686)", () => {
     expect(planLinesStale(p, [])).toBe(true);
     expect(planLinesStale({ ...p, lines: undefined }, [{ text: "x", speaker: "narrator" }])).toBe(false);
   });
+
+  it("says a plan is stale when a line's speaker changed, on plans that recorded who said it", () => {
+    const p = parsed();
+    const said = { ...p, lines: p.lines!.map((l) => ({ ...l, saidBy: "Ramya" })) };
+    expect(planLinesStale(said, [{ text: "Hi!", speaker: "Ramya" }])).toBe(false);
+    expect(planLinesStale(said, [{ text: "Hi!", speaker: "Ram" }])).toBe(true);
+    expect(planLinesStale(p, [{ text: "Hi!", speaker: "Ram" }])).toBe(false);
+  });
 });
 
 describe("rendering a plan with lines (D686)", () => {

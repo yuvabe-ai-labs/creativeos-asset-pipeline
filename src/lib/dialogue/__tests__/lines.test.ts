@@ -26,6 +26,14 @@ describe("dialogueLines (D686)", () => {
     expect(lines[0]).toMatchObject({ castId: null, narrator: false, speaker: "Shopkeeper" });
     expect(unlinked).toEqual(["Shopkeeper"]);
   });
+  it("follows a changed speaker over an old cast id, and keeps the id when the name is ambiguous", () => {
+    const { lines } = dialogueLines([
+      { text: "Hi!", speaker: "Ramya", castId: "ram" },
+      { text: "Hey", speaker: "Priya", castId: "b" },
+    ], [...cast, { id: "a", name: "Priya" }, { id: "b", name: "Priya" }]);
+    expect(lines.map((l) => l.castId)).toEqual(["ramya", "b"]);
+    expect(lines.map((l) => l.saidBy)).toEqual(["Ramya", "Priya"]);
+  });
   it("never joins a name two cast members share", () => {
     const { lines } = dialogueLines([{ text: "Hey", speaker: "Priya" }], [{ id: "a", name: "Priya" }, { id: "b", name: "priya" }]);
     expect(lines[0].castId).toBeNull();

@@ -149,6 +149,7 @@ function asStoredLines(raw: unknown): StoredLine[] | undefined {
     ? [{
         id: l.id, castId: typeof l.castId === "string" && l.castId ? l.castId : null, speaker: str(l.speaker),
         narrator: l.narrator === true, text: l.text, delivery: str(l.delivery), language: str(l.language),
+        ...(typeof l.saidBy === "string" ? { saidBy: l.saidBy } : {}),
       }]
     : []));
   return out.length > 0 ? out : undefined;
@@ -805,8 +806,12 @@ export const PLAN_LINES_STALE_MESSAGE = "The lines changed in the script. Write 
  */
 export function planLinesStale(plan: MultishotPlan, current: VoLine[] | undefined): boolean {
   if (!plan.lines?.length) return false;
-  const now = (current ?? []).map((l) => l.text.trim()).filter(Boolean);
-  return now.length !== plan.lines.length || plan.lines.some((l, i) => l.text !== now[i]);
+  const now = (current ?? []).filter((l) => l.text.trim());
+  const saidBy = (l: VoLine) => (l.speaker ?? "").trim() || "narrator";
+  return now.length !== plan.lines.length || plan.lines.some((l, i) =>
+    l.text !== now[i].text.trim() ||
+    // D687 — a changed speaker too, on plans that recorded who each line was said by.
+    (l.saidBy !== undefined && l.saidBy !== saidBy(now[i])));
 }
 
 /**

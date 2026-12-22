@@ -24,6 +24,8 @@ export type DialogueLine = {
   castId: string | null;
   /** The cast name when joined, "narrator", or the script's own name for an unjoined speaker. */
   speaker: string;
+  /** The speaker as the line itself names them, so a later change of speaker is seen (planLinesStale). */
+  saidBy: string;
   narrator: boolean;
   delivery: string;
   language: string;
@@ -56,13 +58,17 @@ export function dialogueLines(
     const raw = (l.speaker ?? "").trim();
     const narrator = !raw || raw === "narrator";
     const byId = l.castId ? cast.find((c) => c.id === l.castId) : undefined;
-    const member = narrator ? undefined : byId ?? named(raw);
+    // The name wins when it plainly names someone else: the speaker was changed after the line was
+    // linked, and the old cast id would put the line in the wrong mouth.
+    const byName = named(raw);
+    const member = narrator ? undefined : byName && byId && byName.id !== byId.id ? byName : byId ?? byName;
     if (!narrator && !member && !unlinked.includes(raw)) unlinked.push(raw);
     return {
       id: `L${i + 1}`,
       text: l.text.trim(),
       castId: member?.id ?? null,
       speaker: narrator ? "narrator" : member?.name ?? raw,
+      saidBy: narrator ? "narrator" : raw,
       narrator,
       delivery: l.delivery?.trim() ?? "",
       language: l.language?.trim() ?? "",

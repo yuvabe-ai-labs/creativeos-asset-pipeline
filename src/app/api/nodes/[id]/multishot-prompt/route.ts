@@ -461,7 +461,7 @@ export async function POST(
                   // same later and a change to the script's lines can be seen.
                   ...(lines.length > 0
                     ? {
-                        lines: lines.map(({ id, castId, speaker, narrator, text, delivery, language }) => ({ id, castId, speaker, narrator, text, delivery, language })),
+                        lines: lines.map(({ id, castId, speaker, saidBy, narrator, text, delivery, language }) => ({ id, castId, speaker, saidBy, narrator, text, delivery, language })),
                         people: people.map(({ castId, handle, name, refId, look, voice }) => ({ castId, handle, name, refId, look, voice })),
                       }
                     : {}),
