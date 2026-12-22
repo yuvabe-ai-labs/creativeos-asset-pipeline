@@ -2,7 +2,17 @@ import "server-only";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { scriptPeopleMap, type ScriptPeopleMap } from "@/lib/scripts/script-people-map";
 
-type Row = { id: string; script_id: string | null; active: { shots: unknown } | { shots: unknown }[] | null };
+type Row = {
+  id: string;
+  script_id: string | null;
+  assets_script_id: string | null;
+  storyboard_script_id: string | null;
+  active: { shots: unknown } | { shots: unknown }[] | null;
+};
+
+/** The saved script a Script node came from: its own `scriptId` (D686), or for an older node the
+ *  one frozen in its assets or storyboard. */
+const savedScriptId = (r: Row): string | null => r.script_id || r.assets_script_id || r.storyboard_script_id || null;
 
 function labelsOf(row: Row): string[] {
   const active = Array.isArray(row.active) ? row.active[0] : row.active;
@@ -19,14 +29,14 @@ async function load(clientId: string, filter: { canvasId: string } | { scriptNod
   const supabase = createServerSupabase();
   let q = supabase
     .from("nodes")
-    .select("id, script_id:data->assets->>scriptId, active:node_versions!nodes_active_version_fk(shots:output->visual_script->shots), canvases!inner(client_id)")
+    .select("id, script_id:data->>scriptId, assets_script_id:data->assets->>scriptId, storyboard_script_id:data->storyboard->>scriptId, active:node_versions!nodes_active_version_fk(shots:output->visual_script->shots), canvases!inner(client_id)")
     .eq("type", "script")
     .eq("canvases.client_id", clientId);
   q = "canvasId" in filter ? q.eq("canvas_id", filter.canvasId) : q.eq("id", filter.scriptNodeId);
   const { data: nodes, error } = await q;
   if (error) throw error;
   const rows = (nodes ?? []) as unknown as Row[];
-  const scriptIds = [...new Set(rows.map((r) => r.script_id).filter((x): x is string => typeof x === "string" && !!x))];
+  const scriptIds = [...new Set(rows.map(savedScriptId).filter((x): x is string => typeof x === "string" && !!x))];
   if (scriptIds.length === 0) return {};
   // Only the cast and the shots: never the whole doc.
   const { data: scripts, error: sErr } = await supabase
@@ -38,7 +48,8 @@ async function load(clientId: string, filter: { canvasId: string } | { scriptNod
   const docOf = new Map(((scripts ?? []) as Array<{ id: string; cast: unknown; shots: unknown }>).map((s) => [s.id, s]));
   const out: Record<string, ScriptPeopleMap> = {};
   for (const r of rows) {
-    const map = scriptPeopleMap(labelsOf(r), r.script_id ? docOf.get(r.script_id) ?? null : null);
+    const id = savedScriptId(r);
+    const map = scriptPeopleMap(labelsOf(r), id ? docOf.get(id) ?? null : null);
     if (map) out[r.id] = map;
   }
   return out;

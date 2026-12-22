@@ -43,3 +43,11 @@ export function shotsForNode(map: ScriptPeopleMap | null, seeded: { shotIndexes:
     return shot ?? UNKNOWN(null);
   });
 }
+
+/** D686 — the saved script a Script node came from: its own `scriptId`, or for an older node the one
+ *  frozen in its assets or storyboard. The server reads the same three places (`db/script-people`). */
+export function savedScriptIdOf(data: Record<string, unknown>): string | null {
+  const nested = (key: string) => (data[key] as { scriptId?: unknown } | undefined)?.scriptId;
+  for (const v of [data.scriptId, nested("assets"), nested("storyboard")]) if (typeof v === "string" && v) return v;
+  return null;
+}

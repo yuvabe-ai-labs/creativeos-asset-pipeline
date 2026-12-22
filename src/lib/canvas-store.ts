@@ -18,7 +18,7 @@ import { isCollapsibleType, isShotCollapsed, withoutCollapsed } from "@/lib/canv
 import { editorConnectRefusal } from "@/lib/editor/rules";
 import { computeGenerationLocks, sameLocks } from "@/lib/editor/generation-lock";
 import type { GenerationLock } from "@/lib/editor/types";
-import { PRESENTER_REPLACED_MESSAGE, assetColumnAnchor, replacedPresenterEdges, scriptKbNode } from "@/lib/avatars/canvas";
+import { assetColumnAnchor, scriptKbNode } from "@/lib/avatars/canvas";
 import { DEFAULT_IMAGE_MODEL_ID, DEFAULT_VIDEO_MODEL_ID } from "@/lib/ai-models/default-models";
 import { withoutRetiredModel, type ImageModels, type VideoModels } from "@/lib/ai-models/model-lists";
 import { COMPOSITE_DEFAULT_MODEL_ID } from "@/lib/composite/model";
@@ -356,14 +356,8 @@ export function createCanvasStore(
 
       // Mint a uuid id — React Flow would otherwise assign `xy-edge__<src>-<tgt>`,
       // which the edges.id uuid column rejects (failing the whole save batch).
-      // D298 — a script has one presenter: another avatar's edge into it is replaced.
-      const replaced = source && target ? replacedPresenterEdges(get().nodes, get().edges, source, target) : [];
-      const kept = replaced.length ? get().edges.filter((e) => !replaced.includes(e)) : get().edges;
-      set({
-        edges: addEdge({ ...connection, id: crypto.randomUUID() }, kept),
-        ...(replaced.length && { removedEdgeIds: [...get().removedEdgeIds, ...replaced.map((e) => e.id)] }),
-      });
-      if (replaced.length) toast(PRESENTER_REPLACED_MESSAGE);
+      // D686 — a script keeps every avatar connected to it (one per cast member).
+      set({ edges: addEdge({ ...connection, id: crypto.randomUUID() }, get().edges) });
     },
     addNode: (type, position, id) =>
       set({
@@ -411,14 +405,7 @@ export function createCanvasStore(
       });
     },
     connectNodes: (sourceId, targetId) => {
-      // D298 — the gallery's path keeps one presenter per script too, announced once, here.
-      const replaced = replacedPresenterEdges(get().nodes, get().edges, sourceId, targetId);
-      const kept = replaced.length ? get().edges.filter((e) => !replaced.includes(e)) : get().edges;
-      set({
-        edges: addEdge({ source: sourceId, target: targetId, id: crypto.randomUUID() }, kept),
-        ...(replaced.length && { removedEdgeIds: [...get().removedEdgeIds, ...replaced.map((e) => e.id)] }),
-      });
-      if (replaced.length) toast(PRESENTER_REPLACED_MESSAGE);
+      set({ edges: addEdge({ source: sourceId, target: targetId, id: crypto.randomUUID() }, get().edges) });
     },
     // The counterpart to connectNodes: drop the wire, keep both nodes. Dropped edge ids MUST
     // land in removedEdgeIds — autosave sends that list as the delete set, so an edge removed

@@ -55,6 +55,11 @@ export type ScriptNodeData = {
    * storyboard is): what Fan out turns into Product and Location nodes. Absent = it had none.
    */
   assets?: ScriptCanvasAssets;
+  /**
+   * D686 — the saved script this node came from, so the canvas can read who is in each shot. Older
+   * nodes have it only inside `assets` or `storyboard`, when they came with either.
+   */
+  scriptId?: string;
 };
 
 /** D298 — an avatar on the canvas. Only the id: the avatar is read live, so a name, face or

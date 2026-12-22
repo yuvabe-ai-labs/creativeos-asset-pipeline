@@ -23,7 +23,7 @@ type Props = {
 };
 
 // D298 — the gallery's Avatars tab: the client's saved avatars. Drag a tile onto the canvas, or
-// onto a Script to make it the presenter; or use a tile's button.
+// onto a Script to add it to that script's people (D686); or use a tile's button.
 export function GalleryAvatarsTab({ clientId, connectToNodeId, defaultPosition, onDone }: Props) {
   const clientSlug = useClientSlug();
   const avatars = useLibraryAvatars(clientId);

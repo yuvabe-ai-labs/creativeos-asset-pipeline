@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { scriptPeopleMap, shotsForNode } from "../script-people-map";
+import { savedScriptIdOf, scriptPeopleMap, shotsForNode } from "../script-people-map";
 
 const doc = {
   cast: [
@@ -46,5 +46,14 @@ describe("shotsForNode", () => {
   });
   it("is every shot unknown without a map", () => {
     expect(shotsForNode(null, { shotIndexes: [0, 1], positions: 2 }).every((s) => s.onScreen === null)).toBe(true);
+  });
+});
+
+describe("savedScriptIdOf (D686)", () => {
+  it("reads the node's own id first, then an older node's assets or storyboard", () => {
+    expect(savedScriptIdOf({ scriptId: "own", assets: { scriptId: "a" } })).toBe("own");
+    expect(savedScriptIdOf({ assets: { scriptId: "a" }, storyboard: { scriptId: "b" } })).toBe("a");
+    expect(savedScriptIdOf({ storyboard: { scriptId: "b" } })).toBe("b");
+    expect(savedScriptIdOf({ title: "pasted" })).toBeNull();
   });
 });
