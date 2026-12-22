@@ -325,6 +325,12 @@ text, 6 of 6 new takes were right, with no face changing. The new takes are 360p
 the new form, not by the writer. Which part of the wording did it (the look, the listener, "Only X's
 lips move", or no separate block at the top) was not separated.
 
+**Three people, four lines.** A harder production shot (Nirmala, Alya and Devi, four lines in one 14 s
+clip) was wrong in all 3 of the team's takes: a line missing and a look to the camera in one, Alya's
+face turning into Devi's for the last line in two. With the new form, 2 takes at 360p had the right
+speaker on every line. One still turned Alya's face into Devi's, at the close-up on her at the end.
+Wording does not fix that face change; a still for that moment may.
+
 **Off-screen lines.** In production, a line sent as "Voiceover, off-screen" was mouthed by the person
 standing in the shot. This design's wording ("Nobody on screen speaks", both people told to keep their
 mouths closed) did not stop it: 0 of 4 takes on Omni at 360p. A second wording gave the voice to "a
@@ -332,14 +338,23 @@ narrator who is not in the scene" and described the woman's lips as closed and a
 still 0 of 4 fully right: in 2 takes her lips moved only over the first words, in 2 she mouthed the
 line. A third, much stricter wording (called a silent shot, lips and jaw described from the first frame
 to the last, no voice in the first second, mouth movement listed under what to avoid) gave 1 clean take
-of 2, with a very slight parting of the lips in the other. **That is promising but too few takes to
-rely on, so the rule below stays until it is tested on more shots.** Takes the team made of the same shot with no line in the request did not have the problem.
+of 2 on Omni, with a very slight parting of the lips in the other, and one clean take each on HappyWan
+and H3 Max at 480p (sent as an "Avoid:" line, since neither has a negative field). **This is the form
+the prompt uses**, with
+leaving the line out kept as the fallback. Takes the team made of the same shot with no line in the request did not have the problem.
 
 Changes this asks for:
 
-- **An off-screen line from someone visible in the shot is not sent to Omni.** The shot is made without
-  it and the voice is added afterwards. Where that voice comes from and who adds it is not designed yet,
-  so it is an open question in §15. An off-screen line over a shot with nobody in it is still sent.
+- **An off-screen line from someone visible in the shot is sent as a silent shot.** The prompt calls the
+  shot silent and says nobody in the picture talks, mouths, whispers or lip-syncs. It describes the lips
+  and jaw of every person on screen as closed and still from the first frame to the last. It calls the
+  voice a separate studio recording laid over the finished picture, which nobody in the shot hears or
+  reacts to, and gives that voice no name from the cast. The first second has no voice. Talking, lip
+  sync, moving lips, open mouth, visible teeth and jaw movement go into what to avoid: the negative
+  field where the model has one, an "Avoid:" line where it does not. Code writes this form; the writer
+  only marks the line as off-screen. If the takes still show moving lips, the fallback is to make the
+  shot without the line and add the voice afterwards; how that voice is made is open (§15). An
+  off-screen line over a shot with nobody in it is sent as today.
 - **Every line carries both looks.** The speaker and the person spoken to are named with their picture
   and their look on each line, and everyone else on screen is told to keep their mouth closed.
 - **Code works out `runsInto`** from the speaking time (`neededSeconds`) and the shot's length. It is
