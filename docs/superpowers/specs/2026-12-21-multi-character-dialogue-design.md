@@ -65,12 +65,17 @@ says its line (`voSpeaker`, D648). This design uses those ids end to end and sto
 
 ### Several avatars on one script
 
-Today a Script node uses one avatar: the newest one connected to it (`getScriptPresenterSource`).
-Connecting a second quietly replaces the first, and anyone else has to be wired into each prompt
-node by hand (D436). With this design a Script node takes one avatar per cast member.
+Before this design a Script node used one avatar: the newest one connected to it. Connecting a
+second quietly replaced the first, and anyone else had to be wired into each prompt node by hand
+(D436). With this design a Script node takes one avatar per cast member.
 
 - **Joined by id.** Each Avatar node connected to the script is the cast member with the same
-  `avatarId`. With one avatar connected, everything behaves as it does today.
+  `avatarId`. With one avatar connected, everything behaves as before.
+- **Connecting adds, never replaces.** When a script is added to a canvas, the lead's avatar and
+  the rest of the cast's land connected (refining D479, where the rest landed unconnected). An
+  avatar dropped on a script that already has one goes to the next place in the stack.
+- **A script with no saved cast** uses only its newest avatar, as before, and the Script node says
+  so on the others.
 - **An avatar the cast does not have.** The Script node shows it as "Not in this script's cast",
   with a picker of the cast members who have no avatar yet. Picking one sets that cast member's
   `avatarId` in the script, the same field the script page sets.
@@ -83,14 +88,16 @@ node by hand (D436). With this design a Script node takes one avatar per cast me
 ### In this shot, per person
 
 The single "In this shot" switch becomes a **People** list on the prompt node, one row per avatar
-the script brings. It replaces `PresenterSwitch` everywhere it shows today (Multishot prompt, Shot
-prompt, Video Gen), so the switch looks and behaves the same on every screen.
+the script brings. It replaces `PresenterSwitch` everywhere it showed (the Multishot and Shot prompt
+focus views), so the switch looks and behaves the same on every screen. Video Gen never had the
+switch; it follows the people in the shot instead: a model is unavailable when it cannot take any
+of their faces, and the presenter notes and the default voice apply only when one person is in.
 
 Each row has the face, the name, the switch and one line saying why it is on or off:
 
 | State | Switch | Line under the name |
 |---|---|---|
-| The script puts them on screen in these shots | on | "On screen in shots 1 and 3, from the script" |
+| The script puts them on screen in these shots | on | "On screen in S1 and S3, from the script" |
 | The script keeps them out of every shot here | off | "Not on screen in these shots. Their lines are heard, not seen." |
 | The script does not say who is on screen | on (D438) | "In every shot unless you switch it off" |
 | Set by hand | as set | "Set by you" and a "Use the script's" link |
@@ -99,11 +106,12 @@ Each row has the face, the name, the switch and one line saying why it is on or 
   this node's shots, and out when it puts them in none. Where the script does not say, the D438
   default (on) stays. How it is worked out is below.
 - **A choice by hand sticks**, per person, until "Use the script's" clears it.
-- **Switched off with an on-camera line here:** the row says "Ramya has a line on camera in shot 2.
-  With her switched off, it is said off-screen." The checks in §6 then place the line off-screen.
+- **Switched off with an on-camera line here:** the row says "Ramya has a line on camera in S2.
+  With them switched off, it is said off-screen." The checks in §6 then place the line off-screen.
+  Shots are named by the script's labels (S1, S2), as the script page names them.
 - **Switched on with nobody's line:** no warning. A person can be in a shot without speaking.
-- **Avatars wired straight into the node** (D436) are listed too, marked "Connected to this node",
-  with no switch: they are always sent, and taking them out means removing the connection.
+- **Avatars wired straight into the node** (D436) are not repeated in People. They show in the
+  node's input list above it, with their own remove control, and are always sent.
 - **What switching changes.** An avatar switched off sends no picture, is left out of the cast block
   for this node, and cannot be named as on screen. Its lines stay, as off-screen.
 
@@ -126,9 +134,9 @@ inShotDefault({ castId, shots }) → { inShot: boolean, why: Reason }
 |---|---|---|
 | The avatar is not linked to a cast member | on | "Not linked to anyone in the script" |
 | No shot of this node can be traced to a script shot | on | "The script doesn't say who is in these shots" |
-| On screen in at least one known shot | on | "On screen in shots 1 and 3, from the script" |
-| Not on screen in any known shot, but some shots are not known | on | "Not in shots 1 and 2; shot 3 isn't in the script" |
-| A known shot's text or line names them, but its on-screen list leaves them out | on | "Shot 2 mentions Ramya" |
+| On screen in at least one known shot | on | "On screen in S1 and S3, from the script" |
+| Not on screen in any known shot, but some shots are not known | on | "Not in S1 and S2; the other shots aren't in the script" |
+| A known shot's text or line names them, but its on-screen list leaves them out | on | "S2 mentions Ramya" |
 | Not on screen in any shot, and every shot is known | off | "Not on screen in these shots" |
 
 - **Off only when certain.** The switch defaults to off in one case only: every shot of this node is
@@ -161,6 +169,9 @@ explain it: with one attached, operators switched the person off 12 times in 23,
 when one is attached" to the rule leaves it at 70 of 101 ("off when any scene picture is attached":
 71). Nothing else in the node tells these cases apart, so the rule stays as above, and these stay a
 choice made by hand, which the row's "Set by you" keeps.
+
+Run again on 22 Dec 2026 with the shipped `inShotDefault` on the same saved survey: 70 of 101, and
+34 of 41 when it says off, the same as the rule measured above.
 
 ### What the writer gets
 
@@ -283,7 +294,10 @@ No migration. Every new field sits in JSON already stored:
 - `look` on a cast member, in the script doc. Optional; docs saved before it read as empty.
 - `castId` on a `VoLine`, in the node's data. Optional; lines without it are linked once (§4).
 - `presenters` on a prompt node: the "In this shot" choice per avatar node id, only for people
-  switched by hand. The old single `presenter` key is read as the choice for the script's lead.
+  switched by hand. The old single `presenter` key is read as the choice for the script's lead, and
+  cleared once the lead's switch is set or reset in the People list.
+- `scriptId` on a Script node: the saved script it came from, so who is in each shot can be read
+  for any script. Older nodes have it only inside `assets` or `storyboard`, and are read from there.
 - `speech` and `listeners` on a beat, in the plan saved on each prompt version. Optional; a plan
   without them renders as today.
 
