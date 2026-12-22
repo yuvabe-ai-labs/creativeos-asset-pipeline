@@ -479,7 +479,7 @@ describe("each model's own rules (D615)", () => {
 
   it("bumps every prompt id", () => {
     expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@30");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@27");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@28");
     expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@26");
   });
 });

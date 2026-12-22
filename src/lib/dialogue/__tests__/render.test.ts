@@ -22,18 +22,18 @@ describe("shotSpeech (D686, D687)", () => {
     });
     expect(text).toBe(
       "Ramya (@[Ramya](n1), the woman in the pink kurta; voice: woman, 30s, Tamil accent) says on camera to Ram (@[Ram](n2), the man in the navy t-shirt), warm and quick: \"This one is apt!\" " +
-      "Only Ramya's lips move. Open palm on 'apt'. Ram listens: turns to her, mouth closed.",
+      "Only Ramya's lips move. Ramya's gesture: open palm on 'apt'. Ram listens: turns to her, mouth closed.",
     );
   });
 
   it("names a voice reference instead of describing the voice when one is sent", () => {
     const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya"], speech: [entry("L1", { to: "camera" })] }, prevBeat: null, lines, people, voiceRefs: { ramya: 1 } });
-    expect(text).toBe("Ramya (@[Ramya](n1), the woman in the pink kurta) says on camera to the camera, in the voice of @Audio 1: \"This one is apt!\" Only Ramya's lips move.");
+    expect(text).toBe("Ramya (@[Ramya](n1), the woman in the pink kurta) says on camera straight to the camera, in the voice of @Audio 1: \"This one is apt!\" Only Ramya's lips move.");
   });
 
   it("closes the mouth of everyone else on screen who is not listed as a listener", () => {
     const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya", "ram"], speech: [entry("L1", { to: "camera" })] }, prevBeat: null, lines, people });
-    expect(text).toContain("Ram (@[Ram](n2), the man in the navy t-shirt) keeps their mouth closed.");
+    expect(text).toContain("Ram (@[Ram](n2), the man in the navy t-shirt) stays silent, mouth closed.");
   });
 
   it("sends a line heard over a shot with people in it as a silent shot, with no name or reference on the voice", () => {
@@ -87,8 +87,14 @@ describe("shotSpeech, short form (D687)", () => {
     );
     expect(isSilentShotPrompt(text)).toBe(true);
   });
+  it("names the person spoken to with their picture only", () => {
+    const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya", "ram"], speech: [entry("L1", { to: "ram", listeners: [{ who: "ram", does: "nods" }] })] }, prevBeat: null, lines, people, short: true });
+    expect(text).toContain("says on camera to Ram (@[Ram](n2)):");
+    expect(text).toContain("Ram listens: nods, mouth closed.");
+    expect(text).not.toContain("navy t-shirt");
+  });
   it("closes everyone else's mouth in one sentence", () => {
     const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya", "ram"], speech: [entry("L1", { to: "camera" })] }, prevBeat: null, lines, people, short: true });
-    expect(text.endsWith("Only Ramya's lips move. Everyone else keeps their mouth closed.")).toBe(true);
+    expect(text.endsWith("Only Ramya's lips move. Everyone else stays silent, mouth closed.")).toBe(true);
   });
 });

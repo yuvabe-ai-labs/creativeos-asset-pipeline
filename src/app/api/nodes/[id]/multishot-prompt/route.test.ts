@@ -820,7 +820,7 @@ describe("POST multishot-prompt — lines in their shots (D686)", () => {
       "Shot 1's lines need about 3 s; the shot is 2 s. Lengthen it or move a line.",
       "Shot 2's lines need about 3 s; the shot is 2 s. Lengthen it or move a line.",
     ]);
-    expect(prompt).toContain('says on camera to the camera: "Hi there!"');
+    expect(prompt).toContain('says on camera straight to the camera: "Hi there!"');
     expect(prompt).toContain('Voiceover, off-screen: "Sale today." Nobody on screen speaks.');
     expect(prompt).not.toContain("Spoken over the whole sequence");
   });

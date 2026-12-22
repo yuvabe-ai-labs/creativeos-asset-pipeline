@@ -14,7 +14,6 @@ export const isSilentShotPrompt = (prompt: string) => /\b(?:This is a silent sho
 /** The beat fields the speech is built from (a MultishotBeat has them). */
 export type SpokenBeat = { cutId: string; speech?: PlacedLine[]; people?: string[] | null };
 
-const capFirst = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const clause = (s: string) => s.trim().replace(/[.\s]+$/, "");
 const inLanguage = (l: StoredLine) => {
   const lang = l.language.trim();
@@ -50,9 +49,16 @@ export function shotSpeech(args: {
     const voice = sayVoice ? `voice: ${p.voice}` : "";
     if (named.has(p.castId)) return voice ? `${p.name} (${voice})` : p.name;
     named.add(p.castId);
+    return citeFirst(p, voice);
+  };
+  const citeFirst = (p: StoredPerson, voice: string) => {
     const pic = p.refId ? `@[${p.name}](${p.refId})` : "";
     const inner = [[pic, p.look].filter(Boolean).join(", "), voice].filter(Boolean).join("; ");
     return inner ? `${p.name} (${inner})` : p.name;
+  };
+  const brief = (p: StoredPerson) => {
+    named.add(p.castId);
+    return p.refId ? `${p.name} (@[${p.name}](${p.refId}))` : p.name;
   };
   // Unknown (null/absent) means the script does not say: someone may be on screen.
   const visible = (castId: string | null) => !castId || beat.people == null || beat.people.includes(castId);
@@ -83,7 +89,10 @@ export function shotSpeech(args: {
     const quote = `"${l.text}"`;
 
     if (s.onScreen && speaker) {
-      const target = s.to === "camera" ? " to the camera" : byHandle(s.to) ? ` to ${cite(byHandle(s.to)!, false)}` : "";
+      const to = byHandle(s.to);
+      // In the short form the person spoken to is named with their picture only (the picture carries
+      // the look), so a two-person line still fits a 512-character shot.
+      const target = s.to === "camera" ? " straight to the camera" : to ? ` to ${short && !named.has(to.castId) ? brief(to) : cite(to, false)}` : "";
       const who = cite(speaker, true);
       const ref = voiceRefs[speaker.castId] ? `, in the voice of @Audio ${voiceRefs[speaker.castId]}` : "";
       const listening = s.listeners.flatMap((x) => {
@@ -96,11 +105,11 @@ export function shotSpeech(args: {
         .filter((id) => id !== speaker.castId && !s.listeners.some((x) => byHandle(x.who)?.castId === id))
         .flatMap((id) => (person(id) ? [person(id)!] : []));
       const quiet = short
-        ? (others.length > 0 ? ["Everyone else keeps their mouth closed."] : [])
-        : others.map((p) => `${cite(p, false)} keeps their mouth closed.`);
+        ? (others.length > 0 ? ["Everyone else stays silent, mouth closed."] : [])
+        : others.map((p) => `${cite(p, false)} stays silent, mouth closed.`);
       parts.push([
         `${who} says on camera${target}${ref}${delivery}${inLanguage(l)}: ${quote} Only ${speaker.name}'s lips move.`,
-        s.gesture.trim() ? `${capFirst(clause(s.gesture))}.` : "",
+        s.gesture.trim() ? `${speaker.name}'s gesture: ${clause(s.gesture)}.` : "",
         ...listening,
         ...quiet,
       ].filter(Boolean).join(" "));

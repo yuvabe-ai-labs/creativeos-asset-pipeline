@@ -1090,7 +1090,7 @@ describe("rendering a plan with lines (D686)", () => {
     const out = renderPlan(plan, two, OMNI, ["n1"], [{ text: "Sale today.", speaker: "narrator" }]);
     expect(out).not.toContain("Spoken over the whole sequence");
     expect(out.split("\n")[0]).toBe('[0-4s] A shop front. Voiceover, off-screen: "Sale today." Nobody on screen speaks.');
-    expect(out.split("\n")[1]).toMatch(/^\[4-8s\] Ramya waves\. Ramya \(.+, pink kurta; voice: woman, 30s\) says on camera to the camera: "Come in!" Only Ramya's lips move\.$/);
+    expect(out.split("\n")[1]).toMatch(/^\[4-8s\] Ramya waves\. Ramya \(.+, pink kurta; voice: woman, 30s\) says on camera straight to the camera: "Come in!" Only Ramya's lips move\.$/);
     expect(out).not.toContain("@[");
   });
 
