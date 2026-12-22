@@ -10942,3 +10942,57 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Refines.** D675, D678, D679.
 
 **Originated →** the task reviews and the whole-branch review of slice 1b ([2026-12-18-template-reels-1b-rework.md](../plans/2026-12-18-template-reels-1b-rework.md)).
+
+### D681 — Add product reads the product, not the brand KB *(recorded 2026-12-22; changes D669, D503 for one page)*
+
+**Decision.** Fill in details reads the product's page and its pictures and nothing else. Where both say something, the page wins. The brand KB is not read. Skin's "Can't claim" detail is removed. Add product checks nothing about the brand KB, market research or any other setup step, and the Scripts page opens without a brand KB, for now. New script and Paste a script keep their own conditions.
+
+**Why.** One client can hold several brands and many products. On staging a Cetaphil cleanser added under a property client came back with "Can't claim: guarantees property availability" and "Who: premium home seekers". With the KB gone nothing fills "Can't claim": a pack or a shop page does not say what it can't claim.
+
+**Rejected.** Keeping the brand KB as a third source. Keeping "Can't claim" to be typed by hand. A separate way into this flow for a client with no KB.
+
+**Changes.** D669 (the sources of a reading). D503 no longer guards the Scripts page or the two Add product pages; it still guards the canvases, the avatars and writing a script.
+
+**Originated →** [2026-12-22-template-reels-product-link-design.md](2026-12-22-template-reels-product-link-design.md) §1, §4.
+
+### D682 — A product page link brings pictures and words in one read *(recorded 2026-12-22; fills the to-do in D669's spec §8)*
+
+**Decision.** On Add product a person pastes the product's page and presses Get pictures. One background read brings the page's words, kept for Fill in details and never shown, and its pictures. At most 20 pictures are offered. The product's own gallery always comes first and is ticked; the rest of the page's pictures fill what room is left and are unticked. A product still holds 12. The link is optional and is kept on the saved product. Fill in details never reads the page itself: Get pictures is the only thing that does.
+
+**Why.** A shop page has 40 to 80 pictures and a product holds 12, so removing what isn't wanted would take dozens of clicks; a wrong first guess takes a few. Where to buy and the full claims are on the page, not on the pack.
+
+**Rejected.** Everything shown, then pruned. Only the gallery (needs work per shop, and a wrong guess hides the right picture). Following links or searching the brand's site.
+
+**Originated →** [2026-12-22-template-reels-product-link-design.md](2026-12-22-template-reels-product-link-design.md) §3, §4, §6.
+
+### D683 — Scene details may be suggested; facts never *(recorded 2026-12-22; changes D669's "never invents")*
+
+**Decision.** A category's detail has a second tick, "Suggest when not found". For Skin it is on for Who, Moment of use and Visible on camera. When the sources give such a detail fewer than three values, the app adds suggestions up to three (one, for a detail that holds a single line, and only when it is empty), each marked Suggested. Once a person has added, changed or removed anything in a detail, a later reading adds no more suggestions to it. A detail without the tick is found or Not found.
+
+**Why.** Slice 3's ideas are told apart by who, when and what is shown, and a shop page rarely says them. The spike suggested them and the ideas were better for it. A tick keeps a fact such as Concern from being made up.
+
+**Rejected.** Letting the app judge from a detail's name and hint. Suggesting for every detail ticked "changes between ideas" (Concern is ticked and is a fact). Bringing a removed suggestion back reworded.
+
+**Originated →** [2026-12-22-template-reels-product-link-design.md](2026-12-22-template-reels-product-link-design.md) §4 "Suggestions", §6.
+
+### D684 — Every product carries what a reel may say about it *(recorded 2026-12-22)*
+
+**Decision.** Every product, in every category, has a list "What a reel may say about it": each separate claim the page or the pack makes, one short line each. Nothing in it is suggested. An answer or a claim taken from the page carries the page's own words, and the app checks those words are on the page; one that fails is dropped, and a detail then takes what the pictures say or shows Not found. Answers from pictures are not checked this way. Slice 3 holds ideas and scripts to this list.
+
+**Why.** It replaces "Can't claim" with something a source can fill, and makes every claim in a reel traceable.
+
+**Rejected.** Making it one of a category's details (every category needs it, and it must never be suggested). Trusting the model's own word that an answer is on the page.
+
+**Originated →** [2026-12-22-template-reels-product-link-design.md](2026-12-22-template-reels-product-link-design.md) §4; the spike's findings, question 1.
+
+### D685 — How the page read runs and is stored *(recorded 2026-12-22; refines D682)*
+
+**Decision.** The read is a background job of kind `product-page-read`, run by a Trigger.dev task, one attempt. It runs Apify's `apify~website-content-crawler` on the one page through the app's existing runner, which records the cost against the client. It also asks for the page once by a plain request, because the crawler's copy named only the first gallery picture of the page it was checked on, and the plain copy named all ten. Every offered picture is copied into the app's storage during the read, so the grid shows only pictures the app holds and ticking costs nothing; a picture that can't be copied or is under 200 px on a side is not offered. The server only ever requests public https addresses, checked at every redirect. The page's words stay on the job's result. `client_products` gains `page_url` and `page_job_id`. "What a reel may say" is stored inside `details`.
+
+**Why.** Copying while reading removes a second step and its failure states from the screen, and lets a picture's real size be checked. Job rows are never deleted, so a saved product finds its page's words again.
+
+**Rejected.** Copying a picture when it is ticked (a request that downloads from an address a web page supplied, and a failure state per tile). A column for the page's words. The brand KB's website import (it follows links and reads no words).
+
+**Accepted cost.** Up to 20 pictures are stored per read whether or not they are ticked.
+
+**Originated →** the plan, [2026-12-22-template-reels-product-link.md](../plans/2026-12-22-template-reels-product-link.md).

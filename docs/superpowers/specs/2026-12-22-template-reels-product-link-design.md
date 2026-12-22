@@ -1,6 +1,6 @@
 # Reels from a template: the product page link, and details without the brand KB — design
 
-*2026-12-22 · status: awaiting Cyril's approval · changes
+*2026-12-22 · status: approved by Cyril, 2026-12-22 (decisions D681–D685) · changes
 [Add product](2026-12-17-template-reels-add-product-design.md) (its §4 "sources", §4 "never
 invents" and §8) and builds on [Script from a template](2026-12-09-template-reels-design.md).
 Everything in those two that this page does not mention still holds.*
@@ -80,7 +80,8 @@ The link is optional. A person can still upload pictures and never paste one.
   rest of the page's pictures only fill what room is left under 20.
 - The product's own gallery is shown first and ticked. When the app cannot tell which pictures
   those are, nothing is ticked and the person picks.
-- A ticked picture is copied into the app, so it stays when the shop changes its page.
+- Every picture offered is already copied into the app (D685), so a chosen one stays when the
+  shop changes its page.
 - Ticking a 13th picture is refused with a line saying a product holds 12.
 - Pictures chosen from a page behave like uploaded ones from then on: the first is the main
   picture, any can be removed.
@@ -146,7 +147,10 @@ The link is optional. A person can still upload pictures and never paste one.
 **Getting in**
 - Add product checks nothing about the brand KB, market research or any other step of the
   client's setup, for now (Cyril, 2026-12-22). It needs only a category that is switched on.
-- From a template stays where it is, on the Scripts page (see Open, question 1).
+- From a template stays where it is, on the Scripts page. **The Scripts page opens without a
+  brand KB, for now** (Cyril, 2026-12-22), so a client with no KB can reach it. Writing a new
+  script still needs the brand KB: New script and Paste a script keep their own conditions and
+  say why when refused.
 
 **When things go wrong**
 - **Not a web address:** the box says so before anything is sent.
@@ -155,8 +159,7 @@ The link is optional. A person can still upload pictures and never paste one.
   stays.
 - **The page is read but has no usable pictures:** the screen says so. Its words are still used
   by Fill in details.
-- **A picture from the page can't be copied in:** that picture says so and can be tried again;
-  the others stay.
+- **A picture from the page can't be copied in:** it is not offered. The others are.
 - **The link is not a product's page** (a shop's front page, a list of products): the app does
   not judge this. The person sees many unticked pictures and thin details.
 
@@ -224,6 +227,7 @@ The link is optional. A person can still upload pictures and never paste one.
 - The page's pictures show gallery first and ticked.
 - At most 20 pictures from a page are shown, the gallery always first.
 - This flow checks nothing about the brand KB or any other step, for now.
+- The Scripts page opens without a brand KB, for now.
 
 **My calls (correct any)**
 - "Suggest when not found" is a new tick in Admin › Templates. This adds to that page, which
@@ -235,22 +239,19 @@ The link is optional. A person can still upload pictures and never paste one.
 - Fill in details reuses the page's words from the last Get pictures and never reads the page.
 - Ticks are not kept across a reload until Fill in details is pressed.
 - Nothing in "What a reel may say" is ever suggested.
-- A ticked picture is copied into the app.
+- Pictures are copied into the app while the page is read, not when ticked (D685).
 - The link is kept on the saved product.
 - Old Brand KB answers stay until the next Fill in details.
+- New script and Paste a script keep their brand KB and market research conditions.
 - A page that isn't a product's page is not detected.
 - A new link keeps what was already ticked.
 
 **Open (for Cyril)**
-1. **How does a client with no brand KB reach this?** From a template is a button on the Scripts
-   page, and the Scripts page itself opens only when the brand KB is ready. So today a client
-   without a KB still can't get here, even with this flow disconnected. Does it need its own way
-   in, and where? This does not block building the rest.
-2. **Which pages is it tried on first?** The spike read one Purplle page. Name three to five real
+1. **Which pages is it tried on first?** The spike read one Purplle page. Name three to five real
    product pages (shops and brand sites your clients use) and they become the click-through.
    Some shops, Amazon among them, are known to refuse being read; better to learn which before
    the team does.
-3. From the earlier list, still unanswered: the three "Questions for Cyril" under slice 1b in
+2. From the earlier list, still unanswered: the three "Questions for Cyril" under slice 1b in
    the handoff.
 
 ## 8. Left to the builder (the plan)
@@ -260,8 +261,10 @@ The link is optional. A person can still upload pictures and never paste one.
   through its existing runner, which sets a time limit and records the cost. Which reader on that
   service, and what it returns, is the plan's to confirm against the service's own documentation.
   It must return one page's words and its pictures' addresses in one run, and follow no links.
-- When the gallery is larger than the room left under 12, how many are ticked; and whether a
-  ticked picture is copied in when it is ticked or when Fill in details is pressed.
+  (Checked on 2026-12-22 against one Purplle page: the read returns the words and the first
+  gallery picture; the rest of the gallery is only in the page as a plain request gets it. The
+  plan reads both.)
+- When the gallery is larger than the room left under 12, how many are ticked.
 - How the product's gallery is guessed.
 - What counts as an icon, a tiny image or a repeat.
 - The wording of each status line and each failure sentence, in the app's plain voice.
