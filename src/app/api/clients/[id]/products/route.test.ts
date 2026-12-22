@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { skinCategory } from "@/lib/products/__tests__/fixtures";
-import { emptyDetails } from "@/lib/products/answers";
+import { readyDetails, skinCategory } from "@/lib/products/__tests__/fixtures";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/dal", () => ({
@@ -28,7 +27,7 @@ import { GET, POST } from "./route";
 
 const params = Promise.resolve({ id: "client-1" });
 const PIC = "https://s/clients/client-1/products/a.jpg";
-const body = (over: Record<string, unknown> = {}) => ({ categoryId: skinCategory.id, name: "Kojic", productType: "Night cream", pictures: [{ url: PIC }], details: emptyDetails(), ...over });
+const body = (over: Record<string, unknown> = {}) => ({ categoryId: skinCategory.id, name: "Kojic", productType: "Night cream", pictures: [{ url: PIC }], details: readyDetails(), ...over });
 const post = (b: unknown) => POST(new NextRequest("http://localhost/api/clients/client-1/products", { method: "POST", body: JSON.stringify(b) }), { params });
 
 beforeEach(() => {
@@ -84,14 +83,14 @@ describe("/api/clients/[id]/products", () => {
     expect(m.addClientProduct).not.toHaveBeenCalled();
   });
   it("drops details the category doesn't ask for, without refusing", async () => {
-    const details = { ...emptyDetails(), fixed: { what_it_is: { value: " Cream ", source: "you", found: "" }, nope: { value: "x", source: "you", found: "" } } };
+    const details = { ...readyDetails(), fixed: { what_it_is: { value: " Cream ", source: "you", found: "" }, nope: { value: "x", source: "you", found: "" } } };
     const res = await post(body({ details }));
     expect(res.status).toBe(201);
     const saved = m.addClientProduct.mock.calls[0][0].form.details;
     expect(saved.fixed).toEqual({ what_it_is: { value: "Cream", source: "you", found: "" } });
   });
   it("never keeps an answer to a detail the category does not have, and passes no stored details", async () => {
-    const details = { ...emptyDetails(), variable: { skin_type: { values: [{ value: "Injected", source: "you", }], removed: [] } } };
+    const details = { ...readyDetails(), variable: { ...readyDetails().variable, skin_type: { values: [{ value: "Injected", source: "you", }], removed: [] } } };
     const res = await post(body({ details }));
     expect(res.status).toBe(201);
     expect(m.addClientProduct.mock.calls[0][0].form.details.variable.skin_type).toBeUndefined();

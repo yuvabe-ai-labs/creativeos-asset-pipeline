@@ -179,6 +179,12 @@ export function detailsForFields(d: ProductDetails, fields: readonly ScaffoldFie
   return { fixed, variable };
 }
 
+/** The details ideas are built from (the ones that change between ideas) that have no answer yet.
+ *  A product is not saved while any is left, so nobody is sent back from the ideas step. */
+export function neededForIdeas(d: ProductDetails, fields: readonly ScaffoldField[]): ScaffoldField[] {
+  return fields.filter((f) => f.changes && f.key !== PRODUCT_TYPE_FIELD_KEY && answerAsList(d, f.key).values.length === 0);
+}
+
 export function sourceLabel(source: AnswerSource | null, value: string): string {
   if (!value.trim() || !source) return NOT_FOUND;
   return SOURCE_LABEL[source];

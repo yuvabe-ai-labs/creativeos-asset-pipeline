@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { skinCategory } from "@/lib/products/__tests__/fixtures";
-import { emptyDetails } from "@/lib/products/answers";
+import { readyDetails, skinCategory } from "@/lib/products/__tests__/fixtures";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/dal", () => ({
@@ -30,8 +29,8 @@ const PID = "2b1b1b1b-1b1b-4b1b-8b1b-1b1b1b1b1b1b";
 const OTHER_CAT = "33333333-3333-4333-8333-333333333333";
 const PIC = "https://s/clients/client-1/products/a.jpg";
 const params = (productId = PID) => Promise.resolve({ id: "client-1", productId });
-const stored = { id: PID, clientId: "client-1", categoryId: skinCategory.id, name: "Kojic", productType: "Night cream", pictures: [{ url: PIC }], details: emptyDetails() };
-const body = (over: Record<string, unknown> = {}) => ({ categoryId: skinCategory.id, name: "Kojic 2", productType: "Serum", pictures: [{ url: PIC }], details: emptyDetails(), ...over });
+const stored = { id: PID, clientId: "client-1", categoryId: skinCategory.id, name: "Kojic", productType: "Night cream", pictures: [{ url: PIC }], details: readyDetails() };
+const body = (over: Record<string, unknown> = {}) => ({ categoryId: skinCategory.id, name: "Kojic 2", productType: "Serum", pictures: [{ url: PIC }], details: readyDetails(), ...over });
 const get = (productId?: string) => GET(new NextRequest("http://localhost/x"), { params: params(productId) });
 const patch = (b: unknown, productId?: string) => PATCH(new NextRequest("http://localhost/x", { method: "PATCH", body: JSON.stringify(b) }), { params: params(productId) });
 
@@ -74,7 +73,7 @@ describe("/api/clients/[id]/products/[productId]", () => {
     const old = { fixed: { routine_step: { value: "Night, last", source: "you" as const, found: "" } },
       variable: { skin_type: { values: [{ value: "Dry", source: "pictures" as const }], removed: [] } }, own: { name: false, productType: false } };
     m.getClientProduct.mockResolvedValue({ ...stored, details: old });
-    const injected = { ...emptyDetails(), variable: { skin_type: { values: [{ value: "Injected", source: "you" as const }], removed: [] } } };
+    const injected = { ...readyDetails(), variable: { ...readyDetails().variable, skin_type: { values: [{ value: "Injected", source: "you" as const }], removed: [] } } };
     const res = await patch(body({ details: injected }));
     expect(res.status).toBe(200);
     const form = m.saveClientProduct.mock.calls[0][0].form;

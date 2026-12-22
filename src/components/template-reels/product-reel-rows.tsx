@@ -6,8 +6,10 @@ import type { ScaffoldField } from "@/lib/templates/schema";
 
 /** "For the reels": each row's values as chips a person removes or adds to. Every change goes
  *  through the answer rules, so a value the person removed stays removed. */
-export function ProductReelRows({ rows, onAdd, onRemove }: {
+export function ProductReelRows({ rows, needed = [], onAdd, onRemove }: {
   rows: Array<{ field: ScaffoldField; answer: VariableAnswer }>;
+  /** The names of the rows that still need an answer before the product can be added. */
+  needed?: readonly string[];
   onAdd: (key: string, value: string) => void;
   onRemove: (key: string, value: string) => void;
 }) {
@@ -24,7 +26,10 @@ export function ProductReelRows({ rows, onAdd, onRemove }: {
         };
         return (
           <li key={field.key} className="grid gap-x-3 gap-y-1.5 py-[9px] sm:grid-cols-[10.5rem_minmax(0,1fr)] sm:items-center">
-            <span className="text-sm text-foreground/80" title={field.hint || undefined}>{field.name}</span>
+            <span className="flex flex-col text-sm text-foreground/80" title={field.hint || undefined}>
+              {field.name}
+              {needed.includes(field.name) && <span className="text-xs font-medium text-warning-text">Needs one</span>}
+            </span>
             <ProductTypesInput
               types={values}
               onChange={change}

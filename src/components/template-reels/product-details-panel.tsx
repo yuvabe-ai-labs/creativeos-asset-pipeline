@@ -5,7 +5,8 @@ import { Clock, Sparkles } from "lucide-react";
 import { ThreadStatusLines } from "@/components/journey/thread-status-lines";
 import { EditableField } from "@/components/nodes/editable-field";
 import { Button } from "@/components/ui/button";
-import { detailsForFields } from "@/lib/products/answers";
+import { detailsForFields, neededForIdeas } from "@/lib/products/answers";
+import { needsAnswer } from "@/lib/products/prepare";
 import { cleanProductLink } from "@/lib/products/page/link";
 import { mayStartReading } from "@/lib/products/read/view";
 import { cn } from "@/lib/utils";
@@ -32,7 +33,10 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
   const uploading = api.uploads.some((u) => !u.problem);
   const cannotRead = !mayStartReading({ starting: api.starting, live, pictures: form.pictures.length, uploading, pageLive: api.page.live });
   const hasForm = Boolean(form.categoryId);
-  const cannotSave = api.saving || live || uploading || !form.name.trim() || !form.productType || form.pictures.length === 0
+  // Ideas are built from these, so the product is not added without them (no trip back from step 2).
+  const needed = neededForIdeas(form.details, category?.fields ?? []).map((f) => f.name);
+  const neededLine = needed.length > 0 ? needsAnswer(new Intl.ListFormat("en", { type: "conjunction" }).format(needed)) : null;
+  const cannotSave = api.saving || live || uploading || !form.name.trim() || !form.productType || form.pictures.length === 0 || needed.length > 0
     || (!api.isNew && !api.changed);
   const { fixed, variable } = detailsForFields(form.details, category?.fields ?? []);
 
@@ -132,8 +136,8 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
             />
           </div>
           <div className="flex flex-col gap-1">
-            <h3 className={LABEL}>For the reels · add as many as fit</h3>
-            {variable.length > 0 && <ProductReelRows rows={variable} onAdd={api.addValue} onRemove={api.removeValue} />}
+            <h3 className={LABEL}>For the reels · at least one of each</h3>
+            {variable.length > 0 && <ProductReelRows rows={variable} needed={needed} onAdd={api.addValue} onRemove={api.removeValue} />}
             <ProductClaims answer={form.details.maySay} onAdd={api.addClaim} onRemove={api.removeClaim} />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
@@ -142,11 +146,12 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
             </p>
             <div className="flex flex-wrap items-center justify-end gap-2">
               {needsGet}
+              {neededLine && <p className="text-[0.8125rem] font-medium text-warning-text">{neededLine}</p>}
               <Button variant="outline" disabled={cannotRead} onClick={api.fill}>Fill in details again</Button>
               <Button variant={api.isNew ? "default" : "outline"} disabled={cannotSave} onClick={api.submit}>
                 {api.isNew ? (api.saving ? "Adding…" : "Add product") : api.saving ? "Saving…" : "Save changes"}
               </Button>
-              {api.nextPath && <Button nativeButton={false} render={<Link href={api.nextPath} />}>Next: concept and ideas</Button>}
+              {api.nextPath && !neededLine && <Button nativeButton={false} render={<Link href={api.nextPath} />}>Next: concept and ideas</Button>}
             </div>
           </div>
         </>
