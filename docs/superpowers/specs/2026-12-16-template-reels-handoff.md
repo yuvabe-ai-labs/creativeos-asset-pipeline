@@ -208,6 +208,11 @@ into the app's storage during the read. The read's id is in the address as `?pag
 `?job=`. A product keeps `page_url` and `page_job_id`; the page's words stay on the job's row and
 never go to the browser. Pictures and pages are only ever fetched from public https addresses.
 
+**After the first staging click-through (2026-12-22, D686):** the page's pictures that are not
+ticked are not kept once the product is added or saved. They leave the page's list and storage; the
+product opens again with only its own pictures, and Get pictures brings the rest back. Next ADR
+**D687**. `0126` is applied to staging and the branch is on `staging`.
+
 ### Owed by Cyril before it works on staging
 
 - **Apply `0126_product_page_link.sql`** to the staging database, before the code: every read of a
@@ -290,8 +295,8 @@ Not fixed, small:
 - Checking a product's page on save loads the whole page read, words included, to read one address.
 - Opening a saved product flashes "Starting…" under the link for a moment.
 - After the same link is read again, the earlier chosen photos show again unticked in the grid.
-- Unticked pictures stay in storage; every read stores fresh copies. A page can't be taken off a
-  product.
+- Every read stores fresh copies, and a read whose product is never stored keeps its pictures. A
+  page can't be taken off a product.
 - The two hooks have no test that renders them.
 
 ## Slice 2, as built (2026-12-17)

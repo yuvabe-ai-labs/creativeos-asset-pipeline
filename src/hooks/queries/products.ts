@@ -14,6 +14,8 @@ export const productKeys = {
   list: (clientId: string) => ["products", clientId, "list"] as const,
   detail: (clientId: string, productId: string) => ["products", clientId, "detail", productId] as const,
   reading: (clientId: string, jobId: string) => ["products", clientId, "reading", jobId] as const,
+  /** Every page read of the brand: what a save refreshes. */
+  pages: (clientId: string) => ["products", clientId, "page"] as const,
   page: (clientId: string, jobId: string) => ["products", clientId, "page", jobId] as const,
 };
 
@@ -44,7 +46,10 @@ export function useAddProduct(clientId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (form: ProductForm) => productsService.add(clientId, form),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: productKeys.list(clientId) }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: productKeys.pages(clientId) }); // its unchosen pictures are gone now
+      return queryClient.invalidateQueries({ queryKey: productKeys.list(clientId) });
+    },
   });
 }
 
@@ -54,6 +59,7 @@ export function useSaveProduct(clientId: string, productId: string) {
     mutationFn: (form: ProductForm) => productsService.save(clientId, productId, form),
     onSuccess: (_data, form) => {
       queryClient.setQueryData<ClientProduct>(productKeys.detail(clientId, productId), { ...form, id: productId, clientId });
+      void queryClient.invalidateQueries({ queryKey: productKeys.pages(clientId) }); // its unchosen pictures are gone now
       return queryClient.invalidateQueries({ queryKey: productKeys.list(clientId) });
     },
   });

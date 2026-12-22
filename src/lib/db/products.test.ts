@@ -6,7 +6,7 @@ const mockFrom = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom }) }));
 vi.mock("server-only", () => ({}));
 
-import { clientHasProducts, listClientProducts, getClientProduct, addClientProduct, saveClientProduct, ProductNameTakenError } from "./products";
+import { clientHasProducts, listPicturesOfPage, listClientProducts, getClientProduct, addClientProduct, saveClientProduct, ProductNameTakenError } from "./products";
 
 type Call = [method: string, ...args: unknown[]];
 function chain(result: { data?: unknown; error?: unknown }) {
@@ -87,6 +87,17 @@ describe("product db access", () => {
     expect(added.arg("insert")).toMatchObject({ page_url: page.url, page_job_id: page.jobId });
     expect(saved.arg("update")).toMatchObject({ page_url: page.url, page_job_id: page.jobId });
     expect(cleared.arg("update")).toMatchObject({ page_url: null, page_job_id: null });
+  });
+  it("lists every picture of this brand's products that came with one page read, and throws when it can't", async () => {
+    const q = chain({ data: [{ pictures: [{ url: "a" }, { url: "b" }] }, { pictures: [{ url: "b" }, { url: "c" }] }, { pictures: null }] });
+    queue(q);
+    expect(await listPicturesOfPage("client-1", "j1")).toEqual(["a", "b", "b", "c"]);
+    expect(q.arg("select")).toBe("pictures");
+    expect(q.calls).toContainEqual(["eq", "client_id", "client-1"]);
+    expect(q.calls).toContainEqual(["eq", "page_job_id", "j1"]);
+    const boom = new Error("down");
+    queue(chain({ data: null, error: boom }));
+    await expect(listPicturesOfPage("client-1", "j1")).rejects.toBe(boom);
   });
   it("answers false when the product isn't this brand's", async () => {
     queue(chain({ data: null }));

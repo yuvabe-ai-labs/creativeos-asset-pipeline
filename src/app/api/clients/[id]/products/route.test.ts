@@ -19,8 +19,9 @@ const m = vi.hoisted(() => {
 });
 vi.mock("@/lib/db/products", () => ({ ProductNameTakenError: m.ProductNameTakenError, listClientProducts: m.listClientProducts, addClientProduct: m.addClientProduct }));
 vi.mock("@/lib/db/templates", () => ({ getTemplateCategoryOnly: m.getTemplateCategoryOnly }));
-const page = vi.hoisted(() => ({ getProductPageStatus: vi.fn() }));
+const page = vi.hoisted(() => ({ getProductPageStatus: vi.fn(), prunePageRead: vi.fn() }));
 vi.mock("@/lib/products/page/status", () => ({ getProductPageStatus: page.getProductPageStatus }));
+vi.mock("@/lib/products/page/prune", () => ({ prunePageRead: page.prunePageRead }));
 const JOB = "7b0f7f0e-3c1a-4f7e-9d55-0c2d9a1b2c3d";
 
 import { GET, POST } from "./route";
@@ -119,5 +120,22 @@ describe("/api/clients/[id]/products", () => {
     await post(body());
     expect(m.addClientProduct.mock.calls[0][0].form.page).toBeNull();
     expect(page.getProductPageStatus).not.toHaveBeenCalled();
+  });
+  it("once the product is stored, drops the page's pictures that were not chosen; a failure there never fails the save", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    page.getProductPageStatus.mockResolvedValue({ status: "succeeded", url: "https://shop.example/p/real", pictures: [], hasWords: true });
+    page.prunePageRead.mockResolvedValue(undefined);
+    expect((await post(body({ page: { url: "https://shop.example/p/real", jobId: JOB } }))).status).toBeLessThan(300);
+    expect(page.prunePageRead).toHaveBeenCalledWith("client-1", JOB);
+    expect(m.addClientProduct.mock.invocationCallOrder[0]).toBeLessThan(page.prunePageRead.mock.invocationCallOrder[0]);
+    page.prunePageRead.mockRejectedValue(new Error("db down"));
+    expect((await post(body({ page: { url: "https://shop.example/p/real", jobId: JOB } }))).status).toBeLessThan(300);
+  });
+  it("drops nothing when the product has no page, or was not stored", async () => {
+    await post(body());
+    page.getProductPageStatus.mockResolvedValue({ status: "succeeded", url: "https://shop.example/p/real", pictures: [], hasWords: true });
+    m.addClientProduct.mockRejectedValue(new m.ProductNameTakenError());
+    expect((await post(body({ page: { url: "https://shop.example/p/real", jobId: JOB } }))).status).toBe(409);
+    expect(page.prunePageRead).not.toHaveBeenCalled();
   });
 });

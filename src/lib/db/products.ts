@@ -37,6 +37,15 @@ export async function listClientProducts(clientId: string): Promise<ProductSumma
   return ((data ?? []) as Row[]).map(toSummary);
 }
 
+/** The address of every picture of this brand's products that came with one page read (the index
+ *  on page_job_id). A failed read throws: the caller removes what is not listed here. */
+export async function listPicturesOfPage(clientId: string, pageJobId: string): Promise<string[]> {
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase.from(TABLE).select("pictures").eq("client_id", clientId).eq("page_job_id", pageJobId);
+  if (error) throw error;
+  return ((data ?? []) as Array<{ pictures: Array<{ url: string }> | null }>).flatMap((r) => (r.pictures ?? []).map((p) => p.url));
+}
+
 /** Whether the brand has any product. Reads one id, not the list. A failed read throws. */
 export async function clientHasProducts(clientId: string): Promise<boolean> {
   const supabase = createServerSupabase();

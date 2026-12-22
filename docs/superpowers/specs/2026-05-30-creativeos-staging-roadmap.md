@@ -10996,3 +10996,16 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Accepted cost.** Up to 20 pictures are stored per read whether or not they are ticked.
 
 **Originated →** the plan, [2026-12-22-template-reels-product-link.md](../plans/2026-12-22-template-reels-product-link.md).
+
+### D686 — A page's unchosen pictures are not kept once the product is stored *(recorded 2026-12-22; refines D685)*
+
+**Decision.** When a product is added or its changes are saved, the pictures its page offered that no product of that page took are removed: first from the page read's list (so the screen never offers one that is gone), then from storage. A product opened again shows only its own pictures; Get pictures brings the page's pictures back to choose from. Before the product is stored, every offered picture is still there, so a reload loses nothing.
+
+**Why.** Cyril, on staging: "the ones that are not selected need not be stored with the product." It also ends D685's accepted cost for stored products.
+
+**Rejected.** Removing them when Fill in details runs (the person may still be choosing). A scheduled sweep (a second mechanism for something the save already knows).
+
+**Accepted cost.** A read whose product is never stored keeps its pictures. The removal runs inside the save's request and, if it fails, is only logged: the save still succeeds.
+
+**Originated →** staging click-through, 2026-12-22.
+
