@@ -5,7 +5,7 @@ import { addressAfterSave, mayStartReading, pendingStartFor, productCategoryToLo
 
 const state: ProductFormState = {
   categoryId: "skin", categoryName: "Skin", name: "Glow Serum", productType: "Serum",
-  pictures: [{ url: "https://storage.example/a.jpg" }], details: emptyDetails(),
+  pictures: [{ url: "https://storage.example/a.jpg" }], details: emptyDetails(), page: null,
 };
 
 describe("toProductForm", () => {

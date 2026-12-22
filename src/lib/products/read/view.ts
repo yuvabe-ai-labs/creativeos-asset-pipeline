@@ -40,14 +40,14 @@ export function pictureProblem(file: { name: string; size: number }, have: numbe
 export type ProductFormState = ProductForm & { categoryName: string };
 
 export function emptyProductForm(): ProductFormState {
-  return { categoryId: "", categoryName: "", name: "", productType: "", pictures: [], details: emptyDetails() };
+  return { categoryId: "", categoryName: "", name: "", productType: "", pictures: [], details: emptyDetails(), page: null };
 }
 
 /** A saved product's form. Given its category's details, its answers are converted here, once, so
  *  the page's state holds one group per detail from the start. */
 export function formFromProduct(product: ClientProduct, categoryName: string, fields?: readonly ScaffoldField[]): ProductFormState {
-  const { categoryId, name, productType, pictures, details } = product;
-  return { categoryId, categoryName, name, productType, pictures, details: fields ? normaliseDetails(details, fields) : details };
+  const { categoryId, name, productType, pictures, details, page } = product;
+  return { categoryId, categoryName, name, productType, pictures, details: fields ? normaliseDetails(details, fields) : details, page };
 }
 
 /** A reading fills in what the person has not made their own and leaves the pictures alone. A
@@ -85,8 +85,8 @@ export function readingLandsAtOnce({ form, startedFrom, baseline, isNew }: {
 export const unsupportedLine = (categories: string[]) => `This kind of product isn't supported yet. Right now: ${categories.join(", ")}.`;
 
 /** Only what is stored: the form state also carries the category's name, for showing. */
-export const toProductForm = ({ categoryId, name, productType, pictures, details }: ProductFormState): ProductForm =>
-  ({ categoryId, name, productType, pictures, details });
+export const toProductForm = ({ categoryId, name, productType, pictures, details, page }: ProductFormState): ProductForm =>
+  ({ categoryId, name, productType, pictures, details, page });
 
 /** A reading this page started whose job the address does not carry yet. `from` is the address's
  *  job when the start answered: until the address changes, it still names the old reading. */

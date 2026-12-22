@@ -37,7 +37,9 @@ const filled: ProductFormState = {
     },
     variable: { concern: { values: [{ value: "Dry skin", source: "pictures" }], removed: [] } },
     own: { name: false, productType: false },
+    maySay: { values: [], removed: [] },
   },
+  page: null,
 };
 
 const props = { clientId: "c1", clientSlug: "acme", clientName: "Acme", categories: [skinCategory], hasProducts: false, product: null as ClientProduct | null };

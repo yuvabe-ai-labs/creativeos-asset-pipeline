@@ -31,4 +31,27 @@ describe("product rows", () => {
     expect(toSummary({ id: "p2", name: "N", product_type: "T", pictures: null, template_categories: [{ name: "Skin" }] }).pictureUrl).toBeNull();
     expect(toSummary({ id: "p2", name: "N", product_type: "T", pictures: [], template_categories: null }).categoryName).toBe("");
   });
+  const JOB = "22222222-2222-4222-8222-222222222222";
+  it("opens a product saved before the page link", () => {
+    const p = toProduct(row({ details: { fixed: { cant_claim: { value: "No cures", source: "brand_kb", found: "No cures" } }, variable: {}, own: {} } }));
+    expect(p.page).toBeNull();
+    expect(p.details.maySay).toEqual({ values: [], removed: [] });
+    expect(p.details.fixed.cant_claim.source).toBe("brand_kb");
+  });
+  it("reads the page and the new sources", () => {
+    const p = toProduct(row({
+      page_url: "https://shop.example/p", page_job_id: JOB,
+      details: {
+        fixed: {}, own: {},
+        variable: { who: { values: [{ value: "A student", source: "suggested" }, { value: "Dull skin", source: "page" }], removed: [] } },
+        maySay: { values: [{ value: "Helps target dark spots", source: "page" }], removed: [] },
+      },
+    }));
+    expect(p.page).toEqual({ url: "https://shop.example/p", jobId: JOB });
+    expect(p.details.variable.who.values.map((v) => v.source)).toEqual(["suggested", "page"]);
+    expect(p.details.maySay.values).toEqual([{ value: "Helps target dark spots", source: "page" }]);
+  });
+  it("drops half a page", () => {
+    expect(toProduct(row({ page_url: "https://shop.example/p", page_job_id: null })).page).toBeNull();
+  });
 });

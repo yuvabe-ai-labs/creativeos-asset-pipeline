@@ -23,7 +23,7 @@ export const PRODUCT_DETAILS_SYSTEM = `These are pictures of one product, follow
 - A detail marked "several" gets every separate value the sources support, each a phrase of a few words, each of which could carry a different reel.
 - Claims the knowledge base forbids go under the detail about what can't be claimed, never into the others.`;
 
-const source = z.enum(["pictures", "brand_kb"]);
+const source = z.enum(["page", "pictures", "suggested"]);
 
 export const rawCategorySchema = z.object({ categoryKey: z.string(), productType: z.string(), name: z.string() });
 export type RawCategory = z.infer<typeof rawCategorySchema>;

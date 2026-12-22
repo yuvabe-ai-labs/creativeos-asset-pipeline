@@ -10,7 +10,7 @@ const status = (over: Partial<ReadStatus>): ReadStatus => ({ status: "running", 
 const read: Supported = {
   supported: true, categoryId: "skin", name: "Glow Serum", productType: "Serum",
   fixed: { claim: { value: "Brightens", source: "pictures" } },
-  variable: { concerns: [{ value: "Dull skin", source: "brand_kb" }] },
+  variable: { concerns: [{ value: "Dull skin", source: "page" }] }, maySay: [],
 };
 const CAT = { id: "skin", name: "Skin" };
 const typed = { ...emptyProductForm(), name: "Typed", pictures: [{ url: "https://x/a.jpg" }] };
@@ -60,8 +60,8 @@ describe("the form", () => {
     expect(emptyProductForm()).toEqual({ categoryId: "", categoryName: "", name: "", productType: "", pictures: [], details: emptyDetails() });
   });
   it("is made from a saved product with its category's name", () => {
-    const p: ClientProduct = { id: "p1", clientId: "c1", categoryId: "skin", name: "Glow", productType: "Serum", pictures: [{ url: "u" }], details: emptyDetails() };
-    expect(formFromProduct(p, "Skin")).toEqual({ categoryId: "skin", categoryName: "Skin", name: "Glow", productType: "Serum", pictures: [{ url: "u" }], details: emptyDetails() });
+    const p: ClientProduct = { id: "p1", clientId: "c1", categoryId: "skin", name: "Glow", productType: "Serum", pictures: [{ url: "u" }], details: emptyDetails(), page: null };
+    expect(formFromProduct(p, "Skin")).toEqual({ categoryId: "skin", categoryName: "Skin", name: "Glow", productType: "Serum", pictures: [{ url: "u" }], details: emptyDetails(), page: null });
   });
 });
 

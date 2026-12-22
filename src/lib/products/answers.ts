@@ -16,7 +16,7 @@ const norm = (s: string) => s.trim().toLowerCase();
 const has = (list: string[], v: string) => list.some((x) => norm(x) === norm(v));
 
 export function emptyDetails(): ProductDetails {
-  return { fixed: {}, variable: {}, own: { name: false, productType: false } };
+  return { fixed: {}, variable: {}, own: { name: false, productType: false }, maySay: { values: [], removed: [] } };
 }
 
 function dedupe(values: Values): Values {
@@ -32,7 +32,7 @@ export function detailsFromRead(read: Read): ProductDetails {
   for (const [k, list] of Object.entries(read.variable)) {
     variable[k] = { values: dedupe(list.map((v) => ({ value: v.value, source: v.source }))).slice(0, LIMITS.values), removed: [] };
   }
-  return { fixed, variable, own: { name: false, productType: false } };
+  return { fixed, variable, own: { name: false, productType: false }, maySay: { values: [], removed: [] } };
 }
 
 /** `current` is read through `fields` first, so an answer in the other group is not lost to a reading. */
@@ -52,7 +52,7 @@ export function mergeReading(details: ProductDetails, read: Read, fields?: reado
     const merged = [...fresh, ...own];
     variable[k] = { values: merged, removed: row.removed };
   }
-  return { fixed, variable, own: current.own };
+  return { fixed, variable, own: current.own, maySay: current.maySay };
 }
 
 export function setFixed(d: ProductDetails, key: string, value: string): ProductDetails {
@@ -126,7 +126,7 @@ export function normaliseDetails(details: ProductDetails, fields: readonly Scaff
     if (field.changes) { variable[k] = answerAsList(details, k); delete fixed[k]; }
     else { fixed[k] = answerAsLine(details, k); delete variable[k]; }
   }
-  return { fixed, variable, own: details.own };
+  return { fixed, variable, own: details.own, maySay: details.maySay };
 }
 
 export function detailsForFields(d: ProductDetails, fields: readonly ScaffoldField[]) {
@@ -178,5 +178,5 @@ export function detailsForCategory(sent: ProductDetails, fields: readonly Scaffo
     for (const [k, a] of Object.entries(stored.fixed)) if (!current.has(k)) fixed[k] = a;
     for (const [k, a] of Object.entries(stored.variable)) if (!current.has(k)) variable[k] = a;
   }
-  return { fixed, variable, own: details.own };
+  return { fixed, variable, own: details.own, maySay: details.maySay };
 }

@@ -21,7 +21,7 @@ function chain(result: { data?: unknown; error?: unknown }) {
 }
 const queue = (...chains: ReturnType<typeof chain>[]) => chains.forEach((x) => mockFrom.mockReturnValueOnce(x.c));
 
-const form = { categoryId: skinCategory.id, name: "Kojic", productType: "Night cream", pictures: [{ url: "https://s/a.jpg" }], details: emptyDetails() };
+const form = { categoryId: skinCategory.id, name: "Kojic", productType: "Night cream", pictures: [{ url: "https://s/a.jpg" }], details: emptyDetails(), page: null };
 const full = { id: "p1", client_id: "client-1", category_id: skinCategory.id, name: "Kojic", product_type: "Night cream", pictures: [{ url: "u" }], details: {} };
 
 beforeEach(() => mockFrom.mockReset());

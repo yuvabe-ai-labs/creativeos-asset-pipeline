@@ -57,6 +57,6 @@ export function cleanProductRead(
   }
   return {
     supported: true, categoryId: category.id, productType: picked.productType,
-    name: tidy(picked.name, LIMITS.name), fixed, variable,
+    name: tidy(picked.name, LIMITS.name), fixed, variable, maySay: [],
   };
 }

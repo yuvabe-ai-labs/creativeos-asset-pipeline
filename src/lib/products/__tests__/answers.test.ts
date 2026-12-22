@@ -5,7 +5,7 @@ import { skinFields } from "./fixtures";
 
 const read = (over = {}) => ({ supported: true as const, categoryId: "c1", name: "Kojic Night Cream", productType: "Night cream",
   fixed: { what_it_is: { value: "2% kojic acid night cream", source: "pictures" as const } },
-  variable: { concern: [{ value: "Pigmentation", source: "pictures" as const }, { value: "Dullness", source: "brand_kb" as const }] }, ...over });
+  variable: { concern: [{ value: "Pigmentation", source: "pictures" as const }, { value: "Dullness", source: "page" as const }] }, maySay: [] as Array<{ value: string; source: "page" | "pictures" }>, ...over });
 
 describe("product answers", () => {
   it("turns a first reading into details, with what was found kept beside each answer", () => {
@@ -141,7 +141,7 @@ describe("answers follow the category's ticks", () => {
   const old = { fixed: { routine_step: { value: "Night, last", source: "you" as const, found: "" } },
     variable: { visible_on_camera: { values: [{ value: "Rich cream", source: "pictures" as const }, { value: "Dewy finish", source: "you" as const }], removed: ["Shine"] },
                 skin_type: { values: [{ value: "Dry", source: "pictures" as const }], removed: [] } },
-    own: { name: false, productType: false } };
+    own: { name: false, productType: false }, maySay: { values: [], removed: [] } };
   it("a list answer to a detail that now takes one line opens as one line, nothing lost", () => {
     expect(answerAsLine(old, "visible_on_camera")).toEqual({ value: "Rich cream, Dewy finish", source: "you", found: "" });
     const { fixed, variable } = detailsForFields(old, skinFields);
@@ -182,7 +182,7 @@ describe("a product's answers are converted once, when it opens", () => {
   const old = { fixed: { routine_step: { value: "Night, last", source: "you" as const, found: "" } },
     variable: { visible_on_camera: { values: [{ value: "Rich cream", source: "pictures" as const }, { value: "Dewy finish", source: "you" as const }], removed: ["Shine"] },
                 skin_type: { values: [{ value: "Dry", source: "pictures" as const }], removed: [] } },
-    own: { name: false, productType: false } };
+    own: { name: false, productType: false }, maySay: { values: [], removed: [] } };
   const withWho = { ...old, fixed: { ...old.fixed, who: { value: "New mothers", source: "you" as const, found: "" } } };
   it("puts each detail's answer in the group its tick names and leaves the other group out", () => {
     const n = normaliseDetails(withWho, skinFields);
