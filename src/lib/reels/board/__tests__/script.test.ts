@@ -35,8 +35,9 @@ describe("the script of a reel", () => {
     const r = reel();
     const out = cleanScript(raw(), r);
     for (const [i, s] of out.entries()) {
-      const { seconds: _s, sound: _o, line: _l, speaker: _p, ...kept } = r.shots[i].text;
-      expect(s).toMatchObject(kept);
+      const t = r.shots[i].text;
+      expect(s).toMatchObject({ label: t.label, job: t.job, begins: t.begins, camera: t.camera, light: t.light,
+        happens: t.happens, framing: t.framing, movement: t.movement, product: t.product });
     }
   });
   it("writes the shots in their order, whatever order they were read in", () => {

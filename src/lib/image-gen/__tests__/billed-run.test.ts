@@ -72,6 +72,12 @@ describe("runBilledImageGeneration", () => {
     expect(vi.mocked(settleGeneration).mock.calls[1][0].actualAmount).toBeLessThanOrEqual(baseline);
   });
 
+  it("records a reel-owned generation for a rough sketch, and one for a reel whose starter is gone (D691)", async () => {
+    await runBilledImageGeneration({ ...args(), owner: { reelId: "r1" }, userId: null });
+    expect(vi.mocked(insertGeneration).mock.calls[0][0]).toMatchObject({ reelId: "r1", orgId: "org-1", clientId: "c1", userId: undefined });
+    expect(vi.mocked(insertGeneration).mock.calls[0][0]).not.toHaveProperty("scriptId");
+  });
+
   it("records a script-owned generation and hands the provider's bytes to the owner's store", async () => {
     const out = await runBilledImageGeneration(args());
     expect(insertGeneration).toHaveBeenCalledWith(expect.objectContaining({

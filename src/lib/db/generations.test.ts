@@ -40,6 +40,18 @@ describe("insertGeneration", () => {
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ node_id: "n1", avatar_id: null }));
   });
 
+  it("writes a reel-owned row for a rough sketch, with no other owner (D691)", async () => {
+    await insertGeneration({ reelId: "r1", orgId: "org-1", type: "image" });
+    const row = insert.mock.calls[0][0];
+    expect(row).toMatchObject({ node_id: null, avatar_id: null, reel_id: "r1" });
+    expect(row).not.toHaveProperty("script_id");
+  });
+
+  it("sends no reel_id for a generation a reel does not own, so it works before migration 0127", async () => {
+    await insertGeneration({ avatarId: "a1", orgId: "org-1", type: "image" });
+    expect(insert.mock.calls[0][0]).not.toHaveProperty("reel_id");
+  });
+
   it("refuses a generation owned by nothing", async () => {
     await expect(insertGeneration({ orgId: "org-1", type: "image" })).rejects.toThrow(/node or an avatar/);
     expect(insert).not.toHaveBeenCalled();

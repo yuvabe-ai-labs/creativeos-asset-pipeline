@@ -40,6 +40,8 @@ export async function insertGeneration(input: {
   avatarId?: string;
   // or a script, for a storyboard panel (D338)
   scriptId?: string;
+  // or a reel made from a template, for a rough sketch (D691)
+  reelId?: string;
   orgId: string;
   clientId?: string;
   userId?: string;
@@ -51,8 +53,8 @@ export async function insertGeneration(input: {
   /** D557 — the price row the run is reserved and charged with. */
   modelPriceId?: string;
 }): Promise<GenerationRow> {
-  if (!input.nodeId && !input.avatarId && !input.scriptId) {
-    throw new Error("A generation must belong to a node or an avatar, or a script.");
+  if (!input.nodeId && !input.avatarId && !input.scriptId && !input.reelId) {
+    throw new Error("A generation must belong to a node or an avatar, a script or a reel.");
   }
   const supabase = createServerSupabase();
   const { data, error } = await supabase
@@ -62,6 +64,8 @@ export async function insertGeneration(input: {
       avatar_id: input.avatarId ?? null,
       // Only when set: every other generation keeps working on a database without migration 0053.
       ...(input.scriptId ? { script_id: input.scriptId } : {}),
+      // Only when set: every other generation keeps working on a database without migration 0127.
+      ...(input.reelId ? { reel_id: input.reelId } : {}),
       org_id: input.orgId,
       client_id: input.clientId ?? null,
       user_id: input.userId ?? null,
