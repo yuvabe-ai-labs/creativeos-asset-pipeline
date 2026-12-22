@@ -46,3 +46,10 @@ export const NOTE_MAX = 400;
 export const NOTE_NOT_FOLLOWED = "That change can't be made to this shot.";
 export const NOTE_FAILED = "Could not change this shot. Try again.";
 export const REEL_WRITING = "This reel is still being written. Change it once the script is in.";
+
+/** A reel's video clip (D702): its run counts as stopped after this long. The sweep refunds a reserved video at 50 minutes and runs every 15; this covers a run that never reserved. */
+export const CLIP_STUCK_MS = 70 * 60 * 1000;
+export const CLIP_STOPPED = "This clip stopped. Nothing was charged. Try again.";
+export const CLIP_FAILED = "Could not make this clip. Nothing was charged. Try again.";
+export const CLIP_PERSON_REFUSED = "Seedance refused a picture that shows a person. Nothing was charged. Untick that picture on the board, or try again.";
+export const CLIP_BUSY = "This reel's clip is still being made.";

@@ -94,7 +94,10 @@ export type NodeRow = {
 
 export type NodeVersionRow = {
   id: string;
+  // `string` on this type: every canvas read returns canvas rows. A version owned by a reel has a
+  // null node_id and a reel_id (migration 0128); those are read only through ReelVersionRow.
   node_id: string;
+  reel_id: string | null;
   // RLS backstop + the realtime postgres_changes filter column (added in migration 0030).
   org_id: string | null;
   inputs_used: Record<string, unknown>;
@@ -129,6 +132,9 @@ export type RecordOnlyType =
   | "script" | "kb" | "image_analysis" | "avatar_brief" | "copilot"
   | "compose" | "parse" | "split_scene" | "file_extract" | "scrape";
 
+/** A reel's finished clip (migration 0128): a row of the versions table owned by a reel. */
+export type ReelVersionRow = Pick<NodeVersionRow, "id" | "inputs_used" | "params_used" | "model_used" | "output" | "created_at"> & { reel_id: string };
+
 export type GenerationRow = {
   id: string;
   // Null for a generation owned by an avatar (migration 0042). Exactly one of node_id /
@@ -160,6 +166,9 @@ export type GenerationRow = {
   created_at: string;
   updated_at: string;
 };
+
+/** A reel's video run, as read for its clip state. */
+export type ReelVideoRun = Pick<GenerationRow, "id" | "status" | "error" | "model_used" | "params_snapshot" | "inputs_snapshot" | "version_id" | "created_at"> & { reel_id: string };
 
 export type ClientKBJobStatus =
   | "queued"

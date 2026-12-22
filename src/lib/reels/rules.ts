@@ -3,7 +3,7 @@ import type { ProductDetails } from "@/lib/products/schema";
 import { angleFields } from "@/lib/templates/fields";
 import type { ScaffoldField, TemplateConcept } from "@/lib/templates/schema";
 import { REEL_LIMITS, REEL_STUCK_MS, SKETCH_RUNNING_TIMEOUT_MS } from "./constants";
-import type { ReelGroup, ReelIdea, ReelStatus, SketchStatus } from "./schema";
+import type { ClipStatus, ReelClip, ReelGroup, ReelIdea, ReelStatus, SketchStatus } from "./schema";
 
 // Pure rules of a reel from a template: no reads, no writes.
 
@@ -49,8 +49,25 @@ export function reelStatusNow(status: ReelStatus, updatedAt: string, now: number
   return now - Date.parse(updatedAt) > REEL_STUCK_MS ? "failed" : status;
 }
 
-export function reelGroup(status: ReelStatus): ReelGroup {
-  return status === "writing" || status === "drawing" ? "working" : "needs_you";
+/** Who a reel waits for: working while its board is written or drawn or its clip is made; done once a clip is ready. */
+export function reelGroup(row: { status: ReelStatus; clip: ClipStatus | null }): ReelGroup {
+  if (isReelLive(row) || row.clip === "making") return "working";
+  if (row.status === "failed" || row.clip === "failed") return "needs_you";
+  return row.clip === "ready" ? "done" : "needs_you";
+}
+
+/** The last clip of a reel: the one being made or failed, else the newest ready one. */
+export function latestClip(clips: readonly ReelClip[]): ReelClip | null {
+  return clips.length > 0 ? clips[clips.length - 1] : null;
+}
+
+export function latestReadyClip(clips: readonly ReelClip[]): ReelClip | null {
+  return [...clips].reverse().find((c) => c.status === "ready") ?? null;
+}
+
+/** Busy: its board is being written or drawn, or a clip is being made. */
+export function isReelBusy(reel: { status: ReelStatus; clips: readonly { status: ClipStatus }[] }): boolean {
+  return isReelLive(reel) || reel.clips.some((c) => c.status === "making");
 }
 
 export function isReelLive(reel: { status: ReelStatus }): boolean {

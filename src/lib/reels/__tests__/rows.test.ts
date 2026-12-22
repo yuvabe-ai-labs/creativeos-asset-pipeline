@@ -32,15 +32,19 @@ describe("reel rows", () => {
       story: null, status: "ready", credits: 36, angle: [{ key: "who", name: "Who", value: "Working woman" }] });
     expect(r.shots.map((s) => s.id)).toEqual(["s1", "s2"]);
   });
+  it("keeps the product's picture addresses and the clips it is given", () => {
+    const r = toReel(reelRow({ pictures: [{ url: "https://x/p1.jpg" }, { nope: 1 }] }), [], 0, NOW);
+    expect(r).toMatchObject({ pictureCount: 2, pictures: ["https://x/p1.jpg"], clips: [] });
+  });
   it("reads a reel drawing with no change for 16 minutes as failed, with why", () => {
     expect(toReel(reelRow({ status: "drawing", updated_at: ago(16) }), [], 0, NOW)).toMatchObject({ status: "failed", error: REEL_STOPPED });
     expect(toReel(reelRow({ status: "drawing", updated_at: ago(3) }), [], 0, NOW)).toMatchObject({ status: "drawing", error: null });
   });
   it("builds a line of the Reels list", () => {
     const row = toReelRow(reelRow({ status: "writing", updated_at: ago(16) }),
-      { clientName: "DermDoc", clientSlug: "dermdoc", startedBy: "Priya", mine: true, credits: 12 }, NOW);
+      { clientName: "DermDoc", clientSlug: "dermdoc", startedBy: "Priya", mine: true, credits: 12, clip: "ready" }, NOW);
     expect(row).toEqual({ id: "r1", batchId: "b1", clientId: "c1", clientName: "DermDoc", clientSlug: "dermdoc", title: "Before bed",
       productName: "Calm Night Cream", conceptName: "Night routine", status: "failed", error: REEL_STOPPED, credits: 12,
-      startedBy: "Priya", mine: true, createdAt: reelRow().created_at });
+      startedBy: "Priya", mine: true, createdAt: reelRow().created_at, clip: "ready" });
   });
 });

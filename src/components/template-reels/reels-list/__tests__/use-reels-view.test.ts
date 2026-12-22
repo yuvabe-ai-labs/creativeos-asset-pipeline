@@ -5,7 +5,7 @@ import { groupReels } from "../use-reels-view";
 let n = 0;
 const row = (over: Partial<ReelRow>): ReelRow => ({
   id: `r${++n}`, batchId: "b1", clientId: "c1", clientName: "Acme", clientSlug: "acme", title: "A reel", productName: "Calm Night Cream",
-  conceptName: "Night routine", status: "ready", error: null, credits: 0, startedBy: "Asha", mine: false, createdAt: "2026-12-22T10:00:00Z", ...over,
+  conceptName: "Night routine", status: "ready", error: null, credits: 0, startedBy: "Asha", mine: false, createdAt: "2026-12-22T10:00:00Z", clip: null, ...over,
 });
 
 describe("groupReels", () => {

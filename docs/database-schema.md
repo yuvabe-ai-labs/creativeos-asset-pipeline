@@ -1,6 +1,6 @@
 # Database schema map
 
-Generated from migrations up to **0127** (`supabase/migrations/0001_init.sql` … `0127_template_reels.sql`; GPT-6 Luna's catalog and price rows 0110–0111 follow the canvas copilot's 0108–0109; the model catalog's 0076–0089 follow the copilot journey's 0067, billing's 0090–0100 follow the catalog, the admin agencies list's 0101 follows billing, and Admin's plans and payments reads 0102 follow it, then the plan price moves 0103, the price approvals 0104, the owner credit emails 0105, the owner's Usage page reads 0106, the free-credits-ended email 0107, and the multishot writer's picture cards 0112 (D619), then Nano Banana 3's catalog and price rows 0113–0114 (D628), then the fal video models' catalog and price rows 0115–0116 (D635), then GPT Image 2.6's catalog and price rows 0117–0118 (D641), then the reel templates' two tables 0119 (D657–D659), then GPT-6.2 Sol's catalog and price rows 0120–0121 (staging's D650), then the fal models' edit prices 0122 and HappyWan's frames and the edit limits 0123 (staging's D651), then the reel templates' shot-sheet shapes 0124 (D677–D679), and a brand's products 0125 (D668), which was written as 0120 and applied before 0124, then a product's page link 0126 (D681–D685), then a reel made from a template and its shots 0127 (D691, D692)). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied. 0063, 0064 and 0065 are pairs too: the permission work's `0063_close_views_and_count_resends`, `0064_lock_node_files_bucket`, `0065_client_scoped_reads`, and the copilot journey's `0063_client_market_status`, `0064_client_copilot_messages`, `0065_kb_review_writes` (then `0066_copilot_turn_traces`). A bare number below means the permission work's file; the copilot journey's are named in full.
+Generated from migrations up to **0128** (`supabase/migrations/0001_init.sql` … `0128_reel_clip_versions.sql`; GPT-6 Luna's catalog and price rows 0110–0111 follow the canvas copilot's 0108–0109; the model catalog's 0076–0089 follow the copilot journey's 0067, billing's 0090–0100 follow the catalog, the admin agencies list's 0101 follows billing, and Admin's plans and payments reads 0102 follow it, then the plan price moves 0103, the price approvals 0104, the owner credit emails 0105, the owner's Usage page reads 0106, the free-credits-ended email 0107, and the multishot writer's picture cards 0112 (D619), then Nano Banana 3's catalog and price rows 0113–0114 (D628), then the fal video models' catalog and price rows 0115–0116 (D635), then GPT Image 2.6's catalog and price rows 0117–0118 (D641), then the reel templates' two tables 0119 (D657–D659), then GPT-6.2 Sol's catalog and price rows 0120–0121 (staging's D650), then the fal models' edit prices 0122 and HappyWan's frames and the edit limits 0123 (staging's D651), then the reel templates' shot-sheet shapes 0124 (D677–D679), and a brand's products 0125 (D668), which was written as 0120 and applied before 0124, then a product's page link 0126 (D681–D685), then a reel made from a template and its shots 0127 (D691, D692), then a reel's clips as versions 0128 (D702)). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied. 0063, 0064 and 0065 are pairs too: the permission work's `0063_close_views_and_count_resends`, `0064_lock_node_files_bucket`, `0065_client_scoped_reads`, and the copilot journey's `0063_client_market_status`, `0064_client_copilot_messages`, `0065_kb_review_writes` (then `0066_copilot_turn_traces`). A bare number below means the permission work's file; the copilot journey's are named in full.
 It shows the state after every migration has run: later `alter`/`drop`/`create or replace` are folded in.
 
 - **Access.** The code reads and writes through the service-role client (`createServerSupabase`, `src/lib/supabase/server.ts`), which bypasses RLS. The browser client is used only for Realtime on the tables marked *Realtime* below; their `org isolation` select policy is what lets it receive rows, and since 0065 it lets a person read only the rows of clients they may see (credit transactions: owners only).
@@ -130,13 +130,14 @@ A node on a canvas; `type` is the node kind (`image-gen`, `video-gen`, `editor`,
 
 ### node_versions
 Each run/output of a node, with its approval state. *0001* · org_id · *Realtime*
-- `id` uuid PK · `node_id` → nodes cascade · `inputs_used`, `params_used` jsonb · `model_used` · `output` jsonb · `generated_output` jsonb (0005) · `error`
+- `id` uuid PK · `node_id` → nodes cascade (nullable, 0128) · `reel_id` → template_reels cascade (*0128*) · `inputs_used`, `params_used` jsonb · `model_used` · `output` jsonb · `generated_output` jsonb (0005) · `error`
 - Legacy text: `decision`, `note`, `operator` (fallback maker name), `approved_by` (never read)
 - Approval (0009/0030/0032): `approval_status` check pending/approved/changes_requested · `approved_at` · `approved_by_user_id`, `operator_user_id` → auth.users set null · `approved_seen_at`
 - `org_id` → organizations (nullable; filled by trigger) · `updated_at` (0034)
-- Indexes: `node_id`, `(org_id, approval_status)`, `operator_user_id where not null`
-- RLS: select `org isolation`, limited to the reader's clients (`auth_client_ids()`, 0065).
-- Triggers: `node_versions_touch_canvas` · `node_versions_set_org_id` (before insert)
+- Owner (D702, 0128): a version belongs to a node or to a reel, never both and never neither (`node_versions_one_owner`, `num_nonnulls(node_id, reel_id) = 1`). A reel's version is a finished video clip: `output` is the video address, `params_used.durationSeconds` its length, and `inputs_used.clip` what it was made from. A clip being made or failed is not a version: it is the reel's video row in `generations`.
+- Indexes: `node_id`, `(org_id, approval_status)`, `operator_user_id where not null`, `(reel_id, created_at) where reel_id is not null` (0128)
+- RLS: select `org isolation`, limited to the reader's clients (`auth_client_ids()`, 0065). `node_client_id(null)` is null, so the browser never reads a reel's version, by a query or over Realtime: a reel's versions are read on the server only. The approval queue joins through `nodes.active_version_id`, so it never lists one.
+- Triggers: `node_versions_touch_canvas` (a version with no node changes no canvas) · `node_versions_set_org_id` (before insert; finds the agency through the node, or through the reel, 0128)
 
 ### edges
 A connection between two nodes on the same canvas. *0001*
@@ -184,7 +185,7 @@ One AI generation job (image/video/prompt/…), owned by a node, an avatar, a sc
 - `cost_usd` numeric (renamed from credits_consumed, 0019) · `credits_charged` numeric · `output_snapshot` text (0016)
 - `version_id` → node_versions (no on delete action) · `user_id` uuid (no FK) · `org_id` → organizations (not null) · `client_id` → clients (no on delete action, 0016)
 - `model_price_id` → ai_model_prices (the price row the run used) · `provider_bill` jsonb (what the provider says it billed) · `record_only` bool: a free feature's provider call, cost recorded, no credits charged (0076). The owner check also passes for a record-only row with no node, avatar or script (0081).
-- Indexes: `node_id`, `status`, `version_id`, `org_id`, `client_id`, `avatar_id`, `script_id`, `model_price_id`, `(org_id, record_only, created_at)` (0076), `created_at` (0085), `(org_id, created_at)` (0097), `reel_id` (0127)
+- Indexes: `node_id`, `status`, `version_id`, `org_id`, `client_id`, `avatar_id`, `script_id`, `model_price_id`, `(org_id, record_only, created_at)` (0076), `created_at` (0085), `(org_id, created_at)` (0097), `reel_id` (0127), unique `(reel_id) where reel_id is not null and type = 'video' and status = 'running'` as `generations_one_reel_video_running` (0128: one clip being made per reel)
 - RLS: select `org isolation`, limited to the reader's clients (`auth_client_ids()`, 0065).
 
 ### credit_transactions
@@ -563,6 +564,7 @@ Reservations older than 50 minutes with no consumption or refund. *0021, redefin
 | `admin_offer_health` | since → (price_id, agencies, active, ending, due, monthly_minor, paid_count, paid_minor) per price: running plans (active, cancelling, payment due; never created or ended), what the active ones pay a month before GST, and paid payments since then with GST. Admin › Plans and prices and Payments (D592) | definer, service role | 0102 |
 | `admin_payment_totals` | from, to, query → (status, payments, total_minor) payments by status started in [from, to) (null: no bound), for agencies whose name contains the query (caller escapes it); test top-ups left out. Admin › Payments tabs (D592) | definer, service role | 0102 |
 | `template_reel_credits` | reel_ids uuid[] → (reel_id, credits): what each reel has really been charged, its succeeded generations summed in the database so the answer is one row per reel (a plain read of `generations` is cut at the API's row limit) | definer, service_role only | 0127 |
+| `template_reel_latest_video` | reel_ids uuid[] → (id, reel_id, status, error, model_used, params_snapshot, inputs_snapshot, version_id, created_at): each reel's newest video run, one row per reel so the API's row limit never cuts it | definer, service_role only | 0128 |
 
 ### Used by RLS
 - `auth_org_ids()` → setof uuid: the caller's agencies. Definer; executable by `authenticated` and `service_role` (0062).
@@ -575,7 +577,7 @@ Reservations older than 50 minutes with no consumption or refund. *0021, redefin
 | `touch_canvas_updated_at` | `nodes_touch_canvas`, `edges_touch_canvas` | 0008 |
 | `touch_canvas_via_node` | `node_versions_touch_canvas` | 0008 |
 | `enforce_last_owner` | `org_memberships_last_owner` (org_role) | 0012 |
-| `set_node_version_org_id` | `node_versions_set_org_id` | 0030 |
+| `set_node_version_org_id` | `node_versions_set_org_id` | 0030, 0128 (through the reel too) |
 | `set_moodboard_item_org_id` | `moodboard_items_set_org_id` | 0040 |
 | `set_canvas_review_org_id` | `canvas_reviews_set_org_id` | 0047 |
 | `set_editor_edit_org_id` | `editor_edits_set_org_id` | 0059 |

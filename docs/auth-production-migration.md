@@ -2596,6 +2596,35 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 ---
 
+## Migration 0128 — a reel's clips are versions (D702, 2026-12-22)
+
+`supabase/migrations/0128_reel_clip_versions.sql`. Paste into the Supabase SQL editor → Run, after 0127. No new table. `node_versions` gains `reel_id` (to `template_reels`, cascade), `node_id` may now be null, and a check says a version has exactly one of the two; an index on `(reel_id, created_at)`. `set_node_version_org_id` also finds the agency through the reel. `generations` gains a unique index that allows one video being made per reel, and the service-role function `template_reel_latest_video(uuid[])` reads each reel's newest video run. No policy changes: the browser never reads a reel's version. No existing row changes. Re-running it changes nothing.
+
+**Apply before the code deploys:** a reel's board reads its clips and its video runs, so the Reels list and the board fail with an error without it.
+
+**Verify:**
+
+```sql
+-- expect 0
+select count(*) from node_versions where node_id is null and reel_id is null;
+-- expect 1 row: the check names node_id and reel_id
+select pg_get_constraintdef(oid) from pg_constraint where conname = 'node_versions_one_owner';
+-- expect 1 row: node_id is_nullable YES
+select column_name, is_nullable from information_schema.columns where table_name = 'node_versions' and column_name = 'node_id';
+-- expect 2 rows
+select indexname from pg_indexes where indexname in ('node_versions_reel_idx', 'generations_one_reel_video_running') order by indexname;
+-- expect 1 row, prosecdef true
+select proname, prosecdef from pg_proc where proname = 'template_reel_latest_video';
+-- expect false, false, true
+select has_function_privilege('anon', 'template_reel_latest_video(uuid[])', 'execute'),
+       has_function_privilege('authenticated', 'template_reel_latest_video(uuid[])', 'execute'),
+       has_function_privilege('service_role', 'template_reel_latest_video(uuid[])', 'execute');
+```
+
+**Rollback:** with the earlier code deployed first: `drop function if exists template_reel_latest_video(uuid[]); drop index if exists generations_one_reel_video_running; drop index if exists node_versions_reel_idx; alter table node_versions drop constraint if exists node_versions_one_owner; update generations set version_id = null where version_id in (select id from node_versions where reel_id is not null); delete from node_versions where reel_id is not null; alter table node_versions drop column if exists reel_id; alter table node_versions alter column node_id set not null;` then restore 0030's `set_node_version_org_id` (the body that finds the agency through `nodes`, `canvases` and `clients` only). Deleting the reels' versions loses every finished clip; `generations.version_id` has no on-delete action, which is why those values are set to null first.
+
+---
+
 ## Migration 0127 — a reel made from a template and its shots (D691, D692, 2026-12-22)
 
 `supabase/migrations/0127_template_reels.sql`. Paste into the Supabase SQL editor → Run, after 0126. Adds two tables, `template_reels` and `template_reel_shots`, both service role only, and lets a credit charge belong to a reel: `generations` gains `reel_id` with an index, and `generations_owner_check` is re-made to accept it. Adds one function, `template_reel_credits(uuid[])`, service role only, which sums what each reel has been charged. No existing row changes. Re-running it changes nothing.

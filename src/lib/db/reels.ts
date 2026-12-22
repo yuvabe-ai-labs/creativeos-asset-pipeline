@@ -1,5 +1,8 @@
 import "server-only";
+import { latestReelVideoRuns } from "@/lib/db/generations";
 import { resolveDisplayNames } from "@/lib/db/profiles";
+import { listReelVersions } from "@/lib/db/versions";
+import { clipStateOf, toReelClips } from "@/lib/reels/clip/rows";
 import type { ClientProduct } from "@/lib/products/schema";
 import { REEL_STUCK_MS } from "@/lib/reels/constants";
 import { isReelLive, reelStatusNow } from "@/lib/reels/rules";
@@ -93,15 +96,18 @@ async function withShots(rows: Row[]): Promise<Reel[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id as string);
   const supabase = createServerSupabase();
-  const [shots, credits] = await Promise.all([
+  const [shots, credits, versions, runs] = await Promise.all([
     supabase.from(SHOTS).select(SHOT_COLUMNS).in("reel_id", ids).then(({ data, error }) => {
       if (error) throw error;
       return (data ?? []) as Row[];
     }),
     reelCredits(ids),
+    listReelVersions(ids),
+    latestReelVideoRuns(ids),
   ]);
   const now = Date.now();
-  return rows.map((r) => toReel(r, shots.filter((s) => s.reel_id === r.id), credits.get(r.id as string) ?? 0, now));
+  return rows.map((r) => toReel(r, shots.filter((s) => s.reel_id === r.id), credits.get(r.id as string) ?? 0, now,
+    toReelClips(versions.filter((v) => v.reel_id === r.id), runs.get(r.id as string) ?? null)));
 }
 
 export async function getReel(clientId: string, reelId: string): Promise<Reel | null> {
@@ -145,8 +151,9 @@ export async function listReelRows(args: { clientIds: string[] | null; orgId: st
   const rows = (data ?? []) as Row[];
   if (rows.length === 0) return [];
   const brandIds = [...new Set(rows.map((r) => r.client_id as string))];
-  const [credits, brands, names] = await Promise.all([
+  const [credits, runs, brands, names] = await Promise.all([
     reelCredits(rows.map((r) => r.id as string)),
+    latestReelVideoRuns(rows.map((r) => r.id as string)),
     supabase.from("clients").select("id, name, slug").in("id", brandIds).then(({ data: found, error: failed }) => {
       if (failed) throw failed;
       return new Map(((found ?? []) as Array<{ id: string; name: string; slug: string }>).map((c) => [c.id, c]));
@@ -159,7 +166,7 @@ export async function listReelRows(args: { clientIds: string[] | null; orgId: st
     const by = r.created_by as string | null;
     return toReelRow(r, {
       clientName: brand?.name ?? "", clientSlug: brand?.slug ?? "", startedBy: (by && names.get(by)) || "",
-      mine: by === userId, credits: credits.get(r.id as string) ?? 0,
+      mine: by === userId, credits: credits.get(r.id as string) ?? 0, clip: clipStateOf(runs.get(r.id as string) ?? null),
     }, now);
   });
 }

@@ -8,7 +8,7 @@ import { ReelsList } from "../reels-list";
 
 const row = (over: Partial<ReelRow>): ReelRow => ({
   id: "r1", batchId: "b1", clientId: "c1", clientName: "Acme Skin", clientSlug: "acme", title: "The last step before bed", productName: "Calm Night Cream",
-  conceptName: "Night routine", status: "ready", error: null, credits: 72, startedBy: "Asha", mine: true, createdAt: "2026-12-22T10:00:00Z", ...over,
+  conceptName: "Night routine", status: "ready", error: null, credits: 72, startedBy: "Asha", mine: true, createdAt: "2026-12-22T10:00:00Z", clip: null, ...over,
 });
 const rows = [row({}), row({ id: "r2", status: "failed", error: "Some sketches could not be drawn.", mine: false, startedBy: "Ravi" }), row({ id: "r3", status: "drawing", credits: 1240 })];
 const render = (over: Partial<Parameters<typeof ReelsList>[0]> = {}) =>

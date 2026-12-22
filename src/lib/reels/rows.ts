@@ -1,7 +1,7 @@
 import { BEAT_LABELS, type BeatLabel, type OnScreen, type Sound } from "@/lib/templates/schema";
 import { REEL_STOPPED, SKETCH_TIMED_OUT } from "./constants";
 import { reelStatusNow, sketchStatusNow } from "./rules";
-import type { AngleAnswer, Reel, ReelRow, ReelShot, ReelStatus, ShotText, SketchStatus } from "./schema";
+import type { AngleAnswer, ReelClip, Reel, ReelRow, ReelShot, ReelStatus, ShotText, SketchStatus } from "./schema";
 
 // template_reels / template_reel_shots rows (migration 0127) to the app's types. jsonb is read
 // loosely: a value that is not the expected shape becomes empty, never a crash on the board.
@@ -50,22 +50,28 @@ function stateNow(row: Row, now: number): { status: ReelStatus; error: string | 
   return { status, error: status !== stored ? REEL_STOPPED : orNull(row.error) };
 }
 
-export function toReel(row: Row, shots: Row[], credits: number, now: number): Reel {
+/** The addresses of the product's pictures, as kept at Next. */
+function pictureUrls(v: unknown): string[] {
+  return (Array.isArray(v) ? v : []).flatMap((p) => (isObj(p) && typeof p.url === "string" ? [p.url] : []));
+}
+
+export function toReel(row: Row, shots: Row[], credits: number, now: number, clips: ReelClip[] = []): Reel {
   const idea = isObj(row.idea) ? row.idea : {};
   return {
     id: str(row.id), clientId: str(row.client_id), batchId: str(row.batch_id), productId: str(row.product_id),
     productName: str(row.product_name), conceptName: str(row.concept_name), onScreen: row.on_screen as OnScreen, sound: row.sound as Sound,
     title: str(idea.title), angle: toAngle(idea.angle), place: str(idea.place), story: orNull(idea.story),
     ...stateNow(row, now), credits, pictureCount: Array.isArray(row.pictures) ? row.pictures.length : 0,
+    clips, pictures: pictureUrls(row.pictures),
     shots: shots.map((s) => toReelShot(s, now)).sort((a, b) => a.position - b.position),
   };
 }
 
-export function toReelRow(row: Row, extra: Pick<ReelRow, "clientName" | "clientSlug" | "startedBy" | "mine" | "credits">, now: number): ReelRow {
+export function toReelRow(row: Row, extra: Pick<ReelRow, "clientName" | "clientSlug" | "startedBy" | "mine" | "credits" | "clip">, now: number): ReelRow {
   const idea = isObj(row.idea) ? row.idea : {};
   return {
     id: str(row.id), batchId: str(row.batch_id), clientId: str(row.client_id), clientName: extra.clientName, clientSlug: extra.clientSlug,
     title: str(idea.title), productName: str(row.product_name), conceptName: str(row.concept_name),
-    ...stateNow(row, now), credits: extra.credits, startedBy: extra.startedBy, mine: extra.mine, createdAt: str(row.created_at),
+    ...stateNow(row, now), credits: extra.credits, startedBy: extra.startedBy, mine: extra.mine, createdAt: str(row.created_at), clip: extra.clip,
   };
 }

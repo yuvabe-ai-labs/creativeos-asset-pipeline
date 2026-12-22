@@ -20,16 +20,32 @@ export type SketchStatus = "none" | "drawing" | "ready" | "failed";
 export type ReelShot = { id: string; position: number; text: ShotText;
   sketch: { status: SketchStatus; url: string | null; error: string | null } };
 export type ReelStatus = "writing" | "drawing" | "ready" | "failed";
+export type ClipStatus = "making" | "ready" | "failed";
+export type ClipShape = "9:16" | "16:9";
+/** Who is on screen: one of the brand's avatars, or a picture used for this reel only. */
+export type ClipAvatar = { kind: "avatar"; avatarId: string; url: string } | { kind: "picture"; url: string };
+/** What a clip was made from, kept under `clip` in the run's inputs_snapshot and so in the version's inputs_used. */
+export type ClipRecord = { shape: ClipShape; seconds: number; avatar: ClipAvatar | null; skipped: string[]; pictures: string[]; shots: ShotText[] };
+/** `id` is the version's id when ready, the run's id when making or failed.
+ *  `version` counts the reel's ready clips from 1, oldest first; null unless ready. */
+export type ReelClip = { id: string; status: ClipStatus; error: string | null; modelId: string; shape: ClipShape;
+  seconds: number; videoUrl: string | null; avatar: ClipAvatar | null; skipped: string[]; version: number | null; createdAt: string };
 /** `credits` is what the reel has really been charged so far, after refunds. */
 export type Reel = { id: string; clientId: string; batchId: string; productId: string; productName: string;
   conceptName: string; onScreen: OnScreen; sound: Sound; title: string; angle: AngleAnswer[]; place: string;
   story: string | null; status: ReelStatus; error: string | null; shots: ReelShot[]; credits: number;
   /** How many product pictures its sketches are drawn from: what a sketch costs depends on it. */
-  pictureCount: number };
+  pictureCount: number;
+  /** The ready clips oldest first, then the one being made or failed, if any. */
+  clips: ReelClip[];
+  /** The product's pictures as they were at Next. */
+  pictures: string[] };
 /** A reel as a line of the Reels list. */
 export type ReelRow = { id: string; batchId: string; clientId: string; clientName: string; clientSlug: string;
   title: string; productName: string; conceptName: string; status: ReelStatus; error: string | null;
-  credits: number; startedBy: string; mine: boolean; createdAt: string };
+  credits: number; startedBy: string; mine: boolean; createdAt: string;
+  /** The state of its newest video run; null when it has none. */
+  clip: ClipStatus | null };
 export type ReelGroup = "needs_you" | "working" | "done";
 /** A ticked idea, named by the job that wrote it: the server reads its words back, never the browser's. */
 export type IdeaPick = { jobId: string; ideaId: string };

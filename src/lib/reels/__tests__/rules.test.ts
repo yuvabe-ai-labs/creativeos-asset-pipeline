@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { REEL_STUCK_MS } from "../constants";
-import { canTick, conceptsForProduct, ideaRoom, isReelLive, parseStories, reelGroup, reelStatusNow, sketchStatusNow } from "../rules";
-import type { ReelStatus } from "../schema";
+import { canTick, conceptsForProduct, ideaRoom, isReelBusy, isReelLive, latestClip, latestReadyClip, parseStories, reelGroup, reelStatusNow, sketchStatusNow } from "../rules";
+import type { ClipStatus, ReelClip, ReelStatus } from "../schema";
 import { details, i1, i2, i3, i4, night, skin } from "./fixtures";
 
 describe("reel rules", () => {
@@ -41,8 +41,28 @@ describe("reel rules", () => {
     expect(reelStatusNow("ready", at, Date.parse("2026-12-22T12:00:00Z"))).toBe("ready");
   });
   it("groups reels by who they wait for", () => {
-    expect(["writing", "drawing", "ready", "failed"].map((s) => reelGroup(s as ReelStatus)))
+    expect(["writing", "drawing", "ready", "failed"].map((s) => reelGroup({ status: s as ReelStatus, clip: null })))
       .toEqual(["working", "working", "needs_you", "needs_you"]);
+  });
+  it("groups a reel by its clip too", () => {
+    expect(reelGroup({ status: "ready", clip: "making" })).toBe("working");
+    expect(reelGroup({ status: "ready", clip: "failed" })).toBe("needs_you");
+    expect(reelGroup({ status: "ready", clip: "ready" })).toBe("done");
+    expect(reelGroup({ status: "failed", clip: null })).toBe("needs_you");
+    expect(reelGroup({ status: "ready", clip: null })).toBe("needs_you");
+  });
+  it("finds a reel's latest clip and latest ready clip", () => {
+    const clip = (id: string, status: ClipStatus) => ({ id, status }) as ReelClip;
+    const clips = [clip("a", "ready"), clip("b", "ready"), clip("c", "failed")];
+    expect(latestClip(clips)?.id).toBe("c");
+    expect(latestReadyClip(clips)?.id).toBe("b");
+    expect(latestClip([])).toBeNull();
+    expect(latestReadyClip([clip("c", "making")])).toBeNull();
+  });
+  it("counts a reel as busy while its board is live or a clip is being made", () => {
+    expect(isReelBusy({ status: "ready", clips: [{ status: "making" }] })).toBe(true);
+    expect(isReelBusy({ status: "drawing", clips: [] })).toBe(true);
+    expect(isReelBusy({ status: "ready", clips: [{ status: "ready" }, { status: "failed" }] })).toBe(false);
   });
   it("counts a reel as live only while it is written or drawn", () => {
     expect((["writing", "drawing", "ready", "failed"] as ReelStatus[]).map((status) => isReelLive({ status }))).toEqual([true, true, false, false]);

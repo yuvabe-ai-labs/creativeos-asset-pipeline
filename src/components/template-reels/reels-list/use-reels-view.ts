@@ -15,6 +15,6 @@ const GROUPS: Array<{ group: ReelGroup; title: string }> = [
 export function groupReels(rows: ReelRow[], whose: Whose): Array<{ group: ReelGroup; title: string; rows: ReelRow[] }> {
   const shown = whose === "mine" ? rows.filter((r) => r.mine) : rows;
   return GROUPS
-    .map((g) => ({ ...g, rows: shown.filter((r) => reelGroup(r.status) === g.group) }))
+    .map((g) => ({ ...g, rows: shown.filter((r) => reelGroup(r) === g.group) }))
     .filter((g) => g.rows.length > 0);
 }

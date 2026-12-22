@@ -81,14 +81,17 @@ describe("reel db access", () => {
     expect(many.calls).toContainEqual(["is", "removed_at", null]);
     expect(many.calls).toContainEqual(["eq", "batch_id", "b1"]);
   });
-  it("reads a page of reels in three queries whatever their number", async () => {
+  it("reads a page of reels in five queries whatever their number, clips included", async () => {
     const reels = chain({ data: [row(), row({ id: "r2" })] });
     const shots = chain({ data: [{ id: "s1", reel_id: "r2", position: 0, details: {}, sketch_status: "ready", sketch_url: "u" }] });
+    const versions = chain({ data: [{ id: "v1", reel_id: "r1", inputs_used: {}, params_used: { durationSeconds: 8 }, model_used: "m", output: "https://x/v.mp4", created_at: "2026-12-22T10:00:00Z" }] });
     charged(["r1", 24]);
-    queue(reels, shots);
+    mockRpc.mockResolvedValueOnce({ data: [{ id: "g2", reel_id: "r2", status: "running", error: null, model_used: "m", params_snapshot: {}, inputs_snapshot: {}, version_id: null, created_at: "2026-12-22T10:20:00Z" }], error: null });
+    queue(reels, shots, versions);
     const out = await listBatch("c1", "b1");
     expect(out.map((r) => [r.id, r.shots.length, r.credits])).toEqual([["r1", 0, 24], ["r2", 1, 0]]);
-    expect(mockFrom.mock.calls.length + mockRpc.mock.calls.length).toBe(3);
+    expect(out.map((r) => r.clips.map((c) => [c.id, c.status]))).toEqual([[["v1", "ready"]], [["g2", "making"]]]);
+    expect(mockFrom.mock.calls.length + mockRpc.mock.calls.length).toBe(5);
   });
   it("removes a reel that is ready or failed, hidden and not erased", async () => {
     const q = chain({ data: [{ id: "r1" }] });
@@ -139,8 +142,10 @@ describe("reel db access", () => {
   it("lists reels with their brand, who started them and what they cost", async () => {
     const reels = chain({ data: [row(), row({ id: "r2", created_by: "u2" })] });
     charged(["r2", 60]);
+    mockRpc.mockResolvedValueOnce({ data: [{ id: "g1", reel_id: "r2", status: "succeeded", error: null, model_used: "m", params_snapshot: {}, inputs_snapshot: {}, version_id: "v1", created_at: "2026-12-22T10:00:00Z" }], error: null });
     queue(reels, chain({ data: [{ id: "c1", name: "DermDoc", slug: "dermdoc" }] }));
     const out = await listReelRows({ clientIds: ["c1"], orgId: "o1", userId: "u1" });
+    expect(out.map((r) => r.clip)).toEqual([null, "ready"]);
     expect(out.map((r) => [r.id, r.clientName, r.clientSlug, r.startedBy, r.mine, r.credits]))
       .toEqual([["r1", "DermDoc", "dermdoc", "Priya", true, 0], ["r2", "DermDoc", "dermdoc", "", false, 60]]);
     expect(reels.calls).toContainEqual(["eq", "org_id", "o1"]);
