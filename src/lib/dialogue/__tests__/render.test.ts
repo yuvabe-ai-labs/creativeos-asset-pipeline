@@ -26,6 +26,12 @@ describe("shotSpeech (D686, D687)", () => {
     );
   });
 
+  it("speaks to someone out of frame without bringing their picture into the shot", () => {
+    const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya"], speech: [entry("L1", { to: "ram" })] }, prevBeat: null, lines, people });
+    expect(text).toContain("says on camera to Ram, who is out of frame:");
+    expect(text).not.toContain("@[Ram]");
+  });
+
   it("names a voice reference instead of describing the voice when one is sent", () => {
     const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya"], speech: [entry("L1", { to: "camera" })] }, prevBeat: null, lines, people, voiceRefs: { ramya: 1 } });
     expect(text).toBe("Ramya (@[Ramya](n1), the woman in the pink kurta) says on camera straight to the camera, in the voice of @Audio 1: \"This one is apt!\" Only Ramya's lips move.");

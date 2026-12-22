@@ -92,7 +92,11 @@ export function shotSpeech(args: {
       const to = byHandle(s.to);
       // In the short form the person spoken to is named with their picture only (the picture carries
       // the look), so a two-person line still fits a 512-character shot.
-      const target = s.to === "camera" ? " straight to the camera" : to ? ` to ${short && !named.has(to.castId) ? brief(to) : cite(to, false)}` : "";
+      // Someone the script keeps out of this shot is named without their picture, which would bring
+      // them into it.
+      const target = s.to === "camera" ? " straight to the camera"
+        : to && !visible(to.castId) ? ` to ${to.name}, who is out of frame`
+        : to ? ` to ${short && !named.has(to.castId) ? brief(to) : cite(to, false)}` : "";
       const who = cite(speaker, true);
       const ref = voiceRefs[speaker.castId] ? `, in the voice of @Audio ${voiceRefs[speaker.castId]}` : "";
       const listening = s.listeners.flatMap((x) => {
