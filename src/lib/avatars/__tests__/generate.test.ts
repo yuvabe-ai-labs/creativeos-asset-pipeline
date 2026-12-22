@@ -64,6 +64,11 @@ beforeEach(() => {
 });
 
 describe("runAvatarGeneration", () => {
+  it("records the reel as a second owner when the avatar is made for one", async () => {
+    await runAvatarGeneration({ ...args, reelId: "r1" });
+    expect(insertGeneration).toHaveBeenCalledWith(expect.objectContaining({ avatarId: "a1", reelId: "r1" }));
+  });
+
   it("reserves the estimate, stores the provider's bytes unchanged, and settles the real cost", async () => {
     const out = await runAvatarGeneration(args);
 

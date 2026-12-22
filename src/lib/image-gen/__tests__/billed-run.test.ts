@@ -161,3 +161,10 @@ describe("runBilledImageGeneration", () => {
     expect(refundReservation).toHaveBeenCalledWith({ orgId: "org-1", generationId: "g1" });
   });
 });
+
+describe("an avatar made for a reel", () => {
+  it("is recorded under both ids, so the reel's credits count it", async () => {
+    await runBilledImageGeneration({ ...args(), owner: { avatarId: "a1", reelId: "r1" } });
+    expect(vi.mocked(insertGeneration).mock.calls[0][0]).toMatchObject({ avatarId: "a1", reelId: "r1" });
+  });
+});

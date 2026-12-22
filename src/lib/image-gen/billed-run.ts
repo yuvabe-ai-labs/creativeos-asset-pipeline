@@ -19,8 +19,9 @@ import { avatarImageParams, estimateAvatarImageCostUsd } from "@/lib/avatars/gen
 import { creditLimitError } from "@/lib/billing/credit-limit-error";
 
 /** D291, D338, D691 — who a generation belongs to: an avatar (Studio images), a script (panels) or a
- *  reel made from a template (rough sketches). */
-export type GenerationOwner = { avatarId: string } | { scriptId: string } | { reelId: string };
+ *  reel made from a template (rough sketches). An avatar made for a reel is
+ *  charged to both, so the reel's "credits so far" counts it. */
+export type GenerationOwner = { avatarId: string; reelId?: string } | { scriptId: string } | { reelId: string };
 
 export type BilledImageArgs = {
   owner: GenerationOwner;

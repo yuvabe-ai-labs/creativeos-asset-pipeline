@@ -8,6 +8,8 @@ import type { AvatarImageSlot, AvatarViewId } from "./schema";
 export type AvatarGenerationArgs = {
   clientId: string;
   avatarId: string;
+  /** An avatar made for a reel is charged to the reel as well. */
+  reelId?: string;
   orgId: string;
   userId: string;
   userEmail: string | null;
@@ -26,7 +28,7 @@ export async function runAvatarGeneration(
   args: AvatarGenerationArgs,
 ): Promise<{ generation: GenerationRow; creditsCharged: number }> {
   return runBilledImageGeneration({
-    owner: { avatarId: args.avatarId },
+    owner: { avatarId: args.avatarId, ...(args.reelId ? { reelId: args.reelId } : {}) },
     orgId: args.orgId,
     clientId: args.clientId,
     userId: args.userId,
