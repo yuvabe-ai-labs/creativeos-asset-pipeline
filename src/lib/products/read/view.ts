@@ -2,7 +2,7 @@ import { JOB_LIVE_STATUSES } from "@/lib/jobs/types";
 import type { StatusLine } from "@/lib/journey/thread/schema";
 import { detailsFromRead, emptyDetails, mergeReading, normaliseDetails } from "../answers";
 import {
-  PRODUCT_PICTURES_MAX, PRODUCT_PICTURE_EXTENSIONS, PRODUCT_PICTURE_MAX_LABEL, PRODUCT_PICTURE_MAX_SIZE, READ_FAILED, READ_STEPS,
+  PRODUCT_PICTURES_MAX, PRODUCT_PICTURE_EXTENSIONS, PRODUCT_PICTURE_MAX_LABEL, PRODUCT_PICTURE_MAX_SIZE, PRODUCT_PICTURE_NOT_ALLOWED, READ_FAILED, READ_STEPS,
 } from "../constants";
 import type { ScaffoldField } from "@/lib/templates/schema";
 import type { ClientProduct, ProductForm, ProductRead } from "../schema";
@@ -31,7 +31,7 @@ export const isReadingLive = (status: ReadStatus | undefined) => !status || JOB_
 /** Why a chosen file can't be added as a picture, or null. The sign route checks the same again. */
 export function pictureProblem(file: { name: string; size: number }, have: number): string | null {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  if (!(PRODUCT_PICTURE_EXTENSIONS as readonly string[]).includes(ext)) return "Use a jpg, png or webp picture.";
+  if (!(PRODUCT_PICTURE_EXTENSIONS as readonly string[]).includes(ext)) return PRODUCT_PICTURE_NOT_ALLOWED;
   if (file.size > PRODUCT_PICTURE_MAX_SIZE) return `Pictures can be up to ${PRODUCT_PICTURE_MAX_LABEL}.`;
   if (have >= PRODUCT_PICTURES_MAX) return `A product can have up to ${PRODUCT_PICTURES_MAX} pictures.`;
   return null;

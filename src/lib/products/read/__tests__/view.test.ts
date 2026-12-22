@@ -47,10 +47,11 @@ describe("isReadingLive", () => {
 
 describe("pictureProblem", () => {
   it("refuses a file that isn't a picture, is over 10 MB, or would be a 13th", () => {
-    expect(pictureProblem({ name: "a.pdf", size: 1 }, 0)).toBe("Use a jpg, png or webp picture.");
+    expect(pictureProblem({ name: "a.pdf", size: 1 }, 0)).toBe("Use a jpg, png, webp or avif picture.");
     expect(pictureProblem({ name: "a.jpg", size: 11 * 1024 * 1024 }, 0)).toBe("Pictures can be up to 10 MB.");
     expect(pictureProblem({ name: "a.jpg", size: 1 }, 12)).toBe("A product can have up to 12 pictures.");
     expect(pictureProblem({ name: "a.JPG", size: 1 }, 11)).toBeNull();
+    expect(pictureProblem({ name: "a.avif", size: 1 }, 0)).toBeNull();
   });
 });
 

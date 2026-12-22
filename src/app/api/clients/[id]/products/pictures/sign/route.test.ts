@@ -42,7 +42,7 @@ describe("POST /api/clients/[id]/products/pictures/sign", () => {
   it("refuses a file that is not a picture, or is over 10 MB", async () => {
     const gif = await call({ filename: "a.gif", contentType: "image/gif", size: 10 });
     expect(gif.status).toBe(400);
-    expect((await gif.json()).error).toBe("Use a jpg, png or webp picture.");
+    expect((await gif.json()).error).toBe("Use a jpg, png, webp or avif picture.");
     expect((await call({ filename: "a.jpg", contentType: "video/mp4", size: 10 })).status).toBe(400);
     const big = await call({ filename: "a.png", contentType: "image/png", size: 11 * 1024 * 1024 });
     expect(big.status).toBe(400);

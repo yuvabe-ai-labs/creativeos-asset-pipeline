@@ -1,6 +1,8 @@
 // Add product (spec 2026-12-17 template-reels slice 2). Canonical limits, labels and paths.
 
-export const PRODUCT_PICTURE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"] as const;
+export const PRODUCT_PICTURE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "avif"] as const;
+/** What a person is told when a file is not one of those. */
+export const PRODUCT_PICTURE_NOT_ALLOWED = "Use a jpg, png, webp or avif picture.";
 export const PRODUCT_PICTURE_MAX_SIZE = 10 * 1024 * 1024;
 export const PRODUCT_PICTURE_MAX_LABEL = "10 MB";
 export const PRODUCT_PICTURES_MAX = 12;

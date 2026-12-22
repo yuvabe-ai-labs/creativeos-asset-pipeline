@@ -3,7 +3,7 @@ import * as z from "zod";
 import { apiError, apiOk, withClient, withTryCatch } from "@/lib/api/route-helpers";
 import { signProductPicture } from "@/lib/storage";
 import { contentTypeForExt } from "@/lib/storage/paths";
-import { PRODUCT_PICTURE_EXTENSIONS, PRODUCT_PICTURE_MAX_LABEL, PRODUCT_PICTURE_MAX_SIZE } from "@/lib/products/constants";
+import { PRODUCT_PICTURE_EXTENSIONS, PRODUCT_PICTURE_MAX_LABEL, PRODUCT_PICTURE_MAX_SIZE, PRODUCT_PICTURE_NOT_ALLOWED } from "@/lib/products/constants";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -12,16 +12,15 @@ type Ctx = { params: Promise<{ id: string }> };
 // through this route. The file's id is made here, never taken from the browser.
 
 const Body = z.object({ filename: z.string().min(1), contentType: z.string(), size: z.number().positive() });
-const NOT_A_PICTURE = "Use a jpg, png or webp picture.";
 
 export async function POST(req: Request, { params }: Ctx) {
   return withClient(req, params, { need: "edit" }, (clientId) =>
     withTryCatch("Could not start the upload. Try again.", async () => {
       const parsed = Body.safeParse(await req.json().catch(() => null));
-      if (!parsed.success) return apiError(NOT_A_PICTURE, 400);
+      if (!parsed.success) return apiError(PRODUCT_PICTURE_NOT_ALLOWED, 400);
       const { filename, contentType, size } = parsed.data;
       const ext = filename.split(".").pop()?.toLowerCase() ?? "";
-      if (!(PRODUCT_PICTURE_EXTENSIONS as readonly string[]).includes(ext) || !contentType.startsWith("image/")) return apiError(NOT_A_PICTURE, 400);
+      if (!(PRODUCT_PICTURE_EXTENSIONS as readonly string[]).includes(ext) || !contentType.startsWith("image/")) return apiError(PRODUCT_PICTURE_NOT_ALLOWED, 400);
       if (size > PRODUCT_PICTURE_MAX_SIZE) return apiError(`Pictures can be up to ${PRODUCT_PICTURE_MAX_LABEL}.`, 400);
       // Signed with the type the extension names, never the browser's claim; the client sends the same one.
       return apiOk(await signProductPicture({ clientId, id: randomUUID(), ext, contentType: contentTypeForExt(ext) }));

@@ -318,6 +318,7 @@ describe("product pictures", () => {
     expect(pathForProductPicture({ clientId: "c1", id: ID, ext: "jpg" })).toBe(`clients/c1/products/${ID}.jpg`);
     expect(isProductPicturePath(pathForProductPicture({ clientId: "c1", id: ID, ext: "jpg" }), "c1")).toBe(true);
     expect(isProductPicturePath(pathForProductPicture({ clientId: "c2", id: ID, ext: "jpg" }), "c1")).toBe(false);
+    expect(isProductPicturePath(pathForProductPicture({ clientId: "c1", id: ID, ext: "avif" }), "c1")).toBe(true);
     expect(isProductPicturePath("clients/c1/products/../../x.jpg", "c1")).toBe(false);
     expect(isProductPicturePath(`clients/c1/scripts/${ID}.jpg`, "c1")).toBe(false);
     expect(isProductPicturePath(`clients/c1/products/${ID}.gif`, "c1")).toBe(false);

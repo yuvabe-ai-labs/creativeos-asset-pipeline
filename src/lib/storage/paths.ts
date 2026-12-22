@@ -405,5 +405,5 @@ export function pathForProductPicture(args: { clientId: string; id: string; ext:
 export function isProductPicturePath(path: string, clientId: string): boolean {
   const prefix = productPicturesPrefix(clientId);
   if (!path.startsWith(prefix) || path.includes("..")) return false;
-  return /^[0-9a-f-]{36}\.(jpg|jpeg|png|webp)$/.test(path.slice(prefix.length));
+  return /^[0-9a-f-]{36}\.(jpg|jpeg|png|webp|avif)$/.test(path.slice(prefix.length));
 }
