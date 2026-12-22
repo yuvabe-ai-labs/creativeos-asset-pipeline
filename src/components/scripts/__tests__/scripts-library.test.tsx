@@ -25,3 +25,10 @@ describe("ScriptsLibrary", () => {
     expect(render({})).not.toContain("From a template");
   });
 });
+
+describe("ScriptsLibrary, the Reels tab", () => {
+  it("offers Scripts and Reels tabs only when a template category is on", () => {
+    expect(render({ templates: true }).match(/role="tab"/g)).toHaveLength(2);
+    expect(render({})).not.toContain('role="tab"');
+  });
+});

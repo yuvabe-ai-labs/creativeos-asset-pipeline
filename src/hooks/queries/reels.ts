@@ -6,7 +6,7 @@ import { sketchCredits } from "@/lib/reels/cost";
 import { isIdeasLive } from "@/lib/reels/ideas/view";
 import type { IdeasJobInput } from "@/lib/reels/ideas/types";
 import { isReelLive } from "@/lib/reels/rules";
-import type { Reel } from "@/lib/reels/schema";
+import type { Reel, ReelRow } from "@/lib/reels/schema";
 import { PANEL_MODEL_ID } from "@/lib/scripts/visualise/constants";
 import { useCreditSettings, useImageModels, useModelPrice } from "./ai-models";
 import { pollWhileLive, retryDraftStatus } from "./template-drafts";
@@ -54,20 +54,22 @@ export function useStartReels(clientId: string) {
   });
 }
 
-export function useReels(clientId: string, { enabled = true }: { enabled?: boolean } = {}) {
+export function useReels(clientId: string, { enabled = true, initialData }: { enabled?: boolean; initialData?: ReelRow[] } = {}) {
   return useQuery({
     queryKey: reelKeys.list(clientId),
     queryFn: async () => (await reelsService.list(clientId)).reels,
     enabled,
+    initialData,
     refetchInterval: (q) => reelsPollMs(q.state.data),
   });
 }
 
-export function useAllReels({ enabled = true }: { enabled?: boolean } = {}) {
+export function useAllReels({ enabled = true, initialData }: { enabled?: boolean; initialData?: ReelRow[] } = {}) {
   return useQuery({
     queryKey: reelKeys.all(),
     queryFn: async () => (await reelsService.listAll()).reels,
     enabled,
+    initialData,
     refetchInterval: (q) => reelsPollMs(q.state.data),
   });
 }

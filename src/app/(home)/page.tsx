@@ -1,6 +1,8 @@
 import { listClients, listArchivedClients } from "@/lib/db/clients";
 import { listRecentCanvases } from "@/lib/db/canvases";
 import { getOrgReviewCounts } from "@/lib/db/review";
+import { listReelRows } from "@/lib/db/reels";
+import { listActiveTemplateCategories } from "@/lib/db/templates";
 import { ClientsHomeTabs } from "@/components/clients/clients-home-tabs";
 import { resolveActingCaller, accessOf } from "@/lib/permissions/server";
 import { clientIdsWith } from "@/lib/permissions/check";
@@ -17,11 +19,14 @@ export default async function ClientsPage() {
   // R5.1: counts are seeded server-side so the first paint is already correct — no flash
   // of zero before the client hook's first fetch. Joins the existing parallel batch rather
   // than adding a serial await.
-  const [clients, archivedClients, recentCanvases, reviewCounts] = await Promise.all([
+  const [clients, archivedClients, recentCanvases, reviewCounts, categories, reels] = await Promise.all([
     listClients(effectiveOrgId, clientIds),
     listArchivedClients(effectiveOrgId, clientIds),
     listRecentCanvases(effectiveOrgId, clientIds),
     getOrgReviewCounts(effectiveOrgId, clientIdsWith(access, effectiveOrgId, "approve")),
+    listActiveTemplateCategories(),
+    // Reels from a template, across the brands the person is on: one list read.
+    listReelRows({ clientIds, orgId: effectiveOrgId, userId: caller.userId }),
   ]);
 
   return (
@@ -31,6 +36,7 @@ export default async function ClientsPage() {
         archivedClients={archivedClients}
         recentCanvases={recentCanvases}
         reviewCounts={reviewCounts}
+        reels={categories.length > 0 ? reels : null}
       />
     </main>
   );
