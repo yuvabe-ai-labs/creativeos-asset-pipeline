@@ -1,5 +1,6 @@
 import "server-only";
 import { getAiCatalog } from "@/lib/ai-models/catalog";
+import { paramDefaults } from "@/lib/ai-models/model-lists";
 import { currentPrice } from "@/lib/ai-models/pricing";
 import { NO_PRICE_MESSAGE } from "@/lib/ai-models/run-price";
 import { NO_ESTIMATE_MESSAGE } from "@/lib/ai-models/runnable";
@@ -38,7 +39,7 @@ export async function clipPrice(
   if (!run.ok) return new ClipRefused(run.message, 409);
   const spec = run.spec;
 
-  const params: Record<string, unknown> = Object.fromEntries(spec.params.map((p) => [p.name, p.defaultValue]));
+  const params: Record<string, unknown> = paramDefaults(spec.params);
   params.duration = args.seconds;
   const shape = spec.params.find((p) => SHAPE_PARAMS.includes(p.name));
   if (!shape || shape.constraints.type !== "select" || !shape.constraints.options.includes(args.shape)) {

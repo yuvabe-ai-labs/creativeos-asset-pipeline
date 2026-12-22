@@ -61,10 +61,6 @@ export function latestClip(clips: readonly ReelClip[]): ReelClip | null {
   return clips.length > 0 ? clips[clips.length - 1] : null;
 }
 
-export function latestReadyClip(clips: readonly ReelClip[]): ReelClip | null {
-  return [...clips].reverse().find((c) => c.status === "ready") ?? null;
-}
-
 /** Busy: its board is being written or drawn, or a clip is being made. */
 export function isReelBusy(reel: { status: ReelStatus; clips: readonly { status: ClipStatus }[] }): boolean {
   return isReelLive(reel) || reel.clips.some((c) => c.status === "making");

@@ -93,14 +93,16 @@ export function ClipCard({ reel, number, clientId, clientSlug, batchId, models, 
       </div>
 
       <div className="flex min-h-10 flex-wrap items-center justify-end gap-2 border-t pt-3">
-        {state === "ready" && (
-          <Button variant="outline" nativeButton={false} render={<Link href={reelsPath(clientSlug, batchId, reel.id)} />}>Make it again</Button>
+        {(state === "ready" || state === "failed") && (
+          <Button variant="outline" nativeButton={false} render={<Link href={reelsPath(clientSlug, batchId, reel.id)} />}>
+            {state === "ready" ? "Make it again" : "Open board"}
+          </Button>
         )}
         {state === "failed" && (
           <GatedButton
             allowed={mayGenerate}
-            disabled={again.refusal !== null || again.cost === null || again.making}
-            disabledReason={again.refusal}
+            disabled={again.makeReason !== null || again.making}
+            disabledReason={again.makeReason}
             onClick={again.make}
           >
             Try again

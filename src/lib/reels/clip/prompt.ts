@@ -44,6 +44,7 @@ export function clipPrompt(args: {
     lines.push(format === "wan-shot" ? `Shot ${i + 1} [${from}–${at} s] ${words}` : `${from}-${at}s: ${words}`);
   });
 
-  lines.push(NO_ON_SCREEN_TEXT_LINE, "Natural sound only. No music.");
+  // A voice reel's shots carry spoken lines, so the sound line allows them.
+  lines.push(NO_ON_SCREEN_TEXT_LINE, reel.sound === "voice" ? "Natural sound and the spoken lines only. No music." : "Natural sound only. No music.");
   return lines.join("\n");
 }

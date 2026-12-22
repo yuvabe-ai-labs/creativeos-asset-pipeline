@@ -123,10 +123,9 @@ export async function getReelForRun(reelId: string): Promise<{ reel: Reel; orgId
   if (error) throw error;
   if (!data) return null;
   const row = data as Row;
-  const pictures = (Array.isArray(row.pictures) ? row.pictures : [])
-    .flatMap((p) => (p && typeof p === "object" && typeof (p as Row).url === "string" ? [(p as Row).url as string] : []));
   const [reel] = await withShots([row]);
-  return { reel, orgId: row.org_id as string, pictures, createdBy: (row.created_by as string | null) ?? null };
+  // The pictures are read once, by toReel.
+  return { reel, orgId: row.org_id as string, pictures: reel.pictures, createdBy: (row.created_by as string | null) ?? null };
 }
 
 /** Whether a clip of this brand's reel is being made (its newest video run is running): the board's

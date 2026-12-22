@@ -7,12 +7,12 @@ import type { ReelRow } from "@/lib/reels/schema";
 import { cn } from "@/lib/utils";
 
 /** One reel in the Reels list. Everything it shows came with the list: a row asks for nothing.
- *  A reel with a clip made or being made opens on its clip; a Done reel can also be made again from its board. */
+ *  A reel with a clip (made, being made or failed) opens on its clip; a Done reel can also be made again from its board. */
 export function ReelListRow({ row, showBrand }: { row: ReelRow; showBrand: boolean }) {
   const failed = row.status === "failed" || (row.status === "ready" && row.clip === "failed");
   const facts = [showBrand ? row.clientName : null, `${row.productName} · ${row.conceptName}`, row.startedBy ? `Started by ${row.startedBy}` : null].filter(Boolean);
   const board = reelsPath(row.clientSlug, row.batchId, row.id);
-  const hasClip = row.clip === "ready" || row.clip === "making";
+  const hasClip = row.clip !== null;
 
   return (
     <li className="grid items-center gap-x-4 gap-y-2 py-3.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_4.5rem_auto]">

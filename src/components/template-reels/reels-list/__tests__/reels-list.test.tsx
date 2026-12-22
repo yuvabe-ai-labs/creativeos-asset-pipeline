@@ -59,15 +59,16 @@ describe("ReelsList", () => {
     expect(markup.match(/role="tab"/g)).toHaveLength(2);
     expect(text(markup)).toMatch(/Mine.*Everyone/);
   });
-  it("opens a reel with a clip on its clip, names the clip's state, and offers Make it again on a Done reel", () => {
+  it("opens a reel with a clip (failed included) on its clip, names the clip's state, and offers Make it again on a Done reel", () => {
     const clips = [row({ id: "c1", clip: "ready" }), row({ id: "c2", clip: "making" }), row({ id: "c3", clip: "failed" })];
     const markup = render({ rows: clips });
     expect(text(markup)).toMatch(/Needs you.*Needs a fix.*The app is working.*Making the clip.*Done.*Clip made/);
     expect(markup).toContain('href="/clients/acme/scripts/template/reels/b1/make#reel-c1"');
     expect(markup).toContain('href="/clients/acme/scripts/template/reels/b1/make#reel-c2"');
-    expect(markup).toContain('href="/clients/acme/scripts/template/reels/b1#reel-c3"');
-    expect(text(markup).match(/Open reel/g)).toHaveLength(2);
-    expect(text(markup).match(/Open board/g)).toHaveLength(1);
+    expect(markup).toContain('href="/clients/acme/scripts/template/reels/b1/make#reel-c3"');
+    expect(markup).not.toContain('href="/clients/acme/scripts/template/reels/b1#reel-c3"');
+    expect(text(markup).match(/Open reel/g)).toHaveLength(3);
+    expect(text(markup)).not.toContain("Open board");
     expect(text(markup).match(/Make it again/g)).toHaveLength(1);
     expect(markup).toContain('href="/clients/acme/scripts/template/reels/b1#reel-c1"');
   });

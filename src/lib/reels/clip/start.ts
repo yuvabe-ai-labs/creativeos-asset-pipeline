@@ -2,6 +2,7 @@ import "server-only";
 import { tasks } from "@trigger.dev/sdk";
 import { getAiCatalog } from "@/lib/ai-models/catalog";
 import type { Avatar } from "@/lib/avatars/schema";
+import { availableCredits } from "@/lib/billing/available";
 import { creditLimitError } from "@/lib/billing/credit-limit-error";
 import { getAvatar } from "@/lib/db/avatars";
 import { CreditLimitError, refundReservation, reserveCredits } from "@/lib/db/credit-transactions";
@@ -51,10 +52,11 @@ export async function startClip(args: {
   const trigger = deps.trigger ?? tasks.trigger;
   const { orgId, clientId, reelId, userId, userEmail, body } = args;
 
-  const [found, catalog, brandAvatar] = await Promise.all([
+  const [found, catalog, brandAvatar, left] = await Promise.all([
     getReelForRun(reelId),
     getAiCatalog(),
     body.avatar?.kind === "avatar" ? getAvatar(clientId, body.avatar.avatarId) : Promise.resolve(null),
+    availableCredits(orgId),
   ]);
   if (!found || found.reel.clientId !== clientId) throw new ClipRefused("Not found", 404);
   const { reel } = found;
@@ -74,6 +76,9 @@ export async function startClip(args: {
 
   const refusal = clipRefusal({ reel, modelId: body.modelId, label: priced.label, limits: priced.limits, avatar, pictureCount: pictures.length, skipped });
   if (refusal) throw new ClipRefused(refusal, 409);
+  // Too few credits is refused here, before anything is recorded: a failed run would read as a failed
+  // clip. The reservation below stays the backstop for a press that races another spend.
+  if (left !== null && priced.credits > left) throw new ClipRefused(creditLimitError("short").message, 402);
 
   // A run that died without a word (past CLIP_STUCK_MS) is failed here and given back, so this press can start.
   const stale = await failStaleReelVideo(reelId);

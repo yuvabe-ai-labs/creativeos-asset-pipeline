@@ -45,6 +45,7 @@ describe("ClipCard", () => {
     expect(markup).toMatch(/aria-label="Later version"[^>]*disabled/);
     expect(markup).toMatch(/<a[^>]*href="\/clients\/acme\/scripts\/template\/reels\/b1#reel-[^"]*"[^>]*>Make it again/);
     expect(text(markup)).not.toContain("Try again");
+    expect(text(markup)).not.toContain("Open board");
   });
   it("one made clip shows no versions", () => {
     expect(text(render(reel({ clips: [clip({})] })))).not.toContain("Version 1 of 1");
@@ -63,6 +64,7 @@ describe("ClipCard", () => {
     expect(text(markup)).toContain("No clip yet");
     expect(text(markup)).toMatch(/Try again · 90 credits/);
     expect(text(markup)).not.toContain("Make it again");
+    expect(markup).toMatch(/<a[^>]*href="\/clients\/acme\/scripts\/template\/reels\/b1#reel-[^"]*"[^>]*>Open board/);
   });
   it("a failed clip after a made one keeps the made one playing", () => {
     const markup = render(reel({ clips: [clip({}), clip({ id: "run-2", status: "failed", error: "Could not make this clip.", videoUrl: null, version: null })] }));

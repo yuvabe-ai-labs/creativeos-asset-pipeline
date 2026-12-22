@@ -743,12 +743,20 @@ describe("completeGeneration — a reel's clip (D702)", () => {
   const clip: CompleteGenerationInput = { generationId: "g1", status: "succeeded", videoUrl: "https://provider.example/v.mp4", durationSeconds: 10 };
 
   it("hands a reel's generation to the reel instead of dropping it for having no node", async () => {
-    mocks.generation = { ...mocks.generation, node_id: null, reel_id: "r1" };
+    mocks.generation = { ...mocks.generation, type: "video", node_id: null, reel_id: "r1" };
     await completeGeneration(clip);
     expect(mocks.completeReelClip).toHaveBeenCalledTimes(1);
     expect(mocks.completeReelClip).toHaveBeenCalledWith(mocks.generation, clip, expect.objectContaining({ failAndRefund: expect.any(Function) }));
     expect(mocks.failGeneration).not.toHaveBeenCalled();
     expect(mocks.refundReservation).not.toHaveBeenCalled();
+  });
+
+  it("a reel's run that is not a video is dropped and refunded for having no node, never handed to the clip", async () => {
+    mocks.generation = { ...mocks.generation, type: "image", node_id: null, reel_id: "r1" };
+    await completeGeneration(clip);
+    expect(mocks.completeReelClip).not.toHaveBeenCalled();
+    expect(mocks.failGeneration).toHaveBeenCalledWith(expect.objectContaining({ error: expect.stringMatching(/no node/) }));
+    expect(mocks.refundReservation).toHaveBeenCalled();
   });
 
   it("settles nothing on a second delivery for a clip that already succeeded", async () => {

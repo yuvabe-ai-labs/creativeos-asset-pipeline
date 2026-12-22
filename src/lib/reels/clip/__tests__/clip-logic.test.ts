@@ -50,7 +50,7 @@ describe("clipPrompt", () => {
     expect(p).toMatch(/^3-6s: /m);
     expect(p).toContain('says: "Twelve-hour shift."');
     expect(p).not.toContain("Shot 1 [");
-    expect(p.trim().endsWith("Natural sound only. No music.")).toBe(true);
+    expect(p.trim().endsWith("Natural sound and the spoken lines only. No music.")).toBe(true);
     expect(p).toContain("No on-screen text.");
   });
   it("writes HappyWan's form", () => {
@@ -66,7 +66,7 @@ describe("clipPrompt", () => {
     expect(p).not.toContain("says:");
     const m = clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel({ sound: "music" }), pictureCount: 1, avatarIndex: null });
     expect(m).not.toContain("says:");
-    expect(m.trim().endsWith("No music.")).toBe(true);
+    expect(m.trim().endsWith("Natural sound only. No music.")).toBe(true);
   });
 });
 

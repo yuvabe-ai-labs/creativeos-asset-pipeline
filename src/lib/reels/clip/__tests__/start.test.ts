@@ -5,8 +5,9 @@ vi.mock("server-only", () => ({}));
 const m = vi.hoisted(() => ({
   getReelForRun: vi.fn(), getAiCatalog: vi.fn(), getAvatar: vi.fn(),
   insertGeneration: vi.fn(), failGeneration: vi.fn(), failStaleReelVideo: vi.fn(),
-  reserveCredits: vi.fn(), refundReservation: vi.fn(), trigger: vi.fn(),
+  reserveCredits: vi.fn(), refundReservation: vi.fn(), trigger: vi.fn(), availableCredits: vi.fn(),
 }));
+vi.mock("@/lib/billing/available", () => ({ availableCredits: m.availableCredits }));
 vi.mock("@/lib/db/reels", () => ({ getReelForRun: m.getReelForRun }));
 vi.mock("@/lib/ai-models/catalog", () => ({ getAiCatalog: m.getAiCatalog }));
 vi.mock("@/lib/db/avatars", () => ({ getAvatar: m.getAvatar }));
@@ -32,6 +33,7 @@ import type { MakeClipBody } from "../../schema";
 import { SEEDANCE_NO_PHOTO } from "../models";
 import { CLIP_REFUSALS } from "../request";
 import { ClipRefused, startClip } from "../start";
+import { creditLimitError } from "@/lib/billing/credit-limit-error";
 
 const CLIENT = "client-1";
 const REEL = "55555555-5555-4555-8555-555555555555";
@@ -66,6 +68,7 @@ beforeEach(() => {
   m.reserveCredits.mockResolvedValue({ ok: true });
   m.refundReservation.mockResolvedValue(undefined);
   m.trigger.mockResolvedValue({ id: "run-1" });
+  m.availableCredits.mockResolvedValue(null);
 });
 
 describe("startClip", () => {
@@ -106,7 +109,20 @@ describe("startClip", () => {
     expect(m.refundReservation).not.toHaveBeenCalled();
   });
 
-  it("a refused reservation answers 402, fails the run and starts nothing", async () => {
+  it("too few credits answers 402 with nothing recorded, reserved or started", async () => {
+    m.availableCredits.mockResolvedValue(1);
+    const e = await refusal(start());
+    expect(e.status).toBe(402);
+    expect(e.message).toBe(creditLimitError("short").message);
+    expect(m.availableCredits).toHaveBeenCalledWith("org-1");
+    expect(m.insertGeneration).not.toHaveBeenCalled();
+    expect(m.reserveCredits).not.toHaveBeenCalled();
+    expect(m.trigger).not.toHaveBeenCalled();
+    expect(m.failGeneration).not.toHaveBeenCalled();
+  });
+
+  it("enough credits at the check but a refused reservation (a race) answers 402, fails the run and starts nothing", async () => {
+    m.availableCredits.mockResolvedValue(1_000_000);
     m.reserveCredits.mockResolvedValue({ ok: false, reason: "short" });
     const e = await refusal(start());
     expect(e.status).toBe(402);
