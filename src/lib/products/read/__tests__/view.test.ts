@@ -57,7 +57,7 @@ describe("pictureProblem", () => {
 
 describe("the form", () => {
   it("starts empty", () => {
-    expect(emptyProductForm()).toEqual({ categoryId: "", categoryName: "", name: "", productType: "", pictures: [], details: emptyDetails() });
+    expect(emptyProductForm()).toEqual({ categoryId: "", categoryName: "", name: "", productType: "", pictures: [], details: emptyDetails(), page: null });
   });
   it("is made from a saved product with its category's name", () => {
     const p: ClientProduct = { id: "p1", clientId: "c1", categoryId: "skin", name: "Glow", productType: "Serum", pictures: [{ url: "u" }], details: emptyDetails(), page: null };
@@ -68,7 +68,7 @@ describe("the form", () => {
 describe("applyReading", () => {
   it("a first reading sets the name, category, product type and details", () => {
     const next = applyReading(typed, read, CAT);
-    expect(next).toEqual({ categoryId: "skin", categoryName: "Skin", name: "Glow Serum", productType: "Serum", pictures: typed.pictures, details: detailsFromRead(read) });
+    expect(next).toEqual({ categoryId: "skin", categoryName: "Skin", name: "Glow Serum", productType: "Serum", pictures: typed.pictures, details: detailsFromRead(read), page: null });
   });
   it("a later reading keeps a name or product type the person changed, and merges the details", () => {
     const form = { ...typed, categoryId: "skin", categoryName: "Skin", name: "My name", productType: "Cream", details: { ...emptyDetails(), own: { name: true, productType: false } } };

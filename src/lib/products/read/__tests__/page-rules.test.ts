@@ -12,7 +12,7 @@ describe("toProductForm", () => {
   it("sends only what is stored: never the category's name", () => {
     const body = toProductForm(state);
     expect(body).not.toHaveProperty("categoryName");
-    expect(Object.keys(body).sort()).toEqual(["categoryId", "details", "name", "pictures", "productType"]);
+    expect(Object.keys(body).sort()).toEqual(["categoryId", "details", "name", "page", "pictures", "productType"]);
     expect(body.name).toBe("Glow Serum");
   });
 });
