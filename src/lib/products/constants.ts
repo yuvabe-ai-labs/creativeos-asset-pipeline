@@ -55,5 +55,5 @@ export function templatePath(slug: string, productId?: string): string {
   return productId ? `${base}/products/${productId}` : base;
 }
 
-/** The five steps of making a reel from a template, shown along the top (spec 2026-12-09 §3). */
-export const TEMPLATE_REEL_STEPS = ["Product", "Concept and ideas", "Assets", "Rough boards", "Make it"] as const;
+/** The four steps of making a reel from a template, shown along the top (spec 2026-12-09 §3; no assets step, D687). */
+export const TEMPLATE_REEL_STEPS = ["Product", "Concept and ideas", "Rough boards", "Make it"] as const;

@@ -1,9 +1,9 @@
 import { TEMPLATE_REEL_STEPS } from "@/lib/products/constants";
 import { cn } from "@/lib/utils";
 
-/** The five steps of a reel from a template, along the top, as pills. The current one is filled;
+/** The four steps of a reel from a template, along the top, as pills. The current one is filled;
  *  none is a link, because each step needs the one before it. */
-export function TemplateSteps({ current }: { current: 0 | 1 | 2 | 3 | 4 }) {
+export function TemplateSteps({ current }: { current: 0 | 1 | 2 | 3 }) {
   return (
     <ol aria-label="Steps" className="flex flex-wrap gap-2">
       {TEMPLATE_REEL_STEPS.map((step, i) => (
