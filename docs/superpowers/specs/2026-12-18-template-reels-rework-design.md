@@ -57,7 +57,7 @@ Rules for every Skin reel                                    5 rules
    tick. Unticked reads "Same in every idea"; ticked reads "Changes between ideas". There is no
    Fixed or Variable.
 2. A new section, **Rules for every [category] reel**: a short list of sentences the admin can
-   add, edit, reorder and remove.
+   add, edit and remove. Neither list can be reordered (Cyril, 2026-12-22).
 
 **The concept page (board 3c).**
 

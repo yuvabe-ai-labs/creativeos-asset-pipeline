@@ -1,7 +1,6 @@
 "use client";
 
 import { detailsSummary } from "@/lib/admin/templates-page";
-import { moveItem } from "@/lib/templates/fields";
 import { LIMITS, type CategoryForm } from "@/lib/templates/schema";
 import { AddChip } from "@/components/admin/models/add-chip";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,10 +11,10 @@ import { ListRowActions } from "./list-row-actions";
 
 type Fields = CategoryForm["fields"];
 
-const ROW = "grid items-center gap-3 md:grid-cols-[12.5rem_minmax(0,1fr)_13.75rem_5.75rem]";
+const ROW = "grid items-center gap-3 md:grid-cols-[12.5rem_minmax(0,1fr)_13.75rem_2.5rem]";
 
 /** Set up 2: what a category asks about every product. Each row is a name, a hint for the app and a
- *  tick for whether it changes between ideas; rows can be moved, and removed unless ticked. */
+ *  tick for whether it changes between ideas; a row can be removed unless ticked. */
 export function ProductDetailsEditor({ fields, onChange }: { fields: Fields; onChange: (next: Fields) => void }) {
   const set = (i: number, patch: Partial<Fields[number]>) => onChange(fields.map((f, at) => (at === i ? { ...f, ...patch } : f)));
 
@@ -47,11 +46,8 @@ export function ProductDetailsEditor({ fields, onChange }: { fields: Fields; onC
                 {field.changes ? "Changes between ideas" : "Same in every idea"}
               </Label>
               <ListRowActions
-                index={i}
-                count={fields.length}
-                labels={{ up: `Move ${called} up`, down: `Move ${called} down`, remove: field.changes ? stuck : `Remove ${called}` }}
+                label={field.changes ? stuck : `Remove ${called}`}
                 reason={field.changes ? stuck : fields.length === 1 ? "A category needs at least one detail." : null}
-                onMove={(from, to) => onChange(moveItem(fields, from, to))}
                 onRemove={() => onChange(fields.filter((_, at) => at !== i))}
               />
             </li>

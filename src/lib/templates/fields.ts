@@ -24,14 +24,6 @@ export function withFieldKeys(fields: CategoryForm["fields"]): ScaffoldField[] {
   });
 }
 
-export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
-  const next = [...list];
-  if (from < 0 || to < 0 || from >= next.length || to >= next.length) return next;
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
-  return next;
-}
-
 /** The details that change between ideas (the ticked ones). */
 export const angleFields = (fields: readonly ScaffoldField[]): ScaffoldField[] => fields.filter((f) => f.changes);
 

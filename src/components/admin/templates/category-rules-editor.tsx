@@ -1,14 +1,13 @@
 "use client";
 
 import { RULES_NOTE, rulesSummary } from "@/lib/admin/templates-page";
-import { moveItem } from "@/lib/templates/fields";
 import { LIMITS } from "@/lib/templates/schema";
 import { AddChip } from "@/components/admin/models/add-chip";
 import { Input } from "@/components/ui/input";
 import { ListRowActions } from "./list-row-actions";
 
-/** Set up 2: the rules every reel of a category follows, one line each. Rows can be edited, moved
- *  and removed. A long list gets a note, because each rule then counts for less. */
+/** Set up 2: the rules every reel of a category follows, one line each. Rows can be edited and
+ *  removed. A long list gets a note, because each rule then counts for less. */
 export function CategoryRulesEditor({ categoryName, rules, onChange }: { categoryName: string; rules: string[]; onChange: (next: string[]) => void }) {
   return (
     <div className="flex flex-col gap-2">
@@ -29,10 +28,7 @@ export function CategoryRulesEditor({ categoryName, rules, onChange }: { categor
               onChange={(e) => onChange(rules.map((r, at) => (at === i ? e.target.value : r)))}
             />
             <ListRowActions
-              index={i}
-              count={rules.length}
-              labels={{ up: `Move rule ${i + 1} up`, down: `Move rule ${i + 1} down`, remove: `Remove rule ${i + 1}` }}
-              onMove={(from, to) => onChange(moveItem(rules, from, to))}
+              label={`Remove rule ${i + 1}`}
               onRemove={() => onChange(rules.filter((_, at) => at !== i))}
             />
           </li>

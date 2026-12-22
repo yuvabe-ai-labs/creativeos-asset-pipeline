@@ -15,7 +15,7 @@ describe("ProductDetailsEditor", () => {
     expect(html).toContain("9 details · 3 change between ideas");
     expect(html).toContain("Tick the ones that should change between ideas: each idea takes one answer from each of them, and that is its angle.");
     for (const heading of ["Detail", "Hint for the app", "In ideas", "Add a detail"]) expect(html).toContain(heading);
-    expect(html).toContain('aria-label="Move Concern up"');
+    expect(html).not.toMatch(/aria-label="Move /);
   });
 
   it("ticking a detail reports changes: true, and unticking reports false", () => {
