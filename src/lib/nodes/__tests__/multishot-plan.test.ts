@@ -15,6 +15,7 @@ import {
   renderPlanRefs,
   planMissingRefs,
   planCitedRefIds,
+  planLinesStale,
 } from "../multishot-plan";
 import type { MultishotPlan } from "../multishot-plan";
 import type { MultishotCut } from "../multishot-cuts";
@@ -1013,5 +1014,59 @@ describe("the camera chip's place (cameraAt)", () => {
   it("moving the chip is an edit to save", () => {
     expect(planIsDirty(withChip(0), withChip(7))).toBe(true);
     expect(planIsDirty(withChip(null), withChip(0))).toBe(false);
+  });
+});
+
+describe("speech on the plan (D686)", () => {
+  const two: MultishotCut[] = [{ id: "c1", text: "", seconds: 4 }, { id: "c2", text: "", seconds: 4 }];
+  const speech = [{ lineId: "L1", to: "ram", onScreen: true, delivery: "warm", gesture: "", listeners: [{ who: "ram", does: "smiles, mouth closed" }], runsInto: null }];
+  const lines = [{ id: "L1", castId: "ramya", speaker: "Ramya", narrator: false, text: "Hi!", delivery: "", language: "" }];
+  const people = [{ castId: "ramya", handle: "ramya", name: "Ramya", refId: "n1", look: "pink kurta", voice: "woman, 30s" }];
+  const raw = {
+    version: 1, look: "", lines, people,
+    beats: [{ cutId: "c1", text: "Ramya waves.", speech, people: ["ramya", "ram"] }, { cutId: "c2", text: "Close-up.", people: null }],
+  };
+  const parsed = () => {
+    const r = parsePlan(raw, two);
+    if (!r.ok) throw new Error(r.reason);
+    return r.plan;
+  };
+
+  it("keeps speech, on-screen people, lines and people through parsePlan", () => {
+    const p = parsed();
+    expect(p.beats[0].speech).toEqual(speech);
+    expect(p.beats[0].people).toEqual(["ramya", "ram"]);
+    expect(p.beats[1].people).toBeNull();
+    expect(p.beats[1].speech).toBeUndefined();
+    expect(p.lines).toEqual(lines);
+    expect(p.people).toEqual(people);
+  });
+
+  it("drops malformed speech entries and listeners", () => {
+    const r = parsePlan({ ...raw, beats: [{ cutId: "c1", text: "x", speech: [{ to: "ram" }, { lineId: "L1", listeners: [{ does: "x" }, { who: "ram" }] }] }, { cutId: "c2", text: "y" }] }, two);
+    expect(r.ok && r.plan.beats[0].speech).toEqual([{ lineId: "L1", to: "nobody", onScreen: false, delivery: "", gesture: "", listeners: [{ who: "ram", does: "" }], runsInto: null }]);
+  });
+
+  it("keeps every shot's speech when one shot's text is rewritten", () => {
+    const merged = mergeRefinedPlan(parsed(), "cut", { text: "Ramya waves twice." }, "c1", two);
+    expect(merged.ok && merged.plan.beats[0]).toMatchObject({ text: "Ramya waves twice.", speech, people: ["ramya", "ram"] });
+    expect(merged.ok && merged.plan.lines).toEqual(lines);
+  });
+
+  it("keeps a shot's speech when its camera is set or cleared", () => {
+    const withCam = setBeatCamera(parsed(), "c1", "static");
+    expect(withCam.beats[0]).toMatchObject({ camera: "static", speech, people: ["ramya", "ram"] });
+    const cleared = setBeatCamera(withCam, "c1", null);
+    expect(cleared.beats[0].camera).toBeUndefined();
+    expect(cleared.beats[0].speech).toEqual(speech);
+  });
+
+  it("says a plan is stale when the script's lines changed", () => {
+    const p = parsed();
+    expect(planLinesStale(p, [{ text: "Hi!", speaker: "Ramya" }])).toBe(false);
+    expect(planLinesStale(p, [{ text: " Hi! ", speaker: "Ramya" }, { text: " ", speaker: "x" }])).toBe(false);
+    expect(planLinesStale(p, [{ text: "Hello!", speaker: "Ramya" }])).toBe(true);
+    expect(planLinesStale(p, [])).toBe(true);
+    expect(planLinesStale({ ...p, lines: undefined }, [{ text: "x", speaker: "narrator" }])).toBe(false);
   });
 });
