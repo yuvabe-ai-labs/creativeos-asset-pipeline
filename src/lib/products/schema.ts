@@ -31,7 +31,10 @@ export type ProductRead =
     }
   | { supported: false; categories: string[] };
 
-export const LIMITS = { name: 80, fixed: 300, value: 80, values: 12, claim: 160, claims: 12, suggestTo: 3 } as const;
+/** `fixed` and `value` are what a person may type and what a reading may give. `keptLine` and
+ *  `keptValue` are what is kept on a save: enough for an answer converted when its detail's tick
+ *  changed, so nothing is lost (a full list joined into one line; a full line as one list value). */
+export const LIMITS = { name: 80, fixed: 300, value: 80, values: 12, claim: 160, claims: 12, suggestTo: 3, keptLine: 12 * 80 + 11 * 2, keptValue: 300 } as const;
 export const SOURCE_LABEL: Record<AnswerSource, string> = { page: "Product page", pictures: "Pictures", suggested: "Suggested", you: "You", brand_kb: "Brand KB" };
 export const NOT_FOUND = "Not found";
 

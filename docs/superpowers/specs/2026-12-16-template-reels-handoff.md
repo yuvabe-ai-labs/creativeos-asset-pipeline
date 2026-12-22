@@ -218,7 +218,6 @@ never go to the browser. Pictures and pages are only ever fetched from public ht
   worktree's `.env.local` is dead (401); the one in the main repo's `.env.staging` answered 200 on
   2026-12-22.
 - **Name 3 to 5 real product pages** to click through.
-- The three slice-1b questions further down are still open.
 
 ### Click-through owed (after `0126` and the deploy), on each page
 
@@ -394,18 +393,14 @@ Not fixed, small:
   new job kind), `src/lib/permissions/route-coverage.test.ts` (the two pull routes registered as
   super-admin routes).
 
-### Questions for Cyril
+### Questions for Cyril: answered 2026-12-22
 
-1. A list answer joined into one line is cut at 300 characters, and a one-line answer turned into a
-   list value is cut at 80, when an admin changes a tick and the product is next saved. The spec says
-   "nothing is lost". Built as the plan's call says; no product row exists yet (`0125` is unapplied),
-   so nothing real is at risk today. Should the limits stretch for converted answers?
-2. On a saved concept, Replace video takes a file only; there is no way to replace it from a pin link,
-   and no way to replace the video without a new reading. Wanted?
-3. Accepted risk on the pin's stream path (D680): ffmpeg fetches the stream's playlists a second time itself,
-   and would follow a redirect if a `v1.pinimg.com` address answered with one. Closing it means the app
-   downloading the stream itself. Accept for now, or drop the stream path (a pin whose 720p file has no
-   sound would then be refused)?
+1. **Converted answers lose nothing** (Cyril: yes). When an admin changes a detail's tick, a full
+   list joins into one whole line (up to 982 characters) and a full line becomes one whole list
+   value (up to 300). What a person types is still held to 300 and 80. Built and tested.
+2. **Replace video stays a file only** on a saved concept, until someone asks for more.
+3. **The pin's stream path stays**, with its accepted risk (D680): the address is checked to be
+   Pinterest's own.
 
 ### Small review findings, not fixed
 

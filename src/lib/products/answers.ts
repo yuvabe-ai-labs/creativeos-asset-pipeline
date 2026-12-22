@@ -135,7 +135,7 @@ export function answerAsLine(d: ProductDetails, key: string): FixedAnswer {
   if (!values.length) return line ?? noLine();
   const sources = new Set(values.map((v) => v.source));
   return {
-    value: values.map((v) => v.value.trim()).join(", ").slice(0, LIMITS.fixed),
+    value: values.map((v) => v.value.trim()).join(", ").slice(0, LIMITS.keptLine),
     source: sources.size === 1 ? values[0].source : "you",
     found: "",
   };
@@ -146,7 +146,7 @@ export function answerAsList(d: ProductDetails, key: string): VariableAnswer {
   const row = d.variable[key];
   if (row && (row.values.length || row.removed.length)) return row;
   const line = d.fixed[key];
-  const value = line?.value.trim().slice(0, LIMITS.value) ?? "";
+  const value = line?.value.trim().slice(0, LIMITS.keptValue) ?? "";
   if (!line || !value) return row ?? { values: [], removed: [] };
   return { values: [{ value, source: line.source ?? "you" }], removed: [] };
 }
@@ -186,7 +186,8 @@ export function sourceLabel(source: AnswerSource | null, value: string): string 
 
 /**
  * Keeps only what the category asks for: each of its details (never product_type), written to the
- * group its tick names, every value trimmed and cut to its limit. Empty values leave a row; a line
+ * group its tick names, every value trimmed and cut to what a save keeps (LIMITS.keptLine and
+ * keptValue: room for an answer converted when a tick changed, so nothing typed is lost). Empty values leave a row; a line
  * the person cleared stays only while it remembers what the app first found. An answer to a detail
  * the category no longer has comes only from `stored`, never from `details` (the browser's).
  */
@@ -201,15 +202,15 @@ export function detailsForCategory(sent: ProductDetails, fields: readonly Scaffo
     if (field.changes) {
       const row = answerAsList(details, field.key);
       const values = row.values
-        .map((v) => ({ value: v.value.trim().slice(0, LIMITS.value), source: v.source }))
+        .map((v) => ({ value: v.value.trim().slice(0, LIMITS.keptValue), source: v.source }))
         .filter((v) => v.value)
         .slice(0, LIMITS.values);
       const removed = row.removed.map((r) => r.trim()).filter(Boolean);
       if (values.length || removed.length || details.variable[field.key]) variable[field.key] = { values, removed };
     } else {
       const a = answerAsLine(details, field.key);
-      const value = a.value.trim().slice(0, LIMITS.fixed);
-      const found = a.found.trim().slice(0, LIMITS.fixed);
+      const value = a.value.trim().slice(0, LIMITS.keptLine);
+      const found = a.found.trim().slice(0, LIMITS.keptLine);
       if (value || found) fixed[field.key] = { value, source: a.source, found };
     }
   }

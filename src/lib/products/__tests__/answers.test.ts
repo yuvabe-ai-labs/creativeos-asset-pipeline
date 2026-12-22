@@ -120,16 +120,16 @@ describe("product answers", () => {
       const many = Array.from({ length: 20 }, (_, i) => ({ value: ` v${i} `, source: "you" as const }));
       const d = {
         ...base(),
-        fixed: { what_it_is: { value: `  ${"a".repeat(400)}  `, source: "pictures" as const, found: "  f  " } },
+        fixed: { what_it_is: { value: `  ${"a".repeat(1200)}  `, source: "pictures" as const, found: "  f  " } },
         variable: {
-          concern: { values: [{ value: "  ", source: "you" as const }, { value: "b".repeat(100), source: "you" as const }, ...many], removed: [" gone ", "  "] },
+          concern: { values: [{ value: "  ", source: "you" as const }, { value: "b".repeat(400), source: "you" as const }, ...many], removed: [" gone ", "  "] },
         },
       };
       const out = detailsForCategory(d, skinFields);
-      expect(out.fixed.what_it_is.value).toHaveLength(LIMITS.fixed);
+      expect(out.fixed.what_it_is.value).toHaveLength(LIMITS.keptLine);
       expect(out.fixed.what_it_is.found).toBe("f");
       expect(out.variable.concern.values).toHaveLength(LIMITS.values);
-      expect(out.variable.concern.values[0].value).toHaveLength(LIMITS.value);
+      expect(out.variable.concern.values[0].value).toHaveLength(LIMITS.keptValue);
       expect(out.variable.concern.values.every((v) => v.value === v.value.trim() && v.value !== "")).toBe(true);
       expect(out.variable.concern.removed).toEqual(["gone"]);
     });
@@ -158,6 +158,22 @@ describe("answers follow the category's ticks", () => {
     const { fixed, variable } = detailsForFields(old, skinFields);
     expect(fixed.find((r) => r.field.key === "visible_on_camera")?.answer.value).toBe("Rich cream, Dewy finish");
     expect(variable.map((r) => r.field.key)).toEqual(["concern", "moment_of_use", "who"]);
+  });
+  it("loses nothing when a detail's tick changes: a full list becomes one whole line, a full line one whole value", () => {
+    const twelve = Array.from({ length: LIMITS.values }, (_, i) => ({ value: `${i}`.padEnd(LIMITS.value, "v"), source: "you" as const }));
+    const line = answerAsLine({ ...old, fixed: {}, variable: { x: { values: twelve, removed: [] } } }, "x").value;
+    expect(line).toBe(twelve.map((v) => v.value).join(", "));
+    expect(line.length).toBe(LIMITS.keptLine);
+    const long = "w".repeat(LIMITS.fixed);
+    expect(answerAsList({ ...old, variable: {}, fixed: { x: { value: long, source: "you", found: "" } } }, "x").values).toEqual([{ value: long, source: "you" }]);
+    // and saving keeps them whole, in either direction
+    const fields = (changes: boolean) => [{ key: "x", name: "X", hint: "", changes, suggest: false }];
+    expect(detailsForCategory({ ...old, fixed: {}, variable: { x: { values: twelve, removed: [] } } }, fields(false)).fixed.x.value).toBe(line);
+    expect(detailsForCategory({ ...old, variable: {}, fixed: { x: { value: long, source: "you", found: "" } } }, fields(true)).variable.x.values[0].value).toBe(long);
+  });
+  it("what a person types is still held to the shorter limits", () => {
+    expect(setFixed(old, "x", "a".repeat(999)).fixed.x.value).toHaveLength(LIMITS.fixed);
+    expect(addValue(old, "x", "a".repeat(999)).variable.x.values[0].value).toHaveLength(LIMITS.value);
   });
   it("keeps the source when every joined value shares it", () => {
     expect(answerAsLine({ ...old, variable: { x: { values: [{ value: "a", source: "pictures" as const }, { value: "b", source: "pictures" as const }], removed: [] } } }, "x").source).toBe("pictures");
