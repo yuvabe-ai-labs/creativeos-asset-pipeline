@@ -344,11 +344,14 @@ export async function POST(
                 }));
           let problems = checkMentions(asBeats(raw), roster);
           // D686 — the lines' placement is checked beside the mentions, in the same one retry.
-          const speechOf = (r: any): SpeechBeat[] => (Array.isArray(r?.beats) ? r.beats : []).map((b: any) => ({
-            cutId: String(b?.cutId ?? ""),
-            speech: (Array.isArray(b?.speech) ? b.speech : []) as PlacedLine[],
-          }));
-          const speechArgs = (r: any) => ({ beats: speechOf(r), lines, people, cuts: resolved.cuts, onScreen });
+          const speechOf = (r: unknown): SpeechBeat[] => {
+            const beats = (r as { beats?: unknown } | null)?.beats;
+            return (Array.isArray(beats) ? beats : []).map((b: { cutId?: unknown; speech?: unknown } | null) => ({
+              cutId: String(b?.cutId ?? ""),
+              speech: (Array.isArray(b?.speech) ? b.speech : []) as PlacedLine[],
+            }));
+          };
+          const speechArgs = (r: unknown) => ({ beats: speechOf(r), lines, people, cuts: resolved.cuts, onScreen });
           const spoken = scope === "all" && lines.length > 0;
           let speechProblems = spoken ? checkSpeech(speechArgs(raw)) : [];
           if (problems.length > 0 || speechProblems.length > 0) {

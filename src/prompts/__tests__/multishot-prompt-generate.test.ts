@@ -561,10 +561,12 @@ describe("D622 connected pictures", () => {
 });
 
 describe("D686 speech in the plan schema", () => {
-  const item = (s: any) => s.properties.beats.items;
+  type SchemaNode = { required?: string[]; enum?: string[]; maxItems?: number; properties: Record<string, SchemaNode>; items: SchemaNode };
+  const root = (s: unknown) => s as SchemaNode;
+  const item = (s: unknown) => root(s).properties.beats.items;
 
   it("holds lines, people and listeners to this write's ids and handles, after the mentions", () => {
-    const s = planSchemaForCuts(["c1"], ["ramya", "box"], { lineIds: ["L1", "L2"], people: ["ramya", "ram"] }) as any;
+    const s = planSchemaForCuts(["c1"], ["ramya", "box"], { lineIds: ["L1", "L2"], people: ["ramya", "ram"] });
     const speech = item(s).properties.speech;
     expect(item(s).required).toEqual(["cutId", "text", "mentions", "speech"]);
     expect(Object.keys(item(s).properties)).toEqual(["cutId", "text", "mentions", "speech"]);
@@ -577,13 +579,13 @@ describe("D686 speech in the plan schema", () => {
   it("keeps today's schema with no lines, and allows no listeners with nobody in the clip", () => {
     expect(item(planSchemaForCuts(["c1"], [], undefined)).required).toEqual(["cutId", "text", "mentions"]);
     expect(item(planSchemaForCuts(["c1"], [], { lineIds: [], people: ["a"] })).properties.speech).toBeUndefined();
-    const narration = planSchemaForCuts(["c1"], [], { lineIds: ["L1"], people: [] }) as any;
+    const narration = planSchemaForCuts(["c1"], [], { lineIds: ["L1"], people: [] });
     expect(item(narration).properties.speech.items.properties.to.enum).toEqual(["camera", "nobody"]);
     expect(item(narration).properties.speech.items.properties.listeners.maxItems).toBe(0);
   });
 
   it("keeps notes last", () => {
-    expect((planSchemaForCuts(["c1"], [], { lineIds: ["L1"], people: [] }) as any).required).toEqual(["references", "beats", "notes"]);
+    expect(root(planSchemaForCuts(["c1"], [], { lineIds: ["L1"], people: [] })).required).toEqual(["references", "beats", "notes"]);
   });
 
   it("tells every writer how to place lines", () => {
