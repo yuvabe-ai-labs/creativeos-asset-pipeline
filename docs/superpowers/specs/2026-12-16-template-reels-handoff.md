@@ -1,15 +1,110 @@
-# Reels from a template: handoff (updated 2026-12-22)
+# Reels from a template: handoff (updated 2026-12-22, after slice 3)
 
 Short reels at scale: a product becomes up to 3 reels of about 20 s, from a template instead of a script.
 
 ## To start a new conversation
 
 > Read `.claude/worktrees/template-reels/docs/superpowers/specs/2026-12-16-template-reels-handoff.md`
-> and continue from "Next, in order". Set up, Add product and the product page link are on staging.
-> The next piece is slice 3: write its design spec, show it to me, then the plan, then build it.
-> One piece at a time.
+> and continue from "Next: slice 4". Slices 1 to 3 are built; slice 3 is local only, not pushed.
+> The next piece is slice 4, Make it: write its design spec, show it to me, then the plan, then
+> build it. One piece at a time.
 
-## State on 2026-12-22 (end of day)
+## Next: slice 4, Make it (written 2026-12-22, late)
+
+**Where things are.** Branch `feat/template-reels`, worktree `.claude/worktrees/template-reels`,
+head `6133f03e`: 18 local commits on top of `1f46d7f5` (what `origin/staging` and
+`origin/feat/template-reels` hold). **Nothing of slice 3 is pushed.** Cyril has not yet chosen
+between merging into staging locally, pushing, or leaving the branch; ask before doing any of them.
+Next ADR **D695**. Next migration **0128** (check `origin/staging` first).
+
+Cyril ran slice 3 locally against the staging database on 2026-12-22 (`0126` and `0127` applied by
+him; the two tasks ran through `npm run dev`): add a product, ideas, boards, redraw with a note.
+"It works now." He did not report the click-through list item by item. The staging Trigger project
+does not have `template-reel-ideas` and `template-reel-board` until the branch reaches `staging`.
+
+**What slice 4 is.** From a rough board, make the clip: choose the video model, set the person on
+screen, press Make it, get an about 20 s clip, then Send for client review or Make it again. It has
+no design spec, no plan and no code. Start with the design conversation.
+
+**Already decided (do not ask again):**
+
+- No canvas and no Review step in this flow; Make it only makes the clip (D665).
+- A made reel has Send for client review (the existing review link) and Make it again, which opens
+  the board to redraw a shot or the whole board (D666).
+- Every clip made is kept as a version, for evals; the review link shows the latest; boards are not
+  versioned (D667).
+- The person chooses the video model on screen, at Make it, for each reel on its own, beside the
+  cost (D690).
+- The person on screen follows the model (D689). Seedance: Create avatar only, made with Seedream,
+  no upload (Seedance refuses a real face). Any other model: upload a photo, or choose one of the
+  product's pictures.
+- Everything is charged, and the cost line that runs through the flow gains the avatar and the clip
+  (D691, D693). `ReelCostLine` and `sketchCredits` are where slice 3 does this.
+- One Make it row under each board, no confirm, no "Not yet", cost on the button (Cyril, on the mock).
+- Screens say "avatar", never "presenter"; never job, batch, generation, scaffold, fixed, variable.
+
+**The boards:** Make it is board 4a,
+https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-59ef20438841 ; the Make it row sits on
+the rough boards, board 3a, https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-87905d457ee6 .
+The three models drawn there are examples. Keep checking the boards against what is decided; they
+may need rework before the spec.
+
+**For Cyril to settle in the spec (not decided; do not assume):**
+
+- **Which video models are offered**, and how each makes about 20 s: one generation, or several
+  joined. The spike made real clips with Seedance and HappyWan outside the app; the side-by-side
+  quality test under "Open" was never finished.
+- **What the clip is made from**: the shots' words alone, or the rough sketches as pictures too,
+  and the product's pictures.
+- **The avatar**: where a created avatar is kept (the brand's existing avatars, or only this reel),
+  whether one avatar serves all three reels of a page, and what changing the model does to an
+  avatar already set (drawn as "clears it"; my call, not confirmed).
+- **A concept with nobody on screen, or hands only**: what the avatar step shows.
+- **What "finished" means**: captions, on-screen text, music, logo. Open since the first spec.
+- **Make it again**: what it costs, and whether the earlier clip stays the one the client sees
+  until the new one is ready.
+- **Failure and refunds** for a clip that fails part-way when it is several generations.
+- **The Reels list's Done group** (empty until now) and what a made reel's row offers.
+
+**What it builds on (slice 3, in this branch):**
+
+- `template_reels` and `template_reel_shots` (`0127`): a reel's status is writing, drawing, ready
+  or failed; `run_token` lets only the latest start of a reel draw or charge. A clip will need its
+  own state; do not overload the board's.
+- `src/lib/reels/`: `board/` (script, sketches, start, run, redraw with a note), `ideas/`, `cost.ts`,
+  `rules.ts`, `constants.ts`. `src/lib/db/reels.ts`. Routes under
+  `src/app/api/clients/[id]/reels/`. Queries in `src/hooks/queries/reels.ts`. Screens in
+  `src/components/template-reels/` (`ideas/`, `board/`, `reels-list/`).
+- One background task per reel (`trigger/template-reel-board.ts`), one attempt, the page polls every
+  4 s while anything is live. A paid task never retries after the provider answered.
+- The billed image run (`runBilledImageGeneration`) charges a sketch to its reel (`generations.reel_id`).
+  The canvas already has the billed video path, clip versions and the review link; find and reuse
+  them before designing anything new (UI consistency rule).
+
+**Traps:**
+
+- **Video never completes on localhost.** Async video generation needs a public callback; it only
+  finishes on a deployed environment. Slice 4 can't be clicked through locally the way slice 3 was.
+  Plan the testing around staging.
+- A screen file must not import from a server-only module, even for one sentence. Tests, type
+  check and lint do not catch it; only the real build does (it broke the product screen once here).
+- A concept is offered only when the product's type is on the concept's own "Suits" list, not the
+  category's list of types.
+- The Seedream to Seedance route for a person on screen was verified on 2026-09-18; model ids come
+  from the provider's models list, not from docs. Kling and BytePlus pricing pages can't be fetched.
+
+**Open from slice 3, for Cyril to pick from (none loses money or work):**
+
+- The thirteen small review findings under "After the whole-branch review".
+- The calls under "Calls made while building".
+- A face wash inherits a cream concept's action when ideas are written (cleanser pumped onto the
+  face). Redraw with a note fixes one shot; nothing fixes it where ideas are written.
+- A note that can't be followed changes nothing and says why: built as proposed, never confirmed.
+- No note on Redraw board, only on a shot.
+- The mockup boards 2a, 3a, Wa and Wb carry the cost line but were published without being looked
+  at, and do not show the note box, the required details or the "Suits" chips.
+
+## State on 2026-12-22 (end of day, before slice 3 was built)
 
 **Everything built so far is on staging.** `origin/staging` and `origin/feat/template-reels` are both
 at `1f46d7f5` (check with `git ls-remote origin staging`; this file's own last commit may be later and
@@ -53,7 +148,7 @@ What changed on 2026-12-22, after the whole-branch review:
   possible causes, the route should log which one.
 - "Upload the video again." is the wrong sentence when the cause is a setting. Not changed.
 
-## Next, in order
+## Next, in order (as written before slice 3; slice 3 is done, see the top)
 
 1. **Slice 3: pick a concept, tick ideas, rough boards, the Reels list.** Design spec →
    approval → plan → approval → build. **The design conversation started on 2026-12-22; see
@@ -148,10 +243,10 @@ check of the same settings before this reaches `main`; the plan workspace
 | 2 · Add product | **Built**, reviewed. Migration `0125` (written as `0120`, renamed on the merge with staging) **applied to staging** (Cyril, 2026-12-22); Skin must be switched on in Admin › Templates. 1b changed its details rows (see 1b). On staging; Cyril saved a product locally |
 | 1b · Slice 1 rework (2026-12-18) | **Built**, reviewed task by task (17 commits on the branch, `b097fc2c` to `97ef99ec`). Concept page is a shot sheet read from a video, with a pin link or an upload (D670, D675, D677 to D680). Category page has one details list with angle ticks and rules (D671, D674). Migration `0124_reel_templates_shot_sheet.sql` **not applied**: it deletes every concept and switches every category off. A whole-branch review ran on 2026-12-20; its two must-fix findings are fixed. Not clicked through yet |
 | Product page link on Add product (2026-12-22) | **Built**, one whole-branch review, its six important findings fixed. **On staging** at `1f46d7f5`; migration `0126` applied (Cyril). Add product no longer reads the brand KB (D681–D685); unticked page pictures are not kept once the product is stored (D686). Used by Cyril on staging; the full click-through list is not reported back |
-| 3 · Concept, ideas, rough boards, the Reels list | Design conversation started 2026-12-22 (no assets step, D687; no Add a concept, D688). No design spec, no plan, not built. Now includes ideas by angle, the optional story (D672) and the board with full shot details (D673) |
-| 4 · Make it: the clip, Send for client review, Make it again, clip versions | No design spec, no plan, not built. Hold its spec until the clip-quality test |
+| 3 · Concept, ideas, rough boards, the Reels list | **Built** 2026-12-22 (D687–D694), one whole-branch review, its five important findings fixed. **Local only** at `6133f03e`, not pushed. Migration `0127` applied to staging (Cyril). Run locally by Cyril: ideas, boards, redraw with a note. See "Slice 3, as built" |
+| 4 · Make it: the clip, Send for client review, Make it again, clip versions | **Next.** No design spec, no plan, not built. See "Next: slice 4" at the top |
 
-Branch `feat/template-reels` in `.claude/worktrees/template-reels`. Pushed, and on `staging`, at `1f46d7f5`. **Ask before every push.** `.env.example` is changed and uncommitted in the worktree on purpose: never commit it, and add files by path, never `git commit -a`.
+Branch `feat/template-reels` in `.claude/worktrees/template-reels`. Pushed, and on `staging`, at `1f46d7f5`; slice 3 is 18 local commits beyond that (`6133f03e`), not pushed. **Ask before every push.** `.env.example` is changed and uncommitted in the worktree on purpose: never commit it, and add files by path, never `git commit -a`.
 
 ## Read these
 
