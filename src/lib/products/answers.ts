@@ -32,7 +32,33 @@ export function detailsFromRead(read: Read): ProductDetails {
   for (const [k, list] of Object.entries(read.variable)) {
     variable[k] = { values: dedupe(list.map((v) => ({ value: v.value, source: v.source }))).slice(0, LIMITS.values), removed: [] };
   }
-  return { fixed, variable, own: { name: false, productType: false }, maySay: { values: [], removed: [] } };
+  const maySay = { values: dedupe(read.maySay.map((v) => ({ value: v.value, source: v.source }))).slice(0, LIMITS.claims), removed: [] };
+  return { fixed, variable, own: { name: false, productType: false }, maySay };
+}
+
+/** A person has added, changed or removed something in this list (D683): it is theirs now. */
+export function touched(row: VariableAnswer): boolean {
+  return row.removed.length > 0 || row.values.some((v) => v.source === "you");
+}
+
+/**
+ * One list after a new reading: what the sources now say, then the suggestions already there, then
+ * the person's own values. New suggestions only top an untouched list up to three, and only where
+ * `suggest` allows them (never for what a reel may say).
+ */
+function mergeList(row: VariableAnswer, incoming: ReadonlyArray<{ value: string; source: AnswerSource }>, max: number, suggest: boolean): VariableAnswer {
+  const own = row.values.filter((v) => v.source === "you");
+  const kept = row.values.filter((v) => v.source === "suggested");
+  const allowed = incoming.filter((v) => !has(row.removed, v.value) && !has(own.map((o) => o.value), v.value));
+  const found = allowed.filter((v) => v.source !== "suggested").map((v) => ({ value: v.value, source: v.source }));
+  const values = [...dedupe([...found, ...kept]).slice(0, Math.max(0, max - own.length)), ...own];
+  if (suggest && !touched(row)) {
+    for (const v of allowed) {
+      if (values.length >= Math.min(LIMITS.suggestTo, max)) break;
+      if (v.source === "suggested" && !has(values.map((x) => x.value), v.value)) values.push({ value: v.value, source: v.source });
+    }
+  }
+  return { values, removed: row.removed };
 }
 
 /** `current` is read through `fields` first, so an answer in the other group is not lost to a reading. */
@@ -45,14 +71,9 @@ export function mergeReading(details: ProductDetails, read: Read, fields?: reado
   }
   const variable = { ...current.variable };
   for (const [k, list] of Object.entries(read.variable)) {
-    const row = current.variable[k] ?? { values: [], removed: [] };
-    const own = row.values.filter((v) => v.source === "you");
-    const fresh = dedupe(list.filter((v) => !has(row.removed, v.value) && !has(own.map((o) => o.value), v.value)).map((v) => ({ value: v.value, source: v.source })))
-      .slice(0, Math.max(0, LIMITS.values - own.length));
-    const merged = [...fresh, ...own];
-    variable[k] = { values: merged, removed: row.removed };
+    variable[k] = mergeList(current.variable[k] ?? { values: [], removed: [] }, list, LIMITS.values, true);
   }
-  return { fixed, variable, own: current.own, maySay: current.maySay };
+  return { fixed, variable, own: current.own, maySay: mergeList(current.maySay, read.maySay, LIMITS.claims, false) };
 }
 
 export function setFixed(d: ProductDetails, key: string, value: string): ProductDetails {
@@ -76,14 +97,31 @@ export function addValue(d: ProductDetails, key: string, value: string): Product
   };
 }
 
-export function removeValue(d: ProductDetails, key: string, value: string): ProductDetails {
-  const row = d.variable[key];
-  if (!row) return d;
+/** The list without `value`, or null when it is not there. A removed value that was not the person's own is remembered, so a later reading does not bring it back. */
+function without(row: VariableAnswer, value: string): VariableAnswer | null {
   const hit = row.values.find((v) => norm(v.value) === norm(value));
-  if (!hit) return d;
+  if (!hit) return null;
   const values = row.values.filter((v) => v !== hit);
   const removed = hit.source === "you" || has(row.removed, hit.value) ? row.removed : [...row.removed, hit.value];
-  return { ...d, variable: { ...d.variable, [key]: { values, removed } } };
+  return { values, removed };
+}
+
+export function removeValue(d: ProductDetails, key: string, value: string): ProductDetails {
+  const next = d.variable[key] ? without(d.variable[key], value) : null;
+  return next ? { ...d, variable: { ...d.variable, [key]: next } } : d;
+}
+
+/** One more line under "What a reel may say about it", as the person's own (D684). */
+export function addClaim(d: ProductDetails, value: string): ProductDetails {
+  const next = value.trim().slice(0, LIMITS.claim);
+  const row = d.maySay;
+  if (!next || has(row.values.map((v) => v.value), next) || row.values.length >= LIMITS.claims) return d;
+  return { ...d, maySay: { values: [...row.values, { value: next, source: "you" }], removed: row.removed.filter((r) => norm(r) !== norm(next)) } };
+}
+
+export function removeClaim(d: ProductDetails, value: string): ProductDetails {
+  const next = without(d.maySay, value);
+  return next ? { ...d, maySay: next } : d;
 }
 
 const noLine = (): FixedAnswer => ({ value: "", source: null, found: "" });
@@ -178,5 +216,9 @@ export function detailsForCategory(sent: ProductDetails, fields: readonly Scaffo
     for (const [k, a] of Object.entries(stored.fixed)) if (!current.has(k)) fixed[k] = a;
     for (const [k, a] of Object.entries(stored.variable)) if (!current.has(k)) variable[k] = a;
   }
-  return { fixed, variable, own: details.own, maySay: details.maySay };
+  const maySay = {
+    values: details.maySay.values.map((v) => ({ value: v.value.trim().slice(0, LIMITS.claim), source: v.source })).filter((v) => v.value).slice(0, LIMITS.claims),
+    removed: details.maySay.removed.map((r) => r.trim()).filter(Boolean),
+  };
+  return { fixed, variable, own: details.own, maySay };
 }

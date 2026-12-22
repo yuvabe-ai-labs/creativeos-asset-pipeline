@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { emptyDetails, detailsFromRead, mergeReading, setFixed, addValue, removeValue, detailsForFields, sourceLabel, detailsForCategory, answerAsLine, answerAsList, normaliseDetails } from "../answers";
-import { LIMITS } from "../schema";
+import { emptyDetails, detailsFromRead, mergeReading, setFixed, addValue, removeValue, detailsForFields, sourceLabel, detailsForCategory, answerAsLine, answerAsList, normaliseDetails, touched, addClaim, removeClaim } from "../answers";
+import { LIMITS, type ReadSource, type VariableAnswer } from "../schema";
 import { skinFields } from "./fixtures";
 
 const read = (over = {}) => ({ supported: true as const, categoryId: "c1", name: "Kojic Night Cream", productType: "Night cream",
@@ -225,5 +225,62 @@ describe("a product's answers are converted once, when it opens", () => {
     expect(d.fixed.visible_on_camera).toEqual({ value: "Rich cream, Dewy finish", source: "you", found: "Tube" });
     expect(d.variable.who.values).toContainEqual({ value: "New mothers", source: "you" });
     expect(d.fixed.who).toBeUndefined();
+  });
+});
+
+describe("suggestions and claims (D683, D684)", () => {
+  type Values = VariableAnswer["values"];
+  const row = (values: Values, removed: string[] = []) => ({ ...emptyDetails(), variable: { who: { values, removed } } });
+  const reading = (who: Array<{ value: string; source: ReadSource }>, maySay: Array<{ value: string; source: "page" | "pictures" }> = []) =>
+    read({ fixed: {}, variable: { who }, maySay });
+  const names = (d: ReturnType<typeof emptyDetails>) => d.variable.who.values.map((v) => v.value);
+  const sug = (value: string) => ({ value, source: "suggested" as const });
+  const page = (value: string) => ({ value, source: "page" as const });
+
+  it("knows a detail a person has touched", () => {
+    expect(touched({ values: [sug("A student")], removed: [] })).toBe(false);
+    expect(touched({ values: [{ value: "Mine", source: "you" }], removed: [] })).toBe(true);
+    expect(touched({ values: [], removed: ["Busy mums"] })).toBe(true);
+  });
+  it("tops an untouched detail up to three: what was found, then the suggestions already there, then new ones", () => {
+    const d = mergeReading(row([sug("A student")]), reading([page("Dull skin"), sug("A new mum"), sug("A runner")]));
+    expect(names(d)).toEqual(["Dull skin", "A student", "A new mum"]);
+    expect(d.variable.who.values.map((v) => v.source)).toEqual(["page", "suggested", "suggested"]);
+  });
+  it("adds no suggestion to a detail the person removed from, however it is worded", () => {
+    expect(names(mergeReading(row([], ["Busy mums"]), reading([sug("Working mothers")])))).toEqual([]);
+  });
+  it("adds no suggestion to a detail the person added to, and still adds what the page says", () => {
+    const d = mergeReading(row([{ value: "Night-shift nurses", source: "you" }]), reading([page("Dull skin"), sug("A runner")]));
+    expect(names(d)).toEqual(["Dull skin", "Night-shift nurses"]);
+  });
+  it("keeps a suggestion the person left in a detail they touched", () => {
+    const d = mergeReading(row([sug("A student"), { value: "Mine", source: "you" }]), reading([sug("A runner")]));
+    expect(names(d)).toEqual(["A student", "Mine"]);
+  });
+  it("suggests nothing when the sources already give three", () => {
+    const d = mergeReading(row([]), reading([page("One"), page("Two"), page("Three"), sug("A runner")]));
+    expect(names(d)).toEqual(["One", "Two", "Three"]);
+  });
+  it("a first reading carries its claims, and a later one merges them like a list", () => {
+    let d = detailsFromRead(reading([], [page("Targets dark spots"), { value: "Dermatologically tested", source: "pictures" }]));
+    expect(d.maySay.values).toEqual([page("Targets dark spots"), { value: "Dermatologically tested", source: "pictures" }]);
+    d = removeClaim(d, "Targets dark spots");
+    d = addClaim(d, "Made in India");
+    d = mergeReading(d, reading([], [page("targets dark spots"), page("Brightens skin")]));
+    expect(d.maySay.values.map((v) => v.value)).toEqual(["Brightens skin", "Made in India"]);
+    expect(d.maySay.removed).toEqual(["Targets dark spots"]);
+  });
+  it("a claim is cut to 160 characters, never repeated, and the list stops at 12", () => {
+    let d = addClaim(emptyDetails(), "x".repeat(200));
+    expect(d.maySay.values[0]).toEqual({ value: "x".repeat(LIMITS.claim), source: "you" });
+    expect(addClaim(addClaim(emptyDetails(), "Same"), " same ").maySay.values).toHaveLength(1);
+    for (let i = 0; i < 20; i++) d = addClaim(d, `claim ${i}`);
+    expect(d.maySay.values).toHaveLength(LIMITS.claims);
+    expect(addClaim(emptyDetails(), "  ")).toEqual(emptyDetails());
+  });
+  it("keeps the claims when the answers are reduced to the category's details, trimmed and inside the limits", () => {
+    const sent = { ...emptyDetails(), maySay: { values: [{ value: `  ${"y".repeat(200)} `, source: "page" as const }, { value: " ", source: "you" as const }], removed: [" gone ", ""] } };
+    expect(detailsForCategory(sent, skinFields).maySay).toEqual({ values: [{ value: "y".repeat(LIMITS.claim), source: "page" }], removed: ["gone"] });
   });
 });
