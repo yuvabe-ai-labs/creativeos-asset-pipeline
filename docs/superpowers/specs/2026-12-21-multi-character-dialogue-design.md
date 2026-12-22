@@ -387,6 +387,32 @@ Changes this asks for:
 - **Beats are matched to shots by `cutId`, never by position.** The writer once returned an extra
   beat; that is a failed check and a rewrite.
 
+### Plan 2, as built (22 December 2026)
+
+Built: the cast's look and voice (written once from the avatar's picture and voice labels, editable on
+the cast card), lines by id with their speaker joined by cast id or exact name, the writer placing
+them per shot, the check with one retry and the fixes in code, the speech written into each shot by
+code, each speaker's voice on Seedance 2.5, the silent shot with its avoid words, and a refused
+generation when the script's lines changed since the prompt was written.
+
+Found when reading the prompts each model is sent, before any take:
+
+- **Kling's 512 characters are tight with dialogue.** A three-person shot with one line, a gesture and
+  a listener came to 528 characters. Kling now gets a short form: a shorter silent-shot opening (the
+  same rules), the person spoken to named with their picture only, and one "Everyone else stays
+  silent, mouth closed." The Kling writer is told that a beat holding lines shares its 512 with the
+  speech and should stay at about one sentence of action. A shot that still does not fit is refused
+  with the usual message.
+- **A line said to someone the script keeps out of the shot** names them without their picture
+  ("to Ram, who is out of frame"), so the picture does not bring them into the shot.
+- Wording: a gesture says whose it is ("Ramya's gesture: open palm on 'apt'."), a line to the lens
+  reads "says on camera straight to the camera", and a person on screen who is not speaking "stays
+  silent, mouth closed".
+
+Not yet run on real shots: the takes of Task 11 (Omni at 360p and Seedance 2.5 at its lowest
+resolution, on the vending-machine, three-person and curd shots) wait for a cost estimate and
+approval. Seedance's per-speaker voices, and Kling's short form, have no take yet.
+
 ## 14. Not in this design
 
 - Making each line as a voice first and cutting to it (prototype direction B).

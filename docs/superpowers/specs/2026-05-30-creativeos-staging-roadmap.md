@@ -10970,7 +10970,7 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 - **Who a line is said to** is the writer's call on each write. Lines never overlap. A narrator line involves no character.
 - **D686's schema, as tested:** listeners sit inside each speech entry rather than on the beat, and `runsInto` is worked out by code from the speaking time, not asked of the writer.
 
-**Why.** The open questions of D686 (§15 of its spec). Tests on 21–22 Dec 2026: the silent-shot form gave 4 clean takes of 5 across Omni, HappyWan and H3 Max; on-camera lines in the fixed form were right in 6 of 6.
+**Why.** The open questions of D686 (§15 of its spec). Tests on 21–22 Dec 2026: the silent-shot form gave 4 clean takes of 5 across Omni, HappyWan and H3 Max; on-camera lines in the fixed form were right in 6 of 6. As built, Kling's 512-character shots needed a short form of the same wording (a three-person shot came to 528 characters); Seedance's per-speaker voices and Kling's short form have not been tried on a take yet.
 
 **Rejected.** Making the off-screen voice in the app and adding it in the edit: an extra step on every such shot, when the prompt form already works in most takes. Kling's per-person voice list: not confirmed in its documentation. Leaving voices to the model with no description: the voice changes from shot to shot.
 
