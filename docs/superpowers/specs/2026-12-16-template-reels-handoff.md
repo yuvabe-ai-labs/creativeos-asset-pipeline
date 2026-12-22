@@ -496,8 +496,6 @@ Files, by place:
   clip's model and shape, while Try again sends the failed clip's choices. Not decided; a product
   note.
 - An avatar sent for a reel with hands only or nobody on screen is checked but not used or recorded.
-- Seedance's pictures: the ticks start all on; the avatar for the other two models is one of the
-  product's pictures or an upload.
 - A failed clip's error text is kept on the run; a clip with no price or no estimate is refused 409
   as the canvas does.
 - Sketches are never sent to the model; the board says so.
