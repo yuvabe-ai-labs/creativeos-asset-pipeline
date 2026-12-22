@@ -86,8 +86,8 @@ What changed on 2026-12-22, after the whole-branch review:
    - **Spoken lines and claims.** `maySay` is described on the screen as "Only what the page or the
      pack says. Reels claim nothing else." Is that the whole rule for what a reel says, and what does
      a product with no lines there do?
-   - Where a half-made reel lives and how it is found again (the Reels list, D664/D656 as
-     renumbered: see the spec).
+   - Where a half-made reel lives and how it is found again: the Reels list is decided (D664), but
+     not what a reel's states are or when one is first saved.
 2. **Slice 4**, after the clip-quality question under "Open" is answered.
 3. **The product page link's click-through**, if not finished: the list under "The product page
    link, as built". Two items have never been tried by anyone: a page that refuses to be read, and
