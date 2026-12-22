@@ -378,12 +378,16 @@ describe("voiceover (D615)", () => {
     expect(system).toMatch(/Never write, quote or paraphrase them/);
     expect(system).toMatch(/spoken on screen by a named person/);
     expect(system).toMatch(/A narrator line: nobody on screen speaks/);
+    // D686 — and placed lines: never their words, a narrator line never on camera.
+    expect(system).toMatch(/Never\s+write, quote or paraphrase a line's words/);
+    expect(system).toMatch(/A narrator line is always false/);
   });
 
   // D617 — Madras Sarees: the script gave Alisha a line, the shot had the aunties talk to her and the
   // operator wanted no one looking at the camera; the speaker rule turned her to the lens anyway.
   it.each(writers)("%s: a speaker looks where the direction or shot text says", (_, system) => {
-    expect(system).toMatch(/They face the camera unless the direction or the\s+shot text says where they look/);
+    expect(system).toMatch(/they face the camera unless the direction or the shot text says where they look/);
+    expect(system).toMatch(/the\s+camera only when it is said to "camera", unless the direction or the shot text says where they look/);
     expect(system).not.toMatch(/keep their face visible\s+and toward the camera/);
   });
 });
@@ -474,9 +478,9 @@ describe("each model's own rules (D615)", () => {
   });
 
   it("bumps every prompt id", () => {
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@29");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@26");
-    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@25");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@30");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@27");
+    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@26");
   });
 });
 
@@ -490,7 +494,7 @@ describe("D619 mentions", () => {
       expect(s).toContain("never linked to the name of a person in the shot");
     }
     expect(referenceIdentificationBlock("timecode")).toContain("never a pronoun");
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@29");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@30");
   });
 
   it("holds each mention to the attached handles, after the text", () => {
@@ -552,6 +556,41 @@ describe("D622 connected pictures", () => {
       expect(s).toContain('"Script shot: S2"');
       expect(s).toMatch(/A frame sheet \(a generated picture of several frames\) is listed as "shot" in the beat whose shot it\s+was made for/);
       expect(s).not.toContain("only in a beat\n  whose text asks to follow a storyboard or sequence");
+    }
+  });
+});
+
+describe("D686 speech in the plan schema", () => {
+  const item = (s: any) => s.properties.beats.items;
+
+  it("holds lines, people and listeners to this write's ids and handles, after the mentions", () => {
+    const s = planSchemaForCuts(["c1"], ["ramya", "box"], { lineIds: ["L1", "L2"], people: ["ramya", "ram"] }) as any;
+    const speech = item(s).properties.speech;
+    expect(item(s).required).toEqual(["cutId", "text", "mentions", "speech"]);
+    expect(Object.keys(item(s).properties)).toEqual(["cutId", "text", "mentions", "speech"]);
+    expect(speech.items.properties.lineId.enum).toEqual(["L1", "L2"]);
+    expect(speech.items.properties.to.enum).toEqual(["ramya", "ram", "camera", "nobody"]);
+    expect(speech.items.properties.listeners.items.properties.who.enum).toEqual(["ramya", "ram"]);
+    expect(speech.items.required).toEqual(["lineId", "to", "onScreen", "delivery", "gesture", "listeners"]);
+  });
+
+  it("keeps today's schema with no lines, and allows no listeners with nobody in the clip", () => {
+    expect(item(planSchemaForCuts(["c1"], [], undefined)).required).toEqual(["cutId", "text", "mentions"]);
+    expect(item(planSchemaForCuts(["c1"], [], { lineIds: [], people: ["a"] })).properties.speech).toBeUndefined();
+    const narration = planSchemaForCuts(["c1"], [], { lineIds: ["L1"], people: [] }) as any;
+    expect(item(narration).properties.speech.items.properties.to.enum).toEqual(["camera", "nobody"]);
+    expect(item(narration).properties.speech.items.properties.listeners.maxItems).toBe(0);
+  });
+
+  it("keeps notes last", () => {
+    expect((planSchemaForCuts(["c1"], [], { lineIds: ["L1"], people: [] }) as any).required).toEqual(["references", "beats", "notes"]);
+  });
+
+  it("tells every writer how to place lines", () => {
+    for (const m of [GEMINI_OMNI_MODEL_ID, KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID]) {
+      const s = multishotPromptFor(m).system;
+      expect(s).toContain("LINES\nWhen lines are given");
+      expect(s).not.toContain("VOICEOVER\nWhen a voiceover is given");
     }
   });
 });

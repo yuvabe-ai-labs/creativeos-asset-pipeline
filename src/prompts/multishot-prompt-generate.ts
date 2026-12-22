@@ -71,7 +71,9 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 //     text's order kept, and no dropping a food step from a speaking beat.
 // @28 (D637): what the shot picture already shows is the starting state, never added as a step.
 // @29 (D652): a shot whose camera the operator chose gets no camera from the writer (code adds it).
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@29";
+// @30 (D686): LINES replaces VOICEOVER: lines are placed by id in each beat's speech, with who they
+//     are said to, on or off camera, and who listens; the writer never writes them or picks a speaker.
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@30";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -243,15 +245,31 @@ LEAVE OUT
  * marked on-screen (a named speaker) or narrator. The old shared rule spoke of lines on a shot, which
  * no shot carries any more. Multishot's own; the single-shot prompts keep VO_PERFORMANCE_RULES.
  */
-export const MULTISHOT_VOICEOVER = `VOICEOVER
-When a voiceover is given, it plays over the whole sequence, and its exact words are added to the
-prompt after you write. Never write, quote or paraphrase them, and never describe a voice.
-- A line spoken on screen by a named person: in the beats that person is in, keep their face visible,
-  nothing covering the mouth, no fast head turns. They face the camera unless the direction or the
-  shot text says where they look (at another person, at the product, "no one looks at the camera");
-  then they look there.
-- A narrator line: nobody on screen speaks, mouths words or addresses the camera.
-With no voiceover, nobody speaks to camera unless the shot text says so.`;
+export const MULTISHOT_LINES = `LINES
+When lines are given, place each one in the shot where it is said, in that beat's speech. Never
+write, quote or paraphrase a line's words in a beat's text, and never describe a voice: code adds
+the words and the voice after you write.
+- lineId: every line exactly once, in the order given. A line too long for its shot goes in the shot
+  where it starts.
+- to: who it is said to: a person's handle, "camera" when it is said to the viewer, "nobody" for a
+  narrator line or a thought.
+- onScreen: true only when the speaker is seen saying it in that shot, so the speaker must be on
+  screen there. A narrator line is always false, and so is a line from someone not on screen in that shot.
+- delivery: a few words on how it is said ("cuts in, friendly"), from the line's own delivery and the moment.
+- gesture: one gesture tied to a word of the line ("open palm on 'apt'"), or "".
+- listeners: each other person on screen in that shot while the line is said, with what they do
+  ("turns to Ram, mouth closed"). Never the speaker.
+Two people never speak at once: one line ends before the next starts.
+A beat's text is action only. In a shot where a line is said on camera, keep the speaker's face
+visible, nothing covering the mouth, no fast head turns. They look at who the line is said to, the
+camera only when it is said to "camera", unless the direction or the shot text says where they look
+(at the product, "no one looks at the camera"); then they look there. In a shot where every line is
+heard off-screen, nobody on screen talks, mouths words or addresses the camera.
+A voiceover given without line ids plays over the whole sequence, and its exact words are added after
+you write. Never write, quote or paraphrase them. A line spoken on screen by a named person: the face
+rules above hold, and they face the camera unless the direction or the shot text says where they look.
+A narrator line: nobody on screen speaks, mouths words or addresses the camera.
+With no lines and no voiceover, nobody speaks to camera unless the shot text says so.`;
 
 /**
  * How to READ the attached reference images and write each role. Per D233 the writer never writes a token;
@@ -388,7 +406,7 @@ export function multishotCore(modelRules: string, format: "timecode" | "triple")
     MULTISHOT_SHOT_TEXT_CONTRACT,
     modelRules,
     MULTISHOT_SHARED_CRAFT,
-    MULTISHOT_VOICEOVER,
+    MULTISHOT_LINES,
     referenceIdentificationBlock(format),
     MULTISHOT_NOTES,
     MULTISHOT_AVOID,
@@ -529,6 +547,41 @@ function mentionsSchema(handles: string[]): Record<string, unknown> {
   };
 }
 
+/** D686 — this write's line ids and the handles of the people in the clip. */
+export type SpeechChoices = { lineIds: string[]; people: string[] };
+
+/** D686 — one beat's speech, held to this write's line ids and the clip's people (see LINES). */
+function speechSchema(speech: SpeechChoices): Record<string, unknown> {
+  const listener = {
+    type: "object",
+    additionalProperties: false,
+    required: ["who", "does"],
+    properties: {
+      who: { type: "string", enum: speech.people.length > 0 ? speech.people : [""], description: "The listener's handle." },
+      does: { type: "string", description: "What they do while the line is said: \"turns to Ram, mouth closed\"." },
+    },
+  };
+  return {
+    type: "array",
+    description: "Fill AFTER the mentions. The lines said in this shot, in the order they are said (see LINES).",
+    items: {
+      type: "object",
+      additionalProperties: false,
+      required: ["lineId", "to", "onScreen", "delivery", "gesture", "listeners"],
+      properties: {
+        lineId: { type: "string", enum: speech.lineIds },
+        to: { type: "string", enum: [...speech.people, "camera", "nobody"], description: "Who it is said to." },
+        onScreen: { type: "boolean", description: "True only when the speaker is seen saying it in this shot." },
+        delivery: { type: "string", description: "A few words on how it is said." },
+        gesture: { type: "string", description: "One gesture tied to a word of the line, or \"\"." },
+        listeners: speech.people.length > 0
+          ? { type: "array", items: listener }
+          : { type: "array", maxItems: 0, description: "Nobody is in the clip: always empty.", items: listener },
+      },
+    },
+  };
+}
+
 /**
  * The plan schema for ONE request, with `cutId` constrained by `enum` to the node's actual cut ids.
  *
@@ -557,10 +610,16 @@ function mentionsSchema(handles: string[]): Record<string, unknown> {
  * Cut counts are small (Kling caps at 6, Seedance's 30s ladder at ~30), comfortably inside strict
  * mode's enum limits.
  */
-export function planSchemaForCuts(cutIds: string[], handles: string[]): Record<string, unknown> {
+export function planSchemaForCuts(
+  cutIds: string[],
+  handles: string[],
+  speech?: SpeechChoices,
+): Record<string, unknown> {
   const beats = MULTISHOT_PLAN_SCHEMA.properties.beats;
   const item = beats.items;
   const cutId = cutIds.length === 0 ? item.properties.cutId : { ...item.properties.cutId, enum: cutIds };
+  // D686 — speech only when this write has lines: a write without them keeps the schema it had.
+  const spoken = speech && speech.lineIds.length > 0;
   return {
     ...MULTISHOT_PLAN_SCHEMA,
     properties: {
@@ -569,11 +628,12 @@ export function planSchemaForCuts(cutIds: string[], handles: string[]): Record<s
         ...beats,
         items: {
           ...item,
-          required: ["cutId", "text", "mentions"],
+          required: spoken ? ["cutId", "text", "mentions", "speech"] : ["cutId", "text", "mentions"],
           properties: {
             cutId,
             text: item.properties.text,
             mentions: mentionsSchema(handles),
+            ...(spoken ? { speech: speechSchema(speech) } : {}),
           },
         },
       },
