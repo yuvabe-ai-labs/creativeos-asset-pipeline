@@ -8,7 +8,7 @@ import { useCan } from "@/components/permissions/use-can";
 import { useDrawReel, useRemoveReel, useSaveShotText } from "@/hooks/queries/reels";
 import { creditRefusalMessage } from "@/lib/billing/refusal-copy";
 import { isReelLive } from "@/lib/reels/rules";
-import type { Reel } from "@/lib/reels/schema";
+import type { Reel, ShotTextKey } from "@/lib/reels/schema";
 import { ApiError } from "@/services/read-json";
 import { ReelBoardHeader } from "./reel-board-header";
 import { ShotRow } from "./shot-row";
@@ -31,6 +31,9 @@ export function ReelBoard({ reel, number, clientId, batchId, perSketch }: {
   perSketch: number | null;
 }) {
   const [open, setOpen] = useState(true);
+  // The words the last note rewrote, by shot: marked on the board until that shot is redrawn again.
+  const [changed, setChanged] = useState<Record<string, ShotTextKey[]>>({});
+  const [redraws, setRedraws] = useState<Record<string, number>>({});
   const save = useSaveShotText(clientId, batchId);
   const draw = useDrawReel(clientId, batchId);
   const remove = useRemoveReel(clientId, batchId);
@@ -42,8 +45,18 @@ export function ReelBoard({ reel, number, clientId, batchId, perSketch }: {
   const locked = reel.status === "writing" || (isReelLive(reel) && reel.shots.some((s) => s.text.seconds === 0));
   const missing = reel.shots.filter((s) => s.sketch.status !== "ready").length;
   const cost = (shots: number) => (perSketch === null ? null : perSketch * shots);
-  const start = (body: { shotId?: string; only?: "missing" }) =>
-    draw.mutate({ reelId: reel.id, ...body }, { onError: (e) => toast.error(refusal(e)) });
+  const start = (body: { shotId?: string; only?: "missing"; note?: string }) =>
+    draw.mutate({ reelId: reel.id, ...body }, {
+      onSuccess: (res) => {
+        const { shotId } = body;
+        if (!shotId) return setChanged({});
+        setChanged((c) => ({ ...c, [shotId]: res.changed }));
+        setRedraws((n) => ({ ...n, [shotId]: (n[shotId] ?? 0) + 1 }));
+      },
+      onError: (e) => toast.error(refusal(e)),
+    });
+  /** The shot whose note is being worked into its words right now. */
+  const changing = draw.isPending && draw.variables?.note ? draw.variables.shotId : undefined;
 
   return (
     <section id={`reel-${reel.id}`} className="flex scroll-mt-6 flex-col gap-4 rounded-xl border bg-card p-[1.375rem] shadow-card">
@@ -86,7 +99,10 @@ export function ReelBoard({ reel, number, clientId, batchId, perSketch }: {
               perSketch={perSketch}
               mayGenerate={mayGenerate}
               onSave={(key, value) => save.mutate({ reelId: reel.id, shotId: shot.id, key, value }, { onError: (e) => toast.error(e.message) })}
-              onRedraw={() => start({ shotId: shot.id })}
+              changed={changed[shot.id]}
+              changing={changing === shot.id}
+              redraws={redraws[shot.id]}
+              onRedraw={(note) => start({ shotId: shot.id, ...(note ? { note } : {}) })}
             />
           ))}
         </ol>

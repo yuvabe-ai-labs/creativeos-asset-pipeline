@@ -225,7 +225,12 @@ export async function saveScript(reelId: string, shots: ShotText[]): Promise<voi
 /** Changes one of a shot's words. Never touches its sketch. "missing" when the reel or the shot
  *  is not this brand's; "busy" while the reel's script is being written (or is about to be), since
  *  the script would be laid over the change, or the change over the script. */
-export async function saveShotText(clientId: string, reelId: string, shotId: string, key: ShotTextKey, value: string | number): Promise<"saved" | "busy" | "missing"> {
+export function saveShotText(clientId: string, reelId: string, shotId: string, key: ShotTextKey, value: string | number): Promise<"saved" | "busy" | "missing"> {
+  return saveShotChanges(clientId, reelId, shotId, { [key]: value });
+}
+
+/** Several of a shot's words in one write, laid over the words as they are now. Refused like one word is. */
+export async function saveShotChanges(clientId: string, reelId: string, shotId: string, changes: Partial<ShotText>): Promise<"saved" | "busy" | "missing"> {
   const supabase = createServerSupabase();
   const owner = await supabase.from(REELS).select("id, status, updated_at").eq("client_id", clientId).eq("id", reelId).is("removed_at", null).maybeSingle();
   if (owner.error) throw owner.error;
@@ -237,7 +242,7 @@ export async function saveShotText(clientId: string, reelId: string, shotId: str
   const reel = owner.data as { status: ReelStatus; updated_at: string };
   const status = reelStatusNow(reel.status, reel.updated_at, Date.now());
   if (status === "writing" || (isReelLive({ status }) && !Number(stored.seconds))) return "busy";
-  const { data, error } = await supabase.from(SHOTS).update({ details: { ...stored, [key]: value } }).eq("id", shotId).eq("reel_id", reelId).select("id");
+  const { data, error } = await supabase.from(SHOTS).update({ details: { ...stored, ...changes } }).eq("id", shotId).eq("reel_id", reelId).select("id");
   if (error) throw error;
   return (data ?? []).length > 0 ? "saved" : "missing";
 }

@@ -11098,3 +11098,16 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Open.** Whether writing ideas and scripts is ever charged to the person (built as not charged, so it adds nothing to the line). Slice 4 adds the avatar and the clip to the same line.
 
 **Originated →** `2026-12-22-template-reels-ideas-boards-design.md`.
+
+### D694 — Redraw a shot with a note, and a product needs its idea details *(recorded 2026-12-22; refines D692)*
+
+**Decision.** Beside a shot's Redraw there is one optional box, "What should change?". With a note, the app first rewrites only the words of that shot the note touches, saves them, marks them on the board, and then redraws the shot from the new words; with no note Redraw works as before. The rewrite keeps the shot's label, job and seconds, and follows the category's rules and "what a reel may say". A note that can't be followed changes nothing, draws nothing, charges nothing, and says why. The cost is the sketch's alone. Separately, a product is not added or saved until every detail that changes between ideas has at least one answer.
+
+**Why.** Cyril, 2026-12-22, on a first board: a concept made from a cream video had a face wash pumped onto the face. He asked for a note that is "broken into the parts needed" and then redrawn, "one button, optional note". Changing the words (not only the picture) means the made clip follows the fix. On the product: "whatever is needed for idea generation should be made mandatory, else I'll have to keep going back and forth".
+
+**Rejected.** A note kept on the shot and used only for the sketch (the clip would not follow it). A second button for redraw-with-a-note. A step to approve the rewrite before drawing (one press per action). Rewriting in the background task (a refusal would arrive after the reel was already taken and shown as drawing).
+
+**Open.** Cyril did not answer what a note that can't be followed should do; it is built as above. No note on Redraw board. A face wash still inherits a cream concept's action when ideas are written; that is not addressed here.
+
+**Originated →** `2026-12-22-template-reels-ideas-boards-design.md`.
+

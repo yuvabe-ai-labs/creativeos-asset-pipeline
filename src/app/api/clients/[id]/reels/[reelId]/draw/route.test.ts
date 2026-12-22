@@ -17,9 +17,12 @@ import { reel, shot } from "@/lib/reels/__tests__/fixtures";
 
 const m = vi.hoisted(() => {
   class ReelBusyError extends Error {}
-  return { ReelBusyError, getReelForRun: vi.fn(), startDraw: vi.fn(), sketchPrice: vi.fn(), availableCredits: vi.fn() };
+  return { ReelBusyError, getReelForRun: vi.fn(), startDraw: vi.fn(), sketchPrice: vi.fn(), availableCredits: vi.fn(),
+    changeShot: vi.fn(), scriptInput: vi.fn(), saveShotChanges: vi.fn() };
 });
-vi.mock("@/lib/db/reels", () => ({ getReelForRun: m.getReelForRun }));
+vi.mock("@/lib/db/reels", () => ({ getReelForRun: m.getReelForRun, saveShotChanges: m.saveShotChanges }));
+vi.mock("@/lib/reels/board/change", () => ({ changeShot: m.changeShot }));
+vi.mock("@/lib/reels/board/run", () => ({ scriptInput: m.scriptInput }));
 vi.mock("@/lib/reels/board/start", () => ({ startDraw: m.startDraw, ReelBusyError: m.ReelBusyError }));
 vi.mock("@/lib/reels/board/price", () => ({ sketchPrice: m.sketchPrice }));
 vi.mock("@/lib/billing/available", () => ({ availableCredits: m.availableCredits }));
@@ -38,9 +41,56 @@ beforeEach(() => {
   m.sketchPrice.mockResolvedValue(12);
   m.availableCredits.mockResolvedValue(1000);
   m.startDraw.mockResolvedValue(undefined);
+  m.scriptInput.mockResolvedValue({ reel: found().reel, maySay: [], rules: [], details: [] });
+  m.changeShot.mockResolvedValue({ changes: { happens: "She pumps it into her palm" } });
+  m.saveShotChanges.mockResolvedValue("saved");
 });
 
 describe("POST /api/clients/[id]/reels/[reelId]/draw", () => {
+  it("with a note: rewrites that shot's words, saves what changed, then redraws it", async () => {
+    const res = await post({ shotId: U(2), note: "  Pump into the palm  " });
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ ok: true, changed: ["happens"] });
+    expect(m.changeShot.mock.calls[0][0].id).toBe(U(2));
+    expect(m.changeShot.mock.calls[0][1]).toBe("Pump into the palm");
+    expect(m.changeShot.mock.calls[0][3]).toEqual({ recordFor: { orgId: "org-1", clientId: "client-1", userId: "user-1" } });
+    expect(m.saveShotChanges).toHaveBeenCalledWith("client-1", REEL, U(2), { happens: "She pumps it into her palm" });
+    expect(m.startDraw.mock.calls[0][0].shotIds).toEqual([U(2)]);
+    expect(m.saveShotChanges.mock.invocationCallOrder[0]).toBeLessThan(m.startDraw.mock.invocationCallOrder[0]);
+  });
+  it("a note that can't be followed changes nothing, draws nothing and says why", async () => {
+    m.changeShot.mockResolvedValue({ refused: "That would claim a result the product may not claim." });
+    const res = await post({ shotId: U(2), note: "Say it clears acne" });
+    expect(res.status).toBe(422);
+    expect((await res.json()).error).toBe("That would claim a result the product may not claim.");
+    expect(m.saveShotChanges).not.toHaveBeenCalled();
+    expect(m.startDraw).not.toHaveBeenCalled();
+  });
+  it("an empty note is a plain redraw; a note needs one shot, and is never longer than 400 characters", async () => {
+    expect((await post({ shotId: U(2), note: "   " })).status).toBe(202);
+    expect(m.changeShot).not.toHaveBeenCalled();
+    expect((await post({ note: "Softer light" })).status).toBe(400);
+    expect((await post({ shotId: U(2), note: "x".repeat(401) })).status).toBe(400);
+    expect(m.startDraw).toHaveBeenCalledTimes(1);
+  });
+  it("with a note, nothing is rewritten when the credits don't cover the sketch", async () => {
+    m.availableCredits.mockResolvedValue(5);
+    expect((await post({ shotId: U(2), note: "Pump into the palm" })).status).toBe(402);
+    expect(m.changeShot).not.toHaveBeenCalled();
+  });
+  it("with a note on a reel whose script is not written, refuses before asking the model", async () => {
+    m.getReelForRun.mockResolvedValue(found({ shots: sketched(4).map((x) => ({ ...x, text: { ...x.text, seconds: 0 } })) }));
+    const res = await post({ shotId: U(2), note: "Pump into the palm" });
+    expect(res.status).toBe(409);
+    expect(m.changeShot).not.toHaveBeenCalled();
+  });
+  it("a note whose rewrite changes no word still redraws", async () => {
+    m.changeShot.mockResolvedValue({ changes: {} });
+    const res = await post({ shotId: U(2), note: "Make the hand look natural" });
+    expect(await res.json()).toEqual({ ok: true, changed: [] });
+    expect(m.saveShotChanges).not.toHaveBeenCalled();
+    expect(m.startDraw).toHaveBeenCalledTimes(1);
+  });
   it("redraws the whole board", async () => {
     const res = await post();
     expect(res.status).toBe(202);

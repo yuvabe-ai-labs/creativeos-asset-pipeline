@@ -10,7 +10,8 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 const post = (url: string, body: unknown) => fetch(url, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
 
 export type StartReelsBody = { productId: string; conceptId: string; picks: IdeaPick[]; batchId?: string };
-export type DrawBody = { shotId?: string; only?: "missing" };
+/** `note` goes with one shot: what should change in it before it is drawn again. */
+export type DrawBody = { shotId?: string; only?: "missing"; note?: string };
 export type ShotTextChange = { reelId: string; shotId: string; key: ShotTextKey; value: string | number };
 
 export const reelsService = {
@@ -45,7 +46,8 @@ export const reelsService = {
     return readJson(res, "Could not save that.");
   },
 
-  async draw(clientId: string, reelId: string, body: DrawBody): Promise<{ ok: true }> {
+  /** `changed` names the words a note rewrote; empty without a note. */
+  async draw(clientId: string, reelId: string, body: DrawBody): Promise<{ ok: true; changed: ShotTextKey[] }> {
     return readJson(await post(`${base(clientId)}/${reelId}/draw`, body), "Could not draw the board. Try again.");
   },
 

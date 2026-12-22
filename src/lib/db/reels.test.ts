@@ -7,7 +7,7 @@ vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: m
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/profiles", () => ({ resolveDisplayNames: vi.fn(async () => new Map([["u1", "Priya"]])) }));
 
-import { claimReel, countReelsOfIdeas, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveScript, saveShotText, setSketch, takeReel } from "./reels";
+import { claimReel, countReelsOfIdeas, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveScript, saveShotChanges, saveShotText, setSketch, takeReel } from "./reels";
 
 type Call = [method: string, ...args: unknown[]];
 function chain(result: { data?: unknown; error?: unknown; count?: number }) {
@@ -46,6 +46,12 @@ describe("reel db access", () => {
     expect(owner.calls).toContainEqual(["is", "removed_at", null]);
     expect(write.arg("update")).toEqual({ details: { happens: "She opens the jar", seconds: 3 } });
     expect(write.calls).toContainEqual(["eq", "reel_id", "r1"]);
+  });
+  it("writes several of a shot's words at once, over the words as they are now", async () => {
+    const write = chain({ data: [{ id: "s1" }] });
+    queue(chain({ data: { id: "r1", status: "ready", updated_at: "2026-12-22T10:29:00Z" } }), chain({ data: { details: { happens: "old", framing: "Close", seconds: 3 } } }), write);
+    expect(await saveShotChanges("c1", "r1", "s1", { happens: "new", movement: "One press" })).toBe("saved");
+    expect(write.arg("update")).toEqual({ details: { happens: "new", framing: "Close", movement: "One press", seconds: 3 } });
   });
   it("changes nothing on another brand's reel", async () => {
     queue(chain({ data: null }));

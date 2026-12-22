@@ -26,7 +26,7 @@ type Deps = { write?: typeof writeScript; draw?: typeof drawSketch };
 
 /** What the script is written from: the product's details, what a reel may say about it and the
  *  category's rules. Never the brand KB (D681). Null when the product or its category is gone. */
-async function scriptInput(reel: Reel): Promise<ScriptInput | null> {
+export async function scriptInput(reel: Reel): Promise<ScriptInput | null> {
   const product = await getClientProduct(reel.clientId, reel.productId);
   const category = product ? await getTemplateCategoryOnly(product.categoryId) : null;
   if (!product || !category) return null;

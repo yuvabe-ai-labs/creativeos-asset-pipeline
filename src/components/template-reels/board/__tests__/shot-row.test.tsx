@@ -23,6 +23,22 @@ describe("ShotRow", () => {
     }
     expect(text(markup)).toMatch(/3\s*s/);
   });
+  it("Redraw has a note box beside it; the words a note changed are marked", () => {
+    const ready = shot(2, { sketch: { status: "ready", url: "https://x/s2.png", error: null } });
+    const markup = render(ready);
+    expect(markup).toMatch(/<textarea[^>]*aria-label="What should change in shot 2\? \(optional\)"/);
+    expect(markup).toMatch(/<textarea[^>]*maxLength="400"/i);
+    expect(markup).not.toContain("data-changed");
+    const marked = render(ready, reel(), { changed: ["happens", "movement"] });
+    expect(marked.match(/data-changed="true"/g)).toHaveLength(2);
+    expect(text(marked)).toContain("Changed by your note");
+  });
+  it("no note box while the shot can't be redrawn: being drawn, the script not in, or not allowed", () => {
+    const ready = shot(2, { sketch: { status: "ready", url: "https://x/s2.png", error: null } });
+    expect(render(ready, reel({ status: "drawing" }), { busy: true })).not.toContain("<textarea");
+    expect(render({ ...ready, text: { ...ready.text, seconds: 0 } })).not.toContain("<textarea");
+    expect(render(ready, reel(), { mayGenerate: false })).not.toContain("<textarea");
+  });
   it("a shot being drawn shows a skeleton, no picture, and a Redraw that can't be pressed", () => {
     const markup = render(shot(1, { sketch: { status: "drawing", url: null, error: null } }), reel({ status: "drawing" }), { busy: true });
     expect(markup).toContain('data-slot="skeleton"');

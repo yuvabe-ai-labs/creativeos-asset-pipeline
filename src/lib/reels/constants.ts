@@ -41,4 +41,8 @@ export const REEL_BUSY = "This board is still being drawn.";
 export const SHOT_TEXT_KEYS = ["happens", "framing", "movement", "product", "begins", "camera", "light", "sound", "line", "speaker"] as const satisfies readonly ShotTextKey[];
 export const SHOT_TEXT_MAX = 600;
 /** A word can't be changed while the script is written: the script would be laid over it. */
+/** A note written beside Redraw (D694): what should change in the shot before it is drawn again. */
+export const NOTE_MAX = 400;
+export const NOTE_NOT_FOLLOWED = "That change can't be made to this shot.";
+export const NOTE_FAILED = "Could not change this shot. Try again.";
 export const REEL_WRITING = "This reel is still being written. Change it once the script is in.";

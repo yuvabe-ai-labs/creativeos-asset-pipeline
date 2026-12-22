@@ -342,6 +342,18 @@ Left as they are, for Cyril to pick from (none loses money or work):
 - `listConceptsOfCategory` lives in `db/reels.ts`, not with the other template reads.
 - The home page's Reels list stops at 200 reels.
 
+### Added after the first click-through (2026-12-22, D694)
+
+- **Redraw with a note.** Beside a shot's Redraw: "What should change? (optional)". A note rewrites
+  only the words of that shot it touches, marks them "Changed by your note", then redraws. Same
+  cost as a redraw. A note that can't be followed changes and charges nothing and says why.
+- **A product needs its idea details.** Add product and Save changes are off until every detail
+  that changes between ideas has an answer (Skin: Concern, Moment of use, Who); the screen names
+  what is missing.
+- **A concept card leads with the types it suits**, as chips under its name. A concept is offered
+  only for a product whose type is on that list (or when the list is empty).
+- Owed click-through: a note that changes the action; a note that breaks a rule; an empty note.
+
 ### Known gaps
 
 - No browser tests exist in this repo, so the two hooks that wire the screens to the requests
