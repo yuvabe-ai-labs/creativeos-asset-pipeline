@@ -5,16 +5,24 @@ Short reels at scale: a product becomes up to 3 reels of about 20 s, from a temp
 ## To start a new conversation
 
 > Read `.claude/worktrees/template-reels/docs/superpowers/specs/2026-12-16-template-reels-handoff.md`
-> and continue from "Next, in order". Slices 1, 2 and 1b are on staging. The product page link on
-> Add product is built on the branch (see "The product page link, as built"); first check whether I
-> have applied `0126`, pushed it and clicked through it. One piece at a time.
+> and continue from "Next, in order". Set up, Add product and the product page link are on staging.
+> The next piece is slice 3: write its design spec, show it to me, then the plan, then build it.
+> One piece at a time.
 
-## State on 2026-12-22
+## State on 2026-12-22 (end of day)
 
-**Everything built so far is on staging and works there.** `origin/staging` and
-`origin/feat/template-reels` are both at `35a1faf0`. The three Trigger tasks deploy by themselves on a
-push to `staging` (GitHub workflow "Deploy staging"). Migrations `0119`, `0125` and `0124` are applied
-to the staging database. Cyril added a concept from a pin on staging and it drafted.
+**Everything built so far is on staging.** `origin/staging` and `origin/feat/template-reels` are both
+at `1f46d7f5` (check with `git ls-remote origin staging`; this file's own last commit may be later and
+local). The four Trigger tasks deploy by themselves on a push to `staging` (GitHub workflow "Deploy
+staging"); nobody has confirmed from here that the last run went green (`gh` is not installed on this
+machine). Migrations `0119`, `0125`, `0124` and `0126` are applied to the staging database.
+
+Cyril has used on staging: adding a concept from a pin, and Add a product with a page link (Get
+pictures brought the page's pictures in and Fill in details ran). The full click-through list under
+"The product page link, as built" has not been reported back item by item.
+
+Next ADR **D687**. Next migration **0127** (check `git ls-tree --name-only origin/staging
+supabase/migrations/ | tail -3` first: numbers have moved under this branch twice).
 
 What changed on 2026-12-22, after the whole-branch review:
 
@@ -47,36 +55,47 @@ What changed on 2026-12-22, after the whole-branch review:
 
 ## Next, in order
 
-0. **The product page link is built, on the branch only** (2026-12-22). Before anything else: Cyril
-   applies `0126`, says yes to the push, sets a working `APIFY_TOKEN`, and clicks through it. All of
-   it is under "The product page link, as built" below. Next ADR **D686**, next migration **0127**.
-1. ~~Read the product page link on Add product~~ **Done, see item 0.** What was known before it was
-   designed, kept for the record:
-   - The Add product spec already shapes it (`2026-12-17-template-reels-add-product-design.md` §8):
-     paste the page, Get pictures, the app shows every picture the page has minus icons, tiny images
-     and repeats, the person prunes, and the page's text becomes one more source for the details,
-     marked "Product page". A site that can't be read says so and the person uploads instead.
-   - The link box is already on the page, switched off (`product-link-placeholder.tsx`).
-   - The spike read a link with Apify's `apify~website-content-crawler` on one page
-     (`spikes/concept-to-reel/product-from-link.mjs`; read it, never copy it): text for the details,
-     the gallery's pictures from the page's HTML, and every answer checked against the page's words.
-   - The app's Apify runner is `runApifyActor` / `readApifyDataset` in `src/lib/asset-import/apify.ts`
-     (deadline, abort, cost recorded against the brand). The brand KB's website import uses a
-     different actor that collects media only and never reads text.
-   - **For Cyril to settle in the spec:** which sites it is tried on first; how many pictures a page
-     may bring in; every picture on the page (the spec) or only the product's own gallery (the spike).
-   - The local Apify token was dead (401) on 2026-12-04; the working one was in the main repo's
-     `.env.staging`. Never call Apify from a test.
-2. **The three "Questions for Cyril"** under "Slice 1b, as built" (limits for converted answers,
-   Replace video from a pin, the pin stream risk). Unanswered.
-3. **Slice 3** (pick a concept, tick ideas, assets, rough boards, the Reels list): design spec →
-   approval → plan → approval → build. Settle first: which video model, and what a product with few
-   answers shows.
-4. **Slice 4**, after the clip-quality question under "Open" is answered.
+1. **Slice 3: pick a concept, tick ideas, assets, rough boards, the Reels list.** Design spec →
+   approval → plan → approval → build. It starts where Add product ends: today Add product saves the
+   product and stays on its page; there is no next step to go to yet.
 
-Also owed: production needs `0119`, `0125` and `0124` and its own check of the same settings before
-this reaches `main`; `superpowers:finishing-a-development-branch` has not been run; the plan
-workspace `.superpowers/sdd/2026-12-18-template-reels-1b-rework/` is kept.
+   Read first: the design spec §5–§7 and §9, "Decided 2026-12-18, after the spike" below, the spike
+   findings, and the boards "Make a reel 2" to "5" and "Reels in progress" on the canvas.
+
+   **What it starts from (built, on staging):**
+   - A category (`template_categories`): its details (`fields`, each with `changes` and `suggest`),
+     its `rules`, its product types.
+   - A concept (`template_concepts`): a shot sheet (`beats`), `camera_story`, `feel`, on screen,
+     sound, the example clip.
+   - A product (`client_products`): pictures, and `details` with one answer per detail (`fixed`),
+     lists for the details that change between ideas (`variable`: for Skin, Who, Concern, Moment of
+     use), and `maySay` (what a reel may say about it). Every answer carries its source: Product
+     page, Pictures, Suggested or You. `src/lib/products/answers.ts` holds the rules;
+     `detailsForFields` gives a category's details in order with their answers.
+
+   **For Cyril to settle in the spec (not decided; do not assume):**
+   - **Which video model.** It decides whether a reel needs an avatar or works from the product's
+     pictures alone, and so what the assets step asks for.
+   - **What a product with few answers shows** at Ideas (a detail that changes between ideas with one
+     value, or none).
+   - **Does anything in slice 3 read the brand KB?** Add product does not (D681), because one client
+     may hold several brands' products. The older design spec has ideas and spoken lines drawing on
+     the brand's voice. The Scripts page and From a template open without a brand KB "for now".
+   - **May an idea use a value marked Suggested** the same as one found on the page, or is it shown
+     differently, or must a person confirm it first?
+   - **Spoken lines and claims.** `maySay` is described on the screen as "Only what the page or the
+     pack says. Reels claim nothing else." Is that the whole rule for what a reel says, and what does
+     a product with no lines there do?
+   - Where a half-made reel lives and how it is found again (the Reels list, D664/D656 as
+     renumbered: see the spec).
+2. **Slice 4**, after the clip-quality question under "Open" is answered.
+3. **The product page link's click-through**, if not finished: the list under "The product page
+   link, as built". Two items have never been tried by anyone: a page that refuses to be read, and
+   New script on a client with no brand KB.
+
+Also owed: production needs `0119`, `0125`, `0124` and `0126`, a working `APIFY_TOKEN`, and its own
+check of the same settings before this reaches `main`; the plan workspace
+`.superpowers/sdd/2026-12-18-template-reels-1b-rework/` is kept (the product link's was removed).
 
 ## Where it stands
 
@@ -85,18 +104,18 @@ workspace `.superpowers/sdd/2026-12-18-template-reels-1b-rework/` is kept.
 | 1 · Templates admin | **Built**, reviewed. On staging. Its concept page and category page were reworked by 1b. Clicked through by Cyril (2026-12-22) |
 | 2 · Add product | **Built**, reviewed. Migration `0125` (written as `0120`, renamed on the merge with staging) **applied to staging** (Cyril, 2026-12-22); Skin must be switched on in Admin › Templates. 1b changed its details rows (see 1b). On staging; Cyril saved a product locally |
 | 1b · Slice 1 rework (2026-12-18) | **Built**, reviewed task by task (17 commits on the branch, `b097fc2c` to `97ef99ec`). Concept page is a shot sheet read from a video, with a pin link or an upload (D670, D675, D677 to D680). Category page has one details list with angle ticks and rules (D671, D674). Migration `0124_reel_templates_shot_sheet.sql` **not applied**: it deletes every concept and switches every category off. A whole-branch review ran on 2026-12-20; its two must-fix findings are fixed. Not clicked through yet |
-| Product page link on Add product (2026-12-22) | **Built** on the branch, 11 tasks, one whole-branch review. **Not pushed, not on staging.** Migration `0126_product_page_link.sql` **not applied**. Add product no longer reads the brand KB (D681–D685). Not clicked through |
+| Product page link on Add product (2026-12-22) | **Built**, one whole-branch review, its six important findings fixed. **On staging** at `1f46d7f5`; migration `0126` applied (Cyril). Add product no longer reads the brand KB (D681–D685); unticked page pictures are not kept once the product is stored (D686). Used by Cyril on staging; the full click-through list is not reported back |
 | 3 · Concept, ideas, assets, rough boards, the Reels list | No design spec, no plan, not built. Now includes ideas by angle, the optional story (D672) and the board with full shot details (D673) |
 | 4 · Make it: the clip, Send for client review, Make it again, clip versions | No design spec, no plan, not built. Hold its spec until the clip-quality test |
 
-Branch `feat/template-reels` in `.claude/worktrees/template-reels`. Pushed, and on `staging`, at `35a1faf0`. **Ask before every push.**
+Branch `feat/template-reels` in `.claude/worktrees/template-reels`. Pushed, and on `staging`, at `1f46d7f5`. **Ask before every push.** `.env.example` is changed and uncommitted in the worktree on purpose: never commit it, and add files by path, never `git commit -a`.
 
 ## Read these
 
 | What | Where |
 |---|---|
 | Design spec | `docs/superpowers/specs/2026-12-09-template-reels-design.md` (§4 slice 2, §5–§7 slice 3, §8 slice 4) |
-| Decisions | D652–D680, roadmap §7. Next free: **D681** (renumbered +8 from D644–D672 on 2026-12-22; staging holds D644–D651) |
+| Decisions | D652–D686, roadmap §7. Next free: **D687** (D652–D680 were renumbered +8 from D644–D672 on 2026-12-22; staging holds D644–D651) |
 | What the spike found (2026-12-18) | `docs/superpowers/specs/2026-12-17-concept-to-reel-spike-findings.md`; as a page: https://claude.ai/artifact/W8HVm1qyLb5Vkcws5HinNU |
 | Screens | https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX, rows "Make a reel 1" to "5" and "Reels in progress" |
 | Slice 1b design spec and plan (approved 2026-12-18) | `docs/superpowers/specs/2026-12-18-template-reels-rework-design.md`, `docs/superpowers/plans/2026-12-18-template-reels-1b-rework.md` |
@@ -107,6 +126,8 @@ Branch `feat/template-reels` in `.claude/worktrees/template-reels`. Pushed, and 
 | Slice 1 database | `docs/superpowers/specs/2026-12-16-template-reels-database-schema.md`; `0124` reshaped both tables since, and `docs/database-schema.md` is current |
 | Slice 2 design spec and plan | `docs/superpowers/specs/2026-12-17-template-reels-add-product-design.md`, `docs/superpowers/plans/2026-12-17-template-reels-2-add-product.md` |
 | Slice 2 code | `src/lib/products/`, `src/lib/db/products.ts`, `src/prompts/product-read.ts`, `trigger/product-read.ts`, `src/app/api/clients/[id]/products/`, `src/hooks/queries/products.ts`, `src/components/template-reels/`, pages under `src/app/clients/[id]/scripts/template/` |
+| Product page link: design spec and plan | `docs/superpowers/specs/2026-12-22-template-reels-product-link-design.md`, `docs/superpowers/plans/2026-12-22-template-reels-product-link.md` (the newest model for a plan: Global Constraints, Review Focus, tasks with Interfaces) |
+| Product page link: code | `src/lib/products/page/` (`link.ts`, `public-fetch.ts`, `pictures.ts`, `run.ts`, `start.ts`, `status.ts`, `view.ts`, `choose.ts`, `prune.ts`), `trigger/product-page-read.ts`, `src/app/api/clients/[id]/products/pages/`, `use-product-page.ts`, `product-link-field.tsx`, `page-pictures-grid.tsx`, `product-claims.tsx` in `src/components/template-reels/` |
 | Slice 1 code | `src/lib/templates/`, `src/lib/db/templates.ts`, `src/components/admin/templates/`, `trigger/template-concept-draft.ts` |
 
 ## Decided 2026-12-18, after the spike
@@ -208,21 +229,19 @@ into the app's storage during the read. The read's id is in the address as `?pag
 `?job=`. A product keeps `page_url` and `page_job_id`; the page's words stay on the job's row and
 never go to the browser. Pictures and pages are only ever fetched from public https addresses.
 
-**After the first staging click-through (2026-12-22, D686):** the page's pictures that are not
+**After Cyril first used it on staging (2026-12-22, D686):** the page's pictures that are not
 ticked are not kept once the product is added or saved. They leave the page's list and storage; the
 product opens again with only its own pictures, and Get pictures brings the rest back. Next ADR
 **D687**. `0126` is applied to staging and the branch is on `staging`.
 
-### Owed by Cyril before it works on staging
+### What was owed for staging, and where it stands
 
-- **Apply `0126_product_page_link.sql`** to the staging database, before the code: every read of a
-  product selects the two new columns. Steps and checks: `docs/auth-production-migration.md`,
-  "Migration 0126".
-- **Say yes to the push.** Nothing is pushed. A push to `staging` deploys the new Trigger task.
-- **A working `APIFY_TOKEN`** where the staging app's Trigger project reads it. The one in this
-  worktree's `.env.local` is dead (401); the one in the main repo's `.env.staging` answered 200 on
-  2026-12-22.
-- **Name 3 to 5 real product pages** to click through.
+- `0126_product_page_link.sql`: **applied to staging** (Cyril, 2026-12-22). Production still needs it.
+- The push: **done**, with Cyril's yes each time.
+- A working `APIFY_TOKEN` for the staging Trigger project: it must be there, since Get pictures
+  brought pictures in on staging. The one in this worktree's `.env.local` is dead (401), so Get
+  pictures fails locally until it is replaced; the one in the main repo's `.env.staging` answered
+  200 on 2026-12-22.
 
 ### Click-through owed (after `0126` and the deploy), on each page
 
