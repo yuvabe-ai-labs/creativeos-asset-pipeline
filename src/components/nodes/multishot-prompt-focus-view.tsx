@@ -59,7 +59,7 @@ import {
 import type { NodeVersionsResponse } from "@/services/node-versions.service";
 import { MultishotBeatCard } from "./multishot-beat-card";
 import type { BeatLineChange } from "./multishot-beat-lines";
-import { beatLineRows, moveLine, setLineChoice } from "@/lib/dialogue/edit";
+import { beatLineRows, moveLine, retimeNotes, setLineChoice } from "@/lib/dialogue/edit";
 import { MultishotWriterNotes } from "./multishot-writer-notes";
 import { VoLinesEditor } from "./vo-lines-editor";
 import { RefineWithAI } from "./refine-with-ai";
@@ -666,7 +666,7 @@ export function MultishotPromptFocusView({
   function updateLine(change: BeatLineChange) {
     setPlanDraft((prev) => {
       if (!prev) return prev;
-      if (change.kind === "move") return moveLine(prev, change.lineId, change.cutId);
+      if (change.kind === "move") return retimeNotes(moveLine(prev, change.lineId, change.cutId), new Map(cuts.map((c) => [c.id, c.seconds])));
       return setLineChoice(prev, change.lineId, { to: change.to, onScreen: change.onScreen, delivery: change.delivery });
     });
   }

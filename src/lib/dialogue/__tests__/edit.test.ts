@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { beatLineRows, canBeOnCamera, lineShots, lineTargets, moveLine, setLineChoice } from "../edit";
+import { beatLineRows, canBeOnCamera, lineShots, lineTargets, moveLine, retimeNotes, setLineChoice } from "../edit";
 import { planIsDirty, type MultishotPlan } from "@/lib/nodes/multishot-plan";
 import type { PlacedLine } from "../types";
 
@@ -74,5 +74,32 @@ describe("changing a placed line by hand (D686 §8)", () => {
     expect(rows.get("c1")![0].shots.map((s) => s.label)).toEqual(["Shot 1", "Shot 2", "Shot 3"]);
     expect(rows.get("c4")![0]).toMatchObject({ narrator: true, canBeOnCamera: false });
     expect(beatLineRows({ ...plan, lines: undefined }).size).toBe(0);
+  });
+});
+
+describe("timing notes after a line moves (D686 §8)", () => {
+  const long = "This border is finished by hand by our weavers in Kanchipuram every single morning.";
+  const timed: MultishotPlan = {
+    ...plan,
+    lines: [
+      { id: "L1", castId: "ramya", speaker: "Ramya", narrator: false, text: long, delivery: "", language: "" },
+      { id: "L2", castId: "ram", speaker: "Ram", narrator: false, text: "Yes.", delivery: "", language: "" },
+    ],
+    beats: [
+      { cutId: "c1", text: "", people: ["ramya", "ram"], speech: [] },
+      { cutId: "c2", text: "", people: ["ramya", "ram"], speech: [say("L1"), say("L2")] },
+    ],
+    writerNotes: ["Shot 2's lines need about 8 s; the shot is 4 s. Lengthen it or move a line.", "Kept note."],
+  };
+  const secs = new Map([["c1", 8], ["c2", 4]]);
+
+  it("drops a timing note the move answered and keeps the writer's other notes", () => {
+    const moved = retimeNotes(moveLine(timed, "L1", "c1"), secs);
+    expect(moved.writerNotes).toEqual(["Kept note."]);
+  });
+
+  it("says so again where the lines still do not fit", () => {
+    const short = retimeNotes(timed, new Map([["c1", 8], ["c2", 3]]));
+    expect(short.writerNotes).toEqual(["Kept note.", "Shot 2's lines need about 8 s; the shot is 3 s. Lengthen it or move a line."]);
   });
 });

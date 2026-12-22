@@ -3,6 +3,9 @@
 // browser-safe. The words and the speaker live with the lines themselves, never here.
 import type { MultishotPlan } from "@/lib/nodes/multishot-plan";
 import type { PlacedLine } from "./types";
+import { TIMING_NOTE, timingNote } from "./check";
+import { lineSeconds } from "./lines";
+import { LINE_LEAD_SECONDS } from "@/lib/scripts/copilot/speaking-length";
 
 /** One line placed in this shot, with what its pickers may offer. */
 export type BeatLineRow = {
@@ -117,6 +120,29 @@ export function moveLine(plan: MultishotPlan, lineId: string, cutId: string): Mu
       ...(b.speech ? { speech: b.speech.map((s) => (s.runsInto && (beats.find((x) => x.cutId === s.runsInto)?.speech?.length ?? 0) > 0 ? { ...s, runsInto: null } : s)) } : {}),
     })),
   };
+}
+
+/** D686 §8 — the writer's timing notes checked again against the plan as it is now, after a line
+ *  moved: a note the move answered goes, a shot that still does not fit is said again. The
+ *  writer's other notes stay. `seconds` is each cut's length by id. */
+export function retimeNotes(plan: MultishotPlan, seconds: Map<string, number>): MultishotPlan {
+  const kept = (plan.writerNotes ?? []).filter((n) => !TIMING_NOTE.test(n));
+  const lines = new Map((plan.lines ?? []).map((l) => [l.id, l]));
+  const timing = plan.beats.flatMap((beat, i) => {
+    const speech = beat.speech ?? [];
+    const length = seconds.get(beat.cutId);
+    if (speech.length === 0 || length === undefined) return [];
+    const need = speech.reduce((n, s) => n + lineSeconds(lines.get(s.lineId)?.text ?? ""), 0) + LINE_LEAD_SECONDS;
+    const runsInto = speech[speech.length - 1].runsInto;
+    const room = length + (runsInto ? seconds.get(runsInto) ?? 0 : 0);
+    return need <= room ? [] : [timingNote(i, need, length)];
+  });
+  const writerNotes = [...kept, ...timing];
+  const same = writerNotes.length === (plan.writerNotes ?? []).length && writerNotes.every((n, i) => n === plan.writerNotes![i]);
+  if (same) return plan;
+  const next: MultishotPlan = { ...plan, writerNotes };
+  if (writerNotes.length === 0) delete next.writerNotes;
+  return next;
 }
 
 /** D686 §8 — each shot's placed lines with what their pickers offer, by cut id. Empty without lines. */

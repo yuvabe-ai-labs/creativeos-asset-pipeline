@@ -5,6 +5,14 @@ import type { PlacedLine } from "./types";
 import type { DialogueLine, DialoguePerson } from "./lines";
 import { LINE_LEAD_SECONDS } from "@/lib/scripts/copilot/speaking-length";
 
+/** D648 — the note for a shot whose lines need longer than it is. `shotIndex` counts from 0. */
+export function timingNote(shotIndex: number, need: number, seconds: number): string {
+  return `Shot ${shotIndex + 1}'s lines need about ${Math.ceil(need)} s; the shot is ${seconds} s. Lengthen it or move a line.`;
+}
+
+/** Matches a note `timingNote` wrote, so it can be checked again after a line moves. */
+export const TIMING_NOTE = /^Shot \d+'s lines need about \d+ s; the shot is [\d.]+ s\. Lengthen it or move a line\.$/;
+
 export type SpeechProblem = { cutId: string | null; lineId: string; message: string };
 export type SpeechBeat = { cutId: string; speech: PlacedLine[] };
 export type SpeechArgs = {
@@ -153,7 +161,7 @@ export function fixSpeech(a: SpeechArgs): { beats: SpeechBeat[]; notes: string[]
     if (next && nextCut && next.speech.length === 0 && need <= cut.seconds + nextCut.seconds) {
       beat.speech[lastAt] = { ...beat.speech[lastAt], runsInto: nextCut.id };
     } else {
-      notes.push(`Shot ${i + 1}'s lines need about ${Math.ceil(need)} s; the shot is ${cut.seconds} s. Lengthen it or move a line.`);
+      notes.push(timingNote(i, need, cut.seconds));
     }
   });
   return { beats, notes };
