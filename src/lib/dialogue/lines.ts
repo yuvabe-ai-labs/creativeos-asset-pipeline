@@ -2,7 +2,7 @@
 // the tests build the same blocks. Lines are numbered L1, L2… in the sequence's order for one write;
 // the plan stores what each id meant, so a saved plan renders the same later.
 import type { VoLine } from "@/lib/nodes/reel-script";
-import { neededSeconds } from "@/lib/scripts/copilot/speaking-length";
+import { SECONDS_PER_WORD, spokenWords } from "@/lib/scripts/copilot/speaking-length";
 
 /** One person the writer may name: a cast member in the shot, with their picture's handle. */
 export type DialoguePerson = {
@@ -27,12 +27,18 @@ export type DialogueLine = {
   narrator: boolean;
   delivery: string;
   language: string;
-  /** About how long it takes to say, in seconds. */
+  /** The seconds its words take to say (0.4 s a word), without the start and finish a shot adds once. */
   seconds: number;
 };
 
 /** A cast member as the lines are joined to it; `aliases` are other names it goes by (its avatar's). */
 export type LineCastMember = { id: string; name: string; aliases?: string[] };
+
+/** D686 — the seconds a line's words take, to a tenth. The shot adds its start and finish once
+ *  (LINE_LEAD_SECONDS, check.ts), so lines said one after another are not each given it. */
+export function lineSeconds(text: string): number {
+  return Math.round(spokenWords(text) * SECONDS_PER_WORD * 10) / 10;
+}
 
 const norm = (s: string) => s.replace(/\([^)]*\)/g, " ").trim().replace(/\s+/g, " ").toLowerCase();
 
@@ -60,7 +66,7 @@ export function dialogueLines(
       narrator,
       delivery: l.delivery?.trim() ?? "",
       language: l.language?.trim() ?? "",
-      seconds: neededSeconds(l.text),
+      seconds: lineSeconds(l.text),
     };
   });
   return { lines: out, unlinked };

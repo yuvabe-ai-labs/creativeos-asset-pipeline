@@ -3,6 +3,7 @@
 // note for the operator. A plan is never saved with a line missing, repeated or impossible.
 import type { PlacedLine } from "./types";
 import type { DialogueLine, DialoguePerson } from "./lines";
+import { LINE_LEAD_SECONDS } from "@/lib/scripts/copilot/speaking-length";
 
 export type SpeechProblem = { cutId: string | null; lineId: string; message: string };
 export type SpeechBeat = { cutId: string; speech: PlacedLine[] };
@@ -143,7 +144,8 @@ export function fixSpeech(a: SpeechArgs): { beats: SpeechBeat[]; notes: string[]
   beats.forEach((beat, i) => {
     const cut = a.cuts.find((c) => c.id === beat.cutId);
     if (!cut || beat.speech.length === 0) return;
-    const need = beat.speech.reduce((n, s) => n + (a.lines[index.get(s.lineId)!]?.seconds ?? 0), 0);
+    // The words, plus the start and finish once per shot (D625's lead).
+    const need = beat.speech.reduce((n, s) => n + (a.lines[index.get(s.lineId)!]?.seconds ?? 0), 0) + LINE_LEAD_SECONDS;
     if (need <= cut.seconds) return;
     const next = beats[i + 1];
     const nextCut = next ? a.cuts.find((c) => c.id === next.cutId) : undefined;

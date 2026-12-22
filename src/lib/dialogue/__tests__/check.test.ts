@@ -81,13 +81,16 @@ describe("fixSpeech (D686)", () => {
   });
 
   it("runs a line into the next shot when its shot is too short, and notes a clip too short for its lines", () => {
-    const long = { ...base, lines: [line("L1", "ramya", 4, "Ramya"), line("L2", "ram", 4, "Ram")] };
+    // 3 + 3 s of words and 1.5 s to start and finish: 7.5 s, over a 5 s shot.
+    const long = { ...base, lines: [line("L1", "ramya", 3, "Ramya"), line("L2", "ram", 3, "Ram")] };
     const ran = fixSpeech({ ...long, beats: [{ cutId: "c1", speech: [say("L1"), say("L2", { onScreen: false })] }, { cutId: "c2", speech: [] }] });
     expect(ran.beats[0].speech[1].runsInto).toBe("c2");
     expect(ran.notes).toEqual([]);
     const short = fixSpeech({ ...long, cuts: [{ id: "c1", seconds: 3 }, { id: "c2", seconds: 3 }],
       beats: [{ cutId: "c1", speech: [say("L1"), say("L2", { onScreen: false })] }, { cutId: "c2", speech: [] }] });
     expect(short.notes).toEqual(["Shot 1's lines need about 8 s; the shot is 3 s. Lengthen it or move a line."]);
+    // 1.5 + 1.5 s and the 1.5 s lead fit a 5 s shot.
+    expect(fixSpeech({ ...base, lines: [line("L1", "ramya", 1.5, "Ramya"), line("L2", "ram", 1.5, "Ram")], beats: [{ cutId: "c1", speech: [say("L1"), say("L2", { onScreen: false })] }, { cutId: "c2", speech: [] }] }).beats[0].speech[1].runsInto).toBeNull();
   });
 
   it("leaves a clean placement as it was", () => {

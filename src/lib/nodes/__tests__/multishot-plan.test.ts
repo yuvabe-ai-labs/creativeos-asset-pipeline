@@ -1070,3 +1070,45 @@ describe("speech on the plan (D686)", () => {
     expect(planLinesStale({ ...p, lines: undefined }, [{ text: "x", speaker: "narrator" }])).toBe(false);
   });
 });
+
+describe("rendering a plan with lines (D686)", () => {
+  const two: MultishotCut[] = [{ id: "c1", text: "", seconds: 4 }, { id: "c2", text: "", seconds: 4 }];
+  const plan: MultishotPlan = {
+    version: 1, look: "",
+    lines: [
+      { id: "L1", castId: null, speaker: "narrator", narrator: true, text: "Sale today.", delivery: "", language: "" },
+      { id: "L2", castId: "ramya", speaker: "Ramya", narrator: false, text: "Come in!", delivery: "", language: "" },
+    ],
+    people: [{ castId: "ramya", handle: "ramya", name: "Ramya", refId: "n1", look: "pink kurta", voice: "woman, 30s" }],
+    beats: [
+      { cutId: "c1", text: "A shop front.", people: [], speech: [{ lineId: "L1", to: "nobody", onScreen: false, delivery: "", gesture: "", listeners: [], runsInto: null }] },
+      { cutId: "c2", text: "Ramya waves.", people: ["ramya"], speech: [{ lineId: "L2", to: "camera", onScreen: true, delivery: "", gesture: "", listeners: [], runsInto: null }] },
+    ],
+  };
+
+  it("says each line in its shot, with no block above the shots", () => {
+    const out = renderPlan(plan, two, OMNI, ["n1"], [{ text: "Sale today.", speaker: "narrator" }]);
+    expect(out).not.toContain("Spoken over the whole sequence");
+    expect(out.split("\n")[0]).toBe('[0-4s] A shop front. Voiceover, off-screen: "Sale today." Nobody on screen speaks.');
+    expect(out.split("\n")[1]).toMatch(/^\[4-8s\] Ramya waves\. Ramya \(.+, pink kurta; voice: woman, 30s\) says on camera to the camera: "Come in!" Only Ramya's lips move\.$/);
+    expect(out).not.toContain("@[");
+  });
+
+  it("names the voice reference instead of the voice when one is sent", () => {
+    const out = renderPlan(plan, two, SEEDANCE, ["n1"], undefined, { voiceRefs: { ramya: 1 } });
+    expect(out).toContain("in the voice of @Audio 1");
+    expect(out).not.toContain("voice: woman");
+  });
+
+  it("cites the person in the speech, and counts the speech against the shot's budget", () => {
+    expect([...planCitedRefIds(plan, OMNI, ["n1"])]).toEqual(["n1"]);
+    expect(planMissingRefs(plan, OMNI, []).map((r) => r.id)).toEqual(["n1"]);
+    const long = { ...plan, lines: [{ ...plan.lines![0], text: "x ".repeat(300) }] };
+    expect(checkPlanLimits(long, two, KLING, ["n1"]).ok).toBe(false);
+  });
+
+  it("puts semicolons in Kling's speech out of the way", () => {
+    const semi = { ...plan, lines: [{ ...plan.lines![0], text: "Sale; today." }, plan.lines![1]] };
+    expect(renderPlan(semi, two, KLING, ["n1"])).toContain('"Sale, today."');
+  });
+});

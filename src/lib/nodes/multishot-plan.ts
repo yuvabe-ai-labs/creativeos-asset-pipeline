@@ -14,6 +14,7 @@ import type { VoLine } from "./reel-script";
 import { asRefRoles, type RefRoleEntry } from "./ref-roles";
 import { isMultishotCamera, withCamera } from "./multishot-camera";
 import type { PlacedLine, StoredLine, StoredPerson } from "@/lib/dialogue/types";
+import { shotSpeech } from "@/lib/dialogue/render";
 
 export type { PlacedLine, StoredLine, StoredPerson };
 
@@ -329,6 +330,29 @@ function withSequenceVoiceover(
   return `${sequenceVoPrefix(totalSeconds)}${text}\n\n${ladder}`;
 }
 
+/** D687 — how a request numbers the speakers' voices: cast id → its @Audio number (Seedance). */
+export type RenderSpeechOptions = { voiceRefs?: Record<string, number> };
+
+/**
+ * D686 — a plan with lines, each shot's speech joined to its beat as sent, and `lines` taken off so
+ * it is never joined twice. Speech carries stored picture chips, so everything after this (numbering,
+ * cited and missing pictures, budgets) treats it like the beat's own words. A plan without lines is
+ * returned as it is.
+ */
+export function withSpokenBeats(plan: MultishotPlan, opts?: RenderSpeechOptions): MultishotPlan {
+  if (!plan.lines?.length) return plan;
+  const lines = plan.lines;
+  const people = plan.people ?? [];
+  return {
+    ...plan,
+    lines: undefined,
+    beats: plan.beats.map((b, i) => {
+      const speech = shotSpeech({ beat: b, prevBeat: plan.beats[i - 1] ?? null, lines, people, voiceRefs: opts?.voiceRefs });
+      return speech ? { ...b, text: [b.text.trim(), speech].filter(Boolean).join(" ") } : b;
+    }),
+  };
+}
+
 /**
  * The compiled prompt: the look, a blank line, then the beats in the target model's own format.
  *
@@ -357,8 +381,11 @@ export function renderPlan(
   cap: MultishotCapability,
   refIds: string[] = [],
   sequenceVoiceover?: VoLine[],
+  opts?: RenderSpeechOptions,
 ): string {
-  plan = renderPlanRefs(plan, cap, refIds);
+  // D686 — a plan with lines says each line in its own shot, so no block runs above the shots.
+  if (plan.lines?.length) sequenceVoiceover = undefined;
+  plan = renderPlanRefs(withSpokenBeats(plan, opts), cap, refIds);
   // D652 — each beat as sent: the operator's camera sentence placed for this model's format.
   const byId = new Map(plan.beats.map((b) => [b.cutId, withCamera(b.text, b.camera, cap.shotFormat)]));
   const total = cuts.reduce((n, c) => n + c.seconds, 0);
@@ -516,6 +543,8 @@ export function planMissingRefs(
 ): RefEntry[] {
   const dialect = dialectForCapability(cap, refIds);
   const out: RefEntry[] = [];
+  // D686 — a person cited only in a shot's speech is cited all the same.
+  plan = withSpokenBeats(plan);
   for (const text of [plan.look, ...plan.beats.map((b) => b.text)]) {
     for (const m of renderRefs(text, dialect).missing) {
       if (!out.some((o) => o.id === m.id)) out.push(m);
@@ -535,6 +564,8 @@ export function planCitedRefIds(
   refIds: string[],
 ): Set<string> {
   const dialect = dialectForCapability(cap, refIds);
+  // D686 — a person cited only in a shot's speech is sent all the same.
+  plan = withSpokenBeats(plan);
   return new Set(
     [plan.look, ...plan.beats.map((b) => b.text)].flatMap((t) => citedRefIds(t, dialect)),
   );
@@ -557,7 +588,11 @@ export function checkPlanLimits(
   cap: MultishotCapability,
   refIds: string[] = [],
   sequenceVoiceover?: VoLine[],
+  opts?: RenderSpeechOptions,
 ): LadderCheck {
+  // D686 — each shot's speech is sent inside it, so it counts against that shot's budget.
+  if (plan.lines?.length) sequenceVoiceover = undefined;
+  plan = withSpokenBeats(plan, opts);
   // Measured on what is SENT (BUG-010): a stored `@[Label](id)` is far longer than the `@image_1`
   // it becomes, and the budget is the vendor's, on the request.
   plan = renderPlanRefs(plan, cap, refIds);

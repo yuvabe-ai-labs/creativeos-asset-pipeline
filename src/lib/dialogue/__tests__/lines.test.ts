@@ -17,7 +17,8 @@ describe("dialogueLines (D686)", () => {
     ]);
     expect(lines[0]).toMatchObject({ speaker: "Ramya", delivery: "warm", text: "Hi!", language: "en" });
     expect(lines[1].speaker).toBe("Ram Kumar");
-    expect(lines[0].seconds).toBeGreaterThan(0);
+    expect(lines[0].seconds).toBe(0.4);
+    expect(lines[2].seconds).toBe(0.8);
     expect(unlinked).toEqual([]);
   });
   it("leaves a name the cast does not have unlinked, and says so once", () => {
@@ -53,7 +54,7 @@ describe("the writer's blocks", () => {
       { text: "Hi!", speaker: "Ramya", delivery: "warm" }, { text: "Sale today.", speaker: "narrator" }, { text: "Yes", speaker: "Shopkeeper" },
     ], cast);
     const block = linesBlock(lines, people);
-    expect(block).toContain('L1 · @ramya · "Hi!" (warm) · about');
+    expect(block).toContain('L1 · @ramya · "Hi!" (warm) · about 0.4 s');
     expect(block).toContain('L2 · narrator, never on screen · "Sale today."');
     expect(block).toContain('L3 · Shopkeeper, not in this clip\'s pictures · "Yes"');
     expect(linesBlock([], people)).toBe("");
