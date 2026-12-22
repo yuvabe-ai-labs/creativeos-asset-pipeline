@@ -1,5 +1,6 @@
 // trigger/product-read.ts
-// Reads one product's pictures and the brand KB into its details (Add product, D669): two Gemini
+// Reads one product's pictures and, when it has one, its page into its details (Add product, D669,
+// D681: never the brand KB): two Gemini
 // calls, then the cleaned reading is stored as the result of the background_jobs row the page
 // polls. Nothing is saved as a product here.
 //

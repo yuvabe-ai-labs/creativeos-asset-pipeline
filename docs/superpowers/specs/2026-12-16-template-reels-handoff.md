@@ -5,9 +5,9 @@ Short reels at scale: a product becomes up to 3 reels of about 20 s, from a temp
 ## To start a new conversation
 
 > Read `.claude/worktrees/template-reels/docs/superpowers/specs/2026-12-16-template-reels-handoff.md`
-> and continue from "Next, in order". Slices 1, 2 and 1b are on staging and I have clicked through
-> set up. First: write the design spec for reading the product page link on Add product, show it to
-> me, then the plan, then build it. One piece at a time.
+> and continue from "Next, in order". Slices 1, 2 and 1b are on staging. The product page link on
+> Add product is built on the branch (see "The product page link, as built"); first check whether I
+> have applied `0126`, pushed it and clicked through it. One piece at a time.
 
 ## State on 2026-12-22
 
@@ -47,8 +47,11 @@ What changed on 2026-12-22, after the whole-branch review:
 
 ## Next, in order
 
-1. **Read the product page link on Add product** (Cyril, 2026-12-22: before the next slice). Needs
-   a design spec first. What is known:
+0. **The product page link is built, on the branch only** (2026-12-22). Before anything else: Cyril
+   applies `0126`, says yes to the push, sets a working `APIFY_TOKEN`, and clicks through it. All of
+   it is under "The product page link, as built" below. Next ADR **D686**, next migration **0127**.
+1. ~~Read the product page link on Add product~~ **Done, see item 0.** What was known before it was
+   designed, kept for the record:
    - The Add product spec already shapes it (`2026-12-17-template-reels-add-product-design.md` §8):
      paste the page, Get pictures, the app shows every picture the page has minus icons, tiny images
      and repeats, the person prunes, and the page's text becomes one more source for the details,
@@ -82,6 +85,7 @@ workspace `.superpowers/sdd/2026-12-18-template-reels-1b-rework/` is kept.
 | 1 · Templates admin | **Built**, reviewed. On staging. Its concept page and category page were reworked by 1b. Clicked through by Cyril (2026-12-22) |
 | 2 · Add product | **Built**, reviewed. Migration `0125` (written as `0120`, renamed on the merge with staging) **applied to staging** (Cyril, 2026-12-22); Skin must be switched on in Admin › Templates. 1b changed its details rows (see 1b). On staging; Cyril saved a product locally |
 | 1b · Slice 1 rework (2026-12-18) | **Built**, reviewed task by task (17 commits on the branch, `b097fc2c` to `97ef99ec`). Concept page is a shot sheet read from a video, with a pin link or an upload (D670, D675, D677 to D680). Category page has one details list with angle ticks and rules (D671, D674). Migration `0124_reel_templates_shot_sheet.sql` **not applied**: it deletes every concept and switches every category off. A whole-branch review ran on 2026-12-20; its two must-fix findings are fixed. Not clicked through yet |
+| Product page link on Add product (2026-12-22) | **Built** on the branch, 11 tasks, one whole-branch review. **Not pushed, not on staging.** Migration `0126_product_page_link.sql` **not applied**. Add product no longer reads the brand KB (D681–D685). Not clicked through |
 | 3 · Concept, ideas, assets, rough boards, the Reels list | No design spec, no plan, not built. Now includes ideas by angle, the optional story (D672) and the board with full shot details (D673) |
 | 4 · Make it: the clip, Send for client review, Make it again, clip versions | No design spec, no plan, not built. Hold its spec until the clip-quality test |
 
@@ -180,6 +184,76 @@ Then, one slice at a time:
 - **Charging credits for every LLM call** (Cyril, 2026-12-17): wanted, app-wide, as a larger plan of
   its own. On the canvas's To do board. Fill in details takes no credits today (cost is recorded).
 - The rest: spec §12 and §13.
+
+## The product page link, as built (2026-12-22)
+
+Spec `2026-12-22-template-reels-product-link-design.md`, plan
+`docs/superpowers/plans/2026-12-22-template-reels-product-link.md`, decisions **D681–D685**.
+
+**What a person gets.** On Add a product: paste the product's page, press Get pictures, watch three
+lines (Opening the page, Reading the page, Bringing in the pictures). Up to 20 of the page's
+pictures appear, the product's own gallery first and already ticked; tick and untick, upload more,
+12 at most. Fill in details then reads the page's words and the chosen pictures, **never the brand
+KB**. Who, Moment of use and Visible on camera may show values marked Suggested when neither the
+page nor the pictures say. A new section, "What a reel may say about it", holds lines found on the
+page or the pack, each from the page checked against the page's own words. Can't claim is gone
+from Skin. The Scripts page, and From a template, open without a brand KB and without market
+research; New script still needs the brand KB.
+
+**How it runs.** Get pictures is a second background job (`product-page-read`,
+`trigger/product-page-read.ts`): Apify's `apify~website-content-crawler` on the one page for its
+words, and a plain request for the page beside it, because only that copy names every gallery
+picture. Each picture is checked (jpg, png, webp or avif, both sides at least 200 px) and copied
+into the app's storage during the read. The read's id is in the address as `?page=`, beside
+`?job=`. A product keeps `page_url` and `page_job_id`; the page's words stay on the job's row and
+never go to the browser. Pictures and pages are only ever fetched from public https addresses.
+
+### Owed by Cyril before it works on staging
+
+- **Apply `0126_product_page_link.sql`** to the staging database, before the code: every read of a
+  product selects the two new columns. Steps and checks: `docs/auth-production-migration.md`,
+  "Migration 0126".
+- **Say yes to the push.** Nothing is pushed. A push to `staging` deploys the new Trigger task.
+- **A working `APIFY_TOKEN`** where the staging app's Trigger project reads it. The one in this
+  worktree's `.env.local` is dead (401); the one in the main repo's `.env.staging` answered 200 on
+  2026-12-22.
+- **Name 3 to 5 real product pages** to click through.
+- The three slice-1b questions further down are still open.
+
+### Click-through owed (after `0126` and the deploy), on each page
+
+- Paste the link, Get pictures: the three lines move; the gallery arrives first and ticked; 20 at most.
+- Untick one, tick a non-gallery one, upload one: the count is right; a 13th is refused.
+- Fill in details: no "Reading the brand KB" line; Where to buy comes from the page; Who, Moment of
+  use and Visible on camera show values marked Suggested; "What a reel may say about it" is filled;
+  no Can't claim row.
+- Remove a suggestion, press Fill in details again: no new suggestion in that row.
+- Add product, open it again: the link and the pictures are there; Get pictures works again.
+- A page that refuses to be read: one sentence, upload still works.
+- A client with no brand KB: Scripts opens, From a template works, New script says "Set up the
+  Brand KB first." **This one was not tried by hand at all.**
+- In Admin › Templates › Skin: 8 details, a "When not found" column, three ticked.
+
+### Calls made while building, that the spec did not pin (for Cyril to confirm or correct)
+
+- **Pressing Get pictures again on the same link ticks nothing new.** Each read stores fresh
+  copies, so ticking the gallery again would add the same photos twice. The pictures chosen before
+  stay under Your pictures; the fresh grid shows 0 chosen.
+- **A new read replaces the old one at once.** The old page's unticked pictures go when the new
+  read starts, not when it succeeds, and Fill in details has no page until the new one arrives. If
+  the new read fails and the product is saved, it has no link.
+- **A page's first guess does not count as unsaved work.** Leaving right after Get pictures gives
+  no warning; changing a tick afterwards does.
+- **A link that starts with http is accepted**, but only https pictures are fetched, so such a shop
+  gives words and few or no pictures.
+- **A page whose words can't be found when Fill in details runs** is skipped: the pictures are read
+  alone, and the paid reading is not thrown away.
+- **Migration `0126` changes Skin only while Skin still has Can't claim.** A second run never puts
+  a tick back that someone changed in Admin.
+- **Opening a saved product that has a page makes one small request** for its pictures to tick.
+- **Not defended against:** a shop's host that answers with a public address when checked and a
+  private one a moment later (DNS rebinding). See the review notes below.
+- `use-add-product-form.ts` is 213 lines, a little over the 200-line guide.
 
 ## Slice 2, as built (2026-12-17)
 
