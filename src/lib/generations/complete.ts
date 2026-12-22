@@ -362,6 +362,19 @@ export async function completeGeneration(
   await setActiveVersion(nodeId, version.id);
 
   // 4. Compute cost and mark succeeded
+  await settleFinishedVideo({ generation, input, storedVideoUrl, versionId: version.id });
+}
+
+/** Prices a finished plain video (a canvas video, a voice change or a reel's clip), settles its
+ *  reservation and marks its run succeeded. Called once its file is stored and its version written. */
+export async function settleFinishedVideo(args: {
+  generation: GenerationRow;
+  input: VideoGenerationSucceeded;
+  storedVideoUrl: string;
+  versionId?: string;
+}): Promise<void> {
+  const { generation, input, storedVideoUrl, versionId } = args;
+  const voiceChange = generation.type === "voice" ? readVoiceChange(generation.inputs_snapshot?.voiceChange) : null;
   const audioEnabled = isVideoAudioEnabled(generation.params_snapshot?.audio);
   const resolution = asResolutionString(generation.params_snapshot?.resolution);
 
@@ -420,7 +433,7 @@ export async function completeGeneration(
   });
   await succeedGeneration({
     generationId: input.generationId,
-    versionId: version.id,
+    versionId,
     costUsd: cost?.usd,
     creditsCharged: actualCredits,
     // tokens_used holds token usage only; Kling reports units, which live on the bill.
