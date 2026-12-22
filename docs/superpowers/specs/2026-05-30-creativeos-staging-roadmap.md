@@ -10960,3 +10960,18 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Rejected.** Lines lanes on the Multishot node's shot cards (prototype A): the same request to the model with more controls on the node. Making voices first and cutting to them (B) and lip-matching after (C): kept for later, for voiceover across a cut and for fixing one line. Letting the writer retype the lines or choose the speaker: the words drift and the speaker is the script's call. Matching speakers to avatars by name: "Female 27" and shared first names break it. Keeping one avatar per script with others wired to each prompt node by hand: every node of a two-person reel needed the same wiring, and those avatars had no switch. Keeping "Change" on the Script node's avatar: with several people, Remove and Add do it.
 
 **Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md); prototype in the design folder `CreativeOS/MultiCharacterDialogue/`.
+
+### D687 — Every speaker's voice in a multi-person clip, and off-screen lines handled when the prompt is written *(recorded 2026-12-22; refines D296, D299, D686)*
+
+**Decision.**
+- **Off-screen lines from a visible speaker** are sent in the silent-shot form when the prompt is built; the writer only marks the line off-screen. The avoid words go to the model's negative field, or an "Avoid:" line where it has none.
+- **Voices.** Seedance 2.5 gets one voice reference per speaker (at most 10, 30 s in all), and each line names the one it is said in. Every other model gets each speaker's voice in words: gender, age, accent and background. Change voice fixes a voice afterwards. A line in a silent shot never carries a voice reference.
+- **Look and voice per cast member**, written once by the picture-card model from the avatar's front picture, the cast description and the avatar's voice labels, stored on the script's cast and editable on the cast card.
+- **Who a line is said to** is the writer's call on each write. Lines never overlap. A narrator line involves no character.
+- **D686's schema, as tested:** listeners sit inside each speech entry rather than on the beat, and `runsInto` is worked out by code from the speaking time, not asked of the writer.
+
+**Why.** The open questions of D686 (§15 of its spec). Tests on 21–22 Dec 2026: the silent-shot form gave 4 clean takes of 5 across Omni, HappyWan and H3 Max; on-camera lines in the fixed form were right in 6 of 6.
+
+**Rejected.** Making the off-screen voice in the app and adding it in the edit: an extra step on every such shot, when the prompt form already works in most takes. Kling's per-person voice list: not confirmed in its documentation. Leaving voices to the model with no description: the voice changes from shot to shot.
+
+**Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md) §15.

@@ -203,21 +203,25 @@ beat {
   cutId, text, mentions        // as today; text is action only, never a quoted line
   speech: [{
     lineId                     // enum of the lines' ids for this write: "L1", "L2", …
-    to                         // enum: a cast handle, "camera" or "nobody"
+    to                         // enum: a person's handle, "camera" or "nobody"
     onScreen                   // false: the line is heard, not seen
-    runsInto                   // enum: the next cut's id if the line carries on, else null
     delivery                   // "cuts in, friendly"
     gesture                    // tied to a word: "open palm on 'apt'", or ""
+    listeners: [{ who, does }] // who: enum of handles; "turns to Ram, mouth closed"
   }]
-  listeners: [{ who, does }]   // who: enum of cast handles; "turns to Ram, mouth closed"
 }
 ```
+
+`runsInto` is worked out by code from the speaking time and the shot's length and stored on the line
+(§6). Listeners belong to a line, not a shot (§13). A person's `look` and `voice` are fields of the
+cast member: written once by code from the avatar's front picture, the cast description and the
+avatar's voice, and editable on the script's cast card.
 
 - **The writer never writes the words, and never picks the speaker.** It gets each line with an id,
   its speaker already set from the script, and its exact text. It only says where the line goes, who
   it is said to and how. Code fills in the speaker and the text from the id, so Tamil and English
   mixed in one line arrive exactly as the script has them.
-- **Fixed lists.** `lineId`, `to`, `who` and `runsInto` are schema enums, as `cutId` and mentions'
+- **Fixed lists.** `lineId`, `to` and `who` are schema enums, as `cutId` and mentions'
   `ref` are today. The writer cannot invent a person or a line.
 - **Order.** `notes` stays last (D615), so the writer flags what it could not place after it has
   tried.
@@ -303,9 +307,7 @@ No migration. Every new field sits in JSON already stored:
 
 ## 12. Voices
 
-Each avatar's saved voice (D293, D301) stays as it is. Applying a voice after generation assumes one
-voice for the whole clip, which does not hold when two people talk. This design does not change how
-voices are applied; until that is decided, a clip with two speakers keeps the model's own voices.
+See §15: one voice reference per speaker on Seedance 2.5, described voices elsewhere.
 
 ## 13. Testing
 
@@ -391,11 +393,18 @@ Changes this asks for:
 - Lip-matching a line onto a finished clip (prototype direction C).
 - Lines on the Multishot node's shot cards (prototype direction A).
 
-## 15. Open questions
+## 15. Decided (22 December 2026)
 
-- When a line is off-screen but its speaker is in the shot, how does the voice get onto the finished
-  clip: a voice made in the app, or left to the editor with a note on the node?
-- Should the script ask who each line is said to, or should the writer work it out each time?
-- How should two speakers' saved voices be applied to one clip?
-- On a model that takes a voice per person, should the voice travel with the person's picture?
-- When two people speak over each other, what should the shot do?
+- **An off-screen line whose speaker is in the shot** is handled when the prompt is written: the shot
+  is sent in the silent-shot form (§13). No separate voice is made in the app. If a take still shows
+  moving lips, the shot is made again or its voice is changed afterwards with Change voice.
+- **Who a line is said to** is the writer's call on each write (`to`). The script does not record it.
+- **Several speakers' voices.** On Seedance 2.5, each speaker's own voice goes in as an audio
+  reference (at most 10, 30 s in all), and each line names the reference it is said in. On every other
+  model, each line describes its speaker's voice in words: gender, age, accent and background, from
+  the cast and the avatar's voice. Change voice fixes the voice afterwards where needed.
+- **A voice per person on Kling** is not used: the request for it is not confirmed in Kling's
+  documentation. Kling gets described voices, as Omni does, until it is.
+- **Two people speaking at once** does not happen: lines are said one at a time, in script order. An
+  interruption is the next line starting as the last one ends.
+- **A narrator line** involves no character: nobody on screen speaks while it plays.
