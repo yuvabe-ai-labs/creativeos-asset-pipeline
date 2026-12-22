@@ -15,7 +15,13 @@ const Body = z.object({ categoryId: z.uuid(), clipUrl: z.string(), source: Conce
 export async function POST(req: Request) {
   const admin = await requireSuperAdmin();
   const parsed = Body.safeParse(await req.json().catch(() => null));
-  if (!parsed.success || !isTemplateClipUrl(parsed.data.clipUrl)) return apiError("Upload the video again.", 400);
+  if (!parsed.success || !isTemplateClipUrl(parsed.data.clipUrl)) {
+    // Says which check refused it: the sentence alone cannot tell a bad body from a video in another bucket.
+    console.warn("[api] refused a concept draft", parsed.success
+      ? { clipUrl: parsed.data.clipUrl, bucket: JSON.stringify(process.env.GCS_BUCKET ?? null) }
+      : { issues: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) });
+    return apiError("Upload the video again.", 400);
+  }
   if (parsed.data.source && !parsePinUrl(parsed.data.source.url)) return apiError("Add the video again.", 400);
   try {
     return apiOk(await startConceptDraft({ ...parsed.data, orgId: admin.orgId, userId: admin.userId }), 202);
