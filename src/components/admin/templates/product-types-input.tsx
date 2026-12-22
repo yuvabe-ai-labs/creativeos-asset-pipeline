@@ -10,11 +10,13 @@ import { LIMITS } from "@/lib/templates/schema";
  *  box to type another. The Add product page's "For the reels" rows use it too, with their own
  *  words and limit. */
 export function ProductTypesInput({
-  types, onChange, placeholder = "Add a type", inputLabel = "Add a product type", addLabel = "Add this type", maxLength = LIMITS.productType,
+  types, onChange, placeholder = "Add a type", chipLabel = "Add a type", inputLabel = "Add a product type", addLabel = "Add this type", maxLength = LIMITS.productType,
 }: {
   types: string[];
   onChange: (next: string[]) => void;
   placeholder?: string;
+  /** The words on the dashed chip that opens the box. */
+  chipLabel?: string;
   /** What the box is, for screen readers. */
   inputLabel?: string;
   /** What its add button is, for screen readers. */
@@ -80,7 +82,7 @@ export function ProductTypesInput({
           className="h-7 gap-1 rounded-full border border-dashed border-primary/40 px-2.5 text-[0.8125rem] font-semibold text-primary hover:bg-primary/5 hover:text-primary"
         >
           <Plus className="size-3" strokeWidth={2} />
-          Add
+          {chipLabel}
         </Button>
       )}
     </div>

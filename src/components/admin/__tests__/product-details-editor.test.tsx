@@ -13,7 +13,7 @@ describe("ProductDetailsEditor", () => {
     expect(count(html, "Same in every idea")).toBe(6);
     expect(html.replace(/<[^>]*>/g, " ")).not.toMatch(/fixed|variable|field/i);
     expect(html).toContain("9 details · 3 change between ideas");
-    expect(html).toContain("A ticked detail changes from one idea to the next. Together the ticked ones are an idea&#x27;s angle.");
+    expect(html).toContain("Tick the ones that should change between ideas: each idea takes one answer from each of them, and that is its angle.");
     for (const heading of ["Detail", "Hint for the app", "In ideas", "Add a detail"]) expect(html).toContain(heading);
     expect(html).toContain('aria-label="Move Concern up"');
   });

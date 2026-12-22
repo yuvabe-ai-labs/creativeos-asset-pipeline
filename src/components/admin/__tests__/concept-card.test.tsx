@@ -7,7 +7,7 @@ describe("ConceptCard", () => {
   it("sums the concept up and links to its page, with its idea where the video will be", () => {
     const card = renderToStaticMarkup(<ConceptCard concept={{ ...nightRoutine, clipUrl: null }} />);
     expect(card).toContain("Night routine");
-    expect(card).toContain("20 s · person · voice · 2 beats");
+    expect(card).toContain("20 s · person · voice · 2 shots");
     expect(card).not.toContain("Changes:");
     expect(card).toContain("Suits: Night cream, Face cream, Moisturiser, Serum");
     expect(card).toContain(`href="/admin/templates/${nightRoutine.categoryId}/concepts/${nightRoutine.id}"`);

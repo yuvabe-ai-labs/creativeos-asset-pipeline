@@ -11,15 +11,16 @@ import { ListRowActions } from "./list-row-actions";
  *  and removed. A long list gets a note, because each rule then counts for less. */
 export function CategoryRulesEditor({ categoryName, rules, onChange }: { categoryName: string; rules: string[]; onChange: (next: string[]) => void }) {
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline gap-x-3">
-        <h2 className="font-semibold">Rules for every {categoryName} reel</h2>
-        <span className="text-sm text-muted-foreground">{rulesSummary(rules)}</span>
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-xl font-semibold">Rules for every {categoryName} reel</h2>
+        <span className="text-[0.8125rem] text-muted-foreground">{rulesSummary(rules)}</span>
       </div>
+      <p className="text-sm text-muted-foreground">True for any product in {categoryName}, whatever the concept. Every idea and script follows them.</p>
       {rules.length > LIMITS.rulesNoteAfter && <p className="text-sm text-muted-foreground">{RULES_NOTE}</p>}
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col">
         {rules.map((rule, i) => (
-          <li key={i} className="flex items-center gap-2">
+          <li key={i} className="flex items-center gap-3 border-t border-border/60 py-1.5">
             <Input
               value={rule}
               maxLength={LIMITS.rule}
@@ -37,7 +38,7 @@ export function CategoryRulesEditor({ categoryName, rules, onChange }: { categor
           </li>
         ))}
       </ul>
-      <AddChip label="Add a rule" disabled={rules.length >= LIMITS.rules} onClick={() => onChange([...rules, ""])} />
+      <AddChip label="Add a rule" className="mt-1.5 rounded-lg px-3.5 text-sm font-semibold" disabled={rules.length >= LIMITS.rules} onClick={() => onChange([...rules, ""])} />
     </div>
   );
 }

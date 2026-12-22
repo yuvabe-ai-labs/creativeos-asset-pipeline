@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { DisabledReason } from "@/components/nodes/disabled-reason";
 import { Button } from "@/components/ui/button";
 
@@ -15,16 +15,16 @@ export function ListRowActions({ index, count, labels, onMove, onRemove, reason 
   reason?: string | null;
 }) {
   return (
-    <span className="flex flex-none items-center">
+    <span className="flex flex-none items-center justify-end text-muted-foreground">
       <Button type="button" variant="ghost" size="icon-sm" aria-label={labels.up} disabled={index === 0} onClick={() => onMove(index, index - 1)}>
-        <ArrowUp strokeWidth={1.5} />
+        <ChevronUp strokeWidth={1.5} />
       </Button>
       <Button type="button" variant="ghost" size="icon-sm" aria-label={labels.down} disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>
-        <ArrowDown strokeWidth={1.5} />
+        <ChevronDown strokeWidth={1.5} />
       </Button>
       <DisabledReason reason={reason} className="inline-flex">
         <Button type="button" variant="ghost" size="icon-sm" aria-label={labels.remove} disabled={reason !== null} onClick={onRemove}>
-          <Trash2 strokeWidth={1.5} />
+          <X strokeWidth={1.5} />
         </Button>
       </DisabledReason>
     </span>

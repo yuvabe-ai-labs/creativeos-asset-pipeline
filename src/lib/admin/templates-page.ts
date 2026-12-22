@@ -37,7 +37,7 @@ export function conceptsSummary(concepts: number, withVideo: number): string {
   return `${count(concepts, "concept")} · ${withVideo === 0 ? "none" : withVideo} with a video`;
 }
 
-/** "20 s · person · voice · 6 beats" */
+/** "20 s · person · voice · 6 shots" */
 export function conceptSummary(c: Pick<TemplateConcept, "lengthSeconds" | "onScreen" | "sound" | "beats">): string {
-  return [`${c.lengthSeconds} s`, ON_SCREEN_LABELS[c.onScreen].toLowerCase(), SOUND_LABELS[c.sound].toLowerCase(), count(c.beats.length, "beat")].join(" · ");
+  return [`${c.lengthSeconds} s`, ON_SCREEN_LABELS[c.onScreen].toLowerCase(), SOUND_LABELS[c.sound].toLowerCase(), count(c.beats.length, "shot")].join(" · ");
 }

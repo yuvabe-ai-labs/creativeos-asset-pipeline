@@ -17,8 +17,8 @@ describe("Admin › Templates words", () => {
     expect(categorySummary({ fields: skinFields, rules: skinRules, conceptCount: 0, clipCount: 0 })).toBe("9 details · 3 change between ideas · 5 rules · no concepts yet");
   });
   it("sums up a concept in one line", () => {
-    expect(conceptSummary(nightRoutine)).toBe("20 s · person · voice · 2 beats");
-    expect(conceptSummary({ ...nightRoutine, onScreen: "hands", sound: "music" })).toBe("20 s · hands only · music only · 2 beats");
-    expect(conceptSummary({ ...nightRoutine, onScreen: "none", beats: [nightRoutine.beats[0]] })).toBe("20 s · nobody · voice · 1 beat");
+    expect(conceptSummary(nightRoutine)).toBe("20 s · person · voice · 2 shots");
+    expect(conceptSummary({ ...nightRoutine, onScreen: "hands", sound: "music" })).toBe("20 s · hands only · music only · 2 shots");
+    expect(conceptSummary({ ...nightRoutine, onScreen: "none", beats: [nightRoutine.beats[0]] })).toBe("20 s · nobody · voice · 1 shot");
   });
 });

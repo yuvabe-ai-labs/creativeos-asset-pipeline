@@ -21,13 +21,7 @@ export default async function AdminTemplateCategoryPage({ params }: { params: Pr
   return (
     <main className={adminPageClass("wide")}>
       <TemplatesCrumbs items={[{ label: category.name }]} />
-      <div className="mb-5 flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-semibold tracking-tight">{category.name}</h1>
-        <p className="text-sm text-muted-foreground">
-          A one-time setup: the product details and rules for {category.name}, and the concepts it offers. People making reels choose from these and can&apos;t change them. Changes apply to what&apos;s made after them.
-        </p>
-      </div>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-6">
         <CategoryEditor key={category.fields.map((f) => f.key).join(",")} category={category} conceptCount={concepts.length} />
         <ConceptsSection category={category} concepts={concepts} />
       </div>

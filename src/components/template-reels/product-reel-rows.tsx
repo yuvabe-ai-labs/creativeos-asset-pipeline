@@ -29,6 +29,7 @@ export function ProductReelRows({ rows, onAdd, onRemove }: {
               types={values}
               onChange={change}
               placeholder="Add"
+              chipLabel="Add"
               inputLabel={`Add to ${field.name}`}
               addLabel={`Add this to ${field.name}`}
               maxLength={LIMITS.value}
