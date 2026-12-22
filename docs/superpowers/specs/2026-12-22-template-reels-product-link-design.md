@@ -75,8 +75,9 @@ The link is optional. A person can still upload pictures and never paste one.
   kept as today.
 
 **The pictures from the page**
-- Every picture the page has is offered, leaving out only icons, tiny images and repeats of the
-  same picture in another size.
+- The page's pictures are offered, 20 at most, leaving out icons, tiny images and repeats of the
+  same picture in another size. The product's own gallery always comes before anything else: the
+  rest of the page's pictures only fill what room is left under 20.
 - The product's own gallery is shown first and ticked. When the app cannot tell which pictures
   those are, nothing is ticked and the person picks.
 - A ticked picture is copied into the app, so it stays when the shop changes its page.
@@ -143,8 +144,8 @@ The link is optional. A person can still upload pictures and never paste one.
   Fill in details is pressed again, which replaces it.
 
 **Getting in**
-- Add product no longer asks whether the brand KB is ready or whether market research is
-  approved. It needs only a category that is switched on.
+- Add product checks nothing about the brand KB, market research or any other step of the
+  client's setup, for now (Cyril, 2026-12-22). It needs only a category that is switched on.
 - From a template stays where it is, on the Scripts page (see Open, question 1).
 
 **When things go wrong**
@@ -185,8 +186,8 @@ The link is optional. A person can still upload pictures and never paste one.
 ## 6. Approaches considered
 
 **How the page's pictures are offered**
-- **Everything, with the product's gallery first and ticked — chosen (Cyril, 2026-12-22).** A
-  shop page often has 40 to 80 pictures and a product holds 12, so removing what isn't wanted
+- **The product's gallery first and ticked, then the rest, 20 in all — chosen (Cyril,
+  2026-12-22).** A shop page often has 40 to 80 pictures and a product holds 12, so removing what isn't wanted
   would mean dozens of clicks. A wrong guess costs a few.
 - **Everything, then remove what isn't needed** (Add product §8): simplest to build, slow to use.
 - **Only the product's gallery:** needs work for each shop, and a wrong guess hides the right
@@ -221,6 +222,8 @@ The link is optional. A person can still upload pictures and never paste one.
   "What a reel may say about it".
 - Can't claim is dropped.
 - The page's pictures show gallery first and ticked.
+- At most 20 pictures from a page are shown, the gallery always first.
+- This flow checks nothing about the brand KB or any other step, for now.
 
 **My calls (correct any)**
 - "Suggest when not found" is a new tick in Admin › Templates. This adds to that page, which
@@ -234,11 +237,9 @@ The link is optional. A person can still upload pictures and never paste one.
 - Nothing in "What a reel may say" is ever suggested.
 - A ticked picture is copied into the app.
 - The link is kept on the saved product.
-- The entry conditions (brand KB ready, market research approved) are dropped for this flow.
 - Old Brand KB answers stay until the next Fill in details.
 - A page that isn't a product's page is not detected.
 - A new link keeps what was already ticked.
-- Up to 40 pictures from a page are shown; more than that are left out, gallery first.
 
 **Open (for Cyril)**
 1. **How does a client with no brand KB reach this?** From a template is a button on the Scripts
