@@ -9,7 +9,11 @@ describe("ConceptCard", () => {
     expect(card).toContain("Night routine");
     expect(card).toContain("20 s · person · voice · 2 shots");
     expect(card).not.toContain("Changes:");
-    expect(card).toContain("Suits: Night cream, Face cream, Moisturiser, Serum");
+    // Each type it suits is its own chip, straight under the name and above the description.
+    const text = card.replace(/<[^>]+>/g, "|");
+    for (const type of ["Night cream", "Face cream", "Moisturiser", "Serum"]) expect(text).toContain(`|${type}|`);
+    expect(card.indexOf("Suits")).toBeGreaterThan(card.indexOf("Night routine"));
+    expect(card.indexOf("Suits")).toBeLessThan(card.indexOf(nightRoutine.idea));
     expect(card).toContain(`href="/admin/templates/${nightRoutine.categoryId}/concepts/${nightRoutine.id}"`);
     expect(card).not.toContain("<video");
     expect(card).toContain("No video yet");
@@ -17,7 +21,7 @@ describe("ConceptCard", () => {
   it("shows the video once it has one, and says when it suits every type or is off", () => {
     const card = renderToStaticMarkup(<ConceptCard concept={{ ...nightRoutine, clipUrl: "https://storage.example/templates/clips/x.mp4", productTypes: [], active: false }} />);
     expect(card).toContain('<video');
-    expect(card).toContain("Suits: all types");
+    expect(card.replace(/<[^>]+>/g, "|")).toContain("|All types|");
     expect(card).toContain("Off");
   });
 });
