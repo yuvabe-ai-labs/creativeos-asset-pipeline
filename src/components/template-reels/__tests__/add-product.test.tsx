@@ -13,6 +13,14 @@ import { AddProduct } from "../add-product";
 
 type Api = ReturnType<typeof useAddProductForm>;
 const noop = () => {};
+/** No link typed, no page read. */
+const noPage: Api["page"] = { link: "", setLink: noop, problem: null, get: noop, canGet: false, lines: [], live: false, offered: [], needsGet: false };
+const STORE = "https://storage.example/products";
+const offered = [
+  { url: `${STORE}/g1.jpg`, gallery: true }, { url: `${STORE}/g2.jpg`, gallery: true }, { url: `${STORE}/g3.jpg`, gallery: true },
+  { url: `${STORE}/o1.jpg`, gallery: false }, { url: `${STORE}/o2.jpg`, gallery: false },
+];
+const PAGE = { url: "https://www.shop.example/p/night-cream", jobId: "7b0f7f0e-3c1a-4f7e-9d55-0c2d9a1b2c3d" };
 
 /** What the hook hands the screen: a new product's page with nothing in it, unless told otherwise. */
 function api(over: Partial<Api> = {}): Api {
@@ -22,6 +30,7 @@ function api(over: Partial<Api> = {}): Api {
     addFiles: noop, retryUpload: noop, dismissUpload: noop, removePicture: noop, fill: noop,
     setName: noop, setProductType: noop, setFixed: noop, addValue: noop, removeValue: noop,
     submit: noop, acceptOffer: noop, declineOffer: noop,
+    page: noPage, togglePagePicture: noop, addClaim: noop, removeClaim: noop,
     ...over,
   } as Api;
 }
@@ -60,14 +69,17 @@ const buttonWith = (markup: string, text: string) => markup.match(new RegExp(`<b
 describe("AddProduct", () => {
   beforeEach(() => vi.mocked(useAddProductForm).mockReturnValue(api()));
 
-  it("before a reading: Fill in details is disabled with no pictures, and the link is a placeholder", () => {
+  it("before a reading: Fill in details is disabled with no pictures, and the link waits for an address", () => {
     const html = render();
     expect(html).toContain("Add a product");
+    expect(html).toContain("Paste the product&#x27;s page or upload its pictures. We fill in the details; check them and add what&#x27;s missing. Already added? Choose it instead.");
     expect(html).toContain("Not filled in yet");
     expect(buttonWith(html, "Fill in details")).toMatch(DISABLED);
     expect(html).toContain("Product page link");
-    expect(html).toContain("Coming soon");
-    expect(html).not.toContain("Get pictures");
+    expect(html).not.toContain("Coming soon");
+    expect(buttonWith(html, "Get pictures")).toMatch(DISABLED);
+    expect(html).not.toContain("From the page");
+    expect(html).not.toContain("Your pictures");
     expect(html).toContain("Always the client&#x27;s real product. Products are never generated.");
   });
 
@@ -179,5 +191,87 @@ describe("AddProduct", () => {
     const html = render();
     expect(html).toContain("Upload failed");
     expect(html).toContain("Try back.jpg again");
+  });
+
+  it("Get pictures is ready once a link is typed, and a link that is not a page says so", () => {
+    vi.mocked(useAddProductForm).mockReturnValue(api({ page: { ...noPage, link: "https://www.shop.example/p", canGet: true, needsGet: true } }));
+    let html = render();
+    expect(buttonWith(html, "Get pictures")).not.toMatch(DISABLED);
+    expect(html).toContain('value="https://www.shop.example/p"');
+    expect(html).toContain("Press Get pictures to use this page.");
+    vi.mocked(useAddProductForm).mockReturnValue(api({ page: { ...noPage, link: "night cream", canGet: true, problem: "Paste the link to the product's page." } }));
+    html = render();
+    expect(html).toContain("Paste the link to the product&#x27;s page.");
+  });
+
+  it("while the page is read: its lines, that the page can be left, and Fill in details waits", () => {
+    vi.mocked(useAddProductForm).mockReturnValue(api({
+      form: { ...emptyProductForm(), pictures: [{ url: `${STORE}/up.jpg` }] },
+      page: { ...noPage, link: PAGE.url, live: true, lines: [{ text: "Opened the page", state: "done" }, { text: "Reading the page…", state: "running" }] },
+    }));
+    const html = render();
+    expect(html).toContain("Opened the page");
+    expect(html).toContain("Reading the page…");
+    expect(html).toContain("You can leave this page; the pictures will be here when you come back.");
+    expect(buttonWith(html, "Get pictures")).toMatch(DISABLED);
+    expect(buttonWith(html, "Fill in details")).toMatch(DISABLED);
+  });
+
+  it("shows a page's pictures with the chosen ones ticked, a count, and the rest as Your pictures", () => {
+    const pictures = [...offered.slice(0, 3).map((p) => ({ url: p.url })), { url: `${STORE}/up.jpg` }];
+    vi.mocked(useAddProductForm).mockReturnValue(api({
+      form: { ...emptyProductForm(), pictures, page: PAGE },
+      page: { ...noPage, link: PAGE.url, offered, lines: [{ text: "5 pictures from the page. Tick the ones to use.", state: "done" }] },
+    }));
+    const html = render();
+    expect(html).toContain("From the page · 3 of 5 chosen");
+    expect(html).toContain("12 at most");
+    for (let n = 1; n <= 5; n++) expect(html).toContain(`aria-label="Use picture ${n}"`);
+    expect(html.match(/aria-checked="true"/g)).toHaveLength(3);
+    expect(html).toContain("Your pictures");
+    expect(html.match(/aria-label="Remove Picture \d+"/g)).toHaveLength(1); // only the upload is under Your pictures
+    expect(buttonWith(html, "Fill in details")).not.toMatch(DISABLED);
+  });
+
+  it("before a reading says what it fills in from: the page and the pictures, never the brand KB", () => {
+    vi.mocked(useAddProductForm).mockReturnValue(api({ form: { ...emptyProductForm(), pictures: [{ url: `${STORE}/g1.jpg` }], page: PAGE }, page: { ...noPage, link: PAGE.url, offered } }));
+    let text = visibleText(render());
+    expect(text).toMatch(/www\.shop\.example\s+Read/);
+    expect(text).not.toMatch(/brand kb/i);
+    vi.mocked(useAddProductForm).mockReturnValue(api());
+    text = visibleText(render());
+    expect(text).toMatch(/No product page\s+Not added/);
+    expect(text).not.toMatch(/brand kb/i);
+  });
+
+  it("after a reading says what it was filled in from", () => {
+    const clean = { ...filled, details: { ...filled.details, fixed: { what_it_is: filled.details.fixed.what_it_is } } };
+    vi.mocked(useAddProductForm).mockReturnValue(api({ form: { ...clean, page: PAGE }, category: skinCategory }));
+    let html = render();
+    expect(html).toContain("Filled in from the product page and 1 picture");
+    expect(visibleText(html)).not.toMatch(/brand kb/i);
+    vi.mocked(useAddProductForm).mockReturnValue(api({ form: clean, category: skinCategory }));
+    html = render();
+    expect(html).toContain("Filled in from 1 picture<");
+  });
+
+  it("marks a suggested value, and no other", () => {
+    const details = { ...filled.details, variable: { concern: { values: [{ value: "Dry skin", source: "page" as const }, { value: "Busy mornings", source: "suggested" as const }], removed: [] } } };
+    vi.mocked(useAddProductForm).mockReturnValue(api({ form: { ...filled, details }, category: skinCategory }));
+    const html = render();
+    expect(html.match(/>Suggested</g)).toHaveLength(1);
+    expect(html).toMatch(/Busy mornings\s*<span[^>]*>Suggested</);
+  });
+
+  it("shows what a reel may say about the product, with the person's own lines marked", () => {
+    const details = { ...filled.details, maySay: { values: [{ value: "Helps reduce dark spots", source: "page" as const }, { value: "Made in small batches", source: "you" as const }], removed: [] } };
+    vi.mocked(useAddProductForm).mockReturnValue(api({ form: { ...filled, details }, category: skinCategory }));
+    const html = render();
+    expect(html).toContain("What a reel may say about it");
+    expect(html).toContain("Only what the page or the pack says. Reels claim nothing else.");
+    expect(html).toContain("Helps reduce dark spots");
+    expect(html).toMatch(/Made in small batches\s*<span[^>]*>You</);
+    expect(html).toContain('aria-label="Add what a reel may say"');
+    expect(html.match(/>You</g)).toHaveLength(1);
   });
 });

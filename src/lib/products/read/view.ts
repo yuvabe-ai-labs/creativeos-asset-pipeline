@@ -99,9 +99,21 @@ export type PendingStart = { job: string; from: string | null };
 export const pendingStartFor = (pending: PendingStart | null, jobId: string | null): PendingStart | null =>
   pending && jobId === pending.from ? pending : null;
 
-/** Where a saved product's page goes once its changes are saved: its own address without `?job=`, so
- *  a reload does not offer the reading again. Null when the address has no reading to drop. */
-export const addressAfterSave = (pathname: string, jobId: string | null): string | null => (jobId ? pathname : null);
+/** The Add product page's address: its reading (`?job=`) and its page read (`?page=`) side by side,
+ *  each only when there is one. The one place such an address is built. */
+export function addressWith(pathname: string, { job, page }: { job?: string | null; page?: string | null }): string {
+  const query = new URLSearchParams();
+  if (job) query.set("job", job);
+  if (page) query.set("page", page);
+  const text = query.toString();
+  return text ? `${pathname}?${text}` : pathname;
+}
+
+/** Where a saved product's page goes once its changes are saved: its own address without `?job=` or
+ *  `?page=`, so a reload does not offer the reading again (its page is saved with it now). Null
+ *  when the address has neither to drop. */
+export const addressAfterSave = (pathname: string, jobId: string | null, pageId: string | null = null): string | null =>
+  (jobId || pageId ? pathname : null);
 
 /** Whether this page is starting a reading: the request is in flight, or it answered and the address
  *  has not moved on yet. */

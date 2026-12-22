@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { skinCategory } from "../../__tests__/fixtures";
 import { emptyDetails } from "../../answers";
-import { addressAfterSave, mayStartReading, pendingStartFor, productCategoryToLoad, readingStarting, toProductForm, type PendingStart, type ProductFormState } from "../view";
+import { addressAfterSave, addressWith, mayStartReading, pendingStartFor, productCategoryToLoad, readingStarting, toProductForm, type PendingStart, type ProductFormState } from "../view";
 
 const state: ProductFormState = {
   categoryId: "skin", categoryName: "Skin", name: "Glow Serum", productType: "Serum",
@@ -80,5 +80,19 @@ describe("addressAfterSave", () => {
   });
   it("ends no start in progress wrongly: the address going to none ends a pending start, as any move does", () => {
     expect(pendingStartFor({ job: "job-2", from: "job-1" }, null)).toBeNull();
+  });
+});
+
+describe("addressWith", () => {
+  it("keeps the reading and the page read side by side, and drops what is not there", () => {
+    expect(addressWith("/p", { job: "J", page: "P" })).toBe("/p?job=J&page=P");
+    expect(addressWith("/p", { job: null, page: "P" })).toBe("/p?page=P");
+    expect(addressWith("/p", { job: "J" })).toBe("/p?job=J");
+    expect(addressWith("/p", {})).toBe("/p");
+  });
+  it("after a save drops both, and is null when there is neither", () => {
+    expect(addressAfterSave("/p", null, "P")).toBe("/p");
+    expect(addressAfterSave("/p", "J", "P")).toBe("/p");
+    expect(addressAfterSave("/p", null, null)).toBeNull();
   });
 });

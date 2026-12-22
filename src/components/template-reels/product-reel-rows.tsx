@@ -33,6 +33,7 @@ export function ProductReelRows({ rows, onAdd, onRemove }: {
               inputLabel={`Add to ${field.name}`}
               addLabel={`Add this to ${field.name}`}
               maxLength={LIMITS.value}
+              noteFor={(v) => (answer.values.find((x) => x.value === v)?.source === "suggested" ? "Suggested" : undefined)}
             />
           </li>
         );

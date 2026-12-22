@@ -9,7 +9,7 @@ import { ProductPicturesPanel } from "./product-pictures-panel";
 import { TemplateSteps } from "./template-steps";
 import { useAddProductForm } from "./use-add-product-form";
 
-/** Step 1 of a reel from a template (boards 1b, 1c): a product's pictures on the left, its details
+/** Step 1 of a reel from a template (boards 1b, 1c): a product's page link and pictures on the left, its details
  *  on the right. A new product is stored only at Add product; a saved one at Save changes. */
 export function AddProduct({ clientId, clientSlug, clientName, categories, product, hasProducts }: {
   clientId: string;
@@ -28,7 +28,7 @@ export function AddProduct({ clientId, clientSlug, clientName, categories, produ
       <div className="flex flex-col gap-1.5">
         <h1 className="font-display text-3xl font-semibold tracking-[-0.01em]">Add a product</h1>
         <p className="max-w-2xl text-muted-foreground">
-          Upload the product&apos;s pictures. We fill in the details; check them and add what&apos;s missing. Already added? Choose it instead.
+          Paste the product&apos;s page or upload its pictures. We fill in the details; check them and add what&apos;s missing. Already added? Choose it instead.
         </p>
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-[21rem_minmax(0,1fr)]">
@@ -38,6 +38,8 @@ export function AddProduct({ clientId, clientSlug, clientName, categories, produ
           hasProducts={hasProducts}
           dirty={api.dirty}
           pictures={api.form.pictures}
+          page={api.page}
+          onToggle={api.togglePagePicture}
           uploads={api.uploads}
           onAddFiles={api.addFiles}
           onRemove={api.removePicture}

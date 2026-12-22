@@ -11,6 +11,7 @@ import { LIMITS } from "@/lib/templates/schema";
  *  words and limit. */
 export function ProductTypesInput({
   types, onChange, placeholder = "Add a type", chipLabel = "Add a type", inputLabel = "Add a product type", addLabel = "Add this type", maxLength = LIMITS.productType,
+  noteFor, disabled = false,
 }: {
   types: string[];
   onChange: (next: string[]) => void;
@@ -22,6 +23,10 @@ export function ProductTypesInput({
   /** What its add button is, for screen readers. */
   addLabel?: string;
   maxLength?: number;
+  /** A small quiet word inside a chip, after its text: where that value came from, say. */
+  noteFor?: (value: string) => string | undefined;
+  /** No more can be added (the ones there can still be removed). */
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
@@ -38,6 +43,7 @@ export function ProductTypesInput({
       {types.map((type) => (
         <span key={type} className="flex min-h-7 items-center gap-0.5 rounded-full bg-muted py-0.5 pl-3 pr-1 text-[0.8125rem]">
           {type}
+          {noteFor?.(type) && <span className="pl-1 text-xs text-muted-foreground">{noteFor(type)}</span>}
           <Button
             type="button"
             variant="ghost"
@@ -78,6 +84,7 @@ export function ProductTypesInput({
           type="button"
           variant="ghost"
           aria-label={inputLabel}
+          disabled={disabled}
           onClick={() => setOpen(true)}
           className="h-7 gap-1 rounded-full border border-dashed border-primary/40 px-2.5 text-[0.8125rem] font-semibold text-primary hover:bg-primary/5 hover:text-primary"
         >
