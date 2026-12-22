@@ -1,0 +1,84 @@
+// D686 — a sequence's lines and people as the Multishot writer is given them. Pure: the route and
+// the tests build the same blocks. Lines are numbered L1, L2… in the sequence's order for one write;
+// the plan stores what each id meant, so a saved plan renders the same later.
+import type { VoLine } from "@/lib/nodes/reel-script";
+import { neededSeconds } from "@/lib/scripts/copilot/speaking-length";
+
+/** One person the writer may name: a cast member in the shot, with their picture's handle. */
+export type DialoguePerson = {
+  castId: string;
+  name: string;
+  /** The roster handle of their front picture ("ramya"), written as "@ramya" in the turn. */
+  handle: string;
+  /** The Avatar node id: the picture a stored plan cites as `@[Name](refId)`. */
+  refId: string;
+  look: string;
+  voice: string;
+  isLead: boolean;
+};
+
+export type DialogueLine = {
+  id: string;
+  text: string;
+  /** The cast member who says it; null for a narrator or a speaker the cast does not have. */
+  castId: string | null;
+  /** The cast name when joined, "narrator", or the script's own name for an unjoined speaker. */
+  speaker: string;
+  narrator: boolean;
+  delivery: string;
+  language: string;
+  /** About how long it takes to say, in seconds. */
+  seconds: number;
+};
+
+/** A cast member as the lines are joined to it; `aliases` are other names it goes by (its avatar's). */
+export type LineCastMember = { id: string; name: string; aliases?: string[] };
+
+const norm = (s: string) => s.replace(/\([^)]*\)/g, " ").trim().replace(/\s+/g, " ").toLowerCase();
+
+export function dialogueLines(
+  lines: VoLine[] | undefined,
+  cast: LineCastMember[],
+): { lines: DialogueLine[]; unlinked: string[] } {
+  const unlinked: string[] = [];
+  const named = (raw: string) => {
+    const want = norm(raw);
+    const hits = cast.filter((c) => [c.name, ...(c.aliases ?? [])].some((n) => norm(n) === want));
+    return hits.length === 1 ? hits[0] : undefined;
+  };
+  const out = (lines ?? []).filter((l) => l.text.trim()).map((l, i): DialogueLine => {
+    const raw = (l.speaker ?? "").trim();
+    const narrator = !raw || raw === "narrator";
+    const byId = l.castId ? cast.find((c) => c.id === l.castId) : undefined;
+    const member = narrator ? undefined : byId ?? named(raw);
+    if (!narrator && !member && !unlinked.includes(raw)) unlinked.push(raw);
+    return {
+      id: `L${i + 1}`,
+      text: l.text.trim(),
+      castId: member?.id ?? null,
+      speaker: narrator ? "narrator" : member?.name ?? raw,
+      narrator,
+      delivery: l.delivery?.trim() ?? "",
+      language: l.language?.trim() ?? "",
+      seconds: neededSeconds(l.text),
+    };
+  });
+  return { lines: out, unlinked };
+}
+
+export function castBlock(people: DialoguePerson[]): string {
+  if (people.length === 0) return "";
+  return "People in this clip. Only these may speak, be spoken to or listen:\n" +
+    people.map((p) => `  @${p.handle}: ${[p.name, p.look].filter(Boolean).join(", ")}`).join("\n");
+}
+
+export function linesBlock(lines: DialogueLine[], people: DialoguePerson[]): string {
+  if (lines.length === 0) return "";
+  const who = (l: DialogueLine) => {
+    if (l.narrator) return "narrator, never on screen";
+    const p = people.find((x) => x.castId === l.castId);
+    return p ? `@${p.handle}` : `${l.speaker}, not in this clip's pictures`;
+  };
+  return "The lines, in order. Place every one in a shot (see LINES). Never write their words in a beat:\n" +
+    lines.map((l) => `  ${l.id} · ${who(l)} · "${l.text}"${l.delivery ? ` (${l.delivery})` : ""} · about ${l.seconds} s`).join("\n");
+}
