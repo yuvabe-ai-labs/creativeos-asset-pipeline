@@ -278,6 +278,10 @@ Ramya (reference image 1, the woman in the pink kurta) speaks to Ram, on camera,
   target (`CopilotTarget`), so each change shows on the page as it lands (D520), and each turn is
   traced (D521).
 
+As built (plan 3, D688): the pickers are on each line in the shot card, with a link to the
+Multishot node for the words and the speaker, since the lines are read from there. The copilot's
+line targets are not built yet.
+
 ## 9. The Multishot node
 
 The node keeps the shots, their descriptions and lengths. The voiceover card and its speaker list
@@ -285,11 +289,18 @@ leave the node. The lines still come from the script; they are shown and placed 
 Multishot prompt. The length warning on the node (D648) stays, counted per shot from the plan once
 one exists, and from the whole list before that.
 
+As built (D688): the voiceover card stays on the node. It is where the lines are read from and
+where a speaker is picked. The prompt's breakup view shows the lines in their shots and hides the
+whole-sequence card.
+
 ## 10. Before generating
 
 - A person with a line but no avatar connected blocks the run: "Ram has lines but no picture."
 - Two cast members whose looks read the same get a warning to edit one.
 - A plan whose lines changed in the script asks to be written again (§5).
+
+As built (D688): a person with lines and no picture does not block; their lines are heard
+off-screen with a note. Two people whose looks read the same get a note from the writer step.
 
 ## 11. Storage
 

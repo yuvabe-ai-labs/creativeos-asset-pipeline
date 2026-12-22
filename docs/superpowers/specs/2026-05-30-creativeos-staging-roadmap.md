@@ -10975,6 +10975,19 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Rejected.** Making the off-screen voice in the app and adding it in the edit: an extra step on every such shot, when the prompt form already works in most takes. Kling's per-person voice list: not confirmed in its documentation. Leaving voices to the model with no description: the voice changes from shot to shot.
 
 **Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md) §15.
+
+### D688 — A placed line is changed with pickers in the plan's shot card; its words and speaker stay on the Multishot node *(recorded 2026-12-22; refines D686)*
+
+**Decision.**
+- Each line in the Multishot prompt's shot card has pickers: on camera or heard off-screen, who it is said to, which shot (only shots that keep the script's order), and how it is said. Code changes the plan and the prompt is built again from it, with no model call (`src/lib/dialogue/edit.ts`). The change is an unsaved edit until Save.
+- The words and the speaker are changed on the Multishot node's voiceover card, which stays on the node. The shot card links to it. A changed speaker drops the line's old cast id, and a stored plan records who each line was said by, so a changed speaker makes the plan stale like changed words.
+- A person with lines and no picture does not block the run; their lines are heard off-screen with a note. Two people whose looks read the same get a note.
+
+**Why.** The lines are read from the Multishot node on every write, so it is where they are changed; moving the card would move where the lines live. A changed speaker used to keep the old cast id, which put the line in the wrong person's mouth with no warning.
+
+**Rejected.** Moving the voiceover card into the Multishot prompt (D686 §9): two places would hold the lines. Blocking a run for a speaker with no picture (D686 §10): it stops a clip the operator may want as it is. The copilot's per-line targets: waits for the canvas copilot's next substantial change.
+
+**Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md) §8–§10; plan [2026-12-22-lines-in-their-shots-plan-3.md](../plans/2026-12-22-lines-in-their-shots-plan-3.md).
 ### D652 — A Multishot shot can carry a chosen camera move, added to its beat by code in the same words for every model *(recorded 2026-12-16; refines D24, D263, D458, D615)*
 
 **Decision.** Each shot in the Multishot Prompt node's breakup view has a Camera chip. It opens the Motion Prompt node's own picker (`CameraSelect`) and shows the chosen move as a pill with a clear button. The choice is stored on the beat (`MultishotBeat.camera`, a `VIDEO_CONTROLS` camera value), never in its text.
