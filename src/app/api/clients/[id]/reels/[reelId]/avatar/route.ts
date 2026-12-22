@@ -1,5 +1,7 @@
 import * as z from "zod";
 import { apiError, apiOk, withClient, withTryCatch } from "@/lib/api/route-helpers";
+import { ModelRefusedError } from "@/lib/ai-models/runnable";
+import { CreditLimitError } from "@/lib/db/credit-transactions";
 import { AVATAR_FAILED, createReelAvatar } from "@/lib/reels/clip/avatar";
 import { ClipRefused } from "@/lib/reels/clip/refused";
 
@@ -18,6 +20,8 @@ export async function POST(req: Request, { params }: Ctx) {
         return apiOk({ avatar }, 201);
       } catch (e) {
         if (e instanceof ClipRefused) return apiError(e.message, e.status);
+        if (e instanceof CreditLimitError) return apiError(e.message, 402);
+        if (e instanceof ModelRefusedError) return apiError(e.message, 400);
         throw e;
       }
     }),

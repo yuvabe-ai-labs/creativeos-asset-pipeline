@@ -11,7 +11,8 @@ vi.mock("@/lib/avatars/generate", () => ({ runAvatarGeneration: m.runAvatarGener
 import { AVATAR_FRAMING_CLAUSE, AVATAR_FRONT_ASPECT, SEEDANCE_FACE_MODEL_ID } from "@/lib/avatars/constants";
 import { makeAvatar } from "@/lib/avatars/__tests__/fixtures";
 import { reel } from "../../__tests__/fixtures";
-import { AVATAR_FAILED, createReelAvatar, reelAvatarName, reelAvatarPrompt } from "../avatar";
+import { CreditLimitError } from "@/lib/db/credit-transactions";
+import { AVATAR_FAILED, AVATAR_NOT_SET, createReelAvatar, reelAvatarName, reelAvatarPrompt } from "../avatar";
 import { ClipRefused } from "../refused";
 
 const REEL = "55555555-5555-4555-8555-555555555555";
@@ -62,12 +63,31 @@ describe("createReelAvatar", () => {
       referenceUrls: [], batchId: null, orgId: "org-1", clientId: "client-1",
     }));
     expect(avatar.front?.url).toBe(IMAGE_URL);
+    expect(m.updateAvatar).toHaveBeenCalledWith("client-1", "a9", expect.objectContaining({
+      front: expect.objectContaining({ url: IMAGE_URL }), personType: "generic", sheetStale: true,
+    }));
     expect(m.archiveAvatar).not.toHaveBeenCalled();
   });
   it("archives the empty draft and says AVATAR_FAILED when the picture fails", async () => {
     m.runAvatarGeneration.mockRejectedValue(new Error("provider down"));
     await expect(createReelAvatar(args)).rejects.toThrow(AVATAR_FAILED);
     expect(m.archiveAvatar).toHaveBeenCalledWith("client-1", "a9");
+  });
+  it("rethrows the credit limit as it is, after archiving the draft", async () => {
+    const limit = new CreditLimitError("You are out of credits.");
+    m.runAvatarGeneration.mockRejectedValue(limit);
+    await expect(createReelAvatar(args)).rejects.toBe(limit);
+    expect(m.archiveAvatar).toHaveBeenCalledWith("client-1", "a9");
+  });
+  it("keeps the avatar and says it was charged when setting the front throws", async () => {
+    m.updateAvatar.mockRejectedValue(new Error("db down"));
+    await expect(createReelAvatar(args)).rejects.toThrow(AVATAR_NOT_SET);
+    expect(m.archiveAvatar).not.toHaveBeenCalled();
+  });
+  it("keeps the avatar and says it was charged when setting the front finds no avatar", async () => {
+    m.updateAvatar.mockResolvedValue(null);
+    await expect(createReelAvatar(args)).rejects.toThrow(AVATAR_NOT_SET);
+    expect(m.archiveAvatar).not.toHaveBeenCalled();
   });
   it("is a 404 for a reel that is not this brand's, and makes nothing", async () => {
     m.getReelForRun.mockResolvedValue({ reel: reel({ id: REEL, clientId: "other" }), orgId: "org-1", pictures: [], createdBy: null });

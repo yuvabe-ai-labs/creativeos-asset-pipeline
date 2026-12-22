@@ -17,6 +17,7 @@ vi.mock("@/lib/reels/clip/avatar", async () => {
   return { ...actual, createReelAvatar: m.createReelAvatar };
 });
 
+import { CreditLimitError } from "@/lib/db/credit-transactions";
 import { ClipRefused } from "@/lib/reels/clip/refused";
 import { POST } from "./route";
 
@@ -36,6 +37,18 @@ describe("POST /api/clients/[id]/reels/[reelId]/avatar", () => {
   it("answers 404 for another brand's reel", async () => {
     m.createReelAvatar.mockRejectedValue(new ClipRefused("Reel not found.", 404));
     expect((await post()).status).toBe(404);
+  });
+  it("answers 402 with the credit limit's own message", async () => {
+    m.createReelAvatar.mockRejectedValue(new CreditLimitError("You are out of credits."));
+    const res = await post();
+    expect(res.status).toBe(402);
+    expect((await res.json()).error).toBe("You are out of credits.");
+  });
+  it("answers 500 with the sentence when the picture was charged but not set", async () => {
+    m.createReelAvatar.mockRejectedValue(new Error("The avatar's picture was made and charged, but could not be set. Open it in Avatars to use it."));
+    const res = await post();
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toContain("charged");
   });
   it("answers 404 for an id that is not a reel's", async () => {
     expect((await post("nope")).status).toBe(404);
