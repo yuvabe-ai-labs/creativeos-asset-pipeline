@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { dialogueLines, castBlock, linesBlock, type DialoguePerson } from "../lines";
+import { dialogueLines, castBlock, linesBlock, sameLookNotes, type DialoguePerson } from "../lines";
 
 const cast = [{ id: "ramya", name: "Ramya" }, { id: "ram", name: "Ram Kumar", aliases: ["Ram K"] }];
 
@@ -66,5 +66,15 @@ describe("the writer's blocks", () => {
     expect(block).toContain('L2 · narrator, never on screen · "Sale today."');
     expect(block).toContain('L3 · Shopkeeper, not in this clip\'s pictures · "Yes"');
     expect(linesBlock([], people)).toBe("");
+  });
+});
+
+describe("sameLookNotes (D686 §10)", () => {
+  const p = (castId: string, look: string): DialoguePerson => ({ castId, name: castId, handle: castId, refId: "", look, voice: "", isLead: false });
+  it("notes two people whose looks read the same, and not an empty look", () => {
+    expect(sameLookNotes([p("A", "Woman, 30s, red saree"), p("B", "woman, 30s,  red saree"), p("C", "")])).toEqual([
+      'A and B have the same look ("Woman, 30s, red saree"). Change one on the script\'s cast card so the video can tell them apart.',
+    ]);
+    expect(sameLookNotes([p("A", ""), p("B", "")])).toEqual([]);
   });
 });

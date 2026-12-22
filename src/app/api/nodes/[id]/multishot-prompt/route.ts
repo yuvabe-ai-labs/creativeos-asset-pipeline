@@ -31,7 +31,7 @@ import { NO_PRICE_MESSAGE, NoPriceError } from "@/lib/ai-models/run-price";
 import { runPromptGeneration, CreditLimitError, type ModelUsage } from "@/lib/api/prompt-run";
 import { describeModelRequest } from "@/lib/nodes/model-request";
 import { apiError, apiOk, withNode } from "@/lib/api/route-helpers";
-import { dialogueLines } from "@/lib/dialogue/lines";
+import { dialogueLines, sameLookNotes } from "@/lib/dialogue/lines";
 import { clipPeople, lineCast, onScreenByCut } from "@/lib/dialogue/clip-people";
 import { castPortraits, type Portrait } from "@/lib/dialogue/portraits";
 import { checkSpeech, fixSpeech, speechRetryFeedback, type SpeechBeat } from "@/lib/dialogue/check";
@@ -400,8 +400,9 @@ export async function POST(
             ...(fixedSpeech?.notes ?? []),
             // D686 — a speaker the cast does not have is heard, never shown.
             ...(lines.length > 0
-              ? unlinked.map((name) => `${name} is not in this script's cast, so their lines are said by an unseen voice. Link them to someone in the cast.`)
+              ? unlinked.map((name) => `${name} is not in this script's cast, so their lines are said by an unseen voice. Pick who says them on the Multishot node.`)
               : []),
+            ...(lines.length > 0 ? sameLookNotes(people) : []),
           ];
 
           // MERGED BEFORE VALIDATION, and validated WHOLE. The merge is what makes the version

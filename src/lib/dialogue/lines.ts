@@ -94,3 +94,16 @@ export function linesBlock(lines: DialogueLine[], people: DialoguePerson[]): str
   return "The lines, in order. Place every one in a shot (see LINES). Never write their words in a beat:\n" +
     lines.map((l) => `  ${l.id} · ${who(l)} · "${l.text}"${l.delivery ? ` (${l.delivery})` : ""} · about ${l.seconds} s`).join("\n");
 }
+
+/** D686 §10 — people whose looks read the same, which the model may blend into one. One note a pair. */
+export function sameLookNotes(people: DialoguePerson[]): string[] {
+  const notes: string[] = [];
+  people.forEach((a, i) => {
+    for (const b of people.slice(i + 1)) {
+      if (a.look.trim() && norm(a.look) === norm(b.look)) {
+        notes.push(`${a.name} and ${b.name} have the same look ("${a.look.trim()}"). Change one on the script's cast card so the video can tell them apart.`);
+      }
+    }
+  });
+  return notes;
+}
