@@ -186,7 +186,7 @@ export function MultishotBeatCard({
             and cost the operator three rounds of asking where it went. Shown in the plan's own
             colour with a label saying who adds it, so nobody mistakes it for something to type. */}
         {lines && onLineChange && (
-          <MultishotBeatLines rows={lines} disabled={disabled || rerunning} onChange={onLineChange} onEditLines={onFocusTimings} />
+          <MultishotBeatLines rows={lines} disabled={disabled || rerunning} onChange={onLineChange} />
         )}
         {!lines && spokenLine && (
           <div className="mt-2 border-l-2 border-primary/30 pl-2.5">

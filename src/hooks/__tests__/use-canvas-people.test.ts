@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { speakersOf } from "../use-canvas-people";
+import { speakersOf, uniquePeople } from "../use-canvas-people";
 import type { ReelScript } from "@/lib/nodes/reel-script";
 
 // D476 — the script's speakers join the Multishot's speaker list, so a character with no avatar
@@ -20,5 +20,11 @@ describe("speakersOf", () => {
 
   it("is empty with no script", () => {
     expect(speakersOf(undefined)).toEqual([]);
+  });
+});
+
+describe("uniquePeople", () => {
+  it("keeps each person once by name without bracketed notes, the first spelling winning", () => {
+    expect(uniquePeople(["Ramya", "James", "Ramya (Rust Pink Karthigai)", "james", " "])).toEqual(["Ramya", "James"]);
   });
 });

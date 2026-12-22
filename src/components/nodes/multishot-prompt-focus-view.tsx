@@ -59,7 +59,7 @@ import {
 import type { NodeVersionsResponse } from "@/services/node-versions.service";
 import { MultishotBeatCard } from "./multishot-beat-card";
 import type { BeatLineChange } from "./multishot-beat-lines";
-import { beatLineRows, moveLine, retimeNotes, setLineChoice } from "@/lib/dialogue/edit";
+import { beatLineRows, moveLine, retimeNotes, setLineChoice, setLineSpeaker, setLineWords } from "@/lib/dialogue/edit";
 import { MultishotWriterNotes } from "./multishot-writer-notes";
 import { VoLinesEditor } from "./vo-lines-editor";
 import { RefineWithAI } from "./refine-with-ai";
@@ -666,7 +666,11 @@ export function MultishotPromptFocusView({
   function updateLine(change: BeatLineChange) {
     setPlanDraft((prev) => {
       if (!prev) return prev;
-      if (change.kind === "move") return retimeNotes(moveLine(prev, change.lineId, change.cutId), new Map(cuts.map((c) => [c.id, c.seconds])));
+      const seconds = new Map(cuts.map((c) => [c.id, c.seconds]));
+      if (change.kind === "move") return retimeNotes(moveLine(prev, change.lineId, change.cutId), seconds);
+      // D689 — this prompt's own words and speaker; the Multishot node's lines stay as they are.
+      if (change.kind === "words") return retimeNotes(setLineWords(prev, change.lineId, change.text), seconds);
+      if (change.kind === "speaker") return setLineSpeaker(prev, change.lineId, change.speaker);
       return setLineChoice(prev, change.lineId, { to: change.to, onScreen: change.onScreen, delivery: change.delivery });
     });
   }

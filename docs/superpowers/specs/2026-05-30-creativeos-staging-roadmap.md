@@ -10988,6 +10988,20 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Rejected.** Moving the voiceover card into the Multishot prompt (D686 §9): two places would hold the lines. Blocking a run for a speaker with no picture (D686 §10): it stops a clip the operator may want as it is. The copilot's per-line targets: waits for the canvas copilot's next substantial change.
 
 **Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md) §8–§10; plan [2026-12-22-lines-in-their-shots-plan-3.md](../plans/2026-12-22-lines-in-their-shots-plan-3.md).
+
+### D689 — A line's words and speaker can also be changed on the Multishot prompt, for that prompt only *(recorded 2026-12-22; refines D688)*
+
+**Decision.**
+- Each line in the Multishot prompt's shot card has a "Who says it" picker (each person of the clip once, then "Voiceover, no one on screen") and its words can be edited in place. Code changes the plan and the prompt is built again, with no model call (`setLineWords`, `setLineSpeaker`, `src/lib/dialogue/edit.ts`).
+- The change is held in the plan's own copy of the line (`MultishotPlan.lines`), marked `edited`. The Multishot node's lines are not changed. `planLinesStale` does not compare an edited line, so it never blocks the run; a line added or removed on the Multishot node still does.
+- A new speaker the shot keeps out, or the voiceover, is heard off-screen; a line said to its new speaker is said to the camera; the new speaker stops listening to their own line. Changed words check the timing notes again. Save sees changed lines and notes (`planIsDirty`).
+- The People list and the Multishot speaker list show each person once. An avatar linked to nobody in the cast is not used once everyone in the cast has an avatar (`notInCast`), so it is no longer sent as an extra face; the speaker list prefers the script's name for a person over their avatar's.
+
+**Why.** Changing a word meant leaving the prompt for the Multishot node and writing the prompt again. Operators fix a line while reading the prompt. An older avatar left connected to the script showed as a third person and was sent to the video.
+
+**Rejected.** Moving all line editing to the prompt node (a redesign of where lines live): more than the problem needs. Writing prompt-node edits back to the Multishot node: two nodes would change each other.
+
+**Originated →** operator request on Reel 04 (Madras Sarees, dev), 2026-12-22.
 ### D652 — A Multishot shot can carry a chosen camera move, added to its beat by code in the same words for every model *(recorded 2026-12-16; refines D24, D263, D458, D615)*
 
 **Decision.** Each shot in the Multishot Prompt node's breakup view has a Camera chip. It opens the Motion Prompt node's own picker (`CameraSelect`) and shows the chosen move as a pill with a clear button. The choice is stored on the beat (`MultishotBeat.camera`, a `VIDEO_CONTROLS` camera value), never in its text.

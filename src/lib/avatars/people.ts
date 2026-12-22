@@ -7,8 +7,10 @@ import type { ScriptPeopleMap } from "@/lib/scripts/script-people-map";
 
 export type ScriptAvatar = { avatarNodeId: string; avatarId: string; name: string };
 /** used: sent when in the shot. duplicate: another avatar of the same cast member is newer.
- *  noCast: the script has no saved cast, so only its newest avatar is used (as before D686). */
-export type PersonStatus = "used" | "duplicate" | "noCast";
+ *  noCast: the script has no saved cast, so only its newest avatar is used (as before D686).
+ *  notInCast: linked to nobody in the cast while everyone in it already has an avatar, so it can
+ *  only be an extra face (an older avatar of someone, left connected). */
+export type PersonStatus = "used" | "duplicate" | "noCast" | "notInCast";
 export type ShotPerson = {
   avatarNodeId: string;
   avatarId: string;
@@ -47,16 +49,20 @@ export function resolveShotPeople(args: {
   const switches = readPeopleSwitches(promptData);
   const legacy = readPresenterSwitch(promptData.presenter);
   const seen = new Set<string>();
+  const castFull = hasCast && cast.every((c) => avatars.some((a) => a.avatarId === c.avatarId));
 
   const rows = avatars.map((a, i) => {
     const member = hasCast ? cast.find((c) => c.avatarId === a.avatarId) ?? null : null;
-    const status: PersonStatus = !hasCast ? (i === 0 ? "used" : "noCast") : member && seen.has(member.id) ? "duplicate" : "used";
+    const status: PersonStatus = !hasCast ? (i === 0 ? "used" : "noCast")
+      : !member ? (castFull ? "notInCast" : "used")
+      : seen.has(member.id) ? "duplicate" : "used";
     if (member) seen.add(member.id);
     const d = inShotDefault({ castId: member?.id ?? null, name: member?.name ?? a.name, shots });
     return { a, member, status, d };
   });
   // The lead: the cast's lead when one of the used avatars is them, else the newest used avatar.
-  const leadIndex = Math.max(0, rows.findIndex((r) => r.member?.isLead && r.status === "used"));
+  const castLead = rows.findIndex((r) => r.member?.isLead && r.status === "used");
+  const leadIndex = castLead >= 0 ? castLead : Math.max(0, rows.findIndex((r) => r.status === "used"));
 
   const out = rows.map(({ a, member, status, d }, i): ShotPerson => {
     const isLead = i === leadIndex;

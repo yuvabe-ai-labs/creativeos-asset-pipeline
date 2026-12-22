@@ -1,8 +1,9 @@
 // D686 §8 — changing a placed line by hand: who it is said to, on camera or off-screen, its delivery,
 // and which shot. Code changes the plan; the prompt is built again from it. No model call. Pure and
-// browser-safe. The words and the speaker live with the lines themselves, never here.
+// browser-safe. D689 — its words and who says it too, in this plan only: the Multishot node's lines
+// are not changed, and the line is marked `edited` so it is not reported as out of date with them.
 import type { MultishotPlan } from "@/lib/nodes/multishot-plan";
-import type { PlacedLine } from "./types";
+import type { PlacedLine, StoredLine } from "./types";
 import { TIMING_NOTE, timingNote } from "./check";
 import { lineSeconds } from "./lines";
 import { LINE_LEAD_SECONDS } from "@/lib/scripts/copilot/speaking-length";
@@ -11,6 +12,10 @@ import { LINE_LEAD_SECONDS } from "@/lib/scripts/copilot/speaking-length";
 export type BeatLineRow = {
   lineId: string;
   speaker: string;
+  /** The speaker's cast id, or NARRATOR for a voice nobody on screen speaks. */
+  speakerValue: string;
+  /** Who can say it: each person of the clip once, then the voiceover. */
+  speakers: Array<{ value: string; label: string }>;
   narrator: boolean;
   text: string;
   to: string;
@@ -70,6 +75,60 @@ export function lineShots(plan: MultishotPlan, lineId: string): string[] {
   const from = Math.max(prev, 0);
   const to = next < 0 ? plan.beats.length - 1 : next;
   return plan.beats.slice(from, to + 1).map((b) => b.cutId);
+}
+
+/** The speaker picker's value for a voice nobody on screen speaks. */
+export const NARRATOR = "narrator";
+const UNLINKED = "unlinked";
+
+/** Who can say a line: each person of the clip once, then the voiceover. */
+export function lineSpeakers(plan: MultishotPlan): Array<{ value: string; label: string }> {
+  return [
+    ...(plan.people ?? []).map((p) => ({ value: p.castId, label: p.name })),
+    { value: NARRATOR, label: "Voiceover, no one on screen" },
+  ];
+}
+
+const withLine = (plan: MultishotPlan, lineId: string, change: (l: StoredLine) => StoredLine): MultishotPlan => ({
+  ...plan,
+  lines: (plan.lines ?? []).map((l) => (l.id === lineId ? { ...change(l), edited: true } : l)),
+});
+
+/** D689 — a line's words changed on the prompt node. Empty words are refused. */
+export function setLineWords(plan: MultishotPlan, lineId: string, text: string): MultishotPlan {
+  const words = text.trim();
+  const line = plan.lines?.find((l) => l.id === lineId);
+  if (!line || !words || words === line.text) return plan;
+  return withLine(plan, lineId, (l) => ({ ...l, text: words }));
+}
+
+/**
+ * D689 — who says a line changed on the prompt node: a person of the clip by cast id, or NARRATOR.
+ * The placement follows: a voiceover, or a person the shot keeps out, is heard off-screen; a line
+ * said to its new speaker is said to the camera; the new speaker no longer listens to their own line.
+ */
+export function setLineSpeaker(plan: MultishotPlan, lineId: string, speaker: string): MultishotPlan {
+  const line = plan.lines?.find((l) => l.id === lineId);
+  const narrator = speaker === NARRATOR;
+  const person = narrator ? null : plan.people?.find((p) => p.castId === speaker);
+  if (!line || (!narrator && !person)) return plan;
+  if (narrator ? line.narrator : line.castId === speaker) return plan;
+  const next = withLine(plan, lineId, (l) => ({
+    ...l, castId: person?.castId ?? null, narrator, speaker: person?.name ?? NARRATOR, saidBy: person?.name ?? NARRATOR,
+  }));
+  const at = beatOf(next, lineId);
+  if (at < 0) return next;
+  const beat = next.beats[at];
+  const speech = (beat.speech ?? []).map((s) => {
+    if (s.lineId !== lineId) return s;
+    return {
+      ...s,
+      onScreen: s.onScreen && !narrator && canBeOnCamera(next, lineId, beat.cutId),
+      to: person && s.to === person.handle ? "camera" : s.to,
+      listeners: person ? s.listeners.filter((x) => x.who !== person.handle) : s.listeners,
+    };
+  });
+  return { ...next, beats: next.beats.map((b, i) => (i === at ? { ...b, speech } : b)) };
 }
 
 /** One line's choice changed. A line that cannot be on camera in its shot stays off-screen. */
@@ -156,6 +215,9 @@ export function beatLineRows(plan: MultishotPlan | null): Map<string, BeatLineRo
       if (!line) return [];
       return [{
         lineId: s.lineId, speaker: line.speaker, narrator: line.narrator, text: line.text,
+        // A speaker the clip has no picture of stays shown as they are until another is picked.
+        speakerValue: line.narrator ? NARRATOR : line.castId ?? UNLINKED,
+        speakers: line.narrator || line.castId ? lineSpeakers(plan) : [{ value: UNLINKED, label: line.speaker }, ...lineSpeakers(plan)],
         to: s.to, onScreen: s.onScreen, delivery: s.delivery,
         targets: lineTargets(plan, s.lineId),
         canBeOnCamera: canBeOnCamera(plan, s.lineId, beat.cutId),

@@ -176,6 +176,21 @@ export function MentionInstructionEditor({
     upstreamMapRef.current = mentionChipLookup(upstream, mentionables);
   }, [upstream, mentionables]);
 
+  // The inputs a chip can point at arrive after the field is drawn (the script's people load a
+  // moment later): draw the chips again when that set changes, or they stay marked as pointing at
+  // nothing. Keyed on the ids, since `upstream` is rebuilt every render. Not while typing in it.
+  const lookupKey = [...upstream.map((u) => u.id), ...(mentionables ?? []).map((m) => m.id)].join("\n");
+  const drawnKeyRef = useRef(lookupKey);
+  useEffect(() => {
+    if (drawnKeyRef.current === lookupKey) return;
+    drawnKeyRef.current = lookupKey;
+    const el = editorRef.current;
+    if (!el || document.activeElement === el) return;
+    upstreamMapRef.current = mentionChipLookup(upstream, mentionables);
+    populateEditor(el, value, upstreamMapRef.current, dialect, cameraFromProps());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the ids
+  }, [lookupKey]);
+
   // What `@` offers. Defaults to the connected image-ish upstreams; `mentionables` replaces that
   // wholesale for a field that points at something else entirely — a refine note points at parts
   // of the PLAN ("Shot 2"), which are not upstream nodes and have no thumbnail.

@@ -150,6 +150,7 @@ function asStoredLines(raw: unknown): StoredLine[] | undefined {
         id: l.id, castId: typeof l.castId === "string" && l.castId ? l.castId : null, speaker: str(l.speaker),
         narrator: l.narrator === true, text: l.text, delivery: str(l.delivery), language: str(l.language),
         ...(typeof l.saidBy === "string" ? { saidBy: l.saidBy } : {}),
+        ...(l.edited === true ? { edited: true } : {}),
       }]
     : []));
   return out.length > 0 ? out : undefined;
@@ -706,6 +707,9 @@ export function planIsDirty(
   if (!saved) return true;
   if (saved.look !== draft.look) return true;
   if (saved.beats.length !== draft.beats.length) return true;
+  // D689 — a line's words or speaker changed on the prompt node, and the timing notes that follow.
+  if (JSON.stringify(saved.lines ?? []) !== JSON.stringify(draft.lines ?? [])) return true;
+  if (JSON.stringify(saved.writerNotes ?? []) !== JSON.stringify(draft.writerNotes ?? [])) return true;
   return saved.beats.some(
     (b, i) =>
       b.cutId !== draft.beats[i].cutId ||
@@ -804,16 +808,17 @@ export const PLAN_LINES_STALE_MESSAGE = "The lines changed in the script. Write 
 
 /**
  * D686 — the plan was written for other words than the sequence has now. A plan without lines
- * (written before D686, or for a sequence with none) is never stale: it renders as before.
+ * (written before D686, or for a sequence with none) is never stale: it renders as before. A line
+ * changed on the prompt node (`edited`) is this prompt's own and is not compared (D689).
  */
 export function planLinesStale(plan: MultishotPlan, current: VoLine[] | undefined): boolean {
   if (!plan.lines?.length) return false;
   const now = (current ?? []).filter((l) => l.text.trim());
   const saidBy = (l: VoLine) => (l.speaker ?? "").trim() || "narrator";
-  return now.length !== plan.lines.length || plan.lines.some((l, i) =>
+  return now.length !== plan.lines.length || plan.lines.some((l, i) => !l.edited && (
     l.text !== now[i].text.trim() ||
     // D687 — a changed speaker too, on plans that recorded who each line was said by.
-    (l.saidBy !== undefined && l.saidBy !== saidBy(now[i])));
+    (l.saidBy !== undefined && l.saidBy !== saidBy(now[i]))));
 }
 
 /**

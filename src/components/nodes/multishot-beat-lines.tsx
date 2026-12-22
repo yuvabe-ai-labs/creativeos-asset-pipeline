@@ -1,7 +1,6 @@
 "use client";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
 import { EditableField } from "./editable-field";
 import type { BeatLineRow } from "@/lib/dialogue/edit";
 
@@ -9,36 +8,54 @@ export type { BeatLineRow };
 
 export type BeatLineChange =
   | { kind: "choice"; lineId: string; to?: string; onScreen?: boolean; delivery?: string }
-  | { kind: "move"; lineId: string; cutId: string };
+  | { kind: "move"; lineId: string; cutId: string }
+  | { kind: "words"; lineId: string; text: string }
+  | { kind: "speaker"; lineId: string; speaker: string };
 
 const HEARD_ON = "on";
 const HEARD_OFF = "off";
 
 // D686 §8 — a shot's lines in the plan, each with pickers: who it is said to, on camera or heard
 // off-screen, how, and which shot. Changing one rewrites the plan in code; the prompt is built again
-// from it, with no model call. The words and the speaker are the line's own and are changed on the
-// Multishot node, where the lines live.
+// from it, with no model call. D689 — the words and who says them can be changed here too; that
+// changes this prompt only, and the Multishot node keeps its own lines.
 export function MultishotBeatLines({
   rows,
   disabled = false,
   onChange,
-  onEditLines,
 }: {
   rows: BeatLineRow[];
   disabled?: boolean;
   onChange: (change: BeatLineChange) => void;
-  /** Opens the Multishot node, where a line's words and speaker are changed. */
-  onEditLines: () => void;
 }) {
   if (rows.length === 0) return null;
   return (
     <div className="mt-2 flex flex-col gap-2.5 border-l-2 border-primary/30 pl-2.5">
       {rows.map((row) => (
         <div key={row.lineId} className="flex flex-col gap-1">
-          <span className="text-eyebrow text-muted-foreground">
-            {row.narrator ? "Voiceover" : row.speaker}
-          </span>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-primary/80">“{row.text}”</p>
+          {disabled ? (
+            <span className="text-eyebrow text-muted-foreground">
+              {row.narrator ? "Voiceover" : row.speaker}
+            </span>
+          ) : (
+            <PickerSelect
+              label="Who says it"
+              value={row.speakerValue}
+              options={row.speakers}
+              disabled={disabled}
+              onChange={(v) => onChange({ kind: "speaker", lineId: row.lineId, speaker: v })}
+            />
+          )}
+          <EditableField
+            value={row.text}
+            onCommit={(text) => onChange({ kind: "words", lineId: row.lineId, text })}
+            readOnly={disabled}
+            multiline
+            ariaLabel="The words of the line"
+            renderDisplay={(v) => <>“{v}”</>}
+            className="whitespace-pre-wrap text-sm leading-relaxed text-primary/80"
+            editClassName="min-h-14 rounded-md border-0 bg-primary/5 px-1.5 py-1 text-sm shadow-none focus-visible:border-0 focus-visible:ring-0"
+          />
           <div className="flex flex-wrap items-center gap-1.5">
             {!row.narrator && (
               <PickerSelect
@@ -86,13 +103,9 @@ export function MultishotBeatLines({
           )}
         </div>
       ))}
-      <Button
-        variant="ghost"
-        onClick={onEditLines}
-        className="h-auto w-fit rounded px-1 py-0.5 text-[0.65rem] text-muted-foreground hover:bg-muted hover:text-foreground"
-      >
-        Change the words or the speaker on the Multishot node
-      </Button>
+      <p className="text-[0.65rem] text-muted-foreground">
+        Changes here are for this prompt only. The Multishot node keeps its own lines.
+      </p>
     </div>
   );
 }

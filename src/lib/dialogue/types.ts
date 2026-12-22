@@ -27,6 +27,9 @@ export type StoredLine = {
   language: string;
   /** The speaker as the line named them when the plan was written; absent on plans before it. */
   saidBy?: string;
+  /** Its words or speaker were changed on the prompt node: this prompt's own, so a different line
+   *  on the Multishot node does not make the plan out of date. */
+  edited?: boolean;
 };
 
 /** A person of the clip when the plan was written: handle, picture, look and voice. */

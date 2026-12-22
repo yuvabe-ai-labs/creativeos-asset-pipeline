@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { beatLineRows, canBeOnCamera, lineShots, lineTargets, moveLine, retimeNotes, setLineChoice } from "../edit";
+import { beatLineRows, canBeOnCamera, lineShots, lineTargets, moveLine, NARRATOR, retimeNotes, setLineChoice, setLineSpeaker, setLineWords } from "../edit";
+import { planLinesStale } from "@/lib/nodes/multishot-plan";
 import { planIsDirty, type MultishotPlan } from "@/lib/nodes/multishot-plan";
 import type { PlacedLine } from "../types";
 
@@ -101,5 +102,52 @@ describe("timing notes after a line moves (D686 §8)", () => {
   it("says so again where the lines still do not fit", () => {
     const short = retimeNotes(timed, new Map([["c1", 8], ["c2", 3]]));
     expect(short.writerNotes).toEqual(["Kept note.", "Shot 2's lines need about 8 s; the shot is 3 s. Lengthen it or move a line."]);
+  });
+});
+
+describe("changing a line's words and speaker on the prompt node (D689)", () => {
+  const multishotLines = [
+    { text: "Hi!", speaker: "Ramya" },
+    { text: "Hello.", speaker: "Ram" },
+    { text: "Sale.", speaker: "narrator" },
+  ];
+
+  it("changes the words in this plan only, marks the line edited, and is saved", () => {
+    const next = setLineWords(plan, "L2", "  Hello there.  ");
+    expect(next.lines![1]).toMatchObject({ text: "Hello there.", edited: true });
+    expect(next.lines![0]).toBe(plan.lines![0]);
+    expect(planIsDirty(plan, next)).toBe(true);
+    expect(planLinesStale(next, multishotLines)).toBe(false);
+    expect(planLinesStale(plan, [{ text: "Hi there!", speaker: "Ramya" }, ...multishotLines.slice(1)])).toBe(true);
+  });
+
+  it("refuses empty or unchanged words", () => {
+    expect(setLineWords(plan, "L1", "  ")).toBe(plan);
+    expect(setLineWords(plan, "L1", "Hi!")).toBe(plan);
+    expect(setLineWords(plan, "L9", "x")).toBe(plan);
+  });
+
+  it("gives a line to another person: off-screen where the shot keeps them out, never said to themselves", () => {
+    const out = setLineSpeaker(plan, "L1", "ram");
+    expect(out.lines![0]).toMatchObject({ castId: "ram", speaker: "Ram", narrator: false, saidBy: "Ram", edited: true });
+    expect(out.beats[0].speech![0].onScreen).toBe(false);
+    const inShot = setLineSpeaker(setLineChoice(plan, "L2", { to: "ramya" }), "L2", "ramya");
+    expect(inShot.beats[2].speech![0]).toMatchObject({ to: "camera", onScreen: false });
+    expect(planLinesStale(out, multishotLines)).toBe(false);
+  });
+
+  it("makes a line a voiceover, heard off-screen", () => {
+    const out = setLineSpeaker(plan, "L2", NARRATOR);
+    expect(out.lines![1]).toMatchObject({ castId: null, narrator: true, speaker: "narrator" });
+    expect(out.beats[2].speech![0].onScreen).toBe(false);
+    expect(setLineSpeaker(plan, "L3", NARRATOR)).toBe(plan);
+    expect(setLineSpeaker(plan, "L1", "nobody-known")).toBe(plan);
+  });
+
+  it("offers each person of the clip once, then the voiceover", () => {
+    const row = beatLineRows(plan).get("c1")![0];
+    expect(row.speakerValue).toBe("ramya");
+    expect(row.speakers.map((s) => s.value)).toEqual(["ramya", "ram", NARRATOR]);
+    expect(beatLineRows(plan).get("c4")![0].speakerValue).toBe(NARRATOR);
   });
 });

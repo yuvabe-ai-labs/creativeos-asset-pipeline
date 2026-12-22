@@ -16,6 +16,7 @@ import { AvatarFace } from "./avatar-face";
 /** Who this avatar is in the script, in a few words. Null when there is nothing to say. */
 function roleLine(person: ShotPersonView, hasCast: boolean): string | null {
   if (person.status === "duplicate") return `Not used: ${person.castName ?? "this person"} already has an avatar`;
+  if (person.status === "notInCast") return "Not used: everyone in the cast already has an avatar";
   if (person.status === "noCast") return "This script has no saved cast, so only the newest avatar is used.";
   if (person.castId) return person.isLead ? `${person.castName} · Lead` : person.castName;
   return hasCast ? "Not in this script's cast" : null;
