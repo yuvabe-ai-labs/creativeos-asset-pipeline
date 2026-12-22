@@ -331,7 +331,11 @@ function withSequenceVoiceover(
 }
 
 /** D687 — how a request numbers the speakers' voices: cast id → its @Audio number (Seedance). */
-export type RenderSpeechOptions = { voiceRefs?: Record<string, number> };
+export type RenderSpeechOptions = {
+  voiceRefs?: Record<string, number>;
+  /** A model with a per-shot character limit gets the short forms (set by renderPlan from the cap). */
+  short?: boolean;
+};
 
 /**
  * D686 — a plan with lines, each shot's speech joined to its beat as sent, and `lines` taken off so
@@ -347,7 +351,7 @@ export function withSpokenBeats(plan: MultishotPlan, opts?: RenderSpeechOptions)
     ...plan,
     lines: undefined,
     beats: plan.beats.map((b, i) => {
-      const speech = shotSpeech({ beat: b, prevBeat: plan.beats[i - 1] ?? null, lines, people, voiceRefs: opts?.voiceRefs });
+      const speech = shotSpeech({ beat: b, prevBeat: plan.beats[i - 1] ?? null, lines, people, voiceRefs: opts?.voiceRefs, short: opts?.short });
       return speech ? { ...b, text: [b.text.trim(), speech].filter(Boolean).join(" ") } : b;
     }),
   };
@@ -385,7 +389,7 @@ export function renderPlan(
 ): string {
   // D686 — a plan with lines says each line in its own shot, so no block runs above the shots.
   if (plan.lines?.length) sequenceVoiceover = undefined;
-  plan = renderPlanRefs(withSpokenBeats(plan, opts), cap, refIds);
+  plan = renderPlanRefs(withSpokenBeats(plan, { ...opts, short: cap.maxCutChars !== null }), cap, refIds);
   // D652 — each beat as sent: the operator's camera sentence placed for this model's format.
   const byId = new Map(plan.beats.map((b) => [b.cutId, withCamera(b.text, b.camera, cap.shotFormat)]));
   const total = cuts.reduce((n, c) => n + c.seconds, 0);
@@ -592,7 +596,7 @@ export function checkPlanLimits(
 ): LadderCheck {
   // D686 — each shot's speech is sent inside it, so it counts against that shot's budget.
   if (plan.lines?.length) sequenceVoiceover = undefined;
-  plan = withSpokenBeats(plan, opts);
+  plan = withSpokenBeats(plan, { ...opts, short: cap.maxCutChars !== null });
   // Measured on what is SENT (BUG-010): a stored `@[Label](id)` is far longer than the `@image_1`
   // it becomes, and the budget is the vendor's, on the request.
   plan = renderPlanRefs(plan, cap, refIds);

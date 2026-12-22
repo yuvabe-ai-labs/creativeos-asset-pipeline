@@ -77,3 +77,18 @@ describe("shotSpeech (D686, D687)", () => {
     expect(shotSpeech({ beat: { cutId: "c1", people: ["ramya"] }, prevBeat: null, lines, people })).toBe("");
   });
 });
+
+describe("shotSpeech, short form (D687)", () => {
+  it("says the silent shot in fewer words, still with the closed lips and the quiet first second", () => {
+    const text = shotSpeech({ beat: { cutId: "c1", people: ["ram"], speech: [entry("L2", { onScreen: false })] }, prevBeat: null, lines, people, short: true });
+    expect(text).toBe(
+      "Silent shot: nobody on screen talks or mouths words; lips and jaw stay closed throughout. The voice is laid over the picture and nobody reacts to it. No voice in the first second. " +
+      'Then an unseen voice, not anyone in the picture, reads: "Madras Sarees."',
+    );
+    expect(isSilentShotPrompt(text)).toBe(true);
+  });
+  it("closes everyone else's mouth in one sentence", () => {
+    const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya", "ram"], speech: [entry("L1", { to: "camera" })] }, prevBeat: null, lines, people, short: true });
+    expect(text.endsWith("Only Ramya's lips move. Everyone else keeps their mouth closed.")).toBe(true);
+  });
+});

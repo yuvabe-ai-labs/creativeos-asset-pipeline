@@ -1,4 +1,5 @@
 import "server-only";
+import { SEEDANCE_MAX_AUDIO } from "@/lib/dialogue/voices";
 import { logger } from "@trigger.dev/sdk/v3";
 import type { VideoGenInput, VideoGenResult } from "../types";
 import { fitSeedanceImages } from "./seedance-images";
@@ -56,12 +57,10 @@ function buildSeedanceContent(input: VideoGenInput, maxRefs: number): SeedanceCo
   // this, so a reel would be one face in several voices. Last in the array, so the @ImageN
   // numbering a prompt uses still counts the images from 1. Free: audio sits outside the token
   // formula, unlike a reference VIDEO, which would add its own duration to the bill.
-  if (input.referenceAudioUrl) {
-    content.push({
-      type: "audio_url",
-      audio_url: { url: input.referenceAudioUrl },
-      role: "reference_audio",
-    });
+  // D687 — several speakers' voices, in the order the prompt numbers them, within Seedance's limit.
+  const audio = [...(input.referenceAudioUrl ? [input.referenceAudioUrl] : []), ...(input.referenceAudioUrls ?? [])];
+  for (const url of audio.slice(0, SEEDANCE_MAX_AUDIO)) {
+    content.push({ type: "audio_url", audio_url: { url }, role: "reference_audio" });
   }
   return content;
 }

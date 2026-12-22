@@ -74,6 +74,7 @@ import {
   setBeatCamera,
   type MultishotPlan,
   asViewablePlan,
+  planLinesStale,
 } from "@/lib/nodes/multishot-plan";
 import { storedRefDialect, missingRefsMessage } from "@/lib/nodes/ref-binding";
 import type { VoLine } from "@/lib/nodes/reel-script";
@@ -1125,7 +1126,7 @@ export function MultishotPromptFocusView({
                           )}
                         </div>
 
-                        <MultishotWriterNotes notes={planDraft.writerNotes} />
+                        <MultishotWriterNotes notes={planDraft.writerNotes} stale={planLinesStale(planDraft, sequenceVoiceover)} />
 
                         <div className="shrink-0 overflow-hidden rounded-xl border border-border bg-card shadow-card">
                           {beatRows.map((beat, i) => (

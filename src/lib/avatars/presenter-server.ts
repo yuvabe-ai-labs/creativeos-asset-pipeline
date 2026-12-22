@@ -10,6 +10,8 @@ import {
 } from "./presenter";
 import { peopleInShot, resolveShotPeople, type ShotPerson } from "./people";
 import { prepareNamedVoiceReference } from "./voice-reference";
+import type { MultishotPlan } from "@/lib/nodes/multishot-plan";
+import { fitVoices, speakerVoicesText, voiceSpeakers } from "@/lib/dialogue/voices";
 import { isScriptAssetNode, scriptAssetRows, storyboardPanelRow, withScriptAssetImages } from "@/lib/scripts/asset-nodes";
 
 // D299, D686 — the people of a shot, from the database, and the virtual inputs they become.
@@ -188,5 +190,52 @@ export async function presenterVoiceForSeedance(
     avatarId: avatar.id,
     referenceAudioUrl: reference?.url ?? null,
     text: reference ? seedanceVoiceText(avatar.voice) : null,
+  };
+}
+
+/** The audio Seedance is given for an avatar's voice, made on demand for a named voice (D299). */
+async function voiceReferenceFor(avatar: Avatar): Promise<{ url: string; seconds: number } | null> {
+  if (!avatar.voice) return null;
+  const reference =
+    matchingVoiceReference(avatar) ??
+    (avatar.voice.mode === "named" ? await prepareNamedVoiceReference(avatar.clientId, avatar) : null);
+  return reference ? { url: reference.url, seconds: reference.durationSeconds } : null;
+}
+
+export type SpeakerVoices = {
+  /** In the order the prompt numbers them: @Audio 1, 2… */
+  urls: string[];
+  /** Cast id → its @Audio number, for renderPlan. */
+  voiceRefs: Record<string, number>;
+  /** Which avatar each reference is, for the generation record. */
+  avatarIds: string[];
+  text: string;
+};
+
+/**
+ * D687 — on Seedance, each speaker's own voice for a plan with lines, numbered by their first line
+ * said on camera or over a shot with nobody in it. At most 10, 30 s in all; a speaker left out is
+ * described in words. Null when no speaker has a voice to send: Seedance then uses its own.
+ */
+export async function speakerVoicesForSeedance(
+  promptNodeId: string,
+  promptUps: readonly UpstreamOutput[],
+  plan: MultishotPlan,
+): Promise<SpeakerVoices | null> {
+  const order = voiceSpeakers(plan);
+  if (order.length === 0) return null;
+  const people = (await loadShotPeople(promptNodeId, promptUps)).filter((p) => p.status === "used" && p.castId);
+  const found = await Promise.all(order.map(async (castId) => {
+    const person = people.find((p) => p.castId === castId);
+    const ref = person ? await voiceReferenceFor(person.avatar) : null;
+    return person && ref ? [{ castId, seconds: ref.seconds, url: ref.url, avatarId: person.avatar.id, name: plan.people?.find((x) => x.castId === castId)?.name ?? person.castName ?? person.name }] : [];
+  }));
+  const fit = fitVoices(found.flat());
+  if (fit.length === 0) return null;
+  return {
+    urls: fit.map((f) => f.url),
+    voiceRefs: Object.fromEntries(fit.map((f, i) => [f.castId, i + 1])),
+    avatarIds: fit.map((f) => f.avatarId),
+    text: speakerVoicesText(fit.map((f) => f.name)),
   };
 }

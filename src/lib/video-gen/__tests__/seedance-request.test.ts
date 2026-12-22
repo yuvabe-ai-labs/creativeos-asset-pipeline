@@ -54,3 +54,16 @@ describe("buildSeedanceBody — reference_audio", () => {
     expect(content.at(-1)).toEqual(AUDIO);
   });
 });
+
+describe("buildSeedanceBody — several speakers' voices (D687)", () => {
+  it("sends every voice, in order, after the images", () => {
+    const content = contentOf(input({ referenceUrls: ["face.png"], referenceAudioUrls: ["a.mp3", "b.mp3"] }));
+    const roles = content.map((c) => c.role);
+    expect(roles).toEqual([undefined, "reference_image", "reference_audio", "reference_audio"]);
+    expect(content.filter((c) => c.type === "audio_url").map((c) => (c.audio_url as { url: string }).url)).toEqual(["a.mp3", "b.mp3"]);
+  });
+  it("sends at most ten", () => {
+    const urls = Array.from({ length: 12 }, (_, i) => `${i}.mp3`);
+    expect(contentOf(input({ referenceAudioUrls: urls })).filter((c) => c.type === "audio_url")).toHaveLength(10);
+  });
+});

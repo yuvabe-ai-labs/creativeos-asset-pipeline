@@ -5,9 +5,11 @@ import type { PlacedLine, StoredLine, StoredPerson } from "./types";
 
 /** What opens a silent shot: request code finds it to add the avoid words and the timing. */
 export const SILENT_SHOT_OPENING = "This is a silent shot:";
+/** The same, in a model's short per-shot form (Kling: 512 characters a shot). */
+export const SHORT_SILENT_SHOT_OPENING = "Silent shot:";
 /** D687 — what a silent shot must not show, for the model's negative field or an "Avoid:" line. */
 export const SILENT_SHOT_AVOID = "talking, speaking, lip sync, mouthing words, moving lips, open mouth, visible teeth, jaw movement";
-export const isSilentShotPrompt = (prompt: string) => prompt.includes(SILENT_SHOT_OPENING);
+export const isSilentShotPrompt = (prompt: string) => /\b(?:This is a silent shot|Silent shot):/.test(prompt);
 
 /** The beat fields the speech is built from (a MultishotBeat has them). */
 export type SpokenBeat = { cutId: string; speech?: PlacedLine[]; people?: string[] | null };
@@ -29,8 +31,10 @@ export function shotSpeech(args: {
   lines: StoredLine[];
   people: StoredPerson[];
   voiceRefs?: Record<string, number>;
+  /** For a model with a per-shot character limit: the same rules in fewer words. */
+  short?: boolean;
 }): string {
-  const { beat, lines, people } = args;
+  const { beat, lines, people, short = false } = args;
   const voiceRefs = args.voiceRefs ?? {};
   const speech = beat.speech ?? [];
   const parts: string[] = [];
@@ -61,7 +65,10 @@ export function shotSpeech(args: {
 
   const onCamera = speech.some((s) => s.onScreen);
   const silent = !onCamera && someoneVisible;
-  if (silent) {
+  if (silent && short) {
+    parts.push(`${SHORT_SILENT_SHOT_OPENING} nobody on screen talks or mouths words; lips and jaw stay closed throughout. ` +
+      "The voice is laid over the picture and nobody reacts to it. No voice in the first second.");
+  } else if (silent) {
     parts.push(`${SILENT_SHOT_OPENING} nobody in the picture talks, and nobody mouths, whispers or lip-syncs any word. ` +
       "From the first frame to the last, everyone on screen keeps their lips closed and their jaw still. " +
       "The voice is a separate studio recording laid over the finished picture; the people cannot hear it and do not react to it, at the first word or at any later word. " +
@@ -85,9 +92,12 @@ export function shotSpeech(args: {
         const does = clause(x.does);
         return [`${cite(p, false)} listens${does ? `: ${does}` : ""}${/mouth/i.test(does) ? "" : ", mouth closed"}.`];
       });
-      const quiet = (beat.people ?? [])
+      const others = (beat.people ?? [])
         .filter((id) => id !== speaker.castId && !s.listeners.some((x) => byHandle(x.who)?.castId === id))
-        .flatMap((id) => (person(id) ? [`${cite(person(id)!, false)} keeps their mouth closed.`] : []));
+        .flatMap((id) => (person(id) ? [person(id)!] : []));
+      const quiet = short
+        ? (others.length > 0 ? ["Everyone else keeps their mouth closed."] : [])
+        : others.map((p) => `${cite(p, false)} keeps their mouth closed.`);
       parts.push([
         `${who} says on camera${target}${ref}${delivery}${inLanguage(l)}: ${quote} Only ${speaker.name}'s lips move.`,
         s.gesture.trim() ? `${capFirst(clause(s.gesture))}.` : "",

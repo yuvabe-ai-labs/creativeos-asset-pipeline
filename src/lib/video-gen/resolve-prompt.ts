@@ -1,5 +1,5 @@
 import type { UpstreamOutput } from "@/lib/db/nodes";
-import { renderPlan, planCitedRefIds, planMissingRefs, type MultishotPlan } from "@/lib/nodes/multishot-plan";
+import { renderPlan, planCitedRefIds, planMissingRefs, planLinesStale, PLAN_LINES_STALE_MESSAGE, type MultishotPlan, type RenderSpeechOptions } from "@/lib/nodes/multishot-plan";
 import { multishotCapabilityFor } from "@/lib/nodes/multishot-models";
 import type { MultishotCut } from "@/lib/nodes/multishot-cuts";
 import { loadMultishotStory, mapUpstreamForVideo } from "@/lib/nodes/resolve-inputs";
@@ -168,6 +168,8 @@ export async function resolveVideoGenPrompt(
   const sequenceVoiceover = clientId && stored?.length
     ? placeSequenceVoiceover(stored, await loadMultishotStory(multishotNode.data, cutIds, multishotNode.data.script as ReelScript | undefined, clientId), cutIds)
     : stored;
+  // D686 — a plan written for other words than the script has now would send the old ones.
+  if (planLinesStale(plan, sequenceVoiceover)) return { ok: false, reason: PLAN_LINES_STALE_MESSAGE };
 
   return {
     ok: true,
@@ -210,10 +212,12 @@ export function renderResolvedPrompt(
   resolved: Extract<ResolvedPrompt, { ok: true }>,
   refOrder: string[],
   singleTakeTarget?: string,
+  /** D687 — the speakers' @Audio numbers on Seedance. */
+  opts?: RenderSpeechOptions,
 ): string {
   if (resolved.cuts) {
     const plan = resolved.promptNode.activeOutput as MultishotPlan;
-    return renderPlan(plan, resolved.cuts, multishotCapabilityFor(resolved.targetModel), refOrder, resolved.sequenceVoiceover);
+    return renderPlan(plan, resolved.cuts, multishotCapabilityFor(resolved.targetModel), refOrder, resolved.sequenceVoiceover, opts);
   }
   const text = String(resolved.promptNode.activeOutput ?? "");
   const dialect = singleTakeRefDialect(singleTakeTarget, refOrder);
