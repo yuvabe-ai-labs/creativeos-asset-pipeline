@@ -65,7 +65,7 @@ export function reel(over: Partial<Reel> = {}): Reel {
   return {
     id: "55555555-5555-4555-8555-555555555555", clientId: product.clientId, batchId: "66666666-6666-4666-8666-666666666666",
     productId: product.id, productName: product.name, conceptName: night.name, onScreen: "person", sound: "voice",
-    title: i1.title, angle: i1.angle, place: i1.place, story: null, status: "ready", error: null, credits: 0,
+    title: i1.title, angle: i1.angle, place: i1.place, story: null, status: "ready", error: null, credits: 0, pictureCount: product.pictures.length,
     shots: [1, 2, 3, 4, 5, 6].map((n) => shot(n)), ...over,
   };
 }

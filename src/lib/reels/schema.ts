@@ -23,7 +23,9 @@ export type ReelStatus = "writing" | "drawing" | "ready" | "failed";
 /** `credits` is what the reel has really been charged so far, after refunds. */
 export type Reel = { id: string; clientId: string; batchId: string; productId: string; productName: string;
   conceptName: string; onScreen: OnScreen; sound: Sound; title: string; angle: AngleAnswer[]; place: string;
-  story: string | null; status: ReelStatus; error: string | null; shots: ReelShot[]; credits: number };
+  story: string | null; status: ReelStatus; error: string | null; shots: ReelShot[]; credits: number;
+  /** How many product pictures its sketches are drawn from: what a sketch costs depends on it. */
+  pictureCount: number };
 /** A reel as a line of the Reels list. */
 export type ReelRow = { id: string; batchId: string; clientId: string; clientName: string; clientSlug: string;
   title: string; productName: string; conceptName: string; status: ReelStatus; error: string | null;

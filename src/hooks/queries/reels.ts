@@ -119,11 +119,16 @@ export function useDrawReel(clientId: string, batchId: string) {
 }
 
 /** Removes a reel: from its page, and from both lists. */
-export function useRemoveReel(clientId: string) {
+export function useRemoveReel(clientId: string, batchId?: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (reelId: string) => reelsService.remove(clientId, reelId),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["reels"] }),
+    onSuccess: (_data, reelId) => {
+      // Its page loses it at once, without asking again: a page left with no reel would read as not found.
+      if (batchId) queryClient.setQueryData<Reel[]>(reelKeys.batch(clientId, batchId), (reels: Reel[] | undefined) => reels?.filter((r) => r.id !== reelId));
+      void queryClient.invalidateQueries({ queryKey: reelKeys.list(clientId) });
+      return queryClient.invalidateQueries({ queryKey: reelKeys.all() });
+    },
   });
 }
 

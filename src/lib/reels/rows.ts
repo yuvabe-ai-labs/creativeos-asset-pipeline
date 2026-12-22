@@ -56,7 +56,7 @@ export function toReel(row: Row, shots: Row[], credits: number, now: number): Re
     id: str(row.id), clientId: str(row.client_id), batchId: str(row.batch_id), productId: str(row.product_id),
     productName: str(row.product_name), conceptName: str(row.concept_name), onScreen: row.on_screen as OnScreen, sound: row.sound as Sound,
     title: str(idea.title), angle: toAngle(idea.angle), place: str(idea.place), story: orNull(idea.story),
-    ...stateNow(row, now), credits,
+    ...stateNow(row, now), credits, pictureCount: Array.isArray(row.pictures) ? row.pictures.length : 0,
     shots: shots.map((s) => toReelShot(s, now)).sort((a, b) => a.position - b.position),
   };
 }
