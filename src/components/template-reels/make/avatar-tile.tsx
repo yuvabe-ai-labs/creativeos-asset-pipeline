@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { useAvatarCredits } from "@/hooks/queries/reels";
 import { PRODUCT_PICTURE_EXTENSIONS } from "@/lib/products/constants";
 import type { ClipAvatar } from "@/lib/reels/schema";
+import { COST_PENDING } from "./use-make-it";
 
 const ACCEPT = PRODUCT_PICTURE_EXTENSIONS.map((e) => `.${e}`).join(",");
 
@@ -38,7 +39,7 @@ export function AvatarTile({ avatar, takesPhoto, mayGenerate, creating, uploadin
 
   return (
     <div className="flex aspect-[3/4] w-[150px] flex-col justify-between self-start rounded-lg border border-dashed border-primary/40 bg-primary/[0.03] p-2.5">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-primary">Avatar</span>
+      <span className="text-eyebrow-sm">Avatar</span>
       {takesPhoto ? (
         <>
           <Button variant="outline" disabled={uploading} onClick={() => input.current?.click()}>{uploading && <Loader2 className="animate-spin" strokeWidth={1.5} aria-hidden />}Upload</Button>
@@ -49,7 +50,7 @@ export function AvatarTile({ avatar, takesPhoto, mayGenerate, creating, uploadin
         </>
       ) : (
         <span className="flex flex-col gap-1.5">
-          <GatedButton allowed={mayGenerate} variant="outline" disabled={creating || cost === null} triggerClassName="block" className="w-full" onClick={onCreate}>
+          <GatedButton allowed={mayGenerate} variant="outline" disabled={creating || cost === null} disabledReason={cost === null ? COST_PENDING : null} triggerClassName="block" className="w-full" onClick={onCreate}>
             {creating && <Loader2 className="animate-spin" strokeWidth={1.5} aria-hidden />}Create avatar
           </GatedButton>
           <span className="inline-flex items-center justify-center gap-1 text-xs text-muted-foreground">

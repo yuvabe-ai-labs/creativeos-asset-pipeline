@@ -101,6 +101,6 @@ describe("ReelBoard", () => {
     expect(buttons(markup).filter((b) => b.includes("Redraw") && !b.includes('disabled=""'))).toEqual([]);
   });
   it("uses only the design system's controls", () => {
-    for (const tag of render(board()).match(/<(?:button|textarea|input|select)\b[^>]*>/g) ?? []) expect(tag).toMatch(/data-slot="|title="Click to edit"|aria-hidden="true"/); // EditableField is the shared click-to-edit; a Checkbox carries its own hidden input
+    for (const tag of render(board()).match(/<(?:button|textarea|input|select)\b[^>]*>/g) ?? []) expect(tag).toMatch(/data-slot="|title="Click to edit"|^<input(?=[^>]*type="checkbox")(?=[^>]*aria-hidden="true")/); // EditableField is the shared click-to-edit; a Checkbox carries its own hidden input
   });
 });

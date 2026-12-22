@@ -26,8 +26,8 @@ export function ReelBoard({ reel, number, clientId, clientSlug, batchId, perSket
   clientSlug: string;
   batchId: string;
   perSketch: number | null;
-  /** The brand's avatars, read once for the page. */
-  avatars: readonly Avatar[];
+  /** The brand's avatars, read once for the page; undefined while not known. */
+  avatars: readonly Avatar[] | undefined;
 }) {
   const [open, setOpen] = useState(true);
   // The words the last note rewrote, by shot: marked on the board until that shot is redrawn again.
