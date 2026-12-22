@@ -2596,6 +2596,33 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 ---
 
+## Migration 0126 — a product's page link (D681–D685, 2026-12-22)
+
+`supabase/migrations/0126_product_page_link.sql`. Paste into the Supabase SQL editor → Run, after 0125 (and 0124). Adds `page_url` and `page_job_id` to `client_products`, with an index on `page_job_id`. Rebuilds Skin's details: Can't claim goes, and Who, Moment of use and Visible on camera may be suggested when they are not found. No other category changes. No table is added. Re-running it changes nothing: Skin is rebuilt only while it still has Can't claim, so a tick changed in Admin afterwards is kept.
+
+**Apply before the code deploys:** every read of a product selects the two new columns, so Add product and Choose an existing product fail with an error without them.
+
+**Also needed:** a Trigger.dev deploy, for the new `product-page-read` task that does Get pictures, and a working `APIFY_TOKEN` in the app's and Trigger.dev's environment. Without them Get pictures fails with a sentence and pictures can still be uploaded.
+
+**Verify:**
+
+```sql
+-- expect 2 rows: page_job_id uuid, page_url text
+select column_name, data_type from information_schema.columns
+where table_name = 'client_products' and column_name in ('page_url', 'page_job_id') order by column_name;
+-- expect 1 row
+select indexname from pg_indexes where tablename = 'client_products' and indexname = 'client_products_page_job_idx';
+-- expect 8, 0, 3
+select jsonb_array_length(fields),
+       (select count(*) from jsonb_array_elements(fields) f where f->>'key' = 'cant_claim'),
+       (select count(*) from jsonb_array_elements(fields) f where (f->>'suggest')::boolean)
+from template_categories where key = 'skin';
+```
+
+**Rollback:** `drop index if exists client_products_page_job_idx; alter table client_products drop column if exists page_job_id, drop column if exists page_url;` with the earlier code deployed first. The change to Skin's details is not rolled back: Can't claim can be added again in Admin › Templates, and products keep their old answers to it.
+
+---
+
 ## Migration 0125 — the brand's products (D668, 2026-12-17)
 
 `supabase/migrations/0125_client_products.sql`. Paste into the Supabase SQL editor → Run, after 0119 and before 0124. It was written as 0120 and renamed 0125 when the branch met staging, whose 0120 is GPT-6.2 Sol; its place in the order did not change, and it does not depend on 0124 or 0124 on it. Adds `client_products`: a product a brand sells, with its pictures and details as jsonb on the row. Nothing is seeded. Re-running it changes nothing.
