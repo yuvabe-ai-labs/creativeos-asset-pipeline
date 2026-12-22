@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-*Rewritten 2026-12-15 for D650 (a concept is drafted from one video) and D651 (all setup is one-time, in the admin). Replaces the 2026-12-09 version. Revised 2026-12-16 for D653 (what the provider test settled: Gemini, cuts measured by the app, a fixed list of beat labels, the on-screen rule). This is **phase 1** of the admin; phase 2 (D652, a category's fields proposed from sample reels) is outlined at the end and gets its own plan. Revised again 2026-12-16 to match the step-by-step canvas and D655: its words, its empty states, finished steps kept on screen while a video is read, 6 beats in Night routine, 20 s for every seeded concept.*
+*Rewritten 2026-12-15 for D658 (a concept is drafted from one video) and D659 (all setup is one-time, in the admin). Replaces the 2026-12-09 version. Revised 2026-12-16 for D661 (what the provider test settled: Gemini, cuts measured by the app, a fixed list of beat labels, the on-screen rule). This is **phase 1** of the admin; phase 2 (D660, a category's fields proposed from sample reels) is outlined at the end and gets its own plan. Revised again 2026-12-16 to match the step-by-step canvas and D663: its words, its empty states, finished steps kept on screen while a video is read, 6 beats in Night routine, 20 s for every seeded concept.*
 
 **Goal:** A super-admin "Templates" section in `/admin` where a category (Skin, seeded) gets its product types and fields (fixed or variable), and each concept is added by uploading one video that the app watches and drafts for the admin to check and save.
 
@@ -10,9 +10,9 @@
 
 **Tech Stack:** Next.js App Router (read `node_modules/next/dist/docs/` before writing route or page code), Supabase (service-role client), Trigger.dev 4.8.3 (`trigger/`), `@google/genai` ^2.28 via `src/lib/image-analysis/gemini.ts`, zod 4, TanStack Query v5, vitest (node env, `renderToStaticMarkup`), shadcn on Base UI (`render` prop), Lucide.
 
-**Spec:** [docs/superpowers/specs/2026-12-09-template-reels-design.md](../specs/2026-12-09-template-reels-design.md) §2, §5, §9. ADRs D649, D650, D651, D653, D655. Mockups: Design canvas https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX, rows "Set up 1" to "Set up 4": 1a empty list, 1b add a category, 2a new category, 2b the list filled in, 3a upload, 3b reading, 3c the draft, 4a Skin with its concepts, 4b Skin is on. Where a board and this plan differ, this plan says so.
+**Spec:** [docs/superpowers/specs/2026-12-09-template-reels-design.md](../specs/2026-12-09-template-reels-design.md) §2, §5, §9. ADRs D657, D658, D659, D661, D663. Mockups: Design canvas https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX, rows "Set up 1" to "Set up 4": 1a empty list, 1b add a category, 2a new category, 2b the list filled in, 3a upload, 3b reading, 3c the draft, 4a Skin with its concepts, 4b Skin is on. Where a board and this plan differ, this plan says so.
 
-**After this plan** (separate plans): slice 2 Add product; 3 the guided flow (concept, ideas, assets, rough boards) with the Reels list in a brand and on home (D656); 4 Make it, which makes the clip (D657; no canvas ending, no Review). Admin phase 2 (D652, outlined at the end) comes before the second category, not before Skin.
+**After this plan** (separate plans): slice 2 Add product; 3 the guided flow (concept, ideas, assets, rough boards) with the Reels list in a brand and on home (D664); 4 Make it, which makes the clip (D665; no canvas ending, no Review). Admin phase 2 (D660, outlined at the end) comes before the second category, not before Skin.
 
 ## Global Constraints
 
@@ -30,7 +30,7 @@
 - A draft is never saved on its own: only the admin's Save writes a concept.
 - Copy says "avatar", never "presenter". Admin screens may say "fixed" and "variable".
 
-**The provider test is done (2026-12-16, D653).** A throwaway page in `spikes/video-read/` (uncommitted; never commit it, and do not copy its code: rebuild from this plan) read the same reels with two Gemini models and Twelve Labs Pegasus. What it settled, and where it lands here:
+**The provider test is done (2026-12-16, D661).** A throwaway page in `spikes/video-read/` (uncommitted; never commit it, and do not copy its code: rebuild from this plan) read the same reels with two Gemini models and Twelve Labs Pegasus. What it settled, and where it lands here:
 - **Gemini stays; Twelve Labs is not adopted.** No new provider or key.
 - **The app measures, the model describes.** Left alone, every model merged shots or drifted on times. Told the measured length and cuts, all three put every beat on the exact cut. → `measureVideo` (Task 7), the measured lines in the user message and the snapping in `cleanConceptDraft` (Task 3).
 - **Beat labels are a fixed list** (`BEAT_LABELS`, Task 2); the form's label is a Select (Task 11).
@@ -40,7 +40,7 @@ The evidence is two videos, one a skin reel. Not settled: voice or music on some
 
 **Waiting for Cyril (written in with the suggested answer; each is a change to the seed and its tests only):**
 - **Night routine has 6 beats.** The spec's example and board 3c have 6; boards 2b and 4a say 7. The old STEP and BODY (scoop, then blend) are one STEP.
-- **Every seeded concept is 20 s.** A concept's length is its clip's length (D655), and a seeded concept has no clip yet. Boards 2b and 4a still show Mirror talk at 25 s and Product hero at 15 s.
+- **Every seeded concept is 20 s.** A concept's length is its clip's length (D663), and a seeded concept has no clip yet. Boards 2b and 4a still show Mirror talk at 25 s and Product hero at 15 s.
 
 **Calls made in this plan (flagged for Cyril):**
 - A new category starts with one filled field, "What it is"; board 2a shows an empty row. A category can't be saved with no fields, so the filled one saves a step.
@@ -74,16 +74,16 @@ The evidence is two videos, one a skin reel. Not settled: voice or music on some
 **Files:**
 - Create: `supabase/migrations/0119_reel_templates.sql`, `src/lib/templates/migration-0119.test.ts`
 - Modify: `docs/database-schema.md` (bump to **0119**; add `### template_categories` and `### template_concepts` under a new "Templates" heading, platform-wide)
-- Modify: `docs/auth-production-migration.md` (new section "Migration 0119 — reel templates (D649–D651)": apply after 0118, verify queries, rollback `drop table template_concepts, template_categories`)
-- Modify: roadmap D649 (add the **Tables.** paragraph below)
+- Modify: `docs/auth-production-migration.md` (new section "Migration 0119 — reel templates (D657–D659)": apply after 0118, verify queries, rollback `drop table template_concepts, template_categories`)
+- Modify: roadmap D657 (add the **Tables.** paragraph below)
 
 **Interfaces — Produces:**
 - `template_categories(id uuid pk, key text unique check ~ '^[a-z][a-z0-9_]{0,39}$', name text, active bool default false, product_types text[] default '{}', fields jsonb array, sort int default 0, updated_by → auth.users on delete set null, created_at, updated_at)`
-- `template_concepts(id uuid pk, category_id → template_categories on delete cascade, name, idea, clip_url text null, product_types text[] default '{}', on_screen check in ('person','hands','none'), sound check in ('voice','music') default 'voice', length_seconds int check between 5 and 60 (the example clip's length, D655; not the length of the reels), beats jsonb array, variables jsonb array, active bool default true, sort int default 0, updated_by, created_at, updated_at, unique (category_id, name))`
+- `template_concepts(id uuid pk, category_id → template_categories on delete cascade, name, idea, clip_url text null, product_types text[] default '{}', on_screen check in ('person','hands','none'), sound check in ('voice','music') default 'voice', length_seconds int check between 5 and 60 (the example clip's length, D663; not the length of the reels), beats jsonb array, variables jsonb array, active bool default true, sort int default 0, updated_by, created_at, updated_at, unique (category_id, name))`
 - Indexes `template_categories (sort)`, `template_concepts_category_sort_idx on template_concepts (category_id, sort)`. RLS on, no policies.
 - jsonb shapes: field `{"key","name","hint","kind"}`; beat `{"label","shot","at": number|null,"variables": [field keys]}`; concept variable `{"key","example"}`.
 
-D649 **Tables.** text: "A category is a platform-wide entity with its own lifecycle (on, off), like `ai_models`, so it is a table with no `org_id`. Its fields are an ordered list saved together, so they are one jsonb array; each has a stable `key` that products store answers under and concepts refer to. Concepts are rows of their own: each is turned on and off, has a clip, and is edited on its own. A draft read from a video is not a table: it is the result of a `background_jobs` row, and becomes a concept only when saved (D650)."
+D657 **Tables.** text: "A category is a platform-wide entity with its own lifecycle (on, off), like `ai_models`, so it is a table with no `org_id`. Its fields are an ordered list saved together, so they are one jsonb array; each has a stable `key` that products store answers under and concepts refer to. Concepts are rows of their own: each is turned on and off, has a clip, and is edited on its own. A draft read from a video is not a table: it is the result of a `background_jobs` row, and becomes a concept only when saved (D658)."
 
 - [ ] **Step 0:** `npm install` in the worktree; `npx vitest run src/lib/db/schema-map.test.ts` passes before any change.
 
@@ -149,7 +149,7 @@ Skin concepts. All `length_seconds` 20 and `clip_url` null, every beat `"at": nu
 
 - [ ] **Step 4:** Update the three docs listed in Files.
 - [ ] **Step 5: Run** `npx vitest run src/lib/templates/migration-0119.test.ts src/lib/db/schema-map.test.ts` → PASS.
-- [ ] **Step 6: Commit** — `feat(templates): migration 0119 — template categories and concepts, Skin seeded (D649–D651)`
+- [ ] **Step 6: Commit** — `feat(templates): migration 0119 — template categories and concepts, Skin seeded (D657–D659)`
 
 ---
 
@@ -564,7 +564,7 @@ it("returns the status, the line and the draft", …)
 - [ ] **Step 2: Run** `npx vitest run src/lib/templates/draft src/lib/media/__tests__/ffmpeg.test.ts src/app/api/admin/templates/drafts src/lib/permissions/route-coverage.test.ts` → FAIL.
 - [ ] **Step 3: Implement.** `background_jobs.org_id` is not null, so the job belongs to the admin's own org (`CallerContext.orgId`) with no client; it is only a carrier for the status, and nothing is billed.
 - [ ] **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** — `feat(templates): read a concept's video in the background and draft it (D650)`
+- [ ] **Step 5: Commit** — `feat(templates): read a concept's video in the background and draft it (D658)`
 
 ---
 
@@ -769,7 +769,7 @@ expect(status).toContain("Fill it in by hand");
 
 ## Phase 2 (outline only — its own plan, after phase 1 has read real reels)
 
-**Goal (D652, spec §9):** for a new category, the super admin uploads several sample reels; the app proposes the category's fields (fixed or variable, each with a name and a hint); the admin checks and saves; each sample can then be drafted into a first concept.
+**Goal (D660, spec §9):** for a new category, the super admin uploads several sample reels; the app proposes the category's fields (fixed or variable, each with a name and a hint); the admin checks and saves; each sample can then be drafted into a first concept.
 
 **What phase 1 leaves ready for it, so nothing is rebuilt:**
 - Video upload (Task 5) is not tied to a concept: the same sign and finalize routes take the sample reels.

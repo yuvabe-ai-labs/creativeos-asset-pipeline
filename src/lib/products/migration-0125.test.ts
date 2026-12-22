@@ -1,12 +1,12 @@
-// src/lib/products/migration-0120.test.ts
+// src/lib/products/migration-0125.test.ts
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // SQL is only checked by hand when it is applied; this pins what the code depends on.
-const SQL = readFileSync(join(process.cwd(), "supabase/migrations/0120_client_products.sql"), "utf8");
+const SQL = readFileSync(join(process.cwd(), "supabase/migrations/0125_client_products.sql"), "utf8");
 
-describe("migration 0120", () => {
+describe("migration 0125", () => {
   it("adds the brand's products, re-runnable, tenant-safe and service role only", () => {
     expect(SQL).toContain("create table if not exists client_products");
     expect(SQL).toContain("foreign key (client_id, org_id) references clients (id, org_id) on delete cascade");

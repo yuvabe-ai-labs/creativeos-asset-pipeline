@@ -10508,7 +10508,7 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Rejected.** An environment setting per deployment: a constant in code is enough until founder-led ships.
 
-### D644 — A script can start from a template: a guided sequence, no conversation; physical products, Skin first *(recorded 2026-12-09)*
+### D652 — A script can start from a template: a guided sequence, no conversation; physical products, Skin first *(recorded 2026-12-09)*
 
 **Decision.** The Scripts page gets a second way in next to New script: **From a template**. It is a guided sequence (product → concept and ideas → assets → rough boards → Make it), not a chat; the script is written in one go from what the sequence collects, and the result is an ordinary script. It covers physical products, one category at a time, Skin first; services and B2B are out. It waits for market research approval like New script. Spec: [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md).
 
@@ -10518,7 +10518,7 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §11.
 
-### D645 — A product has a card: its category's scaffold of fixed fields and variables, filled by the app, checked by a person, saved to the brand *(recorded 2026-12-09)*
+### D653 — A product has a card: its category's scaffold of fixed fields and variables, filled by the app, checked by a person, saved to the brand *(recorded 2026-12-09)*
 
 **Decision.** The person uploads the product's real pictures (or picks a saved product). The app works out the category and fills the category's scaffold from the pictures, the brand KB and the website, each answer showing its source; it never asks questions. The person confirms, edits and types what was not found. Each field is **fixed** (true in every reel: what it is, ingredient, can't claim, where to buy) or a **variable** holding several values (concern, skin type, moment of use, visible on camera, who). The card is saved to the brand and reused; editing it changes only later reels. Products are never generated.
 
@@ -10528,7 +10528,7 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §4.
 
-### D646 — Concepts are curated example clips; ideas are a concept with the card's variables moved, up to 3 at a time *(recorded 2026-12-09)*
+### D654 — Concepts are curated example clips; ideas are a concept with the card's variables moved, up to 3 at a time *(recorded 2026-12-09)*
 
 **Decision.** Each category offers concepts: a one-line idea, an example clip (made with any product, curated by the platform team; not a preview), its length, beats, kinds of shot, and who is on screen (person, hands only, nobody). Only concepts that suit the product type are shown. After a concept is picked the app shows about five idea lines, each one combination of the card's variable values, chosen to differ most; nonsense combinations are dropped and every line uses only card values. The person ticks up to 3; each becomes its own reel. An idea's values suggest its avatar and location.
 
@@ -10538,7 +10538,7 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5.
 
-### D647 — A template reel's assets are made before its board: one avatar, one location in two angles, the product; saved first, then upload or generate *(recorded 2026-12-09)*
+### D655 — A template reel's assets are made before its board: one avatar, one location in two angles, the product; saved first, then upload or generate *(recorded 2026-12-09)*
 
 **Decision.** Per idea: an avatar (also for hands-only concepts, for the hands), one location as two angles, and the card's product pictures (plus the brand logo for lockups). For avatar and location: a saved one of the brand, upload, or generate; anything new is saved to the brand. The person checks them before the board is drawn. Changing one opens the script page's picture picker (D446) with a third tab, **Generate**: a prompt filled from the idea and the brand KB, a row of reference pictures (from Saved or uploaded), the cost, then the asset saved to the brand.
 
@@ -10548,7 +10548,7 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §6.
 
-### D648 — Make it on a rough sketch board approves the script automatically, lands it on the canvas and starts its composites *(recorded 2026-12-09; refines D454, D372, D373, D385, D346)*
+### D656 — Make it on a rough sketch board approves the script automatically, lands it on the canvas and starts its composites *(recorded 2026-12-09; refines D454, D372, D373, D385, D346)*
 
 **Decision.** Each idea gets a rough board in the house sketch style with shot text and voiceover under each panel. **Make it** shows the composites' count and total cost, then marks the script approved, recorded as the team member's approval from a template; there is no client approval for a template reel. The hand-off is fully automatic: canvas created, script and storyboard laid out, each panel a Composite with the sketch as v1, and each Composite starts its full-quality next version with the reel's product, avatar and location attached, within the credit cap. Only template reels do this; ordinary scripts keep D454 (the operator wires references).
 
@@ -10558,7 +10558,7 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §7, §8.
 
-### D649 — Categories, scaffolds and concepts are edited in a minimal Templates admin *(recorded 2026-12-09)*
+### D657 — Categories, scaffolds and concepts are edited in a minimal Templates admin *(recorded 2026-12-09)*
 
 **Decision.** A Templates section in `/admin`, super admins only: categories (each can be off while set up), each category's scaffold fields (name, hint, fixed or variable, order) and product types, and its concepts (idea, clip upload, product types, who is on screen, length, beats with shot kinds). A concept can be on before its clip exists and shows its one-line idea instead. Changes affect only what is made after them. Skin's scaffold and six concepts are seeded.
 
@@ -10566,21 +10566,21 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Rejected.** Scaffolds and concepts in a code file (each change needs a developer; clips need storage anyway).
 
-**Tables.** A category is a platform-wide entity with its own lifecycle (on, off), like `ai_models`, so it is a table with no `org_id`. Its fields are an ordered list saved together, so they are one jsonb array; each has a stable `key` that products store answers under and concepts refer to. Concepts are rows of their own: each is turned on and off, has a clip, and is edited on its own. A draft read from a video is not a table: it is the result of a `background_jobs` row, and becomes a concept only when saved (D650).
+**Tables.** A category is a platform-wide entity with its own lifecycle (on, off), like `ai_models`, so it is a table with no `org_id`. Its fields are an ordered list saved together, so they are one jsonb array; each has a stable `key` that products store answers under and concepts refer to. Concepts are rows of their own: each is turned on and off, has a clip, and is edited on its own. A draft read from a video is not a table: it is the result of a `background_jobs` row, and becomes a concept only when saved (D658).
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §9.
 
-### D650 — A concept is drafted from one video, checked by a person; every variable it uses can change *(recorded 2026-12-15; refines D646, D649)*
+### D658 — A concept is drafted from one video, checked by a person; every variable it uses can change *(recorded 2026-12-15; refines D654, D657)*
 
 **Decision.** A concept is made from one example video. In the Templates admin the platform team uploads the video; a video model watches it in the background and drafts the whole concept: name, one-line idea, length, who is on screen, voice or music only, each beat with its place in the video, kind of shot and the variables it draws on, and each of the category's variables the video uses with the value it shows. A person corrects and saves the draft; nothing is saved before that, and a failed reading leaves the form to fill by hand. The video becomes the concept's example clip. A concept lists only the variables it uses; ideas change every one of them to the product's own values, and none is held to the video's value. Gemini watches the video first (the app already holds its key for Veo; Google documents structured output for video input); Twelve Labs (Pegasus) is the fallback provider.
 
 **Why.** Writing a concept from a blank page (beats, shots, which details vary) is the step the platform team would find hardest; checking a draft is quick. With every variable free to change, one video is enough: the judgement a single video cannot show (which values define the format) is no longer needed.
 
-**Rejected.** A shot-and-label detector such as Google Video Intelligence (shots, objects, speech and text, but no format, moment or audience). Concepts written by hand only (the original D646; kept as the fallback). Several videos per concept so the app infers which values stay fixed (unnecessary once every variable can change). Locking a variable to its video's value (may come later if ideas drift).
+**Rejected.** A shot-and-label detector such as Google Video Intelligence (shots, objects, speech and text, but no format, moment or audience). Concepts written by hand only (the original D654; kept as the fallback). Several videos per concept so the app infers which values stay fixed (unnecessary once every variable can change). Locking a variable to its video's value (may come later if ideas drift).
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9.
 
-### D651 — Categories and concepts are a one-time setup in the admin; team members only use them *(recorded 2026-12-15; refines D649, D650)*
+### D659 — Categories and concepts are a one-time setup in the admin; team members only use them *(recorded 2026-12-15; refines D657, D658)*
 
 **Decision.** A category, its variables and its concepts are all set up in `/admin` by a super admin, in practice the designer given that access. Team members making reels choose from the concepts that exist and do not add or change them, for now. Categories, concepts, example clips and ideas are seen only by the team that makes reels; a brand's own people see the finished reel through the review link and nothing else.
 
@@ -10590,9 +10590,9 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §2, §9.
 
-### D652 — A category's fields are proposed from sample reels, as a second phase *(recorded 2026-12-15; refines D649, D651)*
+### D660 — A category's fields are proposed from sample reels, as a second phase *(recorded 2026-12-15; refines D657, D659)*
 
-**Decision.** Setting up a new category includes the app proposing its fields from several sample reels: what stays the same becomes a fixed detail, what differs from reel to reel becomes a variable. The super admin checks and saves; nothing is saved before that. Each sample reel can then be drafted into a first concept (D650). It is built in two phases: phase 1 has fields typed in by hand with Skin seeded; phase 2 adds the proposal.
+**Decision.** Setting up a new category includes the app proposing its fields from several sample reels: what stays the same becomes a fixed detail, what differs from reel to reel becomes a variable. The super admin checks and saves; nothing is saved before that. Each sample reel can then be drafted into a first concept (D658). It is built in two phases: phase 1 has fields typed in by hand with Skin seeded; phase 2 adds the proposal.
 
 **Why.** Deciding what a category asks is as hard to do from a blank page as writing a concept, and it shapes every reel in the category. Phase 1 is useful alone because Skin's fields exist, and it proves the video reading on one reel before it is asked to compare several.
 
@@ -10600,9 +10600,9 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §2, §9.
 
-### D653 — A concept's video is read by Gemini, on cuts the app measures itself *(recorded 2026-12-16; refines D650)*
+### D661 — A concept's video is read by Gemini, on cuts the app measures itself *(recorded 2026-12-16; refines D658)*
 
-**Decision.** The model that watches a concept's video is Gemini, the provider the app already uses. Twelve Labs (Pegasus), named in D650 as the fallback, is not adopted. The reading has two parts: the app measures the video's length and the seconds where the picture cuts, and the model, told both, describes each shot. A beat starts at 0 or on a measured cut, and there is at most one beat per shot. A beat's label comes from a fixed list: HOOK, INTRO, STORY, STEP, BODY, PAYOFF, OUTRO. "On screen" is a person when any person is visible, including from behind; hands only when only hands or arms appear; nobody otherwise. Which Gemini model reads the video is not decided.
+**Decision.** The model that watches a concept's video is Gemini, the provider the app already uses. Twelve Labs (Pegasus), named in D658 as the fallback, is not adopted. The reading has two parts: the app measures the video's length and the seconds where the picture cuts, and the model, told both, describes each shot. A beat starts at 0 or on a measured cut, and there is at most one beat per shot. A beat's label comes from a fixed list: HOOK, INTRO, STORY, STEP, BODY, PAYOFF, OUTRO. "On screen" is a person when any person is visible, including from behind; hands only when only hands or arms appear; nobody otherwise. Which Gemini model reads the video is not decided.
 
 **Why.** A test on 2026-12-16 sent the same reels and instructions to two Gemini models and to Twelve Labs. All three returned a complete draft; Twelve Labs was no more accurate and 7 to 17 seconds slower, and would add a provider and a key. Left alone, every model merged shots or drifted on times, and one placed three beats in a clip with no cuts; with the length and cuts supplied, all three put every beat on the exact cut. Models also invented beat labels until given a list, and disagreed on who is on screen until given a rule. The evidence is small (two videos, one skin reel), so the spec lists what it does not settle.
 
@@ -10610,9 +10610,9 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §9, §11, §12.
 
-### D654 — Make it ends a template reel as a finished clip or on the canvas, picked per reel *(recorded 2026-12-16; refines D648; replaced by D657)*
+### D662 — Make it ends a template reel as a finished clip or on the canvas, picked per reel *(recorded 2026-12-16; refines D656; replaced by D665)*
 
-**Decision.** The template flow has one set of steps and two endings. Make it shows both with their costs, and the person picks one for each reel. Finished clip: the app makes the clip from the board's shots (one 15 s generation, or 2 × 8 s joined on a time jump), and a Review step approves it or makes it again. On the canvas: the script lands on the canvas and every composite starts, as D648. The script is approved automatically either way. Open: the length of a template reel, where an approved clip goes, the voice across two generations, a logo end card.
+**Decision.** The template flow has one set of steps and two endings. Make it shows both with their costs, and the person picks one for each reel. Finished clip: the app makes the clip from the board's shots (one 15 s generation, or 2 × 8 s joined on a time jump), and a Review step approves it or makes it again. On the canvas: the script lands on the canvas and every composite starts, as D656. The script is approved automatically either way. Open: the length of a template reel, where an approved clip goes, the voice across two generations, a logo end card.
 
 **Why.** The clip ending was drawn as a separate variation, but its first four steps were the same screens. One flow keeps both uses: many quick reels with almost no edits, and reels that deserve work by hand.
 
@@ -10620,7 +10620,7 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §8, §12.
 
-### D655 — Every template reel is about 20 s *(recorded 2026-12-16; refines D646 and D654)*
+### D663 — Every template reel is about 20 s *(recorded 2026-12-16; refines D654 and D662)*
 
 **Decision.** A reel made from a template is written at about 20 s, whatever its concept. A concept's example clip keeps its own video's length. As a finished clip it is one generation of about 20 s, or two joined on a time jump (the mockups show 12 s + 8 s).
 
@@ -10630,7 +10630,7 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §7, §8, §12, §13.
 
-### D656 — Template reels are kept in a Reels list, under their brand and across brands on the home page *(recorded 2026-12-16; refines D646 and D654)*
+### D664 — Template reels are kept in a Reels list, under their brand and across brands on the home page *(recorded 2026-12-16; refines D654 and D662)*
 
 **Decision.** Every ticked idea becomes a saved reel straight away, with its own state. The Reels list groups reels by who they wait for: needs you, the app is working, done. It belongs to a brand (a tab next to Scripts), and the home page shows the same list for every brand the person can open (a tab next to Recent). Opening a reel goes to the step it is waiting at. Make it is still pressed on the board.
 
@@ -10640,31 +10640,31 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §12, §13.
 
-### D657 — Make it makes a template reel's clip, and that is the end *(recorded 2026-12-16; replaces D654, and D648's canvas hand-off)*
+### D665 — Make it makes a template reel's clip, and that is the end *(recorded 2026-12-16; replaces D662, and D656's canvas hand-off)*
 
 **Decision.** Pressing Make it on a rough board makes that reel's clip: one generation of about 20 s, or two joined on a time jump. When the clip is made the reel is done and sits under Done in the Reels list. A template reel is never sent to the canvas, and there is no Review step after the clip. The cost is shown before Make it spends, and pressing it is the only approval.
 
-**Why.** Cyril's call, the same day as D654: every reel has to be made, so an ending that produces no reel is not an ending, and a review step after the clip is not wanted. One ending is also less to build before the question that matters can be answered: can a video be made from a template instead of a script.
+**Why.** Cyril's call, the same day as D662: every reel has to be made, so an ending that produces no reel is not an ending, and a review step after the clip is not wanted. One ending is also less to build before the question that matters can be answered: can a video be made from a template instead of a script.
 
-**Rejected.** Two endings picked per reel (D654). The canvas alone (D648): it leaves the video to be made by hand. Keeping Review after the clip.
+**Rejected.** Two endings picked per reel (D662). The canvas alone (D656): it leaves the video to be made by hand. Keeping Review after the clip.
 
 **Open.** Whether one generation holds the product, the face and the room across the board's shots is untested, and there is now no canvas route to fall back on. Making a clip again has no button without Review. Where a made clip goes after the Reels list.
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §8, §12, §13.
 
-### D658 — A made template reel is sent for client review, or made again after redrawing its board or a shot *(recorded 2026-12-16; refines D657)*
+### D666 — A made template reel is sent for client review, or made again after redrawing its board or a shot *(recorded 2026-12-16; refines D665)*
 
 **Decision.** A made reel has two actions. Send for client review puts its clip on the brand's existing client review link (D310). Make it again opens the reel's board, where the person can redraw one shot, redraw the whole board or edit a shot's words, and then press Make it with the cost shown.
 
-**Why.** Cyril's call. D657 removed the Review step and left a made clip with nowhere to go and no way to redo one that came out wrong. The review link already exists and is where a brand sees videos; fixing a clip belongs on the board, which is the cheap place to change a reel.
+**Why.** Cyril's call. D665 removed the Review step and left a made clip with nowhere to go and no way to redo one that came out wrong. The review link already exists and is where a brand sees videos; fixing a clip belongs on the board, which is the cheap place to change a reel.
 
-**Rejected.** A separate Review step with its own approve button (removed by D657). A new list of videos for made clips. Making again without going through the board (the same board would give the same fault).
+**Rejected.** A separate Review step with its own approve button (removed by D665). A new list of videos for made clips. Making again without going through the board (the same board would give the same fault).
 
 **Open.** Whether the earlier clip is kept when a reel is made again, and which one the review link shows. Whether one of two generations can be made again alone.
 
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §7, §8, §12, §13.
 
-### D659 — Every clip made for a template reel is kept as a version *(recorded 2026-12-16; refines D658)*
+### D667 — Every clip made for a template reel is kept as a version *(recorded 2026-12-16; refines D666)*
 
 **Decision.** Making a reel again adds a version of its clip and never replaces the earlier one. A reel keeps every generation, the way a node on the canvas keeps its versions. The client review link shows the latest version. Only clips are versioned for now; a redrawn board is not.
 
@@ -10675,17 +10675,17 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 **Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §8, §12.
 
 
-### D660 — A brand's products are a table of their own, `client_products` *(recorded 2026-12-17; refines D645)*
+### D668 — A brand's products are a table of their own, `client_products` *(recorded 2026-12-17; refines D653)*
 
 **Decision.** A brand's products live in a new table, `client_products`: one row per product, with its category, name and product type, and its pictures and details as jsonb on the row. A product belongs to one brand and one agency, and two products of a brand can't share a name. Every reel made from a template reuses the product.
 
-**Why.** A product is a new thing with its own life: it is added, changed over time and reused by every reel. The brand kit's Products section is only loose pictures, and a script's products live inside that script (D446); neither holds details. The pictures and details sit on the row because they are always loaded, ordered and saved together with the product, as a category's fields are (D649).
+**Why.** A product is a new thing with its own life: it is added, changed over time and reused by every reel. The brand kit's Products section is only loose pictures, and a script's products live inside that script (D446); neither holds details. The pictures and details sit on the row because they are always loaded, ordered and saved together with the product, as a category's fields are (D657).
 
 **Rejected.** Columns on the brand kit (one value per brand, but a brand has many products). A table for pictures and another for answers (two joins and three writes for no query that needs them). Reusing a script's products (they belong to the script and hold no details).
 
 **Originated →** [2026-12-17-template-reels-add-product-design.md](2026-12-17-template-reels-add-product-design.md) §4, §6; [2026-12-16-template-reels-database-schema.md](2026-12-16-template-reels-database-schema.md) Slice 2.
 
-### D661 — Fill in details reads the uploaded pictures and the brand KB in the background; a person's answer is never overwritten; the category is never editable *(recorded 2026-12-17; refines D645)*
+### D669 — Fill in details reads the uploaded pictures and the brand KB in the background; a person's answer is never overwritten; the category is never editable *(recorded 2026-12-17; refines D653)*
 
 **Decision.** Fill in details runs in the background and reads two things: the pictures the person uploaded and the brand KB. It does not search the brand's website. Each answer keeps where it came from, and what the app first found stays next to a person's change. Pressing it again never changes an answer the person set, a name or product type they changed, or a "for the reels" value they added or removed. The product type can be changed, from the category's own list. The category can't be changed, before or after saving, because every detail on the product belongs to it: a different category is a different product. In this slice a product is added by upload only; the product page link is shown switched off, marked coming soon.
 
@@ -10697,9 +10697,9 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-17-template-reels-add-product-design.md](2026-12-17-template-reels-add-product-design.md) §4, §7, §8.
 
-### D662 — A concept is a shot sheet read from its video; it no longer lists variables *(recorded 2026-12-18; refines D646, D650, D653)*
+### D670 — A concept is a shot sheet read from its video; it no longer lists variables *(recorded 2026-12-18; refines D654, D658, D661)*
 
-**Decision.** A concept keeps everything the app reads from its video, shot by shot: the beat, its job, how the shot begins, the camera, the light, the framing, the movement, where the product is in frame, and what the sample itself showed. Every reel made from the concept keeps the beat order, the job, how each shot begins, the camera and the light as written. The framing, the movement and the product in frame are a guide that each reel films again with its own product. What the sample showed is kept for reference and replaced in every reel. A concept no longer lists the variables it uses, and its beats no longer name the variables they draw on. One video still makes one concept (D650), read on measured cuts (D653).
+**Decision.** A concept keeps everything the app reads from its video, shot by shot: the beat, its job, how the shot begins, the camera, the light, the framing, the movement, where the product is in frame, and what the sample itself showed. Every reel made from the concept keeps the beat order, the job, how each shot begins, the camera and the light as written. The framing, the movement and the product in frame are a guide that each reel films again with its own product. What the sample showed is kept for reference and replaced in every reel. A concept no longer lists the variables it uses, and its beats no longer name the variables they draw on. One video still makes one concept (D658), read on measured cuts (D661).
 
 **Why.** Cyril's call after the spike (2026-12-18): "the detailed version is very important, I want all that to go into the concept". The camera work and the order of the story are what make a sample worth using, and a one-line "kind of shot" lost them. The per-concept variable list made setup harder and did not make ideas better; ideas came out alike or off the product's true use.
 
@@ -10709,21 +10709,21 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §2, §4; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9, §12.
 
-### D663 — Ideas differ by angle, marked on the category; a category also holds rules for every reel *(recorded 2026-12-18; refines D645, D646, D649, D650)*
+### D671 — Ideas differ by angle, marked on the category; a category also holds rules for every reel *(recorded 2026-12-18; refines D653, D654, D657, D658)*
 
-**Decision.** A category marks which of its details give an idea its **angle**. For Skin: who the reel is for, the concern, and the moment of use. Each idea takes one answer from each, from the product's own details, and tells the concept's shots from that angle; two ideas for a product never share an angle. A category also holds a short list of **rules** true of every reel in it, whatever the concept (Skin starts with five: the true order of steps; the face is shown when the product goes on the face; only what a camera can see; with the sound off the product type is still clear; a product fact is said only in a spoken line, only if it is in the product's details, and in plain words). Details keep being fixed or variable (changed the same day by D666).
+**Decision.** A category marks which of its details give an idea its **angle**. For Skin: who the reel is for, the concern, and the moment of use. Each idea takes one answer from each, from the product's own details, and tells the concept's shots from that angle; two ideas for a product never share an angle. A category also holds a short list of **rules** true of every reel in it, whatever the concept (Skin starts with five: the true order of steps; the face is shown when the product goes on the face; only what a camera can see; with the sound off the product type is still clear; a product fact is said only in a spoken line, only if it is in the product's details, and in plain words). Details keep being fixed or variable (changed the same day by D674).
 
 **Why.** Without something that differs by design, ideas for one product repeat. The angle gives that with one setting per category, not one list per concept. The rules came from what went wrong in the spike: a face wash filmed with no face, steps out of order.
 
-**Rejected.** A list of variables on each concept (D650): more setup, no better ideas. No structure at all: ideas repeated each other.
+**Rejected.** A list of variables on each concept (D658): more setup, no better ideas. No structure at all: ideas repeated each other.
 
 **Open.** What to show when a product has too few answers for three different angles. Whether "visible on camera" and "skin type" should also give the angle. Whether a concept can still be hidden for a product type (kept for now).
 
 **Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §2, §4; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9, §12.
 
-### D664 — A person can type a story at the ideas step, and an idea is built around it *(recorded 2026-12-18; refines D646)*
+### D672 — A person can type a story at the ideas step, and an idea is built around it *(recorded 2026-12-18; refines D654)*
 
-**Decision.** The ideas step has an optional box for a story: one line about a real person or moment. Each line typed gets its own idea, built on the picked concept's shots, and that idea shows the story it came from. With the box empty, ideas come from the angle alone (D663). Stories are typed each time; nothing is saved as a list.
+**Decision.** The ideas step has an optional box for a story: one line about a real person or moment. Each line typed gets its own idea, built on the picked concept's shots, and that idea shows the story it came from. With the box empty, ideas come from the angle alone (D671). Stories are typed each time; nothing is saved as a list.
 
 **Why.** Cyril's question was where the lever for interesting ideas is. In the spike three typed stories gave three clearly different reels from one concept and one product, which the angle alone did not. A designer's one line is cheap to give and carries what a model does not invent.
 
@@ -10733,7 +10733,7 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 
 **Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §2, §4; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §12.
 
-### D665 — The rough board shows each shot's sketch with its full details, edited in place *(recorded 2026-12-18; refines D647, D657, D658)*
+### D673 — The rough board shows each shot's sketch with its full details, edited in place *(recorded 2026-12-18; refines D655, D665, D666)*
 
 **Decision.** On the rough board each shot has its sketch and, beside it, everything the clip is made from: seconds, what happens, framing, movement, product in frame, how it begins, camera, light, sound, the spoken line and who says it. Any of it is changed by clicking the text; there are no text boxes. What is written there is what the clip is made from, so a correction reaches the clip without another step.
 
@@ -10747,35 +10747,35 @@ Text taken from the concept (how it begins, camera, light) can be changed here t
 
 **Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §3, §4; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §7, §12.
 
-### D666 — A category's details are one list; fixed and variable go, only the angle tick stays *(recorded 2026-12-18; refines D645, D649, D663)*
+### D674 — A category's details are one list; fixed and variable go, only the angle tick stays *(recorded 2026-12-18; refines D653, D657, D671)*
 
-**Decision.** A category asks for one list of details about a product. A detail has a name, a hint for the app, and a tick for whether it gives the angle (D663). It is no longer marked fixed or variable. A detail can still hold several answers for a product (three concerns, three moments of use); that is a property of the answer, not a setting on the category. On screen the list is called **Product details**, and each detail reads "Same in every idea" or "Changes between ideas". Skin's list drops Skin type and Routine step, leaving nine: what it is, product type, key ingredient, can't claim, where to buy, visible on camera, and the three that change between ideas (who, concern, moment of use).
+**Decision.** A category asks for one list of details about a product. A detail has a name, a hint for the app, and a tick for whether it gives the angle (D671). It is no longer marked fixed or variable. A detail can still hold several answers for a product (three concerns, three moments of use); that is a property of the answer, not a setting on the category. On screen the list is called **Product details**, and each detail reads "Same in every idea" or "Changes between ideas". Skin's list drops Skin type and Routine step, leaving nine: what it is, product type, key ingredient, can't claim, where to buy, visible on camera, and the three that change between ideas (who, concern, moment of use).
 
 **Why.** Cyril asked to simplify the list to what the spike used. In the spike the fixed or variable mark did nothing once ideas came from the angle: every detail was passed to the idea as it was, and only the three angle details were picked from.
 
 **Rejected.** Keeping both marks (two settings where one decides anything). Keeping Skin type and Routine step: in the spike Skin type shaped no idea or shot that we saw, and Routine step repeats Moment of use and the rule on the true order of steps (a read of the outputs, not a measured test). Calling the list a "product template": template already names the whole feature.
 
-**Open.** The built category page, the Add product page ("for the reels" rows) and the stored fields still carry fixed and variable; how they move is for the slice 1 rework's plan. The later phase that proposes a category's list from sample reels (D652) sorts details into fixed and variable and needs rethinking.
+**Open.** The built category page, the Add product page ("for the reels" rows) and the stored fields still carry fixed and variable; how they move is for the slice 1 rework's plan. The later phase that proposes a category's list from sample reels (D660) sorts details into fixed and variable and needs rethinking.
 
 **Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §2; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §9, §12.
 
-### D667 — A team member can add a concept while making a reel; a video from a link becomes its cover clip *(recorded 2026-12-18; refines D650, D651)*
+### D675 — A team member can add a concept while making a reel; a video from a link becomes its cover clip *(recorded 2026-12-18; refines D658, D659)*
 
 **Decision.** The concept step of making a reel has Add a concept: the person adds a video (upload, or a Pinterest pin link), the app reads it into a shot sheet, the person checks it, and it is added and picked. This is no longer for super admins only. A video brought in by a link is stored and shown as the concept's cover clip, like an uploaded one.
 
 **Why.** Cyril's calls, 2026-12-18. In the spike adding a concept from a sample in the middle of the flow was the natural moment: a person finds a reel they like and wants that format for this product now.
 
-**Rejected.** Concepts added only in the admin (D651): the person making the reel has to stop and ask.
+**Rejected.** Concepts added only in the admin (D659): the person making the reel has to stop and ask.
 
 **Open.** Whether a concept added this way is offered to every brand or only the brand it was added for. Whether a team member can also change or remove concepts, or only add them.
 
 **Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §3; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9, §12.
 
-### D668 — No concept is seeded; every concept comes from a video *(recorded 2026-12-18; refines D649, D650, D662)*
+### D676 — No concept is seeded; every concept comes from a video *(recorded 2026-12-18; refines D657, D658, D670)*
 
-**Decision.** The six Skin concepts seeded with the Templates admin are removed. A concept exists only once someone adds a video for it, by upload or a Pinterest link (D667), so every concept has a shot sheet and a cover clip. A concept can't be saved without a video. Skin keeps its seeded product details and rules, starts with no concepts, and can be switched on once it has at least one.
+**Decision.** The six Skin concepts seeded with the Templates admin are removed. A concept exists only once someone adds a video for it, by upload or a Pinterest link (D675), so every concept has a shot sheet and a cover clip. A concept can't be saved without a video. Skin keeps its seeded product details and rules, starts with no concepts, and can be switched on once it has at least one.
 
-**Why.** Cyril's call, 2026-12-18. A concept is now a shot sheet read from a video (D662), and a seeded concept has no video to read, so it would be a concept in name only. Adding one from a link takes a minute.
+**Why.** Cyril's call, 2026-12-18. A concept is now a shot sheet read from a video (D670), and a seeded concept has no video to read, so it would be a concept in name only. Adding one from a link takes a minute.
 
 **Rejected.** Keeping the seeded concepts hidden until a video is added (rows nobody can use). Drafting a shot sheet from a one-line idea, as the spike did for typed-in concepts (camera work invented by a model, which is the part a sample is for).
 
@@ -10783,7 +10783,7 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Originated →** [2026-12-18-template-reels-rework-design.md](2026-12-18-template-reels-rework-design.md) §4, §7; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9, §12.
 
-### D669 — What a concept and a category must have before they are saved or switched on *(recorded 2026-12-18; refines D662, D663)*
+### D677 — What a concept and a category must have before they are saved or switched on *(recorded 2026-12-18; refines D670, D671)*
 
 **Decision.** Saving a concept needs every shot to have a label, a job and a kept row; the filmed-again row may be empty. A category can be switched on only once it has a concept. Rules have no limit the page mentions (a safety stop at 100); a note shows past eight. A video with more than one place gets a warning, and nothing is blocked.
 
@@ -10791,11 +10791,11 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Rejected.** Every cell required (the reading sometimes leaves one thin). A hard cap on rules (only five were tried). Blocking a video with two places.
 
-**Refines.** D662, D663.
+**Refines.** D670, D671.
 
 **Originated →** [2026-12-18-template-reels-rework-design.md](2026-12-18-template-reels-rework-design.md) §7.
 
-### D670 — A video is confirmed before it is read; a pin's own words are kept, unused *(recorded 2026-12-18; refines D667)*
+### D678 — A video is confirmed before it is read; a pin's own words are kept, unused *(recorded 2026-12-18; refines D675)*
 
 **Decision.** A video is uploaded or brought in from a pin. Either way, the admin sees what the app got and presses Read this video. The pin's link and who posted it show under the cover clip. Its title and description are stored and marked Not used, and are never given to the reading, the ideas or a reel.
 
@@ -10803,25 +10803,25 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Rejected.** Suggesting the product type from the pin's title. Passing the title to the reading. Both risk the sample's brand reaching a reel, and neither has been tested.
 
-**Refines.** D667.
+**Refines.** D675.
 
 **Originated →** [2026-12-18-template-reels-rework-design.md](2026-12-18-template-reels-rework-design.md) §4.
 
-### D671 — How the rework is stored *(recorded 2026-12-18; refines D649, D660)*
+### D679 — How the rework is stored *(recorded 2026-12-18; refines D657, D668)*
 
-**Decision.** A product's answers keep their two stored groups. They are converted once, when the product opens (and again on save): each answer goes to the group its detail's tick names. A list joined into one line is cut at 300 characters, and a line made into a list value at 80. When a list becomes a line, its removed values and each value's source are dropped. A removed detail's answers stay on the product row and are never shown. Getting and measuring a concept's video (the pull) is a background job of kind `template-clip-pull`, and it records no cost. A pin is fetched as D672 says, with no Apify fallback. What the reading left out is stored with the concept (`left_out`).
+**Decision.** A product's answers keep their two stored groups. They are converted once, when the product opens (and again on save): each answer goes to the group its detail's tick names. A list joined into one line is cut at 300 characters, and a line made into a list value at 80. When a list becomes a line, its removed values and each value's source are dropped. A removed detail's answers stay on the product row and are never shown. Getting and measuring a concept's video (the pull) is a background job of kind `template-clip-pull`, and it records no cost. A pin is fetched as D680 says, with no Apify fallback. What the reading left out is stored with the concept (`left_out`).
 
-**Why.** Converting when the product opens means the migration rewrites no product row. The pull can take a while, so it runs in the background. A request to the pin's page, checked as D672 says, is enough, and a paid fallback was not worth its cost.
+**Why.** Converting when the product opens means the migration rewrites no product row. The pull can take a while, so it runs in the background. A request to the pin's page, checked as D680 says, is enough, and a paid fallback was not worth its cost.
 
 **Open, for Cyril.** Whether the cut is acceptable: when a detail's tick changes, a long answer loses its end, and a list's removed values and sources are dropped.
 
 **Rejected.** Rewriting every product row in the migration (migration 0124 is one run with no way back for rows it rewrote).
 
-**Refines.** D649, D660.
+**Refines.** D657, D668.
 
 **Originated →** [2026-12-18-template-reels-1b-rework.md](../plans/2026-12-18-template-reels-1b-rework.md).
 
-### D672 — How a pin's video is fetched safely, and when a video enters a concept *(recorded 2026-12-18; refines D667, D670, D671)*
+### D680 — How a pin's video is fetched safely, and when a video enters a concept *(recorded 2026-12-18; refines D675, D678, D679)*
 
 **Decision.** A pin link's host must be on an explicit list of Pinterest's own domains, plus pin.it. Redirects are followed by hand, each hop checked against the list, at most 5. The video is only requested from v1.pinimg.com. A page is read up to 2 MB and a video up to 20 MB on every path, each with a time limit. A pin's stream is read by ffmpeg only after the app has fetched its playlists itself and found them plainly well-formed, finished (`#EXT-X-ENDLIST`), and naming only v1.pinimg.com addresses. The stored link drops its query string. A pulled video enters a concept's form only with the draft read from it, or by the admin's own choice.
 
@@ -10831,6 +10831,6 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Accepted risk, for Cyril to confirm.** ffmpeg fetches the playlists again itself, and would follow a redirect answered by v1.pinimg.com. It is limited to https, 20 MB and 120 s, and only a super admin can start it.
 
-**Refines.** D667, D670, D671.
+**Refines.** D675, D678, D679.
 
 **Originated →** the task reviews and the whole-branch review of slice 1b ([2026-12-18-template-reels-1b-rework.md](../plans/2026-12-18-template-reels-1b-rework.md)).

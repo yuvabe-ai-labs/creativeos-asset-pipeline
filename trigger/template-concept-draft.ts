@@ -1,5 +1,5 @@
 // trigger/template-concept-draft.ts
-// Reads one video into a concept draft for Admin › Templates (D650, D653): measures its length
+// Reads one video into a concept draft for Admin › Templates (D658, D661): measures its length
 // and cuts with ffmpeg, has Gemini describe it, and stores the cleaned draft as the result of the
 // background_jobs row the concept page polls. Nothing is saved as a concept here.
 //

@@ -1,11 +1,11 @@
--- A brand's products (D660, D661).
+-- A brand's products (D668, D669).
 -- Spec: docs/superpowers/specs/2026-12-17-template-reels-add-product-design.md
 --
 -- client_products: a product a brand sells, reused by every reel made from a template. It belongs to
 -- one category (template_categories) and the category is never changed once the product exists,
 -- because every detail on it is one of that category's fields; the product type can be changed.
 -- Its pictures and its details are jsonb on the row because they are loaded, ordered and saved
--- together with the product, as a category's fields are (D649):
+-- together with the product, as a category's fields are (D657):
 --   pictures: [{ "url": string }] in display order.
 --   details:  { "fixed":    { [fieldKey]: { "value", "source", "found" } },
 --               "variable": { [fieldKey]: { "values": [{ "value", "source" }], "removed": [string] } },

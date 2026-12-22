@@ -9,7 +9,7 @@ import { adminPageClass } from "@/components/admin/admin-page";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "New concept — Admin" };
 
-// Admin › Templates › a category › a new concept, added from one video (D650).
+// Admin › Templates › a category › a new concept, added from one video (D658).
 export default async function NewTemplateConceptPage({ params }: { params: Promise<{ id: string }> }) {
   await requireSuperAdmin();
   const { id } = await params;

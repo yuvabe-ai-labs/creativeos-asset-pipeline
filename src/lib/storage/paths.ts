@@ -374,7 +374,7 @@ export function pathForScriptPanel(args: { clientId: string; scriptId: string; s
   return `clients/${args.clientId}/scripts/${args.scriptId}/panels/${shot}/${name}`;
 }
 
-// ── Reel templates (D650) ──────────────────────────────────────────────
+// ── Reel templates (D658) ──────────────────────────────────────────────
 // A concept's example video. The first platform-level paths: a template belongs to no client,
 // so these do not sit under `clients/`.
 export const TEMPLATE_CLIPS_PREFIX = "templates/clips/";

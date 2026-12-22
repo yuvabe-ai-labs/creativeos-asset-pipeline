@@ -1,4 +1,4 @@
--- Reel templates, reworked: a concept is a shot sheet read from a video (D662, D663, D666, D668).
+-- Reel templates, reworked: a concept is a shot sheet read from a video (D670, D671, D674, D676).
 -- Spec: docs/superpowers/specs/2026-12-18-template-reels-rework-design.md
 --
 -- template_categories: gains `rules`, the short list of things true of every reel in the category.
@@ -9,7 +9,7 @@
 -- reading did not put in the sheet) and `source` (the pin a video came from: url, by, title,
 -- description; null for an upload). Loses `variables`: a concept no longer names any detail.
 -- No concept saved so far has a shot sheet, so all of them are deleted and every category is
--- switched off until it has a new one (D668). Their videos stay in storage, unused.
+-- switched off until it has a new one (D676). Their videos stay in storage, unused.
 --
 -- The block that deletes and rewrites runs once: it is skipped when `variables` is already gone.
 
@@ -25,7 +25,7 @@ do $$
 begin
   if exists (select 1 from information_schema.columns
              where table_schema = 'public' and table_name = 'template_concepts' and column_name = 'variables') then
-    -- No concept saved so far has a shot sheet (D668): seeded or drafted, all go.
+    -- No concept saved so far has a shot sheet (D676): seeded or drafted, all go.
     delete from template_concepts;
     update template_categories set active = false;
 

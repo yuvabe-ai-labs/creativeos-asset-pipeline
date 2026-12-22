@@ -2,7 +2,7 @@ import type { JobStatus } from "@/lib/jobs/types";
 import type { ConceptSource } from "../schema";
 import type { ConceptDraft } from "./clean";
 
-// Reading one video into a concept draft (D650). Pure: the browser and the server both use these.
+// Reading one video into a concept draft (D658). Pure: the browser and the server both use these.
 
 export type DraftJobInput = { categoryId: string; clipUrl: string; source: ConceptSource | null };
 

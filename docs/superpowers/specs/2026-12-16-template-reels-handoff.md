@@ -14,9 +14,9 @@ Short reels at scale: a product becomes up to 3 reels of about 20 s, from a temp
 | Slice | State |
 |---|---|
 | 1 · Templates admin | **Built**, reviewed. Migration `0119` applied on staging. Its concept page and category page were reworked by 1b. Not clicked through yet |
-| 2 · Add product | **Built**, reviewed. Migration `0120` **not applied yet**; Skin must be switched on in Admin › Templates. 1b changed its details rows (see 1b). Not clicked through yet |
-| 1b · Slice 1 rework (2026-12-18) | **Built**, reviewed task by task (17 commits on the branch, `b097fc2c` to `97ef99ec`). Concept page is a shot sheet read from a video, with a pin link or an upload (D662, D667, D669 to D672). Category page has one details list with angle ticks and rules (D663, D666). Migration `0124_reel_templates_shot_sheet.sql` **not applied**: it deletes every concept and switches every category off. A whole-branch review ran on 2026-12-20; its two must-fix findings are fixed. Not clicked through yet |
-| 3 · Concept, ideas, assets, rough boards, the Reels list | No design spec, no plan, not built. Now includes ideas by angle, the optional story (D664) and the board with full shot details (D665) |
+| 2 · Add product | **Built**, reviewed. Migration `0125` (written as `0120`, renamed on the merge with staging) **applied to staging** (Cyril, 2026-12-22); Skin must be switched on in Admin › Templates. 1b changed its details rows (see 1b). Not clicked through yet |
+| 1b · Slice 1 rework (2026-12-18) | **Built**, reviewed task by task (17 commits on the branch, `b097fc2c` to `97ef99ec`). Concept page is a shot sheet read from a video, with a pin link or an upload (D670, D675, D677 to D680). Category page has one details list with angle ticks and rules (D671, D674). Migration `0124_reel_templates_shot_sheet.sql` **not applied**: it deletes every concept and switches every category off. A whole-branch review ran on 2026-12-20; its two must-fix findings are fixed. Not clicked through yet |
+| 3 · Concept, ideas, assets, rough boards, the Reels list | No design spec, no plan, not built. Now includes ideas by angle, the optional story (D672) and the board with full shot details (D673) |
 | 4 · Make it: the clip, Send for client review, Make it again, clip versions | No design spec, no plan, not built. Hold its spec until the clip-quality test |
 
 Branch `feat/template-reels` in `.claude/worktrees/template-reels`. **Not pushed; ask before pushing.**
@@ -26,7 +26,7 @@ Branch `feat/template-reels` in `.claude/worktrees/template-reels`. **Not pushed
 | What | Where |
 |---|---|
 | Design spec | `docs/superpowers/specs/2026-12-09-template-reels-design.md` (§4 slice 2, §5–§7 slice 3, §8 slice 4) |
-| Decisions | D644–D672, roadmap §7. Next free: **D673** (staging has its own D644–D651; renumber on merge) |
+| Decisions | D652–D680, roadmap §7. Next free: **D681** (renumbered +8 from D644–D672 on 2026-12-22; staging holds D644–D651) |
 | What the spike found (2026-12-18) | `docs/superpowers/specs/2026-12-17-concept-to-reel-spike-findings.md`; as a page: https://claude.ai/artifact/W8HVm1qyLb5Vkcws5HinNU |
 | Screens | https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX, rows "Make a reel 1" to "5" and "Reels in progress" |
 | Slice 1b design spec and plan (approved 2026-12-18) | `docs/superpowers/specs/2026-12-18-template-reels-rework-design.md`, `docs/superpowers/plans/2026-12-18-template-reels-1b-rework.md` |
@@ -41,19 +41,19 @@ Branch `feat/template-reels` in `.claude/worktrees/template-reels`. **Not pushed
 
 ## Decided 2026-12-18, after the spike
 
-- **A concept is a shot sheet**, everything read from its video. It lists no variables (D662).
+- **A concept is a shot sheet**, everything read from its video. It lists no variables (D670).
 - **Ideas differ by angle**: who, concern, moment of use, ticked on the category. The category also
-  holds rules for every reel (D663).
-- **A typed story at the ideas step is optional.** No saved list of stories (D664).
-- **The rough board shows each shot's sketch with its full details**, edited in place (D665).
+  holds rules for every reel (D671).
+- **A typed story at the ideas step is optional.** No saved list of stories (D672).
+- **The rough board shows each shot's sketch with its full details**, edited in place (D673).
   Text from the concept can be changed there too, for that reel only.
 - **A category's details are one list** ("Product details"): no fixed or variable, only a tick for
-  what changes between ideas. Skin drops Skin type and Routine step: nine details (D666). Migration
+  what changes between ideas. Skin drops Skin type and Routine step: nine details (D674). Migration
   `0124` does this to the seeded Skin category, and Add product shows Visible on camera as one line and
   three rows under "For the reels".
 - **A team member can add a concept while making a reel**, and a video from a pin link is stored as
-  the concept's cover clip (D667). Changes D651.
-- **No concept is seeded** (D668): the six seeded Skin concepts are removed; every concept comes
+  the concept's cover clip (D675). Changes D659.
+- **No concept is seeded** (D676): the six seeded Skin concepts are removed; every concept comes
   from a video. Skin can't be switched on until it has one.
 - The spec's §5, §7, §9 and §12 are revised for these. Cyril approved the rework spec on 2026-12-18.
 - The mockups are redrawn: boards 2a, 2b, 3a, 3c (set up) and 2a, 4a (make a reel), and the To do board.
@@ -64,8 +64,8 @@ Branch `feat/template-reels` in `.claude/worktrees/template-reels`. **Not pushed
 
 Cyril does, in order:
 
-1. Apply `0120` (still owed from slice 2), then `0124`, to staging **before** running this branch.
-   `0124` deletes every concept and switches every category off; that is decided (D668) and cannot
+1. `0119`, `0125` and `0124` are applied to staging (Cyril, 2026-12-22). Production still needs all three.
+   `0124` deletes every concept and switches every category off; that is decided (D676) and cannot
    be rolled back. Verify queries are in `docs/auth-production-migration.md`, section "Migration 0124"
    (Skin: `false, 9, 5`; 0 concepts).
 2. Deploy the Trigger.dev tasks: `template-clip-pull` (new), `template-concept-draft` and `product-read`.
@@ -82,19 +82,20 @@ Then, one slice at a time:
 
 ## Decided 2026-12-16, easy to get wrong
 
-- **No canvas and no Review step** in this flow (D657). Make it only makes the clip.
+- **No canvas and no Review step** in this flow (D665). Make it only makes the clip.
 - A made reel has **Send for client review** (the existing review link) and **Make it again**, which
-  opens the board to redraw one shot or the whole board (D658).
+  opens the board to redraw one shot or the whole board (D666).
 - **Every clip made is kept as a version**, like on the canvas, for evals. The review link shows the
-  latest. Boards are not versioned (D659).
+  latest. Boards are not versioned (D667).
 
 ## Rules for building
 
 - Start every shell command with `cd "/c/Users/cyril varghese/code/canvas-apps/asset-pipleline/.claude/worktrees/template-reels"`
   (a lower-case `c:` folder breaks every vitest file).
-- Cyril applies migrations; never run SQL. Next free migration number is `0125`; check origin/staging
-  first (it took `0121` to `0123` while 1b was built). This branch's `0120_client_products.sql` shares
-  its number with staging's `0120_ai_gpt_6_2_sol_model.sql`: renumber on merge.
+- Cyril applies migrations; never run SQL. Next free migration number is `0126`; check origin/staging
+  first. `0125_client_products.sql` was `0120` until the 2026-12-22 merge with staging, which had taken
+  `0120` to `0123`. The same merge moved this work's decisions from D644–D672 to D652–D680 (+8),
+  because staging had taken D644–D651; commit messages before it still use the old numbers. Next ADR D681.
 - Never commit `.env.example` or `.env.local`. Never copy from `spikes/`.
 - Run locally from the worktree with `npm run dev` (app + Trigger.dev worker); `.env.local` points at staging.
 - The canvas is public: read its live version right before publishing. Patch
@@ -126,7 +127,7 @@ Then, one slice at a time:
 - Checked: `tsc` clean, lint clean on the 71 files touched, the whole vitest suite passes except the
   four old failures below (many route tests time out when the suite runs in parallel on this
   machine; they pass when run one file at a time).
-- **Not done: the click-through** (plan Task 9, step 4). It needs `0120` applied and Skin switched on.
+- **Not done: the click-through** (plan Task 9, step 4). It needs `0125` applied and Skin switched on.
 - Calls made while building, for Cyril to confirm: a saved product whose category was later switched
   off still shows its details; wording nobody specified ("Saved", "Keep what's here" / "Replace",
   "Couldn't upload"); the picture grid is shared with the script page, so the first picture is marked
@@ -152,7 +153,7 @@ Then, one slice at a time:
   `0173b7fb`. Not pushed. A whole-branch review ran on 2026-12-20; its fixes are commit `e71f6373`
   (code) and the docs commit after it.
 - The migration is `0124_reel_templates_shot_sheet.sql` (not `0121`: staging took `0121` to `0123`).
-  **Not applied.** ADRs added: D669 to D672.
+  **Not applied.** ADRs added: D677 to D680.
 - New Trigger.dev task `template-clip-pull` (needs a deploy, with `template-concept-draft` and
   `product-read`). New job kind `template-clip-pull` (no migration needed for it). The reading's prompt
   is now `template-concept-draft` version 2.0.0.
@@ -198,7 +199,7 @@ Then, one slice at a time:
 - A pulled video enters the concept's form only with the draft read from it, or by the admin's own
   choice (Fill it in by hand under the check, or Read this video on a concept with no video yet), not
   when it arrives as the plan said: otherwise Use another video, a failed second pull or a failed
-  reading could save a concept whose video does not match its shot sheet (D672). While a reading runs
+  reading could save a concept whose video does not match its shot sheet (D680). While a reading runs
   the page shows the video being read; Try again reads that video again.
 - A product's answers are converted once when the product opens (and again on save), not at every
   read: otherwise clearing or editing a converted answer misbehaved.
@@ -215,11 +216,11 @@ Then, one slice at a time:
 
 1. A list answer joined into one line is cut at 300 characters, and a one-line answer turned into a
    list value is cut at 80, when an admin changes a tick and the product is next saved. The spec says
-   "nothing is lost". Built as the plan's call says; no product row exists yet (`0120` is unapplied),
+   "nothing is lost". Built as the plan's call says; no product row exists yet (`0125` is unapplied),
    so nothing real is at risk today. Should the limits stretch for converted answers?
 2. On a saved concept, Replace video takes a file only; there is no way to replace it from a pin link,
    and no way to replace the video without a new reading. Wanted?
-3. Accepted risk on the pin's stream path (D672): ffmpeg fetches the stream's playlists a second time itself,
+3. Accepted risk on the pin's stream path (D680): ffmpeg fetches the stream's playlists a second time itself,
    and would follow a redirect if a `v1.pinimg.com` address answered with one. Closing it means the app
    downloading the stream itself. Accept for now, or drop the stream path (a pin whose 720p file has no
    sound would then be refused)?
@@ -259,4 +260,4 @@ that blocks a merge. What is still not fixed:
   length field shows a raw message; Replace video is briefly clickable as a reading starts.
 - Four tests fail in files this branch never touched: `with-team.test.ts` (2), `model-page.test.tsx`,
   `video-edit/route.test.ts`.
-- The branch is 14 commits behind origin/staging, whose own D644–D651 clash with ours: renumber on merge.
+- The branch is 14 commits behind origin/staging, whose own D652–D659 clash with ours: renumber on merge.

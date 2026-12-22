@@ -1,7 +1,7 @@
 import { emptyDetails } from "./answers";
 import type { AnswerSource, ClientProduct, FixedAnswer, ProductDetails, ProductPicture, ProductSummary, VariableAnswer } from "./schema";
 
-// client_products rows (migration 0120) to the app's types. jsonb is read loosely: a value that is
+// client_products rows (migration 0125) to the app's types. jsonb is read loosely: a value that is
 // not the expected shape becomes empty, never a crash on the product page.
 
 export const PRODUCT_COLUMNS = "id, client_id, category_id, name, product_type, pictures, details";

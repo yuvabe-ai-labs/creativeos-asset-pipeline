@@ -1,7 +1,7 @@
 import type { RawConceptDraft } from "@/prompts/template-concept-draft";
 import { LIMITS, type ConceptBeat, type ConceptForm, type VideoMeasure } from "../schema";
 
-// D650, D653, D669 — the model's reading of a video, made safe to put in the concept form: every
+// D658, D661, D677 — the model's reading of a video, made safe to put in the concept form: every
 // beat on a cut the app measured, and everything inside the form's limits.
 
 export type ConceptDraft = Pick<ConceptForm, "name" | "idea" | "cameraStory" | "feel" | "lengthSeconds" | "onScreen" | "sound" | "beats" | "leftOut"> & {

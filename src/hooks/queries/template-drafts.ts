@@ -6,7 +6,7 @@ import { isNotFound } from "@/services/read-json";
 import type { DraftStatus } from "@/lib/templates/draft/types";
 import { isDraftLive } from "@/lib/templates/draft/view";
 
-// Admin › Templates: the reading of one video into a concept draft (D650), through TanStack
+// Admin › Templates: the reading of one video into a concept draft (D658), through TanStack
 // Query (D300). The keys are built here and nowhere else.
 export const templateDraftKeys = {
   status: (jobId: string) => ["template-draft", jobId] as const,

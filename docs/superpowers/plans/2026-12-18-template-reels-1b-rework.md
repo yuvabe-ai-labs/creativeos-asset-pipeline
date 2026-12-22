@@ -1,6 +1,6 @@
 # Template reels, slice 1b: the shot-sheet rework — Implementation Plan
 
-Built on 2026-12-18. Where this plan differs from the code (migration number 0124, the host list, confirm-before-form, convert-once), the handoff's "Changed from the plan" list and D672 are right.
+Built on 2026-12-18. Where this plan differs from the code (migration number 0124, the host list, confirm-before-form, convert-once), the handoff's "Changed from the plan" list and D680 are right.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -175,7 +175,7 @@ it("gives Skin nine details, three ticked, and five rules", () => {
 
 - [ ] **Step 2: Run it.** `npx vitest run src/lib/templates/migration-0121.test.ts` → FAIL (file missing).
 
-- [ ] **Step 3: Write the migration.** A header comment in the style of `0119` saying what changes and why (D662, D663, D666, D668), then:
+- [ ] **Step 3: Write the migration.** A header comment in the style of `0119` saying what changes and why (D670, D671, D674, D676), then:
 
 ```sql
 alter table template_categories add column if not exists rules text[] not null default '{}';
@@ -190,7 +190,7 @@ do $$
 begin
   if exists (select 1 from information_schema.columns
              where table_schema = 'public' and table_name = 'template_concepts' and column_name = 'variables') then
-    -- No concept saved so far has a shot sheet (D668): seeded or drafted, all go.
+    -- No concept saved so far has a shot sheet (D676): seeded or drafted, all go.
     delete from template_concepts;
     update template_categories set active = false;
 
@@ -223,14 +223,14 @@ notify pgrst, 'reload schema';
 
 - [ ] **Step 4: Run it.** Same command → PASS.
 
-- [ ] **Step 5: Update the docs.** `docs/database-schema.md`: bump "up to **0121**", and rewrite the `template_categories` and `template_concepts` entries (new columns, `variables` gone, the shape of `fields` and `beats`, `source = { url, by, title, description }` or null). `docs/auth-production-migration.md`: a "Migration 0121" section after 0120 with: apply after 0120 and **before** this code is deployed; it deletes every concept and switches every category off; verify with `select key, active, jsonb_array_length(fields), cardinality(rules) from template_categories;` (Skin: `false, 9, 5`) and `select count(*) from template_concepts;` (0); rollback is not possible for the deleted concepts, and that was decided (D668). The videos of deleted concepts stay in storage, unused.
+- [ ] **Step 5: Update the docs.** `docs/database-schema.md`: bump "up to **0121**", and rewrite the `template_categories` and `template_concepts` entries (new columns, `variables` gone, the shape of `fields` and `beats`, `source = { url, by, title, description }` or null). `docs/auth-production-migration.md`: a "Migration 0121" section after 0120 with: apply after 0120 and **before** this code is deployed; it deletes every concept and switches every category off; verify with `select key, active, jsonb_array_length(fields), cardinality(rules) from template_categories;` (Skin: `false, 9, 5`) and `select count(*) from template_concepts;` (0); rollback is not possible for the deleted concepts, and that was decided (D676). The videos of deleted concepts stay in storage, unused.
 
-- [ ] **Step 6: Append three decisions to the ADR log** (roadmap §7, after D668; if D669 is taken on `origin/staging`, use the next free numbers and say so in the commit), each as Decision / Why / Rejected / Refines / Originated:
-  - **D669 — What a concept and a category must have.** Save concept needs every shot's label, job and kept row; the filmed-again row may be empty. A category can be switched on only once it has a concept. Rules have no limit; a note shows past eight. A video with more than one place gets a warning, nothing is blocked. Rejected: every cell required (the reading sometimes leaves one thin); a hard cap on rules (only five were tried); blocking a two-place video. Refines D662, D663. Originated: rework spec §7.
-  - **D670 — A video is confirmed before it is read; a pin's own words are kept, unused.** Uploaded or brought in from a pin, the admin sees what the app got and presses Read this video. The pin's link and who posted it show under the cover clip; its title and description are stored and marked Not used, and are never given to the reading, ideas or a reel. Rejected: suggesting the product type from the title; passing the title to the reading (both risk the sample's brand reaching a reel; untested). Refines D667. Originated: rework spec §4.
-  - **D671 — How the rework is stored.** The Calls list above: product answers keep their stored groups and convert on read; removed details' answers are kept; the pull is a background job; no Apify fallback; `left_out` is stored. Rejected: rewriting every product row in the migration. Refines D649, D660. Originated: this plan.
+- [ ] **Step 6: Append three decisions to the ADR log** (roadmap §7, after D676; if D677 is taken on `origin/staging`, use the next free numbers and say so in the commit), each as Decision / Why / Rejected / Refines / Originated:
+  - **D677 — What a concept and a category must have.** Save concept needs every shot's label, job and kept row; the filmed-again row may be empty. A category can be switched on only once it has a concept. Rules have no limit; a note shows past eight. A video with more than one place gets a warning, nothing is blocked. Rejected: every cell required (the reading sometimes leaves one thin); a hard cap on rules (only five were tried); blocking a two-place video. Refines D670, D671. Originated: rework spec §7.
+  - **D678 — A video is confirmed before it is read; a pin's own words are kept, unused.** Uploaded or brought in from a pin, the admin sees what the app got and presses Read this video. The pin's link and who posted it show under the cover clip; its title and description are stored and marked Not used, and are never given to the reading, ideas or a reel. Rejected: suggesting the product type from the title; passing the title to the reading (both risk the sample's brand reaching a reel; untested). Refines D675. Originated: rework spec §4.
+  - **D679 — How the rework is stored.** The Calls list above: product answers keep their stored groups and convert on read; removed details' answers are kept; the pull is a background job; no Apify fallback; `left_out` is stored. Rejected: rewriting every product row in the migration. Refines D657, D668. Originated: this plan.
 
-- [ ] **Step 7: Commit.** Add the five files by path → `feat(templates): migration 0121, the shot-sheet shapes (D669–D671)`
+- [ ] **Step 7: Commit.** Add the five files by path → `feat(templates): migration 0121, the shot-sheet shapes (D677–D679)`
 
 ---
 

@@ -7,7 +7,7 @@ export const ON_SCREEN = ["person", "hands", "none"] as const;
 export type OnScreen = (typeof ON_SCREEN)[number];
 export const SOUND = ["voice", "music"] as const;
 export type Sound = (typeof SOUND)[number];
-/** The only labels a beat can have (D653); a label may repeat within a concept. */
+/** The only labels a beat can have (D661); a label may repeat within a concept. */
 export const BEAT_LABELS = ["HOOK", "INTRO", "STORY", "STEP", "BODY", "PAYOFF", "OUTRO"] as const;
 export type BeatLabel = (typeof BEAT_LABELS)[number];
 

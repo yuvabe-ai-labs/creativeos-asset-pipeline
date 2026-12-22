@@ -1,6 +1,6 @@
 # Database schema for Reels from a template (Templates admin, migration 0119)
 
-Companion to [the design spec](2026-12-09-template-reels-design.md) §9 and decisions D649–D656.
+Companion to [the design spec](2026-12-09-template-reels-design.md) §9 and decisions D657–D664.
 It covers slice 1 only, the Templates admin. Later slices (products, ideas, reels) will add their
 own tables and get their own section here when they are planned.
 
@@ -43,7 +43,7 @@ Both tables also have `created_at` and `updated_at`.
 { "label": "HOOK", "shot": "close-up, the avatar at the mirror with the product", "at": 0, "variables": ["moment_of_use", "who"] }
 ```
 
-- `label` is one of HOOK, INTRO, STORY, STEP, BODY, PAYOFF, OUTRO (D653). A label can repeat.
+- `label` is one of HOOK, INTRO, STORY, STEP, BODY, PAYOFF, OUTRO (D661). A label can repeat.
 - `at` is seconds into the example video, on a cut the app measured; `null` when there is no video.
 - `variables` are field keys: which of the concept's variables this beat shows.
 
@@ -67,10 +67,10 @@ Both tables also have `created_at` and `updated_at`.
 - **Beats and variables are lists inside the concept** for the same reason as fields: they only make
   sense together and are saved as one.
 - **A draft is not stored in these tables.** When the app reads a video, the result sits on the
-  background job until the super admin checks it and presses Save concept (D650). A reading nobody
+  background job until the super admin checks it and presses Save concept (D658). A reading nobody
   saves leaves nothing behind.
 - **`length_seconds` is the example clip's length**, not the length of reels made from it. Those are
-  about 20 seconds whatever it says (D655).
+  about 20 seconds whatever it says (D663).
 - **Locked down.** Row level security is on with no policies, so the browser cannot read or write
   either table directly. The app goes through the server, which checks for a super admin first.
 
@@ -113,12 +113,12 @@ Products and their answers, ideas, and the reels made from a concept belong to s
 have no tables yet. There is also no delete for a category or a concept in slice 1.
 
 
-## Slice 2: a brand's products (migration 0120)
+## Slice 2: a brand's products (migration 0125)
 
-Migration `0120_client_products.sql` adds one table, `client_products`: a product a brand sells,
+Migration `0125_client_products.sql` adds one table, `client_products`: a product a brand sells,
 which every reel made from a template reuses. Design:
 [2026-12-17-template-reels-add-product-design.md](2026-12-17-template-reels-add-product-design.md);
-decisions D660 and D661.
+decisions D668 and D669.
 
 It holds the brand and agency it belongs to (the pair must match a real client, so a product can't
 point across agencies), the category it was filled in for (never changed afterwards, and a category
@@ -138,9 +138,9 @@ person's change, so it can be compared later.
 
 **Why they are not tables.** The pictures and the details are always loaded, ordered and saved
 together with the product, never queried on their own, and their shape follows the category's
-fields, which a super admin can change. This is how a category's fields are kept too (D649). A
+fields, which a super admin can change. This is how a category's fields are kept too (D657). A
 picture table and an answer table would add two joins and a write in three places for no query
 that needs them.
 
 Applying and undoing it: [docs/auth-production-migration.md](../../auth-production-migration.md)
-under Migration 0120. Nothing else reads the table yet, so dropping it undoes it cleanly.
+under Migration 0125. Nothing else reads the table yet, so dropping it undoes it cleanly.

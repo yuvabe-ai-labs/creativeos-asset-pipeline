@@ -25,7 +25,7 @@
 - The app never invents a detail: an empty answer is Not found.
 
 **Calls made in this plan (flagged for Cyril):**
-- **One new table, `client_products`.** Pictures and details are jsonb on the row, not tables of their own: they are loaded, ordered and saved together with the product, as a category's fields are (D649).
+- **One new table, `client_products`.** Pictures and details are jsonb on the row, not tables of their own: they are loaded, ordered and saved together with the product, as a category's fields are (D657).
 - **The reading is two model calls**, not one: the category has to be known before its fields can be asked for. Both use `gemini-3.8-flash`, one constant (`PRODUCT_READ_MODEL`).
 - **Cost is recorded against the brand; no credits are taken (Cyril, 2026-12-17).** As the app's other readings do (D560), each model call records its provider cost, under the existing `image_analysis` type. Charging credits for every LLM call is a larger plan of its own (spec §8); do not add a credit check here.
 - **Limits:** 1 to 12 pictures, each up to 10 MB, jpg, jpeg, png or webp. Name up to 80 characters; a detail up to 300; a "for the reels" value up to 80, up to 12 per row.
@@ -50,7 +50,7 @@
 
 **Files:**
 - Create: `supabase/migrations/0120_client_products.sql`, `src/lib/products/migration-0120.test.ts`
-- Modify: `docs/database-schema.md` (bump to **0120**; add `### client_products`), `docs/auth-production-migration.md` (section "Migration 0120 — the brand's products (D660)": apply after 0119, verify queries, rollback `drop table client_products`), `docs/superpowers/specs/2026-12-16-template-reels-database-schema.md` (a "Slice 2" section: the table, the two jsonb shapes, why they are not tables), roadmap §7 (D660, D661 below)
+- Modify: `docs/database-schema.md` (bump to **0120**; add `### client_products`), `docs/auth-production-migration.md` (section "Migration 0120 — the brand's products (D668)": apply after 0119, verify queries, rollback `drop table client_products`), `docs/superpowers/specs/2026-12-16-template-reels-database-schema.md` (a "Slice 2" section: the table, the two jsonb shapes, why they are not tables), roadmap §7 (D668, D669 below)
 
 **Interfaces — Produces:**
 - `client_products(id uuid pk default gen_random_uuid(), org_id uuid not null, client_id uuid not null, category_id uuid not null → template_categories(id) on delete restrict, name text not null, product_type text not null, pictures jsonb not null default '[]' check array, details jsonb not null default '{}' check object, created_by → auth.users on delete set null, updated_by → auth.users on delete set null, created_at, updated_at, foreign key (client_id, org_id) references clients (id, org_id) on delete cascade)`
@@ -58,8 +58,8 @@
 - jsonb shapes: `pictures` is `[{ "url": string }]` in display order. `details` is `{ "fixed": { [fieldKey]: { "value", "source", "found" } }, "variable": { [fieldKey]: { "values": [{ "value", "source" }], "removed": [string] } }, "own": { "name": bool, "productType": bool } }`, where `source` is `"pictures" | "brand_kb" | "you" | null`.
 
 **ADRs to append (Decision / Why / Rejected / Refines / Originated):**
-- **D660 — A brand's products are a table of their own, `client_products`.** Why: a product is a new entity with its own lifecycle, reused by every reel; the brand kit's Products section is loose pictures and a script's products live in that script (D446), and neither holds details. Its pictures and details are jsonb on the row because they are loaded and saved whole. Rejected: columns on `brand_kit`; a picture table and an answer table; reusing a script's products. Refines D645.
-- **D661 — Fill in details reads the uploaded pictures and the brand KB in the background; a person's answer is never overwritten; the category is never editable.** Record with it: upload only (the product page link is a placeholder), no website search, each answer keeps its source and what the app first found, the product type can be changed and the category can't. Rejected: pictures pulled from a link (put off), a request the page waits on, an editable category. Refines D645.
+- **D668 — A brand's products are a table of their own, `client_products`.** Why: a product is a new entity with its own lifecycle, reused by every reel; the brand kit's Products section is loose pictures and a script's products live in that script (D446), and neither holds details. Its pictures and details are jsonb on the row because they are loaded and saved whole. Rejected: columns on `brand_kit`; a picture table and an answer table; reusing a script's products. Refines D653.
+- **D669 — Fill in details reads the uploaded pictures and the brand KB in the background; a person's answer is never overwritten; the category is never editable.** Record with it: upload only (the product page link is a placeholder), no website search, each answer keeps its source and what the app first found, the product type can be changed and the category can't. Rejected: pictures pulled from a link (put off), a request the page waits on, an editable category. Refines D653.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -84,7 +84,7 @@ it("adds the brand's products, re-runnable, tenant-safe and service role only", 
 - [ ] **Step 3: Write the migration**, header comment in the style of `0119_reel_templates.sql`.
 - [ ] **Step 4:** Update the four docs listed in Files.
 - [ ] **Step 5: Run** `npx vitest run src/lib/products/migration-0120.test.ts src/lib/db/schema-map.test.ts` → PASS.
-- [ ] **Step 6: Commit** — `feat(products): migration 0120 — the brand's products (D660)`
+- [ ] **Step 6: Commit** — `feat(products): migration 0120 — the brand's products (D668)`
 
 ---
 
@@ -357,7 +357,7 @@ it("lists only the categories that are switched on, in order", …)
 ```
 
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** the new tests, `npx vitest run src/lib/image-analysis src/lib/jobs` and the route-coverage test → PASS.
-- [ ] **Step 5: Commit** — `feat(products): Fill in details reads the pictures and the brand KB in the background (D661)`
+- [ ] **Step 5: Commit** — `feat(products): Fill in details reads the pictures and the brand KB in the background (D669)`
 
 ---
 

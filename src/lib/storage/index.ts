@@ -632,7 +632,7 @@ export async function uploadScriptPanel(args: {
   return _upload(path, args.body, args.contentType);
 }
 
-/** D650 — a signed upload for a concept's example video (Admin › Templates). */
+/** D658 — a signed upload for a concept's example video (Admin › Templates). */
 export async function signTemplateClip(args: { id: string; ext: string; contentType: string }): Promise<SignedUploadResult> {
   return _sign(pathForTemplateClip(args), args.contentType);
 }

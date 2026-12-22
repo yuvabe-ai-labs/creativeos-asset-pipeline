@@ -3,7 +3,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { PRODUCT_COLUMNS, SUMMARY_COLUMNS, toProduct, toSummary } from "@/lib/products/rows";
 import type { ClientProduct, ProductForm, ProductSummary } from "@/lib/products/schema";
 
-// A brand's products (migration 0120). Read and written through the service role by the
+// A brand's products (migration 0125). Read and written through the service role by the
 // /api/clients/[id]/products routes, which have already checked the caller may act on the brand.
 // Every query is scoped by client_id here too, so a product id from another brand is never reached.
 

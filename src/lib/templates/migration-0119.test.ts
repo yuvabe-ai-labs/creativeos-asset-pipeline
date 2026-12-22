@@ -31,6 +31,6 @@ describe("migration 0119", () => {
     expect(SQL.match(/"example": ""/g)).toHaveLength(16); // every seeded variable, none with a video value yet
     expect(SQL.match(/'music'/g)).toHaveLength(2); // the check constraint + Product hero
     expect(SQL.match(/"label": /g)).toHaveLength(36); // 6 + 6 + 6 + 6 + 5 + 7 beats
-    expect(SQL.match(/ 20,$/gm)).toHaveLength(6); // every seeded concept is 20 s until a video sets it (D655)
+    expect(SQL.match(/ 20,$/gm)).toHaveLength(6); // every seeded concept is 20 s until a video sets it (D663)
   });
 });

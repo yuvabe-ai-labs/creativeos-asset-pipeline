@@ -3,7 +3,7 @@ import { apiError, apiOk, withTryCatch } from "@/lib/api/route-helpers";
 import { getConceptDraftStatus } from "@/lib/templates/draft/status";
 
 // GET /api/admin/templates/drafts/:jobId → { status, phase, error, draft }
-// What the concept page polls while a video is read (D650). Super admin only.
+// What the concept page polls while a video is read (D658). Super admin only.
 export async function GET(_req: Request, { params }: { params: Promise<{ jobId: string }> }) {
   await requireSuperAdmin();
   const { jobId } = await params;

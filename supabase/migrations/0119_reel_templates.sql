@@ -1,4 +1,4 @@
--- Reel templates: categories and their concepts (D649–D651, D653, D655).
+-- Reel templates: categories and their concepts (D657–D659, D661, D663).
 -- Spec: docs/superpowers/specs/2026-12-09-template-reels-design.md §4, §5, §9
 --
 -- template_categories: a kind of product (Skin first) and what it asks about every product. Its
@@ -7,8 +7,8 @@
 -- template_concepts: a format of reel within a category, drafted from one video and checked by a
 -- super admin: its beats, and the variables it uses with the value its video shows. A row of its
 -- own because each is switched on and off, has a clip and is edited alone. length_seconds is the
--- example clip's length; reels written from a concept are about 20 s whatever it says (D655).
--- A draft read from a video is not stored here: it is a background_jobs result until saved (D650).
+-- example clip's length; reels written from a concept are about 20 s whatever it says (D663).
+-- A draft read from a video is not stored here: it is a background_jobs result until saved (D658).
 
 create table if not exists template_categories (
   id            uuid primary key default gen_random_uuid(),

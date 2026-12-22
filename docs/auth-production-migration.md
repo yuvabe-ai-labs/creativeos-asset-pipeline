@@ -2528,7 +2528,7 @@ select model_id, effective_from, jsonb_array_length(lines) from ai_model_prices 
 
 ---
 
-## Migration 0119 — reel templates (D649–D651, 2026-12-16)
+## Migration 0119 — reel templates (D657–D659, 2026-12-16)
 
 `supabase/migrations/0119_reel_templates.sql`. Paste into the Supabase SQL editor → Run, after 0118. Adds `template_categories` and `template_concepts`, and seeds the Skin category (switched off) with its 11 fields and 6 concepts. Re-running it never overwrites what a super admin has edited.
 
@@ -2551,9 +2551,9 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 ---
 
-## Migration 0120 — the brand's products (D660, 2026-12-17)
+## Migration 0125 — the brand's products (D668, 2026-12-17)
 
-`supabase/migrations/0120_client_products.sql`. Paste into the Supabase SQL editor → Run, after 0119. Adds `client_products`: a product a brand sells, with its pictures and details as jsonb on the row. Nothing is seeded. Re-running it changes nothing.
+`supabase/migrations/0125_client_products.sql`. Paste into the Supabase SQL editor → Run, after 0119 and before 0124. It was written as 0120 and renamed 0125 when the branch met staging, whose 0120 is GPT-6.2 Sol; its place in the order did not change, and it does not depend on 0124 or 0124 on it. Adds `client_products`: a product a brand sells, with its pictures and details as jsonb on the row. Nothing is seeded. Re-running it changes nothing.
 
 **Apply before the code deploys:** Add product and Choose an existing product read and write this table, and fail with an error without it. Nothing else in the app reads it.
 
@@ -2574,13 +2574,13 @@ select indexname from pg_indexes where tablename = 'client_products' order by in
 
 ---
 
-## Migration 0124 — the reel templates' shot sheet (D669–D671, 2026-12-18)
+## Migration 0124 — the reel templates' shot sheet (D677–D679, 2026-12-18)
 
-`supabase/migrations/0124_reel_templates_shot_sheet.sql`. Paste into the Supabase SQL editor → Run, after 0120. origin/staging holds 0121–0123 (unrelated AI-model migrations), which is why this one is 0124. This branch's `0120_client_products.sql` shares its number with staging's `0120_ai_gpt_6_2_sol_model.sql`, so one of them must be renumbered when the branch is merged.
+`supabase/migrations/0124_reel_templates_shot_sheet.sql`. Paste into the Supabase SQL editor → Run, after 0119. origin/staging holds 0120–0123 (unrelated AI-model migrations), which is why this one is 0124.
 
 Adds `rules` to `template_categories` and `camera_story`, `feel`, `left_out` and `source` to `template_concepts`, rewrites each category's details (`kind` becomes `changes`; Skin drops Skin type and Routine step and gets its five rules) and drops `template_concepts.variables`. **It deletes every concept and switches every category off.** Re-running it after that changes nothing.
 
-**Apply after 0120 and before this code is deployed:** the new code reads the new columns and the new shape of `fields`, and fails without them.
+**Apply after 0119 and before this code is deployed:** the new code reads the new columns and the new shape of `fields`, and fails without them.
 
 Until 0124 is applied, Admin › Templates and Add product show the app's error page, because the code reads the new columns.
 
@@ -2595,4 +2595,4 @@ select key, active, jsonb_array_length(fields), cardinality(rules) from template
 select count(*) from template_concepts;
 ```
 
-**Rollback:** not possible for the deleted concepts, and that was decided (D668). The videos of deleted concepts stay in storage, unused.
+**Rollback:** not possible for the deleted concepts, and that was decided (D676). The videos of deleted concepts stay in storage, unused.

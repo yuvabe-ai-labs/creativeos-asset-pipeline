@@ -5,7 +5,7 @@ import { publicUrlFor } from "@/lib/storage";
 import { isTemplateClipPath } from "@/lib/storage/paths";
 
 // POST /api/admin/templates/clips { path } → { clipUrl }
-// The last hop of a concept video's upload (D650). Nothing is stored here: a video belongs to a
+// The last hop of a concept video's upload (D658). Nothing is stored here: a video belongs to a
 // concept only when the admin saves the concept. The URL is built on the server from a path this
 // app could have signed, so the browser cannot hand back a file from anywhere else. Super admin only.
 

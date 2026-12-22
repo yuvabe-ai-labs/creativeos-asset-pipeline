@@ -10,7 +10,7 @@ import type { VideoMeasure } from "../schema";
 import { cleanConceptDraft, type ConceptDraft } from "./clean";
 import type { DraftJobInput } from "./types";
 
-// D650, D653 — the reading itself, run by the template-concept-draft task. The app measures the
+// D658, D661 — the reading itself, run by the template-concept-draft task. The app measures the
 // video, the model describes it, and the cleaned draft becomes the job's result. Nothing is saved
 // as a concept here: only the admin's Save does that. The cost is not recorded against any agency
 // (no `recordFor`): this is platform work with no client, like the market video read.

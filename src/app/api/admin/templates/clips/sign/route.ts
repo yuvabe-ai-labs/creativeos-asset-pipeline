@@ -6,7 +6,7 @@ import { signTemplateClip } from "@/lib/storage";
 import { TEMPLATE_CLIP_EXTENSIONS, TEMPLATE_CLIP_MAX_LABEL, TEMPLATE_CLIP_MAX_SIZE } from "@/lib/templates/constants";
 
 // POST /api/admin/templates/clips/sign { filename, contentType, size } → { signedUrl, path, url }
-// Authorizes the browser to PUT a concept's video straight to storage (D650); the bytes never
+// Authorizes the browser to PUT a concept's video straight to storage (D658); the bytes never
 // pass through this route. The file's id is made here, never taken from the browser. Super admin only.
 
 const Body = z.object({ filename: z.string().min(1), contentType: z.string(), size: z.number().positive() });

@@ -109,7 +109,7 @@ describe.skipIf(!hasFfmpeg)("ffmpeg helpers (needs ffmpeg on PATH)", () => {
   });
 });
 
-describe("measuring a video's length and cuts (D653)", () => {
+describe("measuring a video's length and cuts (D661)", () => {
   it("reads the length and the cuts from ffmpeg's output", () => {
     const out = "  Duration: 00:00:15.02, start: 0.000000\n[Parsed_showinfo_1 @ 0x1] n:0 pts:1 pts_time:0.2 \n[Parsed_showinfo_1 @ 0x1] n:1 pts:2 pts_time:3.1333 \n[Parsed_showinfo_1 @ 0x1] n:2 pts:3 pts_time:6.6 \n[Parsed_showinfo_1 @ 0x1] n:3 pts:4 pts_time:11.0667 ";
     expect(parseVideoMeasure(out)).toEqual({ lengthSeconds: 15, cuts: [3.1, 6.6, 11.1] });

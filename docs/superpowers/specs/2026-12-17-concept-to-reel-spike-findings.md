@@ -6,12 +6,12 @@ and written into the product spec ([2026-12-09-template-reels-design.md](2026-12
 before those decisions; where they say "proposed" or "open", check this list first.
 
 **Decided 2026-12-18 (Cyril):**
-- **A concept is a shot sheet.** Everything read from its video, shot by shot. It lists no variables. Decided (D662).
-- **Ideas differ by angle.** Who, concern and moment of use, ticked on the category. The category also holds rules for every reel. Decided (D663).
-- **A typed story is optional.** One line at the ideas step gets its own idea. Stories are typed each time; no saved list. Decided (D664).
-- **The rough board shows every shot's details.** Sketch plus the full row, edited in place. Text from the concept can be changed there too, for that reel only. Decided (D665).
-- **Product details are one list.** No Fixed or Variable. A detail is either the same in every idea or changes between ideas. Skin drops Skin type and Routine step, leaving nine. Decided (D666).
-- **The team can add a concept.** While making a reel, from a video or a Pinterest pin. The video becomes the concept's cover clip. Decided (D667).
+- **A concept is a shot sheet.** Everything read from its video, shot by shot. It lists no variables. Decided (D670).
+- **Ideas differ by angle.** Who, concern and moment of use, ticked on the category. The category also holds rules for every reel. Decided (D671).
+- **A typed story is optional.** One line at the ideas step gets its own idea. Stories are typed each time; no saved list. Decided (D672).
+- **The rough board shows every shot's details.** Sketch plus the full row, edited in place. Text from the concept can be changed there too, for that reel only. Decided (D673).
+- **Product details are one list.** No Fixed or Variable. A detail is either the same in every idea or changes between ideas. Skin drops Skin type and Routine step, leaving nine. Decided (D674).
+- **The team can add a concept.** While making a reel, from a video or a Pinterest pin. The video becomes the concept's cover clip. Decided (D675).
 - **A fifth rule for Skin.** A product fact is said only in a spoken line, only if it is in the product's details, and in plain words. Added, not yet tried.
 
 **What the spike is:** a throwaway page on one computer (`spikes/concept-to-reel/`, not in the

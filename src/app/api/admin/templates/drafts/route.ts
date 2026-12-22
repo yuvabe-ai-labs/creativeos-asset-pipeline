@@ -7,7 +7,7 @@ import { parsePinUrl } from "@/lib/templates/pull/pin";
 import { COULD_NOT_START, startConceptDraft } from "@/lib/templates/draft/start";
 
 // POST /api/admin/templates/drafts { categoryId, clipUrl, source? } → 202 { jobId }
-// Starts reading one uploaded video into a concept draft (D650). The reading is slow and paid,
+// Starts reading one uploaded video into a concept draft (D658). The reading is slow and paid,
 // so it runs in the background; the concept page polls the job. Super admin only.
 
 const Body = z.object({ categoryId: z.uuid(), clipUrl: z.string(), source: ConceptSourceSchema.nullable().default(null) });

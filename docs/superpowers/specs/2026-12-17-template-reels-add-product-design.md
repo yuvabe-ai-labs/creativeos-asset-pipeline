@@ -2,7 +2,7 @@
 
 *2026-12-17 · status: awaiting Cyril's approval · part of
 [Script from a template](2026-12-09-template-reels-design.md) (§4), whose words and decisions
-(D644–D659) hold here. This page adds what that spec left open for step 1.*
+(D652–D667) hold here. This page adds what that spec left open for step 1.*
 
 ## 1. Why
 

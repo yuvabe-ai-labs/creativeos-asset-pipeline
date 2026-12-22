@@ -1,4 +1,4 @@
-// Reel templates (D649–D653): the values the admin, the routes and the background task share.
+// Reel templates (D657–D661): the values the admin, the routes and the background task share.
 
 export const TEMPLATES_PAGE = "/admin/templates";
 

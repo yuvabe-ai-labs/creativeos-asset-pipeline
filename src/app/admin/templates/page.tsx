@@ -6,7 +6,7 @@ import { adminPageClass } from "@/components/admin/admin-page";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Templates — Admin" };
 
-// Admin › Templates (D649, D651): the categories reels can be made from. One query.
+// Admin › Templates (D657, D659): the categories reels can be made from. One query.
 export default async function AdminTemplatesPage() {
   await requireSuperAdmin();
   const categories = await listTemplateCategories();

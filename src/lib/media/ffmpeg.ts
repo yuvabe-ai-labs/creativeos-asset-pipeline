@@ -181,7 +181,7 @@ export function ffmpegCanBurnSubtitles(): Promise<boolean> {
   });
 }
 
-// ── A video's length and cuts (D653) ─────────────────────────────────────────────────────
+// ── A video's length and cuts (D661) ─────────────────────────────────────────────────────
 // A model asked to describe a reel merges shots and drifts on times; told the measured length and
 // cuts, it puts every beat on a cut. Found on one reel, so the two values are constants.
 

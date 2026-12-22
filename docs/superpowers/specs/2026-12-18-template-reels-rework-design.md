@@ -2,8 +2,8 @@
 
 *2026-12-18 · status: awaiting Cyril's approval · part of
 [Script from a template](2026-12-09-template-reels-design.md) (§4, §5, §9), whose words and
-decisions (D644–D668) hold here. This page says what changes in the two slices already built
-(Templates admin, Add product) so they match D662, D663, D666 and D667. What the spike showed:
+decisions (D652–D676) hold here. This page says what changes in the two slices already built
+(Templates admin, Add product) so they match D670, D671, D674 and D675. What the spike showed:
 [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md).
 Screens: https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX, rows "Set up 2", "Set up 3", "Set up 4"
 and board 1c.*
@@ -18,10 +18,10 @@ Slices 1 and 2 were built on a model the spike has since replaced. In the built 
 
 After the spike:
 
-- a category has one list of details and ticks the few that change between ideas (D663, D666), and
-  it holds rules for every reel (D663);
-- a concept is a shot sheet: everything read from its video, shot by shot (D662);
-- Skin asks for nine details (D666).
+- a category has one list of details and ticks the few that change between ideas (D671, D674), and
+  it holds rules for every reel (D671);
+- a concept is a shot sheet: everything read from its video, shot by shot (D670);
+- Skin asks for nine details (D674).
 
 Slice 3 (concepts and ideas for the person making a reel) reads all of this. If it is built on the
 old shape, it has to be built twice. So the built screens change first.
@@ -90,7 +90,7 @@ Night routine                                               [Cancel]  [Save conc
 Pinterest pin; the app fetches the pin's video. Before anything is read, the page shows what it
 got: the video to play, the pin's title and description, who posted it, its length and how many shots it has. The
 admin presses **Read this video**, or goes back for another. Either way the video is kept and
-shown as the concept's cover clip (D667), with its source link and who posted it under the clip. The pin's title and description sit below
+shown as the concept's cover clip (D675), with its source link and who posted it under the clip. The pin's title and description sit below
 that, marked **Not used**.
 
 **The Add product page (board 1c).** For a Skin product the page shows nine details, without Skin
@@ -112,7 +112,7 @@ type and Routine step. Visible on camera moves from the "For the reels" lists to
   fixed list of seven), its job, how it begins, camera, light, framing, movement, product in frame,
   and what the sample showed.
 - Reading a video fills every one of these for every shot. The reading still runs on the cuts the
-  app measures (D653), still runs in the background, still shows what it is doing, and still leaves
+  app measures (D661), still runs in the background, still shows what it is doing, and still leaves
   the form to fill in by hand if it fails.
 - The reading never puts the sample's own product name, price or pack text into the kept or
   filmed-again rows; it lists them in the note instead.
@@ -148,7 +148,7 @@ type and Routine step. Visible on camera moves from the "For the reels" lists to
 - Fill in details stops looking for the two removed details.
 
 **What already exists**
-- The six seeded Skin concepts are removed (D668). Skin starts with no concepts; each is added
+- The six seeded Skin concepts are removed (D676). Skin starts with no concepts; each is added
   from a video. A category can be switched on only once it has at least one concept, and the page
   says so.
 - Every concept saved before this change is removed, seeded or drafted from a video: none has a
@@ -164,9 +164,9 @@ type and Routine step. Visible on camera moves from the "For the reels" lists to
 
 **Non-goals (later slices)**
 - Ideas, the story box, the rough board, Make it.
-- A team member adding a concept while making a reel (D667): slice 3 offers it, using the same
+- A team member adding a concept while making a reel (D675): slice 3 offers it, using the same
   adding steps this slice builds.
-- The later phase that proposes a category's details from sample reels (D652).
+- The later phase that proposes a category's details from sample reels (D660).
 
 **Anti-goals**
 - No new step for the admin. Adding a concept is still: add a video, check the draft, save.
@@ -174,9 +174,9 @@ type and Routine step. Visible on camera moves from the "For the reels" lists to
 
 ## 6. Approaches considered
 
-- **Keep variables beside the shot sheet.** Rejected by D662: two things to set up where one decides
+- **Keep variables beside the shot sheet.** Rejected by D670: two things to set up where one decides
   anything.
-- **Keep Fixed and Variable and add the tick.** Rejected by D666.
+- **Keep Fixed and Variable and add the tick.** Rejected by D674.
 - **A wide table for the shot sheet, one column per cell.** The spike page did this and it needed
   sideways scrolling. A card per shot with two rows of three fits the page and shows the split
   between what is kept and what is filmed again, which is the idea the admin has to understand.
@@ -186,8 +186,8 @@ type and Routine step. Visible on camera moves from the "For the reels" lists to
 ## 7. Decided, my calls, and open
 
 **Decided (Cyril, 2026-12-18)**
-- D662, D663, D666, D667, D668, and Skin's nine details and five rules.
-- The seeded Skin concepts are removed; every concept comes from a video (D668).
+- D670, D671, D674, D675, D676, and Skin's nine details and five rules.
+- The seeded Skin concepts are removed; every concept comes from a video (D676).
 - A ticked detail takes a list of answers on the Add product page; every other detail takes one
   line. For Skin, Visible on camera becomes one line.
 - Concepts drafted under the old shape are deleted along with the seeded ones, not converted.

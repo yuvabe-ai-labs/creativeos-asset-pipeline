@@ -10,7 +10,7 @@ import { typesStillInUse } from "@/lib/templates/fields";
 import { parsePinUrl } from "@/lib/templates/pull/pin";
 import { CategoryFormSchema, ConceptFormSchema, NewCategorySchema, type CategoryForm, type ConceptForm } from "@/lib/templates/schema";
 
-// Admin › Templates (spec 2026-12-09-template-reels-design.md §9, D649–D651). Platform
+// Admin › Templates (spec 2026-12-09-template-reels-design.md §9, D657–D659). Platform
 // administration, gated by requireSuperAdmin() like the other /admin actions, not withAction().
 // A refusal is a sentence the admin can act on; nothing is written when one is returned.
 
@@ -64,7 +64,7 @@ export async function saveTemplateCategoryAction(form: CategoryForm): Promise<Te
 }
 
 /** A concept, new or edited. This is the only way a concept is stored: a draft read from a video
- *  fills the form and is never saved on its own (D650). Returns the concept's id. */
+ *  fills the form and is never saved on its own (D658). Returns the concept's id. */
 export async function saveTemplateConceptAction(form: ConceptForm): Promise<TemplateActionResult> {
   const admin = await requireSuperAdmin();
   const parsed = ConceptFormSchema.safeParse(form);
