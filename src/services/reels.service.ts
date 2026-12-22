@@ -1,4 +1,5 @@
-import type { IdeaPick, Reel, ReelRow, ShotTextKey } from "@/lib/reels/schema";
+import type { Avatar } from "@/lib/avatars/schema";
+import type { IdeaPick, MakeClipBody, Reel, ReelRow, ShotTextKey } from "@/lib/reels/schema";
 import type { IdeasJobInput, IdeasStatus } from "@/lib/reels/ideas/types";
 import { readJson } from "./read-json";
 
@@ -53,5 +54,13 @@ export const reelsService = {
 
   async remove(clientId: string, reelId: string): Promise<{ ok: true }> {
     return readJson(await fetch(`${base(clientId)}/${reelId}`, { method: "DELETE" }), "Could not remove the reel.");
+  },
+
+  async makeClip(clientId: string, reelId: string, body: MakeClipBody): Promise<{ clipId: string }> {
+    return readJson(await post(`${base(clientId)}/${reelId}/clip`, body), "Could not make the clip. Try again.");
+  },
+
+  async createAvatar(clientId: string, reelId: string): Promise<{ avatar: Avatar }> {
+    return readJson(await post(`${base(clientId)}/${reelId}/avatar`, {}), "Could not create the avatar. Try again.");
   },
 };
