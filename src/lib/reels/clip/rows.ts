@@ -1,5 +1,5 @@
 import type { ReelVersionRow, ReelVideoRun } from "@/lib/db/types";
-import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_STOPPED } from "../constants";
+import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_STOPPED, CLIP_STUCK_MS } from "../constants";
 import { toShotText } from "../rows";
 import type { ClipAvatar, ClipRecord, ClipShape, ClipStatus, ReelClip } from "../schema";
 
@@ -38,8 +38,15 @@ export function clipErrorText(raw: string | null): string {
 
 const seconds = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
-/** Every version is a ready clip, numbered from 1; a running run is one more (making), a failed run one more (failed). */
-export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoRun | null): ReelClip[] {
+/** A run still running past CLIP_STUCK_MS has stopped without a word: it reads as failed, so Try
+ *  again shows, and Make it then fails it for good (failStaleReelVideo). */
+function runStatusNow(run: Pick<ReelVideoRun, "status" | "created_at">, now: number): ReelVideoRun["status"] {
+  return run.status === "running" && now - Date.parse(run.created_at) > CLIP_STUCK_MS ? "failed" : run.status;
+}
+
+/** Every version is a ready clip, numbered from 1; a running run is one more (making), a failed or
+ *  stopped run one more (failed). */
+export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoRun | null, now: number): ReelClip[] {
   const clips: ReelClip[] = versions.map((v, i) => {
     const record = readClipRecord(v.inputs_used);
     return {
@@ -48,12 +55,14 @@ export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoR
       avatar: record?.avatar ?? null, skipped: record?.skipped ?? [], version: i + 1, createdAt: v.created_at,
     };
   });
-  if (run && (run.status === "running" || run.status === "failed")) {
+  const status = run ? runStatusNow(run, now) : null;
+  if (run && (status === "running" || status === "failed")) {
+    const stopped = run.status === "running";
     const record = readClipRecord(run.inputs_snapshot);
     const shape: ClipShape = record?.shape ?? "9:16";
     clips.push({
-      id: run.id, status: run.status === "running" ? "making" : "failed",
-      error: run.status === "failed" ? clipErrorText(run.error) : null, modelId: run.model_used ?? "", shape,
+      id: run.id, status: status === "running" ? "making" : "failed",
+      error: status === "running" ? null : stopped ? CLIP_STOPPED : clipErrorText(run.error), modelId: run.model_used ?? "", shape,
       seconds: record?.seconds || seconds(run.params_snapshot?.durationSeconds), videoUrl: null,
       avatar: record?.avatar ?? null, skipped: record?.skipped ?? [], version: null, createdAt: run.created_at,
     });
@@ -61,7 +70,8 @@ export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoR
   return clips;
 }
 
-export function clipStateOf(run: Pick<ReelVideoRun, "status"> | null): ClipStatus | null {
+export function clipStateOf(run: Pick<ReelVideoRun, "status" | "created_at"> | null, now: number): ClipStatus | null {
   if (!run) return null;
-  return run.status === "running" ? "making" : run.status === "succeeded" ? "ready" : "failed";
+  const status = runStatusNow(run, now);
+  return status === "running" ? "making" : status === "succeeded" ? "ready" : "failed";
 }

@@ -107,7 +107,7 @@ async function withShots(rows: Row[]): Promise<Reel[]> {
   ]);
   const now = Date.now();
   return rows.map((r) => toReel(r, shots.filter((s) => s.reel_id === r.id), credits.get(r.id as string) ?? 0, now,
-    toReelClips(versions.filter((v) => v.reel_id === r.id), runs.get(r.id as string) ?? null)));
+    toReelClips(versions.filter((v) => v.reel_id === r.id), runs.get(r.id as string) ?? null, now)));
 }
 
 export async function getReel(clientId: string, reelId: string): Promise<Reel | null> {
@@ -139,7 +139,7 @@ export async function reelClipMaking(clientId: string, reelId: string): Promise<
   ]);
   if (there.error) throw there.error;
   if (!there.data) return null;
-  return clipStateOf(runs.get(reelId) ?? null) === "making";
+  return clipStateOf(runs.get(reelId) ?? null, Date.now()) === "making";
 }
 
 /** The reels started together, in the order they were ticked. Three queries whatever their number. */
@@ -179,7 +179,7 @@ export async function listReelRows(args: { clientIds: string[] | null; orgId: st
     const by = r.created_by as string | null;
     return toReelRow(r, {
       clientName: brand?.name ?? "", clientSlug: brand?.slug ?? "", startedBy: (by && names.get(by)) || "",
-      mine: by === userId, credits: credits.get(r.id as string) ?? 0, clip: clipStateOf(runs.get(r.id as string) ?? null),
+      mine: by === userId, credits: credits.get(r.id as string) ?? 0, clip: clipStateOf(runs.get(r.id as string) ?? null, now),
     }, now);
   });
 }
