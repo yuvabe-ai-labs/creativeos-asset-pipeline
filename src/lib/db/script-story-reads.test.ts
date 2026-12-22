@@ -38,9 +38,10 @@ describe("getScriptNodeShots (D621)", () => {
 
 describe("getScriptPeople (D621)", () => {
   it("reads only the cast and on-screen lists, within the client", async () => {
-    const calls = stub({ cast: [{ id: "papa", name: "Papa", isLead: true, description: "x", manner: " Calm. " }, { id: 3 }], shots: [{ onScreen: ["papa", 7] }, { visual: "no list" }], scriptType: "founder-led" });
+    const calls = stub({ cast: [{ id: "papa", name: "Papa", isLead: true, description: "x", manner: " Calm. ", avatarId: "a1", look: " grey beard ", voice: "" }, { id: 3 }], shots: [{ onScreen: ["papa", 7] }, { visual: "no list" }], scriptType: "founder-led" });
     expect(await getScriptPeople("client-1", "11111111-1111-4111-8111-111111111111")).toEqual({
-      cast: [{ id: "papa", name: "Papa", isLead: true, manner: "Calm." }],
+      // D687 — with the description, avatar, look and voice the dialogue writer uses.
+      cast: [{ id: "papa", name: "Papa", isLead: true, manner: "Calm.", description: "x", avatarId: "a1", look: "grey beard", voice: "" }],
       onScreen: [["papa"], []],
       // D623 — the script's type and each person's manner come with it.
       scriptType: "founder-led",

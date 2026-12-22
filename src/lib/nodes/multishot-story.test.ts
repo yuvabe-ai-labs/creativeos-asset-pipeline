@@ -9,7 +9,7 @@ const scriptShots = [
   { label: "S3", text: "Close-up on Papa's phone screen." },
 ];
 const people: ScriptPeople = {
-  cast: [{ id: "papa", name: "Papa", isLead: true, manner: "" }, { id: "daughter", name: "Daughter", isLead: false, manner: "" }, { id: "vendor", name: "Vendor", isLead: false, manner: "" }],
+  cast: [{ id: "papa", name: "Papa", isLead: true, manner: "", description: "", avatarId: null, look: "", voice: "" }, { id: "daughter", name: "Daughter", isLead: false, manner: "", description: "", avatarId: null, look: "", voice: "" }, { id: "vendor", name: "Vendor", isLead: false, manner: "", description: "", avatarId: null, look: "", voice: "" }],
   onScreen: [["papa", "daughter"], ["papa", "vendor"], ["papa"]],
   scriptType: null,
 };

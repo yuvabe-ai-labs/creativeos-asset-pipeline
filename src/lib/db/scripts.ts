@@ -82,7 +82,11 @@ export async function listScriptDeleteBlocks(clientId: string): Promise<Record<s
 /** D621 — a script's cast and who is on screen in each shot, by shot order. Null when not found.
  *  D623 — with each person's manner ("" when none) and the script's type. */
 export type ScriptPeople = {
-  cast: Array<{ id: string; name: string; isLead: boolean; manner: string }>;
+  cast: Array<{
+    id: string; name: string; isLead: boolean; manner: string;
+    /** D687 — for the dialogue writer: the person in words, their avatar, look and voice ("" / null when none). */
+    description: string; avatarId: string | null; look: string; voice: string;
+  }>;
   onScreen: string[][];
   scriptType: ScriptType | null;
   /** D634 — how the reel's food is made, and each product's size and look ("" when not given). */
@@ -104,13 +108,19 @@ export async function getScriptPeople(clientId: string, scriptId: string): Promi
   if (error) throw error;
   if (!data) return null;
   const row = data as { cast: unknown; shots: unknown; scriptType: unknown; howItsMade?: unknown; products?: unknown };
+  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const cast = (Array.isArray(row.cast) ? row.cast : []).flatMap((c: any) =>
-    typeof c?.id === "string" && typeof c?.name === "string" ? [{ id: c.id, name: c.name, isLead: c.isLead === true, manner: typeof c.manner === "string" ? c.manner.trim() : "" }] : [],
+    typeof c?.id === "string" && typeof c?.name === "string"
+      ? [{
+          id: c.id, name: c.name, isLead: c.isLead === true, manner: text(c.manner),
+          description: text(c.description), avatarId: typeof c.avatarId === "string" && c.avatarId ? c.avatarId : null,
+          look: text(c.look), voice: text(c.voice),
+        }]
+      : [],
   );
   const onScreen = (Array.isArray(row.shots) ? row.shots : []).map((s: any) =>
     Array.isArray(s?.onScreen) ? s.onScreen.filter((id: unknown): id is string => typeof id === "string") : [],
   );
-  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   // D634 — only the words: never a product's pictures.
   const products = (Array.isArray(row.products) ? (row.products as Array<{ name?: unknown; size?: unknown; looks?: unknown } | null>) : []).flatMap((p) =>
     typeof p?.name === "string" ? [{ name: p.name, size: text(p.size), looks: text(p.looks) }] : [],
