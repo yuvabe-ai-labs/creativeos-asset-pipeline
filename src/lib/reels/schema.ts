@@ -1,4 +1,5 @@
 import type { BeatLabel, OnScreen, Sound } from "@/lib/templates/schema";
+import type { ClipModelId } from "./clip/models";
 
 // A reel from a template (spec 2026-12-22-template-reels-ideas-boards-design.md). An idea is a
 // concept's shots written for one product from one angle; a reel is one ticked idea with its
@@ -26,6 +27,10 @@ export type ClipShape = "9:16" | "16:9";
 export type ClipAvatar = { kind: "avatar"; avatarId: string; url: string } | { kind: "picture"; url: string };
 /** What a clip was made from, kept under `clip` in the run's inputs_snapshot and so in the version's inputs_used. */
 export type ClipRecord = { shape: ClipShape; seconds: number; avatar: ClipAvatar | null; skipped: string[]; pictures: string[]; shots: ShotText[] };
+/** What Make it sends (POST …/reels/:reelId/clip). The avatar is named, never trusted: the server
+ *  reads a brand avatar's front itself and checks a picture is this reel's or this brand's. */
+export type MakeClipBody = { modelId: ClipModelId; shape: ClipShape;
+  avatar: { kind: "avatar"; avatarId: string } | { kind: "picture"; url: string } | null; skipped: string[] };
 /** `id` is the version's id when ready, the run's id when making or failed.
  *  `version` counts the reel's ready clips from 1, oldest first; null unless ready. */
 export type ReelClip = { id: string; status: ClipStatus; error: string | null; modelId: string; shape: ClipShape;

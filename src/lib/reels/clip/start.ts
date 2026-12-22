@@ -1,0 +1,115 @@
+import "server-only";
+import { tasks } from "@trigger.dev/sdk";
+import { getAiCatalog } from "@/lib/ai-models/catalog";
+import { isSeedanceFaceModel } from "@/lib/avatars/generation";
+import type { Avatar } from "@/lib/avatars/schema";
+import { creditLimitError } from "@/lib/billing/credit-limit-error";
+import { getAvatar } from "@/lib/db/avatars";
+import { CreditLimitError, refundReservation, reserveCredits } from "@/lib/db/credit-transactions";
+import { failGeneration, failStaleReelVideo, insertGeneration, isReelVideoBusy } from "@/lib/db/generations";
+import { getReelForRun } from "@/lib/db/reels";
+import { isProductPictureUrl } from "@/lib/storage";
+import { CLIP_BUSY, CLIP_FAILED } from "../constants";
+import type { ClipAvatar, ClipRecord, MakeClipBody } from "../schema";
+import { avatarFits, SEEDANCE_NO_PHOTO } from "./models";
+import { clipPrice } from "./price";
+import { clipPrompt } from "./prompt";
+import { ClipRefused } from "./refused";
+import { clipReferences, clipRefusal, clipSeconds, needsAvatar } from "./request";
+
+export { ClipRefused } from "./refused";
+
+// Make it and Try again (D699): one paid video run of the reel's whole board. Every check comes
+// before the run is recorded, so a refusal records and reserves nothing. Two presses at once are
+// decided by the database: only one running video run per reel (generations_one_reel_video_running).
+
+type Deps = { trigger?: typeof tasks.trigger };
+
+export const CLIP_CANT_USE = "That can't be used.";
+
+/** The avatar the browser named, as the server finds it: a brand avatar's own front, or a picture
+ *  that is the reel's or was uploaded under this brand's product pictures. */
+function resolveAvatar(
+  sent: MakeClipBody["avatar"], found: Avatar | null, pictures: readonly string[], clientId: string,
+): { avatar: ClipAvatar | null; madeWithSeedream: boolean } {
+  if (!sent) return { avatar: null, madeWithSeedream: false };
+  if (sent.kind === "avatar") {
+    if (!found || found.archivedAt !== null || !found.front) throw new ClipRefused(CLIP_CANT_USE, 400);
+    const source = found.front.source;
+    return {
+      avatar: { kind: "avatar", avatarId: found.id, url: found.front.url },
+      madeWithSeedream: source.kind === "generated" && isSeedanceFaceModel(source.modelId),
+    };
+  }
+  if (!pictures.includes(sent.url) && !isProductPictureUrl(sent.url, clientId)) throw new ClipRefused(CLIP_CANT_USE, 400);
+  return { avatar: { kind: "picture", url: sent.url }, madeWithSeedream: false };
+}
+
+/** Starts one clip of a reel. Throws ClipRefused with the sentence and status to answer with. */
+export async function startClip(args: {
+  orgId: string; clientId: string; reelId: string; userId: string; userEmail: string | null; body: MakeClipBody; mock?: boolean;
+}, deps: Deps = {}): Promise<{ clipId: string }> {
+  const trigger = deps.trigger ?? tasks.trigger;
+  const { orgId, clientId, reelId, userId, userEmail, body } = args;
+
+  const [found, catalog, brandAvatar] = await Promise.all([
+    getReelForRun(reelId),
+    getAiCatalog(),
+    body.avatar?.kind === "avatar" ? getAvatar(clientId, body.avatar.avatarId) : Promise.resolve(null),
+  ]);
+  if (!found || found.reel.clientId !== clientId) throw new ClipRefused("Not found", 404);
+  const { reel } = found;
+  const pictures = reel.pictures;
+
+  const resolved = resolveAvatar(body.avatar, brandAvatar, pictures, clientId);
+  // Only a person on screen has an avatar (D697): one sent for hands or nothing on screen is not used.
+  const avatar = needsAvatar(reel.onScreen) ? resolved.avatar : null;
+  if (avatar && !avatarFits(body.modelId, avatar, resolved.madeWithSeedream)) throw new ClipRefused(SEEDANCE_NO_PHOTO, 400);
+  // Only the reel's own pictures can be left out; anything else the browser sent is dropped.
+  const skipped = [...new Set(body.skipped)].filter((u) => pictures.includes(u));
+
+  const refs = clipReferences({ modelId: body.modelId, pictures, skipped, avatar });
+  const seconds = clipSeconds(reel.shots);
+  const priced = await clipPrice(body.modelId, { seconds, images: refs.urls.length, shape: body.shape }, catalog);
+  if (priced instanceof ClipRefused) throw priced;
+
+  const refusal = clipRefusal({ reel, modelId: body.modelId, label: priced.label, limits: priced.limits, avatar, pictureCount: pictures.length, skipped });
+  if (refusal) throw new ClipRefused(refusal, 409);
+
+  // A run that died without a word (past CLIP_STUCK_MS) is failed here and given back, so this press can start.
+  const stale = await failStaleReelVideo(reelId);
+  if (stale) await refundReservation({ orgId: stale.orgId, generationId: stale.generationId });
+
+  const sent = refs.avatarIndex === null ? refs.urls : refs.urls.slice(0, refs.avatarIndex);
+  const prompt = clipPrompt({ modelId: body.modelId, reel, pictureCount: sent.length, avatarIndex: refs.avatarIndex });
+  const clip: ClipRecord = { shape: body.shape, seconds, avatar, skipped, pictures: sent, shots: reel.shots.map((s) => s.text) };
+
+  let generationId: string;
+  try {
+    const generation = await insertGeneration({
+      reelId, orgId, clientId, userId, userEmail, type: "video", modelUsed: body.modelId, modelPriceId: priced.price.id,
+      paramsSnapshot: priced.params, inputsSnapshot: { prompt, referenceUrls: refs.urls, clip },
+    });
+    generationId = generation.id;
+  } catch (e) {
+    // The unique index is the only guard against two presses: nothing has been reserved yet.
+    if (isReelVideoBusy(e)) throw new ClipRefused(CLIP_BUSY, 409);
+    throw e;
+  }
+
+  try {
+    const reservation = await reserveCredits(orgId, generationId, priced.credits);
+    if (!reservation.ok) throw creditLimitError(reservation.reason);
+    await trigger("video-generate", {
+      generationId, modelId: body.modelId, prompt, referenceUrls: refs.urls, params: priced.params, mockMode: args.mock === true,
+    });
+    return { clipId: generationId };
+  } catch (e) {
+    // The failed run is the failed clip; whatever was reserved goes back (a refund is idempotent).
+    if (!(e instanceof CreditLimitError)) console.error("[reel-clip] could not start", { reelId, generationId, error: e });
+    await failGeneration({ generationId, error: CLIP_FAILED }).catch(() => null);
+    await refundReservation({ orgId, generationId }).catch(() => null);
+    if (e instanceof CreditLimitError) throw new ClipRefused(e.message, 402);
+    throw new ClipRefused(CLIP_FAILED, 502);
+  }
+}

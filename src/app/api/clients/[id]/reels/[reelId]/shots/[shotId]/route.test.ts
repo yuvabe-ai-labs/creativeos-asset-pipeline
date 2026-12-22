@@ -13,15 +13,15 @@ const as = (access: Access) => callerMock.mockResolvedValue({ userId: "user-1", 
 const member = (...permissions: Array<"generate" | "delete">) => as(testAccess({ permissions, clientIds: ["client-1"] }));
 const U = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 
-const m = vi.hoisted(() => ({ saveShotText: vi.fn() }));
-vi.mock("@/lib/db/reels", () => ({ saveShotText: m.saveShotText }));
+const m = vi.hoisted(() => ({ saveShotText: vi.fn(), reelClipMaking: vi.fn() }));
+vi.mock("@/lib/db/reels", () => ({ saveShotText: m.saveShotText, reelClipMaking: m.reelClipMaking }));
 
 import { PATCH } from "./route";
 
 const patch = (b: unknown, shotId = U(6)) => PATCH(new NextRequest(`http://localhost/api/clients/client-1/reels/${U(3)}/shots/${shotId}`, { method: "PATCH", body: JSON.stringify(b) }),
   { params: Promise.resolve({ id: "client-1", reelId: U(3), shotId }) });
 
-beforeEach(() => { vi.clearAllMocks(); member("generate"); m.saveShotText.mockResolvedValue("saved"); });
+beforeEach(() => { vi.clearAllMocks(); member("generate"); m.saveShotText.mockResolvedValue("saved"); m.reelClipMaking.mockResolvedValue(false); });
 
 describe("PATCH /api/clients/[id]/reels/[reelId]/shots/[shotId]", () => {
   it("changes one of a shot's words, trimmed", async () => {
@@ -44,6 +44,19 @@ describe("PATCH /api/clients/[id]/reels/[reelId]/shots/[shotId]", () => {
     const res = await patch({ key: "happens", value: "x" });
     expect(res.status).toBe(409);
     expect((await res.json()).error).toBe("This reel is still being written. Change it once the script is in.");
+  });
+  it("refuses with 409 CLIP_BUSY while a clip of the reel is being made, and saves nothing", async () => {
+    m.reelClipMaking.mockResolvedValue(true);
+    const res = await patch({ key: "happens", value: "x" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("This reel's clip is still being made.");
+    expect(m.reelClipMaking).toHaveBeenCalledWith("client-1", U(3));
+    expect(m.saveShotText).not.toHaveBeenCalled();
+  });
+  it("answers 404 for a reel that is not this brand's, without saving", async () => {
+    m.reelClipMaking.mockResolvedValue(null);
+    expect((await patch({ key: "happens", value: "x" })).status).toBe(404);
+    expect(m.saveShotText).not.toHaveBeenCalled();
   });
   it("answers 404 for a shot or a reel that is not this brand's", async () => {
     m.saveShotText.mockResolvedValue("missing");

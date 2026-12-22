@@ -113,6 +113,16 @@ describe("POST /api/clients/[id]/reels/[reelId]/draw", () => {
     m.startDraw.mockRejectedValue(new m.ReelBusyError("This board is still being drawn."));
     expect((await post()).status).toBe(409);
   });
+  it("refuses with 409 CLIP_BUSY while a clip of the reel is being made, before anything is changed or drawn", async () => {
+    const making = { id: "gen-1", status: "making" as const, error: null, modelId: "m", shape: "9:16" as const, seconds: 18, videoUrl: null,
+      avatar: null, skipped: [], version: null, createdAt: "2026-12-22T00:00:00Z" };
+    m.getReelForRun.mockResolvedValue(found({ clips: [making] }));
+    const res = await post({ shotId: U(2), note: "Pump into the palm" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("This reel's clip is still being made.");
+    expect(m.changeShot).not.toHaveBeenCalled();
+    expect(m.startDraw).not.toHaveBeenCalled();
+  });
   it("refuses with 402 when the credits do not cover what is asked for, counting only the shots it would draw", async () => {
     m.availableCredits.mockResolvedValue(24);
     expect((await post({ only: "missing" })).status).toBe(202);

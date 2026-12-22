@@ -13,14 +13,14 @@ const as = (access: Access) => callerMock.mockResolvedValue({ userId: "user-1", 
 const member = (...permissions: Array<"generate" | "delete">) => as(testAccess({ permissions, clientIds: ["client-1"] }));
 const U = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 
-const m = vi.hoisted(() => ({ removeReel: vi.fn() }));
-vi.mock("@/lib/db/reels", () => ({ removeReel: m.removeReel }));
+const m = vi.hoisted(() => ({ removeReel: vi.fn(), reelClipMaking: vi.fn() }));
+vi.mock("@/lib/db/reels", () => ({ removeReel: m.removeReel, reelClipMaking: m.reelClipMaking }));
 
 import { DELETE } from "./route";
 
 const del = (reelId = U(3)) => DELETE(new NextRequest(`http://localhost/api/clients/client-1/reels/${reelId}`, { method: "DELETE" }), { params: Promise.resolve({ id: "client-1", reelId }) });
 
-beforeEach(() => { vi.clearAllMocks(); as(testOwnerAccess()); });
+beforeEach(() => { vi.clearAllMocks(); as(testOwnerAccess()); m.reelClipMaking.mockResolvedValue(false); });
 
 describe("DELETE /api/clients/[id]/reels/[reelId]", () => {
   it("removes the reel for the caller", async () => {
@@ -33,6 +33,19 @@ describe("DELETE /api/clients/[id]/reels/[reelId]", () => {
     const res = await del();
     expect(res.status).toBe(409);
     expect((await res.json()).error).toBe("This reel is still being drawn.");
+  });
+  it("refuses with 409 CLIP_BUSY while a clip of the reel is being made, and removes nothing", async () => {
+    m.reelClipMaking.mockResolvedValue(true);
+    const res = await del();
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("This reel's clip is still being made.");
+    expect(m.reelClipMaking).toHaveBeenCalledWith("client-1", U(3));
+    expect(m.removeReel).not.toHaveBeenCalled();
+  });
+  it("answers 404 for a reel the clip check does not find, without removing", async () => {
+    m.reelClipMaking.mockResolvedValue(null);
+    expect((await del()).status).toBe(404);
+    expect(m.removeReel).not.toHaveBeenCalled();
   });
   it("answers 404 for a reel that is not this brand's, and for an id that is not one", async () => {
     m.removeReel.mockResolvedValue("missing");

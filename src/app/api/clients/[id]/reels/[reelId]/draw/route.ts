@@ -8,9 +8,9 @@ import { changeShot } from "@/lib/reels/board/change";
 import { sketchPrice } from "@/lib/reels/board/price";
 import { scriptInput } from "@/lib/reels/board/run";
 import { ReelBusyError, startDraw } from "@/lib/reels/board/start";
-import { NOTE_FAILED, NOTE_MAX, REEL_BUSY, REEL_WRITING } from "@/lib/reels/constants";
+import { CLIP_BUSY, NOTE_FAILED, NOTE_MAX, REEL_BUSY, REEL_WRITING } from "@/lib/reels/constants";
 import type { ShotTextKey } from "@/lib/reels/schema";
-import { isReelLive } from "@/lib/reels/rules";
+import { isReelBusy, isReelLive } from "@/lib/reels/rules";
 
 type Ctx = { params: Promise<{ id: string; reelId: string }> };
 
@@ -37,7 +37,8 @@ export async function POST(req: Request, { params }: Ctx) {
       const [found, left] = await Promise.all([getReelForRun(reelId), availableCredits(orgId)]);
       if (!found || found.reel.clientId !== clientId) return apiError("Not found", 404);
       const { reel, pictures } = found;
-      if (isReelLive(reel)) return apiError(REEL_BUSY, 409);
+      // getReelForRun carries the reel's clips: a clip being made locks the board (D699).
+      if (isReelBusy(reel)) return apiError(isReelLive(reel) ? REEL_BUSY : CLIP_BUSY, 409);
       const shot = shotId ? reel.shots.find((s) => s.id === shotId) : undefined;
       if (shotId && !shot) return apiError("Not found", 404);
       if (note && shot && shot.text.seconds === 0) return apiError(REEL_WRITING, 409);

@@ -129,6 +129,19 @@ export async function getReelForRun(reelId: string): Promise<{ reel: Reel; orgId
   return { reel, orgId: row.org_id as string, pictures, createdBy: (row.created_by as string | null) ?? null };
 }
 
+/** Whether a clip of this brand's reel is being made (its newest video run is running): the board's
+ *  lock for the routes that do not read the whole reel. Null when the reel is not this brand's or is
+ *  gone. Two reads at once. */
+export async function reelClipMaking(clientId: string, reelId: string): Promise<boolean | null> {
+  const [there, runs] = await Promise.all([
+    createServerSupabase().from(REELS).select("id").eq("client_id", clientId).eq("id", reelId).is("removed_at", null).maybeSingle(),
+    latestReelVideoRuns([reelId]),
+  ]);
+  if (there.error) throw there.error;
+  if (!there.data) return null;
+  return clipStateOf(runs.get(reelId) ?? null) === "making";
+}
+
 /** The reels started together, in the order they were ticked. Three queries whatever their number. */
 export async function listBatch(clientId: string, batchId: string): Promise<Reel[]> {
   const { data, error } = await createServerSupabase().from(REELS).select(REEL_COLUMNS)
