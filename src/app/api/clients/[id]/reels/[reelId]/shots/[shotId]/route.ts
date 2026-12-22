@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { apiError, apiOk, withClient, withTryCatch } from "@/lib/api/route-helpers";
 import { saveShotText } from "@/lib/db/reels";
-import { REEL_LIMITS, SHOT_TEXT_KEYS, SHOT_TEXT_MAX } from "@/lib/reels/constants";
+import { REEL_LIMITS, REEL_WRITING, SHOT_TEXT_KEYS, SHOT_TEXT_MAX } from "@/lib/reels/constants";
 
 type Ctx = { params: Promise<{ id: string; reelId: string; shotId: string }> };
 
@@ -22,8 +22,9 @@ export async function PATCH(req: Request, { params }: Ctx) {
       if (!isUuid(reelId) || !isUuid(shotId)) return apiError("Not found", 404);
       const parsed = bodySchema.safeParse(await req.json().catch(() => null));
       if (!parsed.success) return apiError("That can't be saved.", 400);
-      const saved = await saveShotText(clientId, reelId, shotId, parsed.data.key, parsed.data.value);
-      return saved ? apiOk({ ok: true }) : apiError("Not found", 404);
+      const outcome = await saveShotText(clientId, reelId, shotId, parsed.data.key, parsed.data.value);
+      if (outcome === "busy") return apiError(REEL_WRITING, 409);
+      return outcome === "saved" ? apiOk({ ok: true }) : apiError("Not found", 404);
     }),
   );
 }

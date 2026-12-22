@@ -2,6 +2,7 @@ import "server-only";
 import { resolveDisplayNames } from "@/lib/db/profiles";
 import type { ClientProduct } from "@/lib/products/schema";
 import { REEL_STUCK_MS } from "@/lib/reels/constants";
+import { isReelLive, reelStatusNow } from "@/lib/reels/rules";
 import { REEL_COLUMNS, REEL_ROW_COLUMNS, SHOT_COLUMNS, toReel, toReelRow } from "@/lib/reels/rows";
 import type { Reel, ReelIdea, ReelRow, ReelStatus, ShotText, ShotTextKey, SketchStatus } from "@/lib/reels/schema";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -31,17 +32,20 @@ export async function listConceptsOfCategory(categoryId: string): Promise<Templa
   return ((data ?? []) as Row[]).map(toConcept);
 }
 
-/** One reel per idea, in the order given, each with its shots: the idea's words, the script still to write. */
+/** One reel per idea, in the order given, each with its shots: the idea's words, the script still
+ *  to write. Each comes back with the token its first run must show (takeReel). */
 export async function insertReels(args: {
   orgId: string; clientId: string; userId: string; batchId: string; product: ClientProduct; concept: TemplateConcept; ideas: ReelIdea[];
-}): Promise<string[]> {
+}): Promise<Array<{ id: string; token: string }>> {
   const { orgId, clientId, userId, batchId, product, concept, ideas } = args;
   const supabase = createServerSupabase();
   const ids = ideas.map(() => crypto.randomUUID());
+  const tokens = ideas.map(() => crypto.randomUUID());
   const { error } = await supabase.from(REELS).insert(ideas.map((idea, i) => ({
     id: ids[i], org_id: orgId, client_id: clientId, batch_id: batchId, position: i, product_id: product.id, concept_id: concept.id,
     product_name: product.name, concept_name: concept.name, on_screen: concept.onScreen, sound: concept.sound, pictures: product.pictures,
-    idea: { title: idea.title, angle: idea.angle, place: idea.place, story: idea.story }, status: "writing", created_by: userId,
+    idea: { id: idea.id, title: idea.title, angle: idea.angle, place: idea.place, story: idea.story }, status: "writing", created_by: userId,
+    run_token: tokens[i],
   })));
   if (error) throw error;
   const shots = ideas.flatMap((idea, i) => idea.shots.map((shot, position) => ({
@@ -53,7 +57,7 @@ export async function insertReels(args: {
     await supabase.from(REELS).delete().in("id", ids);
     throw shotsError;
   }
-  return ids;
+  return ids.map((id, i) => ({ id, token: tokens[i] }));
 }
 
 export async function countReelsInBatch(clientId: string, batchId: string): Promise<number> {
@@ -63,16 +67,25 @@ export async function countReelsInBatch(clientId: string, batchId: string): Prom
   return count ?? 0;
 }
 
-/** What each reel has really been charged: its succeeded generations. One query. */
+/** How many reels, not removed, were already made from these ideas: a second press of Next must
+ *  not make, and charge for, the same reels again. An idea's id is its own, whatever job wrote it. */
+export async function countReelsOfIdeas(clientId: string, ideaIds: string[]): Promise<number> {
+  if (ideaIds.length === 0) return 0;
+  const { count, error } = await createServerSupabase().from(REELS).select("id", { count: "exact", head: true })
+    .eq("client_id", clientId).in("idea->>id", ideaIds).is("removed_at", null);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+/** What each reel has really been charged: its succeeded generations, summed in the database
+ *  (template_reel_credits, 0127), so the answer is one row per reel however many sketches were
+ *  drawn. A failed read throws: it is never shown as nothing spent. */
 export async function reelCredits(reelIds: string[]): Promise<Map<string, number>> {
   const sums = new Map<string, number>();
   if (reelIds.length === 0) return sums;
-  const { data, error } = await createServerSupabase().from("generations").select("reel_id, credits_charged")
-    .in("reel_id", reelIds).eq("status", "succeeded");
+  const { data, error } = await createServerSupabase().rpc("template_reel_credits", { p_reel_ids: reelIds });
   if (error) throw error;
-  for (const r of (data ?? []) as Array<{ reel_id: string; credits_charged: number | null }>) {
-    if (r.credits_charged !== null) sums.set(r.reel_id, (sums.get(r.reel_id) ?? 0) + r.credits_charged);
-  }
+  for (const r of (data ?? []) as Array<{ reel_id: string; credits: number | string | null }>) sums.set(r.reel_id, Number(r.credits ?? 0));
   return sums;
 }
 
@@ -157,20 +170,35 @@ export async function setReelStatus(reelId: string, status: ReelStatus, error: s
   if (failed) throw failed;
 }
 
-/** Takes a reel for writing or drawing in one write, so two presses never draw it twice. False
- *  when something is already writing or drawing it, or it is not this brand's. */
-export async function claimReel(clientId: string, reelId: string, status: "writing" | "drawing"): Promise<boolean> {
+/** Takes a reel for writing or drawing in one write, so two presses never draw it twice. Gives
+ *  the token the run started for it must show; null when something is already writing or drawing
+ *  it, or it is not this brand's. A new token means any run queued before it does nothing. */
+export async function claimReel(clientId: string, reelId: string, status: "writing" | "drawing"): Promise<string | null> {
+  const token = crypto.randomUUID();
   const { data, error } = await createServerSupabase().from(REELS)
-    .update({ status, error: null, updated_at: new Date().toISOString() })
+    .update({ status, error: null, updated_at: new Date().toISOString(), run_token: token })
     .eq("client_id", clientId).eq("id", reelId).is("removed_at", null).or(freeFilter()).select("id");
+  if (error) throw error;
+  return (data ?? []).length > 0 ? token : null;
+}
+
+/** A run begins: true only when it holds the token of the reel's latest start and the reel is
+ *  still waiting to be written or drawn. It also marks the reel as moving, so the 15 minutes a
+ *  reel may go unchanged are counted from when its run began, not from when it was queued. */
+export async function takeReel(reelId: string, token: string): Promise<boolean> {
+  const { data, error } = await createServerSupabase().from(REELS).update({ updated_at: new Date().toISOString() })
+    .eq("id", reelId).eq("run_token", token).in("status", ["writing", "drawing"]).is("removed_at", null).select("id");
   if (error) throw error;
   return (data ?? []).length > 0;
 }
 
-/** Settles a reel whose task died without saying so. Nothing changes once it is ready or failed. */
-export async function failReelIfLive(reelId: string, error: string): Promise<void> {
-  const { error: failed } = await createServerSupabase().from(REELS)
+/** Settles a reel whose task died without saying so. Nothing changes once it is ready or failed,
+ *  or, with a token, once the reel has been started again by another run. */
+export async function failReelIfLive(reelId: string, error: string, token?: string): Promise<void> {
+  let query = createServerSupabase().from(REELS)
     .update({ status: "failed", error, updated_at: new Date().toISOString() }).eq("id", reelId).in("status", ["writing", "drawing"]);
+  if (token) query = query.eq("run_token", token);
+  const { error: failed } = await query;
   if (failed) throw failed;
 }
 
@@ -179,28 +207,39 @@ export async function setReelRunId(reelId: string, runId: string): Promise<void>
   if (error) throw error;
 }
 
-/** Writes each shot's words by its position. One write per shot, together. */
+/** Lays a script over the shots as they are now, by position: only the seconds, the sound, the
+ *  line and who says it are written, so a word changed since the script was asked for is kept.
+ *  One read, then one write per shot, together. */
 export async function saveScript(reelId: string, shots: ShotText[]): Promise<void> {
   const supabase = createServerSupabase();
-  const results = await Promise.all(shots.map((details, position) =>
-    supabase.from(SHOTS).update({ details }).eq("reel_id", reelId).eq("position", position)));
+  const read = await supabase.from(SHOTS).select("position, details").eq("reel_id", reelId);
+  if (read.error) throw read.error;
+  const now = new Map(((read.data ?? []) as Array<{ position: number; details: Row | null }>).map((s) => [s.position, s.details ?? {}]));
+  const results = await Promise.all(shots.map(({ seconds, sound, line, speaker }, position) =>
+    supabase.from(SHOTS).update({ details: { ...(now.get(position) ?? shots[position]), seconds, sound, line, speaker } })
+      .eq("reel_id", reelId).eq("position", position)));
   const failed = results.find((r) => r.error);
   if (failed?.error) throw failed.error;
 }
 
-/** Changes one of a shot's words. Never touches its sketch. False when the reel or the shot is not this brand's. */
-export async function saveShotText(clientId: string, reelId: string, shotId: string, key: ShotTextKey, value: string | number): Promise<boolean> {
+/** Changes one of a shot's words. Never touches its sketch. "missing" when the reel or the shot
+ *  is not this brand's; "busy" while the reel's script is being written (or is about to be), since
+ *  the script would be laid over the change, or the change over the script. */
+export async function saveShotText(clientId: string, reelId: string, shotId: string, key: ShotTextKey, value: string | number): Promise<"saved" | "busy" | "missing"> {
   const supabase = createServerSupabase();
-  const owner = await supabase.from(REELS).select("id").eq("client_id", clientId).eq("id", reelId).is("removed_at", null).maybeSingle();
+  const owner = await supabase.from(REELS).select("id, status, updated_at").eq("client_id", clientId).eq("id", reelId).is("removed_at", null).maybeSingle();
   if (owner.error) throw owner.error;
-  if (!owner.data) return false;
+  if (!owner.data) return "missing";
   const read = await supabase.from(SHOTS).select("details").eq("id", shotId).eq("reel_id", reelId).maybeSingle();
   if (read.error) throw read.error;
-  if (!read.data) return false;
+  if (!read.data) return "missing";
   const stored = (read.data as { details: Record<string, unknown> | null }).details ?? {};
+  const reel = owner.data as { status: ReelStatus; updated_at: string };
+  const status = reelStatusNow(reel.status, reel.updated_at, Date.now());
+  if (status === "writing" || (isReelLive({ status }) && !Number(stored.seconds))) return "busy";
   const { data, error } = await supabase.from(SHOTS).update({ details: { ...stored, [key]: value } }).eq("id", shotId).eq("reel_id", reelId).select("id");
   if (error) throw error;
-  return (data ?? []).length > 0;
+  return (data ?? []).length > 0 ? "saved" : "missing";
 }
 
 /** Writes a sketch's state. Never touches the shot's words. */

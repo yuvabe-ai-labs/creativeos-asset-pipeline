@@ -10,10 +10,12 @@ const SECONDS_RULE = `Seconds are a whole number from 1 to ${REEL_LIMITS.seconds
 
 /** One shot of a rough board (board 3a): its sketch with Redraw on the left, every word of it on
  *  the right. A word is changed in place; changing it never redraws the sketch (spec item 26). */
-export function ShotRow({ shot, reel, busy, perSketch, mayGenerate, onSave, onRedraw }: {
+export function ShotRow({ shot, reel, busy, locked = false, perSketch, mayGenerate, onSave, onRedraw }: {
   shot: ReelShot;
   reel: Pick<Reel, "sound" | "onScreen">;
   busy: boolean;
+  /** The script is being written: the words are shown but can't be changed until it is in. */
+  locked?: boolean;
   perSketch: number | null;
   mayGenerate: boolean;
   onSave: (key: ShotTextKey, value: string | number) => void;
@@ -39,17 +41,17 @@ export function ShotRow({ shot, reel, busy, perSketch, mayGenerate, onSave, onRe
           Shot {number} · {t.label}
           {written && <> · {t.seconds} s</>}
         </p>
-        {written && <ShotText name="Seconds" value={String(t.seconds)} short onCommit={saveSeconds} />}
-        <ShotText name="What happens" value={t.happens} onCommit={save("happens")} />
-        <ShotText name="Framing" value={t.framing} onCommit={save("framing")} />
-        <ShotText name="Movement" value={t.movement} onCommit={save("movement")} />
-        <ShotText name="Product in frame" value={t.product} onCommit={save("product")} />
-        <ShotText name="How it begins" value={t.begins} fromConcept onCommit={save("begins")} />
-        <ShotText name="Camera" value={t.camera} fromConcept onCommit={save("camera")} />
-        <ShotText name="Light" value={t.light} fromConcept onCommit={save("light")} />
-        {written && <ShotText name="Sound" value={t.sound} onCommit={save("sound")} />}
-        {written && spoken && <ShotText name="Spoken line" value={t.line} onCommit={save("line")} />}
-        {written && spoken && <ShotText name="Who says it" value={t.speaker} short onCommit={save("speaker")} />}
+        {written && <ShotText readOnly={locked} name="Seconds" value={String(t.seconds)} short onCommit={saveSeconds} />}
+        <ShotText readOnly={locked} name="What happens" value={t.happens} onCommit={save("happens")} />
+        <ShotText readOnly={locked} name="Framing" value={t.framing} onCommit={save("framing")} />
+        <ShotText readOnly={locked} name="Movement" value={t.movement} onCommit={save("movement")} />
+        <ShotText readOnly={locked} name="Product in frame" value={t.product} onCommit={save("product")} />
+        <ShotText readOnly={locked} name="How it begins" value={t.begins} fromConcept onCommit={save("begins")} />
+        <ShotText readOnly={locked} name="Camera" value={t.camera} fromConcept onCommit={save("camera")} />
+        <ShotText readOnly={locked} name="Light" value={t.light} fromConcept onCommit={save("light")} />
+        {written && <ShotText readOnly={locked} name="Sound" value={t.sound} onCommit={save("sound")} />}
+        {written && spoken && <ShotText readOnly={locked} name="Spoken line" value={t.line} onCommit={save("line")} />}
+        {written && spoken && <ShotText readOnly={locked} name="Who says it" value={t.speaker} short onCommit={save("speaker")} />}
       </div>
     </li>
   );

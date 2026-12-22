@@ -38,6 +38,8 @@ export function ReelBoard({ reel, number, clientId, batchId, perSketch }: {
   const mayRemove = useCan("delete", clientId);
 
   const busy = isReelLive(reel) || draw.isPending;
+  // While the script is being written, or is about to be, a changed word would be written over.
+  const locked = reel.status === "writing" || (isReelLive(reel) && reel.shots.some((s) => s.text.seconds === 0));
   const missing = reel.shots.filter((s) => s.sketch.status !== "ready").length;
   const cost = (shots: number) => (perSketch === null ? null : perSketch * shots);
   const start = (body: { shotId?: string; only?: "missing" }) =>
@@ -80,6 +82,7 @@ export function ReelBoard({ reel, number, clientId, batchId, perSketch }: {
               shot={shot}
               reel={reel}
               busy={busy}
+              locked={locked}
               perSketch={perSketch}
               mayGenerate={mayGenerate}
               onSave={(key, value) => save.mutate({ reelId: reel.id, shotId: shot.id, key, value }, { onError: (e) => toast.error(e.message) })}

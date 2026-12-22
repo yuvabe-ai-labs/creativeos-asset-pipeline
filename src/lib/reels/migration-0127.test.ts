@@ -26,4 +26,14 @@ describe("migration 0127", () => {
     expect(SQL).toContain("check (status in ('writing', 'drawing', 'ready', 'failed'))");
     expect(SQL).toContain("check (sketch_status in ('none', 'drawing', 'ready', 'failed'))");
   });
+  it("gives a reel the token of its latest start, and sums what reels were charged for the service role only", () => {
+    expect(SQL).toMatch(/run_token\s+uuid/);
+    expect(SQL).toContain("create or replace function template_reel_credits(p_reel_ids uuid[])");
+    expect(SQL).toContain("set search_path = public");
+    expect(SQL).toContain("revoke all on function template_reel_credits(uuid[]) from public, anon, authenticated");
+    expect(SQL).toContain("grant execute on function template_reel_credits(uuid[]) to service_role");
+  });
+  it("lets a client be deleted with its products and reels: a reel does not hold its product back", () => {
+    expect(SQL).not.toContain("on delete restrict");
+  });
 });

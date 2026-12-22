@@ -51,6 +51,13 @@ describe("ShotRow", () => {
     }
     expect(markup).not.toMatch(/class="[^"]*text-muted-foreground[^"]*"[^>]*>(?:<[^>]*>)*Happens 1/);
   });
+  it("while the script is being written the words can be read but not changed", () => {
+    const open = render(shot(1));
+    expect(open).toContain('title="Click to edit"');
+    const locked = render(shot(1, {}, { seconds: 0, sound: "", line: "", speaker: "" }), reel({ status: "writing" }), { busy: true, locked: true });
+    expect(locked).not.toContain('title="Click to edit"');
+    expect(text(locked)).toContain("Happens 1");
+  });
   it("before the script is written, shows no seconds, sound or line", () => {
     const markup = text(render(shot(1, {}, { seconds: 0, sound: "", line: "", speaker: "" }), reel({ status: "writing" }), { busy: true }));
     expect(markup).toContain("Happens 1");

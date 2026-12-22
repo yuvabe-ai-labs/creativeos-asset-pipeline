@@ -21,7 +21,7 @@ import { PATCH } from "./route";
 const patch = (b: unknown, shotId = U(6)) => PATCH(new NextRequest(`http://localhost/api/clients/client-1/reels/${U(3)}/shots/${shotId}`, { method: "PATCH", body: JSON.stringify(b) }),
   { params: Promise.resolve({ id: "client-1", reelId: U(3), shotId }) });
 
-beforeEach(() => { vi.clearAllMocks(); member("generate"); m.saveShotText.mockResolvedValue(true); });
+beforeEach(() => { vi.clearAllMocks(); member("generate"); m.saveShotText.mockResolvedValue("saved"); });
 
 describe("PATCH /api/clients/[id]/reels/[reelId]/shots/[shotId]", () => {
   it("changes one of a shot's words, trimmed", async () => {
@@ -39,8 +39,14 @@ describe("PATCH /api/clients/[id]/reels/[reelId]/shots/[shotId]", () => {
     expect((await patch({ key: "happens", value: "x".repeat(601) })).status).toBe(400);
     expect(m.saveShotText).not.toHaveBeenCalled();
   });
+  it("refuses with 409 while the reel's script is being written, so the change is not lost without a word", async () => {
+    m.saveShotText.mockResolvedValue("busy");
+    const res = await patch({ key: "happens", value: "x" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("This reel is still being written. Change it once the script is in.");
+  });
   it("answers 404 for a shot or a reel that is not this brand's", async () => {
-    m.saveShotText.mockResolvedValue(false);
+    m.saveShotText.mockResolvedValue("missing");
     expect((await patch({ key: "happens", value: "x" })).status).toBe(404);
     expect((await patch({ key: "happens", value: "x" }, "nope")).status).toBe(404);
   });

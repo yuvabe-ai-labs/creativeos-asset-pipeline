@@ -26,6 +26,18 @@ function angleOf(raw: RawIdea, input: IdeasInput): AngleAnswer[] | null {
   return angle;
 }
 
+/** What the model writes when an idea breaks nothing, besides leaving the cell empty. */
+const NO_RULE = new Set(["", "none", "no", "n/a", "na", "nothing", "-"]);
+
+/** The category rule an idea breaks, in the rule's own words; null when it breaks none. Undefined
+ *  when the model says it breaks something that is not one of the rules (even cut short or
+ *  reworded): such an idea is dropped, never shown as one that can be made. */
+function ruleBroken(said: string, rules: readonly string[]): string | null | undefined {
+  const text = norm(said).replace(/[.!]+$/, "");
+  if (NO_RULE.has(text)) return null;
+  return rules.find((r) => norm(r) === norm(said)) ?? rules.find((r) => text.length >= 12 && norm(r).includes(text)) ?? undefined;
+}
+
 export function cleanIdeas(raw: RawIdeas, input: IdeasInput, newId: () => string): ReelIdea[] {
   const { concept, category } = input;
   const used = new Set(input.avoid.map(signature));
@@ -36,6 +48,8 @@ export function cleanIdeas(raw: RawIdeas, input: IdeasInput, newId: () => string
     if (idea.shots.length !== concept.beats.length) continue;
     const angle = angleOf(idea, input);
     if (!angle) continue;
+    const breaks = ruleBroken(idea.breaks, category.rules);
+    if (breaks === undefined) continue;
     const key = signature(angle);
     if (used.has(key)) continue;
     used.add(key);
@@ -50,7 +64,7 @@ export function cleanIdeas(raw: RawIdeas, input: IdeasInput, newId: () => string
     }));
     const cleaned: ReelIdea = {
       id: newId(), title: (idea.title.trim() || angle.map((a) => a.value).join(", ")).slice(0, TITLE_MAX), angle, place: idea.place.trim(), story,
-      breaks: category.rules.find((r) => norm(r) === norm(idea.breaks)) ?? null, shots,
+      breaks, shots,
     };
     (story ? withStory : plain).push(cleaned);
   }

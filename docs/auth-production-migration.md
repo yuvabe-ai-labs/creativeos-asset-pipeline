@@ -2598,7 +2598,7 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 ## Migration 0127 — a reel made from a template and its shots (D691, D692, 2026-12-22)
 
-`supabase/migrations/0127_template_reels.sql`. Paste into the Supabase SQL editor → Run, after 0126. Adds two tables, `template_reels` and `template_reel_shots`, both service role only, and lets a credit charge belong to a reel: `generations` gains `reel_id` with an index, and `generations_owner_check` is re-made to accept it. No existing row changes. Re-running it changes nothing.
+`supabase/migrations/0127_template_reels.sql`. Paste into the Supabase SQL editor → Run, after 0126. Adds two tables, `template_reels` and `template_reel_shots`, both service role only, and lets a credit charge belong to a reel: `generations` gains `reel_id` with an index, and `generations_owner_check` is re-made to accept it. Adds one function, `template_reel_credits(uuid[])`, service role only, which sums what each reel has been charged. No existing row changes. Re-running it changes nothing.
 
 **Apply before the code deploys:** the Scripts page and the home page read `template_reels` for their Reels tab, so both fail with an error without it.
 
@@ -2617,9 +2617,17 @@ select policyname from pg_policies where tablename in ('template_reels', 'templa
 select column_name, data_type from information_schema.columns where table_name = 'generations' and column_name = 'reel_id';
 -- expect the check to name reel_id
 select pg_get_constraintdef(oid) from pg_constraint where conname = 'generations_owner_check';
+-- expect 1 row: run_token uuid
+select column_name, data_type from information_schema.columns where table_name = 'template_reels' and column_name = 'run_token';
+-- expect 1 row, prosecdef true
+select proname, prosecdef from pg_proc where proname = 'template_reel_credits';
+-- expect false, false, true
+select has_function_privilege('anon', 'template_reel_credits(uuid[])', 'execute'),
+       has_function_privilege('authenticated', 'template_reel_credits(uuid[])', 'execute'),
+       has_function_privilege('service_role', 'template_reel_credits(uuid[])', 'execute');
 ```
 
-**Rollback:** with the earlier code deployed first: `alter table generations drop constraint if exists generations_owner_check; alter table generations add constraint generations_owner_check check (node_id is not null or avatar_id is not null or script_id is not null or record_only); drop index if exists generations_reel_id_idx; alter table generations drop column if exists reel_id; drop table if exists template_reel_shots; drop table if exists template_reels;`. Dropping `reel_id` loses which reel each sketch's charge belonged to; the charges themselves stay in `credit_transactions`. If any generation is owned only by a reel, delete or re-own those rows before the old check is added back.
+**Rollback:** with the earlier code deployed first: `drop function if exists template_reel_credits(uuid[]); alter table generations drop constraint if exists generations_owner_check; alter table generations add constraint generations_owner_check check (node_id is not null or avatar_id is not null or script_id is not null or record_only); drop index if exists generations_reel_id_idx; alter table generations drop column if exists reel_id; drop table if exists template_reel_shots; drop table if exists template_reels;`. Dropping `reel_id` loses which reel each sketch's charge belonged to; the charges themselves stay in `credit_transactions`. If any generation is owned only by a reel, delete or re-own those rows before the old check is added back.
 
 ---
 

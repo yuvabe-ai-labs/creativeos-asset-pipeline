@@ -4,7 +4,8 @@ import { details, i1, i2, i3, i4, idea, night, product, skin } from "@/lib/reels
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("@/hooks/queries/ai-models", () => ({ useAiCatalog: () => ({ isPending: false, data: undefined }) }));
-vi.mock("@/hooks/queries/reels", () => ({ useSketchCredits: () => 12, useStartReels: () => ({ mutate: vi.fn(), isPending: false, error: null }) }));
+const starting = vi.hoisted(() => ({ isPending: false, isSuccess: false }));
+vi.mock("@/hooks/queries/reels", () => ({ useSketchCredits: () => 12, useStartReels: () => ({ mutate: vi.fn(), isPending: starting.isPending, isSuccess: starting.isSuccess, error: null }) }));
 vi.mock("@/components/permissions/use-can", () => ({ useCan: () => true }));
 vi.mock("../use-ideas", () => ({ useIdeas: vi.fn() }));
 
@@ -22,7 +23,7 @@ const render = (over: Partial<typeof props> = {}) => renderToStaticMarkup(<Conce
 const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 const count = (markup: string, part: string) => markup.split(part).length - 1;
 
-beforeEach(() => vi.mocked(useIdeas).mockReturnValue(api()));
+beforeEach(() => { starting.isPending = false; starting.isSuccess = false; vi.mocked(useIdeas).mockReturnValue(api()); });
 
 describe("ConceptIdeas", () => {
   it("says so, and offers nothing to press, when no concept suits the product", () => {
@@ -72,6 +73,12 @@ describe("ConceptIdeas", () => {
   it("does not let Next be pressed with nothing ticked", () => {
     vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1] }));
     expect(render()).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Next: rough boards/);
+  });
+  it("Next can't be pressed a second time while the boards page opens", () => {
+    vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1], ticked: [i1] }));
+    expect(render()).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Next: rough boards/);
+    starting.isSuccess = true;
+    expect(render()).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Opening the boards/);
   });
   it("says what the writing is doing, and shows its failure with the ideas still on the page", () => {
     vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1], writing: false, error: "Could not write ideas. Try again.",

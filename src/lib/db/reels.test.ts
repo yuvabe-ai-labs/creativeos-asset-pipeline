@@ -2,11 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { i1, night, product } from "@/lib/reels/__tests__/fixtures";
 
 const mockFrom = vi.fn();
-vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom }) }));
+const mockRpc = vi.fn();
+vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom, rpc: mockRpc }) }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/profiles", () => ({ resolveDisplayNames: vi.fn(async () => new Map([["u1", "Priya"]])) }));
 
-import { claimReel, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveShotText, setSketch } from "./reels";
+import { claimReel, countReelsOfIdeas, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveScript, saveShotText, setSketch, takeReel } from "./reels";
 
 type Call = [method: string, ...args: unknown[]];
 function chain(result: { data?: unknown; error?: unknown; count?: number }) {
@@ -28,16 +29,19 @@ const row = (over: Record<string, unknown> = {}) => ({
   idea: { title: "Before bed", place: "Bathroom", story: null, angle: [] }, ...over,
 });
 
-beforeEach(() => { mockFrom.mockReset(); vi.useFakeTimers(); vi.setSystemTime(NOW); });
+/** What the sum in SQL answers: one row per reel that was charged. */
+const charged = (...rows: Array<[string, number]>) => mockRpc.mockResolvedValueOnce({ data: rows.map(([reel_id, credits]) => ({ reel_id, credits })), error: null });
+
+beforeEach(() => { mockFrom.mockReset(); mockRpc.mockReset(); mockRpc.mockResolvedValue({ data: [], error: null }); vi.useFakeTimers(); vi.setSystemTime(NOW); });
 afterEach(() => vi.useRealTimers());
 
 describe("reel db access", () => {
   it("changes one of a shot's words and nothing of its sketch", async () => {
-    const owner = chain({ data: { id: "r1" } });
+    const owner = chain({ data: { id: "r1", status: "ready", updated_at: "2026-12-22T10:29:00Z" } });
     const read = chain({ data: { details: { happens: "old", seconds: 3 } } });
     const write = chain({ data: [{ id: "s1" }] });
     queue(owner, read, write);
-    expect(await saveShotText("c1", "r1", "s1", "happens", "She opens the jar")).toBe(true);
+    expect(await saveShotText("c1", "r1", "s1", "happens", "She opens the jar")).toBe("saved");
     expect(owner.calls).toContainEqual(["eq", "client_id", "c1"]);
     expect(owner.calls).toContainEqual(["is", "removed_at", null]);
     expect(write.arg("update")).toEqual({ details: { happens: "She opens the jar", seconds: 3 } });
@@ -45,7 +49,7 @@ describe("reel db access", () => {
   });
   it("changes nothing on another brand's reel", async () => {
     queue(chain({ data: null }));
-    expect(await saveShotText("c2", "r1", "s1", "happens", "x")).toBe(false);
+    expect(await saveShotText("c2", "r1", "s1", "happens", "x")).toBe("missing");
     expect(mockFrom).toHaveBeenCalledTimes(1);
   });
   it("writes a sketch's state and never the shot's words", async () => {
@@ -74,11 +78,11 @@ describe("reel db access", () => {
   it("reads a page of reels in three queries whatever their number", async () => {
     const reels = chain({ data: [row(), row({ id: "r2" })] });
     const shots = chain({ data: [{ id: "s1", reel_id: "r2", position: 0, details: {}, sketch_status: "ready", sketch_url: "u" }] });
-    const charged = chain({ data: [{ reel_id: "r1", credits_charged: 12 }, { reel_id: "r1", credits_charged: 12 }] });
-    queue(reels, shots, charged);
+    charged(["r1", 24]);
+    queue(reels, shots);
     const out = await listBatch("c1", "b1");
     expect(out.map((r) => [r.id, r.shots.length, r.credits])).toEqual([["r1", 0, 24], ["r2", 1, 0]]);
-    expect(mockFrom).toHaveBeenCalledTimes(3);
+    expect(mockFrom.mock.calls.length + mockRpc.mock.calls.length).toBe(3);
   });
   it("removes a reel that is ready or failed, hidden and not erased", async () => {
     const q = chain({ data: [{ id: "r1" }] });
@@ -107,11 +111,12 @@ describe("reel db access", () => {
   it("takes a reel for drawing only when nothing else is drawing it", async () => {
     const q = chain({ data: [{ id: "r1" }] });
     queue(q);
-    expect(await claimReel("c1", "r1", "drawing")).toBe(true);
-    expect(q.arg("update")).toMatchObject({ status: "drawing", error: null });
+    const token = await claimReel("c1", "r1", "drawing");
+    expect(token).toMatch(/^[0-9a-f-]{36}$/);
+    expect(q.arg("update")).toMatchObject({ status: "drawing", error: null, run_token: token });
     expect(q.arg("or")).toBe(`status.in.(ready,failed),updated_at.lt.${new Date(NOW - 15 * 60_000).toISOString()}`);
     queue(chain({ data: [] }));
-    expect(await claimReel("c1", "r1", "drawing")).toBe(false);
+    expect(await claimReel("c1", "r1", "drawing")).toBeNull();
   });
   it("fails a reel only while it is still being written or drawn", async () => {
     const q = chain({});
@@ -127,7 +132,8 @@ describe("reel db access", () => {
   });
   it("lists reels with their brand, who started them and what they cost", async () => {
     const reels = chain({ data: [row(), row({ id: "r2", created_by: "u2" })] });
-    queue(reels, chain({ data: [{ reel_id: "r2", credits_charged: 60 }] }), chain({ data: [{ id: "c1", name: "DermDoc", slug: "dermdoc" }] }));
+    charged(["r2", 60]);
+    queue(reels, chain({ data: [{ id: "c1", name: "DermDoc", slug: "dermdoc" }] }));
     const out = await listReelRows({ clientIds: ["c1"], orgId: "o1", userId: "u1" });
     expect(out.map((r) => [r.id, r.clientName, r.clientSlug, r.startedBy, r.mine, r.credits]))
       .toEqual([["r1", "DermDoc", "dermdoc", "Priya", true, 0], ["r2", "DermDoc", "dermdoc", "", false, 60]]);
@@ -136,27 +142,88 @@ describe("reel db access", () => {
     expect(reels.calls).toContainEqual(["is", "removed_at", null]);
     expect(String(reels.arg("select"))).not.toContain("pictures");
   });
-  it("sums only what was really charged", async () => {
-    const q = chain({ data: [{ reel_id: "r1", credits_charged: 12 }, { reel_id: "r1", credits_charged: null }] });
-    queue(q);
-    expect(await reelCredits(["r1", "r2"])).toEqual(new Map([["r1", 12]]));
-    expect(q.calls).toContainEqual(["eq", "status", "succeeded"]);
+  it("has what each reel was charged summed in the database, so no number of sketches cuts the total short", async () => {
+    charged(["r1", 1236]);
+    expect(await reelCredits(["r1", "r2"])).toEqual(new Map([["r1", 1236]]));
+    expect(mockRpc).toHaveBeenCalledWith("template_reel_credits", { p_reel_ids: ["r1", "r2"] });
+    expect(mockFrom).not.toHaveBeenCalled();
+    mockRpc.mockClear();
     expect(await reelCredits([])).toEqual(new Map());
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+  it("never shows a failed sum as nothing spent", async () => {
+    mockRpc.mockResolvedValueOnce({ data: null, error: new Error("down") });
+    await expect(reelCredits(["r1"])).rejects.toThrow("down");
   });
   it("starts one reel per idea with its shots, the product's pictures as they are now, and seconds still 0", async () => {
     const reels = chain({});
     const shots = chain({});
     queue(reels, shots);
-    const ids = await insertReels({ orgId: "o1", clientId: "c1", userId: "u1", batchId: "b1", product, concept: night, ideas: [i1, { ...i1, id: "i2", title: "Second" }] });
+    const made = await insertReels({ orgId: "o1", clientId: "c1", userId: "u1", batchId: "b1", product, concept: night, ideas: [i1, { ...i1, id: "i2", title: "Second" }] });
+    const ids = made.map((r) => r.id);
     expect(ids).toHaveLength(2);
     const inserted = reels.arg("insert") as Array<Record<string, unknown>>;
     expect(inserted.map((r) => [r.id, r.position, r.batch_id, r.status])).toEqual([[ids[0], 0, "b1", "writing"], [ids[1], 1, "b1", "writing"]]);
     expect(inserted[0]).toMatchObject({ org_id: "o1", client_id: "c1", product_id: product.id, concept_id: night.id, product_name: product.name,
       concept_name: night.name, on_screen: "person", sound: "voice", pictures: product.pictures, created_by: "u1",
-      idea: { title: i1.title, angle: i1.angle, place: i1.place, story: null } });
+      idea: { id: "i1", title: i1.title, angle: i1.angle, place: i1.place, story: null } });
+    // Each reel carries the token its first run must show (a run with another token does nothing).
+    expect(inserted.map((r) => r.run_token)).toEqual(made.map((r) => r.token));
+    expect(new Set(made.map((r) => r.token)).size).toBe(2);
     const shotRows = shots.arg("insert") as Array<Record<string, unknown>>;
     expect(shotRows).toHaveLength(12);
     expect(shotRows[0]).toMatchObject({ org_id: "o1", reel_id: ids[0], position: 0,
       details: { ...i1.shots[0], seconds: 0, sound: "", line: "", speaker: "" } });
+  });
+
+  // Whole-branch review, 2026-12-22.
+  it("lets a run begin only with the token of the reel's latest start, and marks the reel as moving", async () => {
+    const q = chain({ data: [{ id: "r1" }] });
+    queue(q);
+    expect(await takeReel("r1", "tok-1")).toBe(true);
+    expect(q.arg("update")).toEqual({ updated_at: new Date(NOW).toISOString() });
+    expect(q.calls).toContainEqual(["eq", "id", "r1"]);
+    expect(q.calls).toContainEqual(["eq", "run_token", "tok-1"]);
+    expect(q.calls).toContainEqual(["in", "status", ["writing", "drawing"]]);
+    expect(q.calls).toContainEqual(["is", "removed_at", null]);
+    queue(chain({ data: [] }));
+    expect(await takeReel("r1", "old-token")).toBe(false);
+  });
+  it("a run that died fails only the reel it still holds", async () => {
+    const q = chain({});
+    queue(q);
+    await failReelIfLive("r1", "This reel stopped. Try again.", "tok-1");
+    expect(q.calls).toContainEqual(["eq", "run_token", "tok-1"]);
+  });
+  it("refuses a change to a shot's words while the script is being written, and writes nothing", async () => {
+    for (const [status, seconds] of [["writing", 0], ["writing", 3], ["drawing", 0]] as const) {
+      mockFrom.mockReset();
+      queue(chain({ data: { id: "r1", status, updated_at: "2026-12-22T10:29:00Z" } }), chain({ data: { details: { happens: "old", seconds } } }));
+      expect(await saveShotText("c1", "r1", "s1", "happens", "new")).toBe("busy");
+      expect(mockFrom).toHaveBeenCalledTimes(2);
+    }
+  });
+  it("takes a change to a shot's words while its sketches are drawn, and on a reel that stopped long ago", async () => {
+    queue(chain({ data: { id: "r1", status: "drawing", updated_at: "2026-12-22T10:29:00Z" } }), chain({ data: { details: { seconds: 3 } } }), chain({ data: [{ id: "s1" }] }));
+    expect(await saveShotText("c1", "r1", "s1", "happens", "new")).toBe("saved");
+    queue(chain({ data: { id: "r1", status: "writing", updated_at: "2026-12-22T10:00:00Z" } }), chain({ data: { details: { seconds: 0 } } }), chain({ data: [{ id: "s1" }] }));
+    expect(await saveShotText("c1", "r1", "s1", "happens", "new")).toBe("saved");
+  });
+  it("lays a script over the shots as they are now: only seconds, sound, line and speaker are written", async () => {
+    const read = chain({ data: [{ position: 0, details: { happens: "Edited while it was written", framing: "Close", seconds: 0, sound: "", line: "", speaker: "" } }] });
+    const write = chain({});
+    queue(read, write);
+    await saveScript("r1", [{ ...i1.shots[0], happens: "As first read", seconds: 4, sound: "Room tone", line: "Hello", speaker: "Her" }]);
+    expect(read.calls).toContainEqual(["eq", "reel_id", "r1"]);
+    expect(write.arg("update")).toEqual({ details: { happens: "Edited while it was written", framing: "Close", seconds: 4, sound: "Room tone", line: "Hello", speaker: "Her" } });
+    expect(write.calls).toContainEqual(["eq", "position", 0]);
+  });
+  it("counts the reels already made from some ideas, removed ones aside", async () => {
+    const q = chain({ count: 2 });
+    queue(q);
+    expect(await countReelsOfIdeas("c1", ["i1", "i2"])).toBe(2);
+    expect(q.calls).toContainEqual(["eq", "client_id", "c1"]);
+    expect(q.calls).toContainEqual(["in", "idea->>id", ["i1", "i2"]]);
+    expect(q.calls).toContainEqual(["is", "removed_at", null]);
   });
 });

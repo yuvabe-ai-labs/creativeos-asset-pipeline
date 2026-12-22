@@ -11081,6 +11081,8 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Rejected.** Ideas written ahead and stored (most never read; stale when details change). A template reel stored as an ordinary script with the Visualise storyboard (it has shot details a script lacks, and would sit in the Scripts list as something it is not). One page per reel (splits what was chosen together). Starting some boards when credits don't cover all. Removing a reel mid-draw and stopping the drawing (Cyril, 2026-12-22: the trash is disabled until it finishes; simpler, and no charge is left in flight).
 
+**Added by the whole-branch review, 2026-12-22.** A reel is drawn by one run at a time: every start writes a new token on the reel and a run draws only while it holds the current one, so a run that starts late can never charge a second time. Next is refused for ideas that already have a reel. A board's words can't be changed until its script is in. An idea naming a rule the category doesn't have is dropped. Rejected: trusting the 15-minute stuck limit alone (a queued run can outlive it).
+
 **Open.** Five smaller questions Cyril gave no pick for are built as the spec's "my calls": a concept whose shots don't fit 20 s, what a script may say, a product with few answers, the brand's voice, going back for other ideas.
 
 **Originated →** `2026-12-22-template-reels-ideas-boards-design.md`.

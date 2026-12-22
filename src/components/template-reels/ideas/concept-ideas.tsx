@@ -106,8 +106,9 @@ export function ConceptIdeas({ clientId, clientSlug, product, category, concepts
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <ReelCostLine spent={spent} next={next} nextLabel={count > 0 ? `Boards for ${count} ${count === 1 ? "reel" : "reels"}` : null} />
             <div className="flex flex-col items-end gap-1.5">
-              <GatedButton allowed={mayGenerate} disabled={count === 0 || next === null || start.isPending} onClick={goOn}>
-                {start.isPending ? "Starting…" : "Next: rough boards"}
+              {/* Off from the press until the boards page is up: a second press would make, and charge for, the reels again. */}
+              <GatedButton allowed={mayGenerate} disabled={count === 0 || next === null || start.isPending || start.isSuccess} onClick={goOn}>
+                {start.isPending ? "Starting…" : start.isSuccess ? "Opening the boards…" : "Next: rough boards"}
               </GatedButton>
               {start.isError && <p role="alert" className="max-w-sm text-right text-[0.8125rem] font-medium text-destructive-text">{start.error.message}</p>}
             </div>

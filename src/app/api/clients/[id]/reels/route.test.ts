@@ -16,12 +16,12 @@ const U = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 import { i1, i2, i3, night, product, skin } from "@/lib/reels/__tests__/fixtures";
 
 const m = vi.hoisted(() => ({
-  getClientProduct: vi.fn(), getTemplateCategoryOnly: vi.fn(), listConceptsOfCategory: vi.fn(), countReelsInBatch: vi.fn(), listReelRows: vi.fn(),
+  getClientProduct: vi.fn(), getTemplateCategoryOnly: vi.fn(), listConceptsOfCategory: vi.fn(), countReelsInBatch: vi.fn(), listReelRows: vi.fn(), countReelsOfIdeas: vi.fn(),
   ideasFromPicks: vi.fn(), startReels: vi.fn(), sketchPrice: vi.fn(), availableCredits: vi.fn(),
 }));
 vi.mock("@/lib/db/products", () => ({ getClientProduct: m.getClientProduct }));
 vi.mock("@/lib/db/templates", () => ({ getTemplateCategoryOnly: m.getTemplateCategoryOnly }));
-vi.mock("@/lib/db/reels", () => ({ listConceptsOfCategory: m.listConceptsOfCategory, countReelsInBatch: m.countReelsInBatch, listReelRows: m.listReelRows }));
+vi.mock("@/lib/db/reels", () => ({ listConceptsOfCategory: m.listConceptsOfCategory, countReelsInBatch: m.countReelsInBatch, listReelRows: m.listReelRows, countReelsOfIdeas: m.countReelsOfIdeas }));
 vi.mock("@/lib/reels/ideas/status", () => ({ ideasFromPicks: m.ideasFromPicks }));
 vi.mock("@/lib/reels/board/start", () => ({ startReels: m.startReels }));
 vi.mock("@/lib/reels/board/price", () => ({ sketchPrice: m.sketchPrice }));
@@ -43,6 +43,7 @@ beforeEach(() => {
   m.listConceptsOfCategory.mockResolvedValue([concept]);
   m.ideasFromPicks.mockResolvedValue([i1, i2, i3]);
   m.countReelsInBatch.mockResolvedValue(0);
+  m.countReelsOfIdeas.mockResolvedValue(0);
   m.sketchPrice.mockResolvedValue(12);
   m.availableCredits.mockResolvedValue(1000);
   m.startReels.mockResolvedValue({ batchId: U(9), reelIds: ["r1", "r2", "r3"] });
@@ -68,6 +69,14 @@ describe("POST /api/clients/[id]/reels", () => {
     m.ideasFromPicks.mockResolvedValue([i1, { ...i2, breaks: skin.rules[0] }]);
     const res = await post(body({ picks: picks(2) }));
     expect(res.status).toBe(400);
+    expect(m.startReels).not.toHaveBeenCalled();
+  });
+  it("refuses ideas that already have their reels (a second press of Next), and creates and charges nothing more", async () => {
+    m.countReelsOfIdeas.mockResolvedValue(3);
+    const res = await post(body());
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("These ideas already have their boards.");
+    expect(m.countReelsOfIdeas).toHaveBeenCalledWith("client-1", [U(5), U(6), U(7)]);
     expect(m.startReels).not.toHaveBeenCalled();
   });
   it("refuses a fourth reel on a page", async () => {

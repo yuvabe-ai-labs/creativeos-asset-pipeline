@@ -11,7 +11,7 @@
 // app shows it as stopped (REEL_STUCK_MS): keep the two the same.
 import { task } from "@trigger.dev/sdk";
 
-type Payload = { reelId: string; clientId: string; userId: string | null; shotIds: string[] | "missing" | "all" };
+type Payload = { reelId: string; clientId: string; userId: string | null; shotIds: string[] | "missing" | "all"; token: string };
 
 export const templateReelBoardTask = task({
   id: "template-reel-board",
@@ -25,6 +25,7 @@ export const templateReelBoardTask = task({
   // A timeout or out-of-memory never reaches runReelBoard's catch: settle the reel here.
   onFailure: async ({ payload }) => {
     const [{ failReelIfLive }, { REEL_STOPPED }] = await Promise.all([import("@/lib/db/reels"), import("@/lib/reels/constants")]);
-    await failReelIfLive(payload.reelId, REEL_STOPPED);
+    // Only the reel this run still holds: one started again since belongs to another run.
+    await failReelIfLive(payload.reelId, REEL_STOPPED, payload.token);
   },
 });

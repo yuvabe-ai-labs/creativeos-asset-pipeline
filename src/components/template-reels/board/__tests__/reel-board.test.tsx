@@ -56,6 +56,13 @@ describe("ReelBoard", () => {
     }
     expect(text(render(board({ status: "writing" })))).toContain("Writing this reel…");
   });
+  it("locks the words while the script is being written, and while a reel with no script yet waits to be drawn; never otherwise", () => {
+    const unwritten = six.map((s) => ({ ...s, text: { ...s.text, seconds: 0 } }));
+    expect(render(board({ status: "writing", shots: unwritten }))).not.toContain('title="Click to edit"');
+    expect(render(board({ status: "drawing", shots: unwritten }))).not.toContain('title="Click to edit"');
+    expect(render(board({ status: "drawing" }))).toContain('title="Click to edit"');
+    expect(render(board({ status: "failed", shots: unwritten }))).toContain('title="Click to edit"');
+  });
   it("a ready reel's trash can be pressed", () => {
     expect(buttons(render(board())).find((b) => b.includes('aria-label="Remove this reel"'))).not.toContain('disabled=""');
   });

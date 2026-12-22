@@ -3,7 +3,7 @@ import { getAiCatalog } from "@/lib/ai-models/catalog";
 import { imageModelsFrom } from "@/lib/ai-models/model-lists";
 import { CreditLimitError } from "@/lib/db/credit-transactions";
 import { getClientProduct } from "@/lib/db/products";
-import { getReelForRun, saveScript, setReelStatus } from "@/lib/db/reels";
+import { getReelForRun, saveScript, setReelStatus, takeReel } from "@/lib/db/reels";
 import { getTemplateCategoryOnly } from "@/lib/db/templates";
 import { detailsForFields } from "@/lib/products/answers";
 import { GENERATE_ALL_CONCURRENCY } from "@/lib/scripts/visualise/constants";
@@ -19,7 +19,8 @@ import { writeScript } from "./script";
 // then its sketches, three at a time. Each sketch is charged on its own (D691); when credits run
 // out no further shot is started. A reel can't be removed while this runs, so it never checks.
 
-export type BoardPayload = { reelId: string; clientId: string; userId: string | null; shotIds: string[] | "missing" | "all" };
+/** `token` is the reel's start this run was queued for: a run whose reel has been started again since does nothing. */
+export type BoardPayload = { reelId: string; clientId: string; userId: string | null; shotIds: string[] | "missing" | "all"; token: string };
 
 type Deps = { write?: typeof writeScript; draw?: typeof drawSketch };
 
@@ -47,6 +48,8 @@ function chosen(shots: ReelShot[], which: BoardPayload["shotIds"]): ReelShot[] {
 
 export async function runReelBoard(payload: BoardPayload, deps: Deps = {}): Promise<void> {
   const { write = writeScript, draw = drawSketch } = deps;
+  // Before anything is written, drawn or charged: only the run of the reel's latest start goes on.
+  if (!(await takeReel(payload.reelId, payload.token))) return;
   const found = await getReelForRun(payload.reelId);
   if (!found) return;
   const { orgId, pictures } = found;

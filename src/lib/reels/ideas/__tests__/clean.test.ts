@@ -34,9 +34,14 @@ describe("cleanIdeas", () => {
     const out = clean([raw(1), raw(1, { title: "Same angle" }), raw(3)], { avoid: [taken] });
     expect(out.map((i) => i.title)).toEqual(["Idea 1"]);
   });
-  it("clears breaks when it is not one of the category's rules, and keeps it when it is", () => {
+  it("drops an idea the model says breaks a rule it does not quote: it is never shown as one that can be made", () => {
+    const rule = skin.rules[0];
+    const out = clean([raw(1, { breaks: "Something the model made up" }), raw(2, { breaks: rule.slice(0, Math.max(12, rule.length - 6)) }), raw(3, { breaks: "none" }), raw(1, { title: "Idea 4", breaks: " N/A " })]);
+    expect(out.map((i) => [i.title, i.breaks])).toEqual([["Idea 2", rule], ["Idea 3", null], ["Idea 4", null]]);
+  });
+  it("keeps the rule an idea breaks, in the rule's own words", () => {
     const rule = skin.rules[1];
-    const out = clean([raw(1, { breaks: "Something the model made up" }), raw(2, { breaks: ` ${rule.toUpperCase()} ` })]);
+    const out = clean([raw(1, { breaks: "" }), raw(2, { breaks: ` ${rule.toUpperCase()} ` })]);
     expect(out.map((i) => i.breaks)).toEqual([null, rule]);
   });
   it("copies label, job, begins, camera and light from the concept, whatever the model sent", () => {

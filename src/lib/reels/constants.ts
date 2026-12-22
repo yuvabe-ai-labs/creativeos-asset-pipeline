@@ -40,3 +40,5 @@ export const REEL_BUSY = "This board is still being drawn.";
  *  and its seconds are a number checked on their own. */
 export const SHOT_TEXT_KEYS = ["happens", "framing", "movement", "product", "begins", "camera", "light", "sound", "line", "speaker"] as const satisfies readonly ShotTextKey[];
 export const SHOT_TEXT_MAX = 600;
+/** A word can't be changed while the script is written: the script would be laid over it. */
+export const REEL_WRITING = "This reel is still being written. Change it once the script is in.";

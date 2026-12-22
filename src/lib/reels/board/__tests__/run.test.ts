@@ -4,9 +4,9 @@ import type { Reel, ReelShot, SketchStatus } from "../../schema";
 
 vi.mock("server-only", () => ({}));
 const m = vi.hoisted(() => ({
-  getReelForRun: vi.fn(), setReelStatus: vi.fn(), saveScript: vi.fn(), getClientProduct: vi.fn(), getTemplateCategoryOnly: vi.fn(),
+  getReelForRun: vi.fn(), setReelStatus: vi.fn(), saveScript: vi.fn(), getClientProduct: vi.fn(), getTemplateCategoryOnly: vi.fn(), takeReel: vi.fn(),
 }));
-vi.mock("@/lib/db/reels", () => ({ getReelForRun: m.getReelForRun, setReelStatus: m.setReelStatus, saveScript: m.saveScript }));
+vi.mock("@/lib/db/reels", () => ({ getReelForRun: m.getReelForRun, setReelStatus: m.setReelStatus, saveScript: m.saveScript, takeReel: m.takeReel }));
 vi.mock("@/lib/db/products", () => ({ getClientProduct: m.getClientProduct }));
 vi.mock("@/lib/db/templates", () => ({ getTemplateCategoryOnly: m.getTemplateCategoryOnly }));
 vi.mock("@/lib/ai-models/catalog", () => ({ getAiCatalog: async () => ({}) }));
@@ -32,13 +32,14 @@ const draws = (outcome: (s: ReelShot) => SketchStatus | Error = () => "ready") =
     sketch(s.id, out);
   });
 const write = () => vi.fn(async (...given: [Reel, unknown, unknown]) => given[0].shots.map((s) => ({ ...s.text, seconds: 3, sound: "Room", line: "Hi", speaker: "Her" })));
-const payload = (shotIds: string[] | "missing" | "all" = "all") => ({ reelId: "r1", clientId: product.clientId, userId: "u9", shotIds });
+const payload = (shotIds: string[] | "missing" | "all" = "all") => ({ reelId: "r1", clientId: product.clientId, userId: "u9", shotIds, token: "tok-1" });
 const statuses = () => m.setReelStatus.mock.calls.map((c) => c.slice(1));
 
 beforeEach(() => {
   for (const fn of Object.values(m)) fn.mockReset();
   stored = reel({ status: "writing", shots: [1, 2, 3, 4, 5, 6].map(unwritten) });
   m.getReelForRun.mockImplementation(async () => ({ reel: stored, orgId: "o1", pictures: ["https://x/p1.jpg"], createdBy: "u1" }));
+  m.takeReel.mockResolvedValue(true);
   m.getClientProduct.mockResolvedValue(product);
   m.getTemplateCategoryOnly.mockResolvedValue(skin);
   m.saveScript.mockImplementation(async (_id: string, shots: Reel["shots"][number]["text"][]) => {
@@ -113,5 +114,15 @@ describe("runReelBoard", () => {
     const d = draws();
     await runReelBoard({ ...payload(["shot-1"]), userId: null }, { write: write(), draw: d });
     expect(d.mock.calls[0][0].userId).toBe("u1");
+  });
+  it("does nothing when the reel has been started again since this run was queued: no script, no sketch, no charge", async () => {
+    m.takeReel.mockResolvedValue(false);
+    const [w, d] = [write(), draws()];
+    await runReelBoard(payload(), { write: w, draw: d });
+    expect(m.takeReel).toHaveBeenCalledWith("r1", "tok-1");
+    expect(w).not.toHaveBeenCalled();
+    expect(d).not.toHaveBeenCalled();
+    expect(m.setReelStatus).not.toHaveBeenCalled();
+    expect(m.getReelForRun).not.toHaveBeenCalled();
   });
 });

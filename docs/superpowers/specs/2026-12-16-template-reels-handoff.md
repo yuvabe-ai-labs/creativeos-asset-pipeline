@@ -308,6 +308,40 @@ remove the reel. Reels show in a Reels tab on the brand's Scripts page and on th
 - Still my calls from the spec: writing ideas and scripts is not charged; the five "no pick" items
   in spec §7.
 
+### After the whole-branch review (2026-12-22)
+
+One fresh reviewer read the whole branch: nothing critical, five important findings, all fixed
+with a test that failed first. `0127` changed in this pass (it had not been applied anywhere): it
+gained `template_reels.run_token` and the function `template_reel_credits`.
+
+- **A reel could be drawn and charged twice.** A run that sat in the queue past the 15-minute
+  limit could start after the reel was tried again. Now every start writes a new token on the reel,
+  a run draws only while it holds the current one, and a queued run expires after 14 minutes.
+- **Next pressed twice made the same boards twice.** Next is off once pressed, and the server
+  refuses ideas that already have a reel ("These ideas already have their boards.").
+- **Words typed while the script was being written were lost.** A board's words can't be changed
+  until its script is in; the script, when it lands, writes only seconds, sound, line and speaker.
+- **An idea that broke a reworded rule could be ticked.** An idea that names a rule the category
+  doesn't have is dropped; "none" and "n/a" mean no rule; a rule cut short still counts.
+- **A reel's cost could come up short** on an agency with many sketches. It is now summed in the
+  database, one row per reel.
+
+Left as they are, for Cyril to pick from (none loses money or work):
+
+- A sketch that was drawn and charged shows as failed if saving its picture fails.
+- A failed reel whose sketches all drew has Try again off.
+- A failed word change puts back the whole page as it was a moment earlier.
+- Two people pressing Next at the same instant can both get past the credit and page-full checks.
+- A page can hold reels of two products, if a second Next is sent to it for another product.
+- The three-tick limit doesn't count reels already on the page.
+- More ideas can come back with fewer ideas than before, or none.
+- The cost sits beside Next, not on the button.
+- A redraw refused for credits uses the usual credit sentence.
+- The Reels tab's count lags after a removal; a redraw doesn't refresh the lists until their next check.
+- A shot whose "what happens" comes back empty has no fallback text.
+- `listConceptsOfCategory` lives in `db/reels.ts`, not with the other template reads.
+- The home page's Reels list stops at 200 reels.
+
 ### Known gaps
 
 - No browser tests exist in this repo, so the two hooks that wire the screens to the requests
@@ -315,7 +349,9 @@ remove the reel. Reels show in a Reels tab on the brand's Scripts page and on th
 - The full test run has four old failures in files this branch never touched (`with-team.test.ts`
   ×2, `model-page.test.tsx`, `video-edit/route.test.ts`). A handful of other route tests time out
   when the whole suite runs at once and pass on their own.
-- The mockup boards 2a, 3a, Wa and Wb do not yet show the cost line.
+- The mockup boards 2a, 3a, Wa and Wb now carry the cost line, published without being looked at.
+- Whether a run that hits its time limit reports its reel as failed straight away, or only after
+  the 15 minutes, is not tested (it needs a deployed task).
 
 ## The product page link, as built (2026-12-22)
 

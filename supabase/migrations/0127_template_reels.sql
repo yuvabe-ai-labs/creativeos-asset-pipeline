@@ -5,7 +5,8 @@
 -- together share a batch_id and open as one page of up to three boards; `position` is the order
 -- they were ticked in. A reel keeps the product's name and pictures and the concept's name as
 -- they were at Next, so a later change to either never changes a reel already started.
---   idea:     { "title", "angle": [{ "key", "name", "value" }], "place", "story" }
+--   idea:     { "id", "title", "angle": [{ "key", "name", "value" }], "place", "story" }; id is the
+--             idea it was made from, so the same idea is never made into a second reel by mistake.
 --   pictures: [{ "url" }], the product's pictures at Next.
 -- status: writing (its script), drawing (its sketches), ready, failed.
 --
@@ -27,7 +28,7 @@ create table if not exists template_reels (
   client_id      uuid not null,
   batch_id       uuid not null,
   position       int not null default 0,
-  product_id     uuid not null references client_products(id) on delete restrict,
+  product_id     uuid not null references client_products(id),
   concept_id     uuid references template_concepts(id) on delete set null,
   product_name   text not null,
   concept_name   text not null,
@@ -38,6 +39,9 @@ create table if not exists template_reels (
   status         text not null default 'writing' check (status in ('writing', 'drawing', 'ready', 'failed')),
   error          text,
   trigger_run_id text,
+  -- The reel's latest start. The run queued for a start carries it and does nothing when the reel
+  -- has been started again since, so a reel is never drawn, and charged, by two runs.
+  run_token      uuid,
   removed_at     timestamptz,
   removed_by     uuid references auth.users(id) on delete set null,
   created_by     uuid references auth.users(id) on delete set null,
@@ -85,5 +89,25 @@ alter table generations drop constraint if exists generations_owner_check;
 alter table generations
   add constraint generations_owner_check
   check (node_id is not null or avatar_id is not null or script_id is not null or reel_id is not null or record_only);
+
+-- What each reel has really been charged: its succeeded generations, summed here so the answer is
+-- one row per reel however many sketches were drawn (a plain read is cut at the API's row limit).
+create or replace function template_reel_credits(p_reel_ids uuid[])
+returns table (reel_id uuid, credits numeric)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select g.reel_id, sum(g.credits_charged) as credits
+    from generations g
+   where g.reel_id = any(p_reel_ids)
+     and g.status = 'succeeded'
+     and g.credits_charged is not null
+   group by g.reel_id
+$$;
+
+revoke all on function template_reel_credits(uuid[]) from public, anon, authenticated;
+grant execute on function template_reel_credits(uuid[]) to service_role;
 
 notify pgrst, 'reload schema';

@@ -3,7 +3,7 @@ import { apiError, apiOk, withClient, withTryCatch } from "@/lib/api/route-helpe
 import { NO_PRICE_MESSAGE } from "@/lib/ai-models/run-price";
 import { availableCredits } from "@/lib/billing/available";
 import { getClientProduct } from "@/lib/db/products";
-import { countReelsInBatch, listConceptsOfCategory, listReelRows } from "@/lib/db/reels";
+import { countReelsInBatch, countReelsOfIdeas, listConceptsOfCategory, listReelRows } from "@/lib/db/reels";
 import { getTemplateCategoryOnly } from "@/lib/db/templates";
 import { sketchPrice } from "@/lib/reels/board/price";
 import { startReels } from "@/lib/reels/board/start";
@@ -22,6 +22,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 const NOT_FOUND = "Not found";
 const IDEAS_GONE = "Those ideas are no longer available. Write ideas again.";
+const ALREADY_STARTED = "These ideas already have their boards.";
 const PAGE_FULL = `A page holds up to ${REEL_LIMITS.perPage} reels.`;
 
 const pick = z.object({ jobId: z.uuid(), ideaId: z.string().min(1).max(80) });
@@ -48,11 +49,13 @@ export async function POST(req: Request, { params }: Ctx) {
       const { productId, conceptId, picks, batchId } = parsed.data;
       if (new Set(picks.map((p) => `${p.jobId}:${p.ideaId}`)).size !== picks.length) return apiError("Pick each idea once.", 400);
 
-      const [product, ideas, onPage, left] = await Promise.all([
+      const [product, ideas, onPage, left, alreadyMade] = await Promise.all([
         getClientProduct(clientId, productId),
         ideasFromPicks(clientId, productId, conceptId, picks),
         batchId ? countReelsInBatch(clientId, batchId) : 0,
         availableCredits(orgId),
+        // A second press of Next, or a second tab: the same ideas never make, and charge for, a second set of reels.
+        countReelsOfIdeas(clientId, picks.map((p) => p.ideaId)),
       ]);
       if (!product) return apiError(NOT_FOUND, 404);
       const [category, concepts, perSketch] = await Promise.all([
@@ -63,6 +66,7 @@ export async function POST(req: Request, { params }: Ctx) {
       const concept = category?.active ? conceptsForProduct(concepts, product.productType).find((c) => c.id === conceptId) : undefined;
       if (!concept) return apiError(NOT_FOUND, 404);
       if (!ideas) return apiError(IDEAS_GONE, 400);
+      if (alreadyMade > 0) return apiError(ALREADY_STARTED, 409);
       const broken = ideas.find((i) => i.breaks);
       if (broken) return apiError(`"${broken.title}" can't be made: ${broken.breaks}`, 400);
       if (batchId && onPage === 0) return apiError(NOT_FOUND, 404);
