@@ -5,9 +5,76 @@ Short reels at scale: a product becomes up to 3 reels of about 20 s, from a temp
 ## To start a new conversation
 
 > Read `.claude/worktrees/template-reels/docs/superpowers/specs/2026-12-16-template-reels-handoff.md`
-> and continue from "Next: slice 4". Slices 1 to 3 are built; slice 3 is local only, not pushed.
-> The next piece is slice 4, Make it: write its design spec, show it to me, then the plan, then
-> build it. One piece at a time.
+> and continue from "Slice 4: where it stands". The design spec is approved and the plan is written.
+> One question is open with me: whether a reel's clips are stored in the canvas's versions table.
+> Ask me that first, change the plan to my answer, show me the plan, then build it.
+
+## Slice 4: where it stands (2026-12-22, end of the design conversation)
+
+**Nothing of slice 4 is built.** Branch `feat/template-reels`, worktree
+`.claude/worktrees/template-reels`. Slice 3 and slice 4's documents are local only, about 27
+commits on top of `1f46d7f5` (what `origin/staging` and `origin/feat/template-reels` hold).
+**Nothing is pushed; ask before every push or merge.** Next ADR **D702**. Next migration **0128**.
+
+**Done in this conversation:**
+
+- **Design spec, approved by Cyril:** `docs/superpowers/specs/2026-12-22-template-reels-make-it-design.md`.
+  Decisions **D695–D701** are in the ADR log.
+- **Boards redrawn and published** on the canvas: 3a (the Make it row)
+  https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-87905d457ee6 and 4a (the clips)
+  https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-59ef20438841 . The edited files are in
+  `C:\tmp\make-it-boards\project\`; read the live canvas again before any new publish.
+- **Plan, written and not yet approved:** `docs/superpowers/plans/2026-12-22-template-reels-4-make-it.md`
+  (nine tasks). Cyril has not chosen how it is built (a fresh agent per task, or one session).
+
+**What Cyril decided (do not ask again):**
+
+- Models: Seedance 2.5, HappyWan, HappyWan Prime. One generation each, no joining.
+- Shape: upright 9:16 by default, wide 16:9 as a choice, per reel.
+- The clip is made from the shots' words, the product's pictures and the avatar. The sketches are
+  only for seeing the shots, and the board says so. Each model gets the script in its own form.
+- With Seedance the person unticks the product pictures that show a person. The app does not
+  detect them.
+- Avatar: Seedance uses Create avatar (Seedream, from the reel's "Who", kept in the brand's
+  avatars). HappyWan and Prime show the product's pictures and Upload. Every model also offers the
+  brand's existing avatars. No consent tick. Nothing is preset.
+- A finished clip is what the model returns: no captions, on-screen text, music or logo.
+- **Client review is not part of this slice.** One link per reel is decided for later (D700).
+- A reel has one board and keeps every clip made as a version. Screens say "clip".
+- Use the canvas's generation and version framework wherever it can take a reel.
+
+**Open with Cyril, and it changes the plan (ask first):**
+
+The plan stores clips in a new table, `template_reel_clips` (its Task 1, and a planned D702).
+Cyril then asked to use the canvas's own versions table, `node_versions`, and whether making a
+hidden canvas per reel would do it. My answer, which he has not replied to:
+
+- **Recommended: the same table, with the reel as a second owner.** `node_id` becomes optional, a
+  `reel_id` column is added, a check says each version has exactly one; the trigger that fills a
+  version's agency (`set_node_version_org_id`, 0030) learns to find it through the reel. The
+  "touch the canvas" trigger (0008) already does nothing without a node. A clip's making and
+  failed states then come from its generation, as on the canvas, and the existing sweep alone
+  handles a stuck clip (no clip status column, no `CLIP_STUCK_MS`).
+- **I was wrong earlier** that reel clips would show as waiting for approval: the queue
+  (`review_queue_items`, 0032) starts from canvas nodes, so a version without a node never appears.
+- **Costs to plan for:** about 30 places read a version's or row's node id (`grep "\.node_id"`);
+  each must be checked. The browser's read rule on `node_versions` (0065) goes through the node, so
+  reel versions are read on the server only. "One clip being made per reel" then needs its guard on
+  `generations` (a running video for the reel), not on a clips table.
+- **Not recommended: a hidden canvas per reel.** A canvas video needs a prompt node wired to a
+  video node, hidden canvases must be kept out of every list, count, lock and autosave, and it
+  reverses D665.
+
+If he says yes to the same table: rewrite the plan's Tasks 1, 3 and 8, replace the planned D702,
+and bring the spec's last section in line (it currently says clips get a list of their own).
+
+**Also open, not blocking:** a made reel opened from the Reels list opens the page with its
+sibling reels (assumed); the voice is left to the model; HappyWan's own guide warns about
+lip-sync and many cuts; an uploaded photo is offered only on the reel it was uploaded to.
+
+**Traps:** video never completes on localhost, so slice 4 is clicked through on staging, which
+needs migration `0128` applied by Cyril and the branch pushed and merged into staging (his call).
+`npm run build` is the only check that catches a screen importing a server-only module.
 
 ## Next: slice 4, Make it (written 2026-12-22, late)
 
