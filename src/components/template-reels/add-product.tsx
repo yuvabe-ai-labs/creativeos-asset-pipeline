@@ -24,8 +24,8 @@ export function AddProduct({ clientId, clientSlug, clientName, categories, produ
 
   return (
     <div className="animate-rise flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <TemplateSteps current={0} />
+      <TemplateSteps current={0} />
+      <div className="flex flex-col gap-1.5">
         <h1 className="font-display text-3xl font-medium">Add a product</h1>
         <p className="max-w-2xl text-muted-foreground">
           Upload the product&apos;s pictures. We fill in the details; check them and add what&apos;s missing. Already added? Choose it instead.

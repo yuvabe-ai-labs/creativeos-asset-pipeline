@@ -7,7 +7,7 @@ import { sourceLabel } from "@/lib/products/answers";
 import type { ScaffoldField } from "@/lib/templates/schema";
 import { cn } from "@/lib/utils";
 
-const ROW = "grid gap-1 sm:grid-cols-[11rem_minmax(0,1fr)_5.5rem] sm:items-baseline";
+const ROW = "grid gap-x-3 gap-y-1 sm:grid-cols-[10.5rem_minmax(0,1fr)_7.5rem] sm:items-center";
 
 /** The product's details, one answer each: the product type first, picked from the category's own
  *  list, then every other detail with where its answer came from. An empty one says Not found. */
@@ -20,8 +20,8 @@ export function ProductDetailRows({ productTypes, productType, rows, onProductTy
 }) {
   return (
     <ul className="flex flex-col divide-y">
-      <li className={cn(ROW, "pb-2")}>
-        <span className="text-sm font-medium">Product type</span>
+      <li className={cn(ROW, "py-2")}>
+        <span className="text-sm text-foreground/80">Product type</span>
         <Select value={productType || null} onValueChange={(v) => v && onProductType(v)}>
           <SelectTrigger className="w-full max-w-64" aria-label="Product type">
             <SelectValue>{productType || "Pick the product type"}</SelectValue>
@@ -33,7 +33,7 @@ export function ProductDetailRows({ productTypes, productType, rows, onProductTy
         const empty = !answer.value.trim();
         return (
           <li key={field.key} className={cn(ROW, "py-2")}>
-            <span className="text-sm font-medium">{field.name}</span>
+            <span className="text-sm text-foreground/80">{field.name}</span>
             <EditableField value={answer.value} placeholder="Type it in" ariaLabel={field.name} className="text-sm" onCommit={(v) => onChange(field.key, v)} />
             <span className={cn("text-xs", empty ? "font-medium text-warning-text" : "text-muted-foreground")}>
               {sourceLabel(answer.source, answer.value)}

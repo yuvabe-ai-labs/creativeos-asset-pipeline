@@ -21,7 +21,7 @@ export function ChooseProductDialog({ clientId, clientSlug, dirty }: { clientId:
   return (
     <>
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" className="w-full">Choose an existing product</Button>} />
+      <DialogTrigger render={<Button variant="outline" size="sm">Choose an existing product</Button>} />
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Choose a product</DialogTitle>

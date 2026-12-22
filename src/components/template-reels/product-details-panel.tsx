@@ -1,13 +1,18 @@
 "use client";
 
+import { Clock, Sparkles } from "lucide-react";
 import { ThreadStatusLines } from "@/components/journey/thread-status-lines";
 import { EditableField } from "@/components/nodes/editable-field";
 import { Button } from "@/components/ui/button";
 import { detailsForFields } from "@/lib/products/answers";
 import { mayStartReading } from "@/lib/products/read/view";
+import { cn } from "@/lib/utils";
 import { ProductDetailRows } from "./product-detail-rows";
 import { ProductReelRows } from "./product-reel-rows";
 import type { useAddProductForm } from "./use-add-product-form";
+
+const PILL = "rounded-full px-3 py-1 text-[0.8125rem] font-semibold";
+const GHOST_WIDTHS = ["w-[62%]", "w-[40%]", "w-[55%]", "w-[48%]", "w-[70%]"];
 
 /** The right of Add a product: what Fill in details is doing, then the details to check. Before a
  *  reading it says what Fill in details does; a product of a kind not yet supported gets no form. */
@@ -20,12 +25,23 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
     || (!api.isNew && !api.changed);
   const { fixed, variable } = detailsForFields(form.details, category?.fields ?? []);
 
+  const count = form.pictures.length;
+  const pictureCount = count === 1 ? "1 picture" : `${count} pictures`;
+  const sources = [
+    { name: count === 0 ? "No pictures yet" : pictureCount, note: count === 0 ? "Add some first" : "Uploaded" },
+    { name: `${clientName}'s brand KB`, note: "Claims, tone" },
+  ];
+  const waiting = !hasForm && lines.length === 0 && !unsupported;
+
   return (
     <section className="flex min-w-0 flex-col gap-5 rounded-xl border bg-card p-5 shadow-card">
       {!hasForm && (
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-semibold">Product details</h2>
-          {lines.length === 0 && !unsupported && <span className="text-sm text-muted-foreground">Not filled in yet</span>}
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="font-display text-xl font-semibold">Product details</h2>
+            {waiting && <span className="text-[0.8125rem] text-muted-foreground">Not filled in yet</span>}
+          </div>
+          <span className={PILL + " bg-muted text-muted-foreground"}>Category: not set yet</span>
         </div>
       )}
 
@@ -40,26 +56,57 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
       )}
       {unsupported && <p className="text-sm font-medium text-warning-text">{unsupported}</p>}
 
-      {!hasForm && lines.length === 0 && !unsupported && (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">
-            Fill in details looks at your pictures and the brand KB, sets the category and fills in what it can. You check everything before the product is added.
+      {waiting && (
+        <>
+          <p className="max-w-xl text-foreground/80">
+            Fill in details looks at what&apos;s below, sets the category and fills in what it can. You see each step as it happens, and you check everything before the product is added.
           </p>
-          <p className="text-sm text-muted-foreground">Add the box and back label if you have them: that is where the ingredients and claims are.</p>
-          <Button className="w-fit" disabled={cannotRead} onClick={api.fill}>Fill in details</Button>
-        </div>
+          <div className="flex flex-col gap-1">
+            <h3 className="text-eyebrow">Fills in from</h3>
+            <ul className="flex flex-col divide-y">
+              {sources.map((s) => (
+                <li key={s.name} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2.5 py-2">
+                  <Clock className="size-[1.125rem] text-muted-foreground" strokeWidth={1.5} aria-hidden />
+                  <span className="text-sm">{s.name}</span>
+                  <span className="text-xs text-muted-foreground">{s.note}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {/* Where the details will be: quiet bars, not content. */}
+          <div aria-hidden className="flex flex-col gap-2">
+            {GHOST_WIDTHS.map((w) => (
+              <div key={w} className="grid grid-cols-[10.5rem_minmax(0,1fr)] items-center gap-3 py-1.5">
+                <span className="h-2.5 w-28 rounded-full bg-muted" />
+                <span className={cn("h-2.5 rounded-full bg-muted/60", w)} />
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <p className="max-w-md text-[0.8125rem] text-muted-foreground">
+              Add more pictures first if you have them: the box and back label hold the ingredients and claims.
+            </p>
+            <Button disabled={cannotRead} onClick={api.fill}>
+              <Sparkles strokeWidth={1.5} />
+              Fill in details
+            </Button>
+          </div>
+        </>
       )}
 
       {hasForm && (
         <>
-          <div className="flex flex-col gap-1">
-            <h2 className="font-display text-xl font-medium">
-              <EditableField value={form.name} placeholder="Name the product" ariaLabel="Product name" onCommit={api.setName} />
-            </h2>
-            <p className="px-1.5 text-sm text-muted-foreground">{form.categoryName} › {form.productType || "Pick the product type"}</p>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <h2 className="font-display text-xl font-semibold">
+                <EditableField value={form.name} placeholder="Name the product" ariaLabel="Product name" onCommit={api.setName} />
+              </h2>
+              {api.isNew && <p className="px-1.5 text-[0.8125rem] text-muted-foreground">Filled in from {pictureCount} and the brand KB</p>}
+            </div>
+            <span className={PILL + " bg-primary/10 text-primary"}>{form.categoryName} › {form.productType || "Pick the product type"}</span>
           </div>
-          <div className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold">Details</h3>
+          <div className="flex flex-col gap-1">
+            <h3 className="text-eyebrow">Details</h3>
             <ProductDetailRows
               productTypes={category?.productTypes ?? []}
               productType={form.productType}
@@ -69,18 +116,20 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
             />
           </div>
           {variable.length > 0 && (
-            <div className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold">For the reels · add as many as fit</h3>
+            <div className="flex flex-col gap-1">
+              <h3 className="text-eyebrow">For the reels · add as many as fit</h3>
               <ProductReelRows rows={variable} onAdd={api.addValue} onRemove={api.removeValue} />
             </div>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-            <Button variant="outline" disabled={cannotRead} onClick={api.fill}>Fill in details again</Button>
-            <div className="flex flex-col items-end gap-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <p className="max-w-md text-[0.8125rem] text-muted-foreground">
+              {api.isNew ? <>Adds it to {clientName}&apos;s products, so every reel of it can use it.</> : null}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" disabled={cannotRead} onClick={api.fill}>Fill in details again</Button>
               <Button disabled={cannotSave} onClick={api.submit}>
                 {api.isNew ? (api.saving ? "Adding…" : "Add product") : api.saving ? "Saving…" : "Save changes"}
               </Button>
-              {api.isNew && <p className="text-xs text-muted-foreground">Adds it to {clientName}&apos;s products, so every reel of it can use it.</p>}
             </div>
           </div>
         </>

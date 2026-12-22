@@ -6,9 +6,10 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 export function ProductLinkPlaceholder() {
   return (
     <div className="flex flex-col gap-1.5">
+      <span className="text-sm text-foreground/80">Product page link</span>
       <InputGroup data-disabled="true">
         <InputGroupAddon><Link2 strokeWidth={1.5} /></InputGroupAddon>
-        <InputGroupInput disabled placeholder="Product page link" aria-label="Product page link" />
+        <InputGroupInput disabled placeholder="A shop or brand page" aria-label="Product page link" />
         <InputGroupAddon align="inline-end"><Badge variant="outline">Coming soon</Badge></InputGroupAddon>
       </InputGroup>
       <p className="text-xs text-muted-foreground">Soon you&apos;ll be able to paste the product&apos;s page and bring its pictures in.</p>

@@ -12,7 +12,7 @@ export function ProductReelRows({ rows, onAdd, onRemove }: {
   onRemove: (key: string, value: string) => void;
 }) {
   return (
-    <ul className="flex flex-col gap-4">
+    <ul className="flex flex-col divide-y">
       {rows.map(({ field, answer }) => {
         const values = answer.values.map((v) => v.value);
         const change = (next: string[]) => {
@@ -23,11 +23,8 @@ export function ProductReelRows({ rows, onAdd, onRemove }: {
           }
         };
         return (
-          <li key={field.key} className="flex flex-col gap-1.5">
-            <div className="flex flex-col">
-              <span className="text-sm font-medium">{field.name}</span>
-              {field.hint && <span className="text-xs text-muted-foreground">{field.hint}</span>}
-            </div>
+          <li key={field.key} className="grid gap-x-3 gap-y-1.5 py-2 sm:grid-cols-[10.5rem_minmax(0,1fr)] sm:items-center">
+            <span className="text-sm text-foreground/80" title={field.hint || undefined}>{field.name}</span>
             <ProductTypesInput
               types={values}
               onChange={change}

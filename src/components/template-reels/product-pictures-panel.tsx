@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PictureSlotGrid, type PictureSlot } from "@/components/scripts/picture-slot-grid";
 import { PRODUCT_PICTURE_EXTENSIONS, PRODUCT_PICTURES_MAX } from "@/lib/products/constants";
@@ -8,6 +10,7 @@ import type { ProductPicture } from "@/lib/products/schema";
 import { ChooseProductDialog } from "./choose-product-dialog";
 import { ProductLinkPlaceholder } from "./product-link-placeholder";
 import type { PictureUpload } from "./use-picture-uploads";
+import { cn } from "@/lib/utils";
 
 const ACCEPT = PRODUCT_PICTURE_EXTENSIONS.map((e) => `.${e}`).join(",");
 
@@ -48,16 +51,40 @@ export function ProductPicturesPanel({ clientId, clientSlug, hasProducts, dirty,
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); onAddFiles(Array.from(e.dataTransfer.files ?? [])); }}
     >
-      <h2 className="font-semibold">Product pictures</h2>
-      {hasProducts && <ChooseProductDialog clientId={clientId} clientSlug={clientSlug} dirty={dirty} />}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">Product pictures</h2>
+        {hasProducts && <ChooseProductDialog clientId={clientId} clientSlug={clientSlug} dirty={dirty} />}
+      </div>
       <ProductLinkPlaceholder />
-      <PictureSlotGrid
-        pictures={slots}
-        slots={slots.length + (room ? 1 : 0)}
-        over={over}
-        onAdd={() => inputRef.current?.click()}
-        className="auto-rows-[6.5rem]"
-      />
+      {slots.length > 0 && (
+        <>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[0.8125rem] text-foreground/80">{slots.length === 1 ? "1 picture" : `${slots.length} pictures`}</span>
+            <span className="text-xs text-muted-foreground">Remove any you don&apos;t want</span>
+          </div>
+          {/* Square tiles, no add slot: the button below adds. */}
+          <PictureSlotGrid
+            pictures={slots}
+            slots={slots.length}
+            over={over}
+            onAdd={() => inputRef.current?.click()}
+            className="rounded-none border-0 bg-transparent p-0 *:aspect-square"
+          />
+        </>
+      )}
+      {room && (
+        <Button
+          variant="ghost"
+          onClick={() => inputRef.current?.click()}
+          className={cn(
+            "h-auto w-full rounded-lg border border-dashed border-primary/40 py-3 font-semibold text-primary hover:bg-primary/5 hover:text-primary",
+            over && "border-primary bg-primary/5",
+          )}
+        >
+          <Plus strokeWidth={1.5} />
+          Add pictures
+        </Button>
+      )}
       <Input
         ref={inputRef}
         type="file"

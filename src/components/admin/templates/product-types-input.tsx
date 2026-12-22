@@ -31,7 +31,7 @@ export function ProductTypesInput({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {types.map((type) => (
-        <span key={type} className="flex items-center gap-1 rounded-md border bg-muted/50 py-1 pl-2.5 pr-1 text-sm">
+        <span key={type} className="flex items-center gap-1 rounded-full bg-muted py-0.5 pl-3 pr-1 text-[0.8125rem]">
           {type}
           <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove ${type}`} onClick={() => onChange(types.filter((t) => t !== type))}>
             <X strokeWidth={1.5} />
