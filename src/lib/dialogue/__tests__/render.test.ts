@@ -26,6 +26,15 @@ describe("shotSpeech (D686, D687)", () => {
     );
   });
 
+  it("runs a capitalised delivery on in lower case, and drops a voice's closing full stop", () => {
+    const loud = people.map((p) => ({ ...p, voice: `${p.voice}.` }));
+    const text = shotSpeech({ beat: { cutId: "c1", people: ["ram"], speech: [entry("L3", { onScreen: false, delivery: "Warm and personal" })] }, prevBeat: null, lines, people: loud });
+    expect(text).toContain(", warm and personal in Tamil:");
+    expect(text).not.toMatch(/\.\)/);
+    const caps = shotSpeech({ beat: { cutId: "c1", people: ["ramya"], speech: [entry("L1", { delivery: "ASMR whisper" })] }, prevBeat: null, lines, people });
+    expect(caps).toContain(", ASMR whisper:");
+  });
+
   it("speaks to someone out of frame without bringing their picture into the shot", () => {
     const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya"], speech: [entry("L1", { to: "ram" })] }, prevBeat: null, lines, people });
     expect(text).toContain("says on camera to Ram, who is out of frame:");

@@ -15,6 +15,9 @@ export const isSilentShotPrompt = (prompt: string) => /\b(?:This is a silent sho
 export type SpokenBeat = { cutId: string; speech?: PlacedLine[]; people?: string[] | null };
 
 const clause = (s: string) => s.trim().replace(/[.\s]+$/, "");
+/** A delivery runs on inside the sentence ("reads, warm and personal:"), so it opens in lower case
+ *  unless its first word is all capitals ("ASMR whisper"). */
+const midSentence = (s: string) => clause(s).replace(/^([A-Z])(?=[a-z])/, (c) => c.toLowerCase());
 const inLanguage = (l: StoredLine) => {
   const lang = l.language.trim();
   return lang && !/^(en|english)$/i.test(lang) ? ` in ${lang}` : "";
@@ -46,7 +49,7 @@ export function shotSpeech(args: {
   const cite = (p: StoredPerson, withVoice: boolean) => {
     const sayVoice = withVoice && !voiceRefs[p.castId] && Boolean(p.voice) && !voiced.has(p.castId);
     if (sayVoice) voiced.add(p.castId);
-    const voice = sayVoice ? `voice: ${p.voice}` : "";
+    const voice = sayVoice ? `voice: ${clause(p.voice)}` : "";
     if (named.has(p.castId)) return voice ? `${p.name} (${voice})` : p.name;
     named.add(p.castId);
     return citeFirst(p, voice);
@@ -85,7 +88,7 @@ export function shotSpeech(args: {
     const l = lines.find((x) => x.id === s.lineId);
     if (!l) continue;
     const speaker = person(l.castId);
-    const delivery = s.delivery.trim() ? `, ${clause(s.delivery)}` : "";
+    const delivery = s.delivery.trim() ? `, ${midSentence(s.delivery)}` : "";
     const quote = `"${l.text}"`;
 
     if (s.onScreen && speaker) {
@@ -122,7 +125,7 @@ export function shotSpeech(args: {
 
     if (silent || (speaker && visible(speaker.castId))) {
       // Never a cast name or a voice reference: either would tie the voice to someone on screen.
-      const voice = speaker?.voice ? ` (${speaker.voice})` : "";
+      const voice = speaker?.voice ? ` (${clause(speaker.voice)})` : "";
       parts.push(`${silent ? "Then an" : "An"} unseen voice${voice}, not anyone in the picture, reads${delivery}${inLanguage(l)}: ${quote}` +
         (silent ? "" : " Nobody on screen mouths it."));
       continue;
@@ -131,7 +134,7 @@ export function shotSpeech(args: {
     // Nobody who says it is in the picture: a plain voiceover, in the speaker's own voice where sent.
     const ref = speaker && voiceRefs[speaker.castId]
       ? ` in the voice of @Audio ${voiceRefs[speaker.castId]}`
-      : speaker?.voice ? ` (${speaker.voice})` : "";
+      : speaker?.voice ? ` (${clause(speaker.voice)})` : "";
     const who = l.narrator || !speaker ? "Voiceover" : `${speaker.name}'s voice`;
     parts.push(`${who}, off-screen${ref}${delivery}${inLanguage(l)}: ${quote}` + (onCamera ? " Nobody on screen mouths it." : " Nobody on screen speaks."));
   }
