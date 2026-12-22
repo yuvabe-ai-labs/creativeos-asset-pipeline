@@ -1,5 +1,5 @@
 import { templatePath } from "@/lib/products/constants";
-import type { ReelStatus, ShotTextKey } from "./schema";
+import type { ClipStatus, ReelRow, ReelStatus, ShotTextKey } from "./schema";
 
 // Limits, screen words and paths of a reel from a template (spec 2026-12-22 §4).
 
@@ -13,6 +13,15 @@ export const REEL_STUCK_MS = 15 * 60 * 1000;
 export const REEL_STOPPED = "This reel stopped. Try again.";
 export const REEL_STATE_LABEL: Record<ReelStatus, string> =
   { writing: "Drawing the board", drawing: "Drawing the board", ready: "Check the board", failed: "Needs a fix" };
+export const CLIP_STATE_LABEL: Record<ClipStatus, string> = { making: "Making the clip", ready: "Clip made", failed: "Needs a fix" };
+
+/** A reel's state in the Reels list: its clip's once the board is ready and it has one, else its board's
+ *  (a failed board's own error when it has one). */
+export function reelRowLabel(row: Pick<ReelRow, "status" | "clip" | "error">): string {
+  if (row.status === "ready" && row.clip) return CLIP_STATE_LABEL[row.clip];
+  if (row.status === "failed") return row.error ?? REEL_STATE_LABEL.failed;
+  return REEL_STATE_LABEL[row.status];
+}
 
 export const ideasPath = (slug: string, productId: string) => `${templatePath(slug, productId)}/ideas`;
 export const reelsPath = (slug: string, batchId: string, reelId?: string) =>

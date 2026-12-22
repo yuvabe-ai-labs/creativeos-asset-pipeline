@@ -30,4 +30,12 @@ describe("groupReels", () => {
     expect(groupReels(rows, "mine").flatMap((g) => g.rows.map((r) => r.id))).toEqual(["a", "c"]);
     expect(groupReels([row({})], "mine")).toEqual([]);
   });
+  it("puts a ready clip under Done, a clip being made under The app is working, and a failed clip or a ready board with no clip under Needs you", () => {
+    const rows = [row({ id: "done", clip: "ready" }), row({ id: "making", clip: "making" }), row({ id: "failed", clip: "failed" }), row({ id: "board", clip: null })];
+    expect(groupReels(rows, "everyone").map((g) => [g.group, g.title, g.rows.map((r) => r.id)])).toEqual([
+      ["needs_you", "Needs you", ["failed", "board"]],
+      ["working", "The app is working", ["making"]],
+      ["done", "Done", ["done"]],
+    ]);
+  });
 });

@@ -3,7 +3,7 @@ import type { ReelGroup, ReelRow } from "@/lib/reels/schema";
 
 export type Whose = "mine" | "everyone";
 
-/** The list's groups, in the order shown. Done fills once reels can be made (Make it). */
+/** The list's groups, in the order shown. Done holds the reels with a clip made. */
 const GROUPS: Array<{ group: ReelGroup; title: string }> = [
   { group: "needs_you", title: "Needs you" },
   { group: "working", title: "The app is working" },
