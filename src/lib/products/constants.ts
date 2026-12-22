@@ -17,6 +17,24 @@ export const PAGE_AGAIN = "Press Get pictures again.";
 export const PRODUCT_PAGE_JOB_KIND = "product-page-read";
 /** How much of a page's words the reading is sent. */
 export const PAGE_TEXT_MAX = 40_000;
+/** The crawler that opens the page in a browser and returns its words and its html. */
+export const PRODUCT_PAGE_ACTOR = "apify~website-content-crawler";
+/** How long the crawler is waited on before its run is stopped. */
+export const PAGE_READ_BUDGET_MS = 120_000;
+/** How many of a page's pictures are offered, gallery first (D682). */
+export const PAGE_PICTURES_MAX = 20;
+/** A picture with a side shorter than this is an icon or a thumbnail, never offered. */
+export const PAGE_PICTURE_MIN_SIDE = 200;
+/** The most that is read of the page's own html, asked for plainly beside the crawler. */
+export const PAGE_PLAIN_MAX_BYTES = 3 * 1024 * 1024;
+/** The lines of a page read, in order. */
+export const PAGE_STEPS = [
+  { now: "Opening the page…", done: "Opened the page" },
+  { now: "Reading the page…", done: "Read the page" },
+  { now: "Bringing in the pictures…", done: "Brought in the pictures" },
+] as const;
+export const PAGE_FAILED = "Couldn't read that page. Add pictures instead.";
+export const PAGE_NO_PICTURES = "No pictures found on that page. Its words will still be used.";
 
 const LOOK = { now: "Looking at the pictures…", done: "Looked at the pictures" };
 const PAGE = { now: "Reading the product page…", done: "Read the product page" };
