@@ -65,10 +65,10 @@ describe("product answers", () => {
   });
   it("lays details out by the category's fields as they are now", () => {
     const fields = [
-      { key: "product_type", name: "Product type", hint: "", changes: false },
-      { key: "what_it_is", name: "What it is", hint: "", changes: false },
-      { key: "new_field", name: "Shelf life", hint: "", changes: false },
-      { key: "concern", name: "Concern", hint: "", changes: true },
+      { key: "product_type", name: "Product type", hint: "", changes: false, suggest: false },
+      { key: "what_it_is", name: "What it is", hint: "", changes: false, suggest: false },
+      { key: "new_field", name: "Shelf life", hint: "", changes: false, suggest: false },
+      { key: "concern", name: "Concern", hint: "", changes: true, suggest: false },
     ];
     const d = { ...detailsFromRead(read()), fixed: { ...detailsFromRead(read()).fixed, gone: { value: "x", source: "you" as const, found: "" } } };
     const laid = detailsForFields(d, fields);

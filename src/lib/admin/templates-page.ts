@@ -18,7 +18,7 @@ export function categoryLines(c: { fields: readonly ScaffoldField[]; rules: read
 }
 
 /** "9 details · 3 change between ideas" */
-export function detailsSummary(fields: readonly ScaffoldField[]): string {
+export function detailsSummary(fields: ReadonlyArray<Pick<ScaffoldField, "changes">>): string {
   const changing = fields.filter((f) => f.changes).length;
   return `${count(fields.length, "detail")} · ${changing === 0 ? "none" : changing} change between ideas`;
 }

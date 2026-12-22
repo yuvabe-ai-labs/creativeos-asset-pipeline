@@ -12,8 +12,10 @@ export const BEAT_LABELS = ["HOOK", "INTRO", "STORY", "STEP", "BODY", "PAYOFF", 
 export type BeatLabel = (typeof BEAT_LABELS)[number];
 
 /** One product detail. `key` never changes once saved: products store answers under it.
- *  `changes` is the tick: the detail changes between ideas (the angle), rather than staying the same in every idea. */
-export type ScaffoldField = { key: string; name: string; hint: string; changes: boolean };
+ *  `changes` is the tick: the detail changes between ideas (the angle), rather than staying the same in every idea.
+ *  `suggest` is the second tick (D683): when a product's sources say nothing, the app may suggest an answer.
+ *  Only for details that set a scene; a fact is found or not found. */
+export type ScaffoldField = { key: string; name: string; hint: string; changes: boolean; suggest: boolean };
 
 /** The shot sheet's cells. Kept cells stay the same in every reel; filmed cells are filmed again for each product. */
 export const KEPT_CELLS = ["begins", "camera", "light"] as const;
@@ -54,6 +56,7 @@ const FieldSchema = z.object({
   name: text(LIMITS.fieldName, "Every detail needs a name."),
   hint: z.string().trim().max(LIMITS.fieldHint, `Keep a hint under ${LIMITS.fieldHint} characters.`),
   changes: z.boolean(),
+  suggest: z.boolean().optional(),
 });
 
 export const CategoryFormSchema = z.object({

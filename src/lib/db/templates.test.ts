@@ -63,7 +63,7 @@ describe("template db access", () => {
     const row = (name: string, sort: number) => ({ id: name, category_id: SKIN_ID, name, idea: "i", clip_url: null, source: null, camera_story: "", feel: "", product_types: [], on_screen: "person", sound: "voice", length_seconds: 20, beats: [], left_out: [], active: true, sort });
     queue(chain({ data: { ...skinRow, template_concepts: [row("B", 1), row("A", 1), row("C", 0)] } }));
     const out = await getTemplateCategory(SKIN_ID);
-    expect(out?.category.fields).toHaveLength(9);
+    expect(out?.category.fields).toHaveLength(8);
     expect(out?.concepts.map((c) => c.name)).toEqual(["C", "A", "B"]);
   });
   it("adds a category switched off, with a key of its own and one starter field", async () => {

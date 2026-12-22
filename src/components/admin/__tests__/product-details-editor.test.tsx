@@ -10,9 +10,9 @@ describe("ProductDetailsEditor", () => {
   it("shows each detail's tick with its words", () => {
     const html = renderToStaticMarkup(<ProductDetailsEditor fields={skinFields} onChange={() => {}} />);
     expect(count(html, "Changes between ideas")).toBe(3);
-    expect(count(html, "Same in every idea")).toBe(6);
+    expect(count(html, "Same in every idea")).toBe(5);
     expect(html.replace(/<[^>]*>/g, " ")).not.toMatch(/fixed|variable|field/i);
-    expect(html).toContain("9 details · 3 change between ideas");
+    expect(html).toContain("8 details · 3 change between ideas");
     expect(html).toContain("Tick the ones that should change between ideas: each idea takes one answer from each of them, and that is its angle.");
     for (const heading of ["Detail", "Hint for the app", "In ideas", "Add a detail"]) expect(html).toContain(heading);
     expect(html).not.toMatch(/aria-label="Move /);
@@ -39,10 +39,10 @@ describe("ProductDetailsEditor", () => {
     expect(renderToStaticMarkup(<ProductDetailsEditor fields={skinFields} onChange={() => {}} />)).toContain(`aria-label="${sentence}"`);
     // an unticked detail removes normally
     const onChange = vi.fn();
-    const open = findOne(ProductDetailsEditor({ fields: skinFields, onChange }), byLabel("Remove Can't claim"));
+    const open = findOne(ProductDetailsEditor({ fields: skinFields, onChange }), byLabel("Remove Where to buy"));
     expect(open.disabled).toBe(false);
     (open.onClick as () => void)();
-    expect(onChange.mock.calls[0][0]).toHaveLength(8);
+    expect(onChange.mock.calls[0][0]).toHaveLength(7);
   });
 
   it("adds an unticked detail, and edits a name", () => {

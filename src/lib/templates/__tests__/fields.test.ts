@@ -13,7 +13,7 @@ describe("template field helpers", () => {
     const out = withFieldKeys([{ key: "concern", name: "Skin concern", hint: "", changes: true }, { name: "Concern", hint: "", changes: true }]);
     expect(out.map((f) => f.key)).toEqual(["concern", "concern_2"]);
   });
-  it("withFieldKeys keeps the tick", () => expect(withFieldKeys([{ name: "Season", hint: "", changes: true }])[0]).toEqual({ key: "season", name: "Season", hint: "", changes: true }));
+  it("withFieldKeys keeps both ticks", () => expect(withFieldKeys([{ name: "Season", hint: "", changes: true, suggest: true }])[0]).toEqual({ key: "season", name: "Season", hint: "", changes: true, suggest: true }));
   it("angleFields are the ticked details", () => expect(angleFields(skinFields).map((f) => f.key)).toEqual(["concern", "moment_of_use", "who"]));
   it("emptyBeat is a BODY with nothing written", () => {
     expect(emptyBeat()).toEqual({ label: "BODY", at: null, job: "", begins: "", camera: "", light: "", framing: "", movement: "", product: "", sample: "" });

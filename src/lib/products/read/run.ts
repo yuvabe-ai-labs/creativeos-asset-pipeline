@@ -50,7 +50,7 @@ export async function runProductRead(jobId: string, deps: Deps = {}): Promise<Pr
     if (categories.length > 0) {
       const raw = await generate({
         model: productReadPrompt.model, system: PRODUCT_CATEGORY_SYSTEM, schema: rawCategorySchema, recordFor,
-        parts: [...images, { text: buildCategoryUser(categories) }],
+        parts: [...images, { text: buildCategoryUser(categories, null) }],
       });
       chosen = cleanCategory(raw, categories);
     }
@@ -65,7 +65,7 @@ export async function runProductRead(jobId: string, deps: Deps = {}): Promise<Pr
       model: productReadPrompt.model, system: PRODUCT_DETAILS_SYSTEM, schema: rawDetailsSchema, recordFor,
       parts: [...images, { text: buildDetailsUser(chosen.category, chosen.productType, kbText) }],
     });
-    const read = cleanProductRead(chosen.category, { productType: chosen.productType, name: chosen.name }, rawDetails);
+    const read = cleanProductRead(chosen.category, { productType: chosen.productType, name: chosen.name }, rawDetails, null);
     await succeedJob(jobId, read, "Details ready");
     return read;
   } catch (e) {

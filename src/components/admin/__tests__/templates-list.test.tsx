@@ -12,7 +12,7 @@ describe("Admin › Templates list", () => {
     const html = renderToStaticMarkup(<TemplatesList categories={[{ ...skin, conceptCount: 6, clipCount: 4 }]} />);
     expect(html).toContain("Skin");
     expect(html).toContain("Off");
-    expect(html).toContain("9 details · 5 rules");
+    expect(html).toContain("8 details · 5 rules");
     expect(html).toContain("6 concepts · 4 with a video");
     expect(html).toContain(`href="/admin/templates/${skin.id}"`);
     expect(html).toContain("Add a category");

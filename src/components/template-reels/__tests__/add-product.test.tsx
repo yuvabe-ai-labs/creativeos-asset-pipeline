@@ -32,7 +32,7 @@ const filled: ProductFormState = {
   details: {
     fixed: {
       what_it_is: { value: "A rich night cream", source: "pictures", found: "A rich night cream" },
-      cant_claim: { value: "No medical claims", source: "brand_kb", found: "No medical claims" },
+      key_ingredient: { value: "Ceramides", source: "brand_kb", found: "Ceramides" }, // an answer saved before D681
       where_to_buy: { value: "", source: null, found: "" },
     },
     variable: { concern: { values: [{ value: "Dry skin", source: "pictures" }], removed: [] } },

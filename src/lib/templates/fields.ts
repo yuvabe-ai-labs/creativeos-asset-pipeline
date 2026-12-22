@@ -17,10 +17,10 @@ export function fieldKeyFor(name: string, taken: readonly string[]): string {
 export function withFieldKeys(fields: CategoryForm["fields"]): ScaffoldField[] {
   const taken = fields.flatMap((f) => (f.key ? [f.key] : []));
   return fields.map((f) => {
-    if (f.key) return { key: f.key, name: f.name, hint: f.hint, changes: f.changes };
+    if (f.key) return { key: f.key, name: f.name, hint: f.hint, changes: f.changes, suggest: f.suggest === true };
     const key = fieldKeyFor(f.name, taken);
     taken.push(key);
-    return { key, name: f.name, hint: f.hint, changes: f.changes };
+    return { key, name: f.name, hint: f.hint, changes: f.changes, suggest: f.suggest === true };
   });
 }
 
