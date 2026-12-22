@@ -11012,6 +11012,22 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Rejected.** Keeping GPT Image 2: the panels and the people in them would be drawn by different models.
 
 **Originated →** operator request on Reel 10 (The Only Fix, dev), 2026-12-23.
+
+### D691 — What the script says about a line reaches the canvas; looks and voices never say "unspecified" *(recorded 2026-12-23; refines D686, D687; supersedes D686 §15's "the script does not record who a line is said to")*
+
+**Decision.**
+- **Who a line is said to comes from the script.** The Multishot prompt route reads each shot's own VO cell from the saved script (`getScriptPeople` returns `vo` and the reel's `region`) and its labels (`scriptLineLabels`: "Rohan (to Kuber):", "Shloka (to camera):"). Each line is matched to its label by its words (`scriptAddressees`) and carries `to` (a cast id or "camera"). The writer is told it ("· to @kuber") and `fixSpeech` holds an on-camera line to it. A line whose label says nothing is the writer's call, as before. The prompt node's "Said to" picker still changes it.
+- **Looks and voices.** The portrait call also reads the avatar's own notes (its story and the words its face was made from) and the reel's region; when nothing gives an accent it uses the English of that place. A part that only says something is not known ("accent and background unspecified") is dropped (`cleanPortraitText`), a stored one is written again and replaced, and plans saved before this render without it. Looks and voices lose their closing full stop, so ".;" no longer appears.
+- **One picture per person in a shot's words.** A person cited by their profile sheet in a beat is cited by their front picture (`frontForSheet`); the sheet is still sent.
+- **Group panels.** A panel with two people or more asks for everyone clear of the side edges (`PANEL_GROUP_CLAUSE`): a model that draws 2:3 for a 9:16 frame had a person cut off by the video.
+- **The "no longer connected" warning** waits until the shot's people have loaded.
+- Prompt ids: generate@31, kling@29, seedance@27, the fal writers @4, cast-portrait@2.
+
+**Why.** QA of Reel 10 (four people, two 15 s shots): every word came out right, but the brand line written "to camera" was said to Aditya; three voices said "accent and background unspecified"; one person was cited two ways; Aditya was half out of frame in both takes because the stills were 2:3.
+
+**Rejected.** Adding `to` to the script parse: a model would read again what code can read exactly from the saved script, and canvases already made would need a new parse. Cropping every GPT image to the asked aspect: changes every image node, not only panels.
+
+**Originated →** operator QA on Reel 10 (The Only Fix, dev), 2026-12-23.
 ### D652 — A Multishot shot can carry a chosen camera move, added to its beat by code in the same words for every model *(recorded 2026-12-16; refines D24, D263, D458, D615)*
 
 **Decision.** Each shot in the Multishot Prompt node's breakup view has a Camera chip. It opens the Motion Prompt node's own picker (`CameraSelect`) and shows the chosen move as a pill with a clear button. The choice is stored on the beat (`MultishotBeat.camera`, a `VIDEO_CONTROLS` camera value), never in its text.

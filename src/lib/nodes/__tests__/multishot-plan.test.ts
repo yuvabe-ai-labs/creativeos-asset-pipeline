@@ -13,6 +13,7 @@ import {
   planCoverage,
   storePlanRefs,
   renderPlanRefs,
+  frontForSheet,
   planMissingRefs,
   planCitedRefIds,
   planLinesStale,
@@ -1118,5 +1119,16 @@ describe("rendering a plan with lines (D686)", () => {
   it("puts semicolons in Kling's speech out of the way", () => {
     const semi = { ...plan, lines: [{ ...plan.lines![0], text: "Sale; today." }, plan.lines![1]] };
     expect(renderPlan(semi, two, KLING, ["n1"])).toContain('"Sale, today."');
+  });
+});
+
+describe("frontForSheet (D691)", () => {
+  it("names a person by their front picture where the writer cited the sheet", () => {
+    expect(frontForSheet("Kuber's @[Kuber profile sheet](n1:sheet) forehead shines", ["n1", "n1:sheet"]))
+      .toBe("Kuber's @[Kuber](n1) forehead shines");
+  });
+  it("leaves a sheet whose front is not sent, and other chips, alone", () => {
+    expect(frontForSheet("@[Kuber profile sheet](n1:sheet)", ["n1:sheet"])).toBe("@[Kuber profile sheet](n1:sheet)");
+    expect(frontForSheet("@[Pantry](p1)", ["p1"])).toBe("@[Pantry](p1)");
   });
 });

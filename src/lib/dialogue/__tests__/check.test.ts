@@ -111,3 +111,22 @@ describe("speechRetryFeedback", () => {
     expect(text).toContain("- L2 is not placed in any shot.");
   });
 });
+
+describe("fixSpeech keeps who the script says a line is said to (D691)", () => {
+  const scripted: Omit<SpeechArgs, "beats"> = {
+    ...base,
+    lines: [{ ...line("L1", "ramya", 2, "Ramya"), to: "camera" }, { ...line("L2", "ram", 2, "Ram"), to: "ramya" }],
+    onScreen: { c1: ["ramya", "ram"], c2: ["ramya", "ram"] },
+  };
+  it("replaces the writer's choice with the script's, on camera", () => {
+    const { beats } = fixSpeech({ ...scripted, beats: [{ cutId: "c1", speech: [say("L1", { to: "ram" })] }, { cutId: "c2", speech: [say("L2", { to: "camera" })] }] });
+    expect(beats[0].speech[0].to).toBe("camera");
+    expect(beats[1].speech[0].to).toBe("ramya");
+  });
+  it("leaves an off-screen line and a line with no scripted addressee as the writer placed them", () => {
+    const { beats } = fixSpeech({ ...scripted, lines: [line("L1", "ramya", 2, "Ramya"), { ...line("L2", "ram", 2, "Ram"), to: "ramya" }],
+      beats: [{ cutId: "c1", speech: [say("L1", { to: "ram" })] }, { cutId: "c2", speech: [say("L2", { to: "nobody", onScreen: false })] }] });
+    expect(beats[0].speech[0].to).toBe("ram");
+    expect(beats[1].speech[0].to).toBe("nobody");
+  });
+});

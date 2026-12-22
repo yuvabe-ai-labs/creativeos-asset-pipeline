@@ -14,7 +14,8 @@ import type { ShotOnScreen } from "@/lib/avatars/in-shot";
 import type { Avatar } from "@/lib/avatars/schema";
 
 export type ShotPersonView = ShotPerson & { avatar: Avatar };
-export type ShotPeopleView = { people: ShotPersonView[]; shots: ShotOnScreen[] };
+/** `loading`: the script's people or an avatar is still being read, so `people` may be short (D691). */
+export type ShotPeopleView = { people: ShotPersonView[]; shots: ShotOnScreen[]; loading?: boolean };
 
 const EMPTY: ShotPeopleView = { people: [], shots: [] };
 
@@ -67,6 +68,7 @@ export function useShotPeople(promptNodeId: string | null | undefined): ShotPeop
       const avatar = ready.get(p.avatarNodeId);
       return avatar ? [{ ...p, avatar }] : [];
     });
-    return { people, shots };
+    const loading = maps === undefined || ready.size < found.avatarNodes.length;
+    return { people, shots, loading };
   }, [found, maps, avatars]);
 }

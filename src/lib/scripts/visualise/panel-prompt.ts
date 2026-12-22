@@ -378,6 +378,12 @@ export const PANEL_FRAMING_CLAUSE =
   "detail when the action is about one (a label, hands, a spoon), medium on one person, wider when two people " +
   "share the moment.";
 
+/** D691 — a shot with two people or more: nobody at the side edges. Some models draw 2:3 for a 9:16
+ *  frame, and the video cuts the sides off, so a person at the edge was lost (Reel 10, 23 Dec 2026). */
+export const PANEL_GROUP_CLAUSE =
+  "Everyone on screen is fully inside the frame and clear of its left and right edges, so the picture can be " +
+  "cut a little narrower without losing anyone.";
+
 /** D449 — the products the shot shows: copied from their pictures, or a blank pack until one exists. */
 function productsClause(products: Product[], references: PanelReference[]): string {
   if (products.length === 0) return "";
@@ -456,6 +462,7 @@ export function buildPanelPrompt(input: {
     graphic ? PANEL_GRAPHIC_CLAUSE : "",
     mentionsBackAgain(shot) ? PANEL_BACK_CLAUSE : "",
     PANEL_FRAMING_CLAUSE,
+    people.length >= 2 && !graphic ? PANEL_GROUP_CLAUSE : "",
     // D458 — the place and light are the reel's; a camera note there is for the shot it describes.
     // D462 — and the objects it lists only where the shot's action uses them.
     doc.context.settingAndCamera && !graphic

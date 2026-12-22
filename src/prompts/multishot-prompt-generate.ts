@@ -73,7 +73,8 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 // @29 (D652): a shot whose camera the operator chose gets no camera from the writer (code adds it).
 // @30 (D686): LINES replaces VOICEOVER: lines are placed by id in each beat's speech, with who they
 //     are said to, on or off camera, and who listens; the writer never writes them or picks a speaker.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@30";
+// @31 (D691): a line's "to" is the one the script gives it.
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@31";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -252,7 +253,7 @@ the words and the voice after you write.
 - lineId: every line exactly once, in the order given. A line too long for its shot goes in the shot
   where it starts.
 - to: who it is said to: a person's handle, "camera" when it is said to the viewer, "nobody" for a
-  narrator line or a thought.
+  narrator line or a thought. When the line says who it is said to ("to @kuber", "to camera"), use that.
 - onScreen: true only when the speaker is seen saying it in that shot, so the speaker must be on
   screen there. A narrator line is always false, and so is a line from someone not on screen in that shot.
 - delivery: a few words on how it is said ("cuts in, friendly"), from the line's own delivery and the moment.

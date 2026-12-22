@@ -143,7 +143,10 @@ export function fixSpeech(a: SpeechArgs): { beats: SpeechBeat[]; notes: string[]
       }
       const listeners = next.listeners.filter((l) => !whyNotListener(a, line, beat.cutId, l.who));
       const speaker = a.people.find((p) => p.castId === line.castId);
-      const to = speaker && next.to === speaker.handle ? "nobody" : next.to;
+      // D691 — who the script says the line is said to wins over the writer's choice.
+      const scripted = line.to === "camera" ? "camera" : a.people.find((p) => p.castId === line.to && p.castId !== line.castId)?.handle;
+      const chosen = next.onScreen && scripted ? scripted : next.to;
+      const to = speaker && chosen === speaker.handle ? "nobody" : chosen;
       return { ...next, listeners, to };
     });
   }

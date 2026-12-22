@@ -38,11 +38,14 @@ describe("getScriptNodeShots (D621)", () => {
 
 describe("getScriptPeople (D621)", () => {
   it("reads only the cast and on-screen lists, within the client", async () => {
-    const calls = stub({ cast: [{ id: "papa", name: "Papa", isLead: true, description: "x", manner: " Calm. ", avatarId: "a1", look: " grey beard ", voice: "" }, { id: 3 }], shots: [{ onScreen: ["papa", 7] }, { visual: "no list" }], scriptType: "founder-led" });
+    const calls = stub({ cast: [{ id: "papa", name: "Papa", isLead: true, description: "x", manner: " Calm. ", avatarId: "a1", look: " grey beard ", voice: "" }, { id: 3 }], shots: [{ onScreen: ["papa", 7], vo: " Papa (to camera): Hello. " }, { visual: "no list" }], region: "Urban India", scriptType: "founder-led" });
     expect(await getScriptPeople("client-1", "11111111-1111-4111-8111-111111111111")).toEqual({
       // D687 — with the description, avatar, look and voice the dialogue writer uses.
       cast: [{ id: "papa", name: "Papa", isLead: true, manner: "Calm.", description: "x", avatarId: "a1", look: "grey beard", voice: "" }],
       onScreen: [["papa"], []],
+      // D691 — each shot's lines with their labels, and the reel's region.
+      vo: ["Papa (to camera): Hello.", ""],
+      region: "Urban India",
       // D623 — the script's type and each person's manner come with it.
       scriptType: "founder-led",
       // D634 — how the food is made and the products' words; none here.
@@ -50,7 +53,7 @@ describe("getScriptPeople (D621)", () => {
       products: [],
     });
     expect(calls[0].table).toBe("client_scripts");
-    expect(calls[0].select).toBe("cast:doc->cast, shots:doc->shots, scriptType:doc->scriptType, howItsMade:doc->context->howItsMade, products:doc->products");
+    expect(calls[0].select).toBe("cast:doc->cast, shots:doc->shots, scriptType:doc->scriptType, howItsMade:doc->context->howItsMade, region:doc->header->region, products:doc->products");
     expect(calls[0].eq).toContainEqual(["client_id", "client-1"]);
   });
   it("asks nothing for a malformed id", async () => {

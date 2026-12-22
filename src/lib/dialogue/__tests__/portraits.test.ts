@@ -74,3 +74,18 @@ describe("castPortraits (D687)", () => {
     expect(out.get("ramya")).toEqual({ look: "a", voice: "b" });
   });
 });
+
+describe("castPortraits writes again over filler words (D691)", () => {
+  it("a stored voice that says the accent is unspecified is written again, with the region and the avatar's notes", async () => {
+    const write = vi.fn(async () => ({ look: "navy t-shirt", voice: "Male, late 20s, Indian English, easygoing" }));
+    const out = await castPortraits({
+      clientId: "c1", scriptId: "s1", region: "Urban India",
+      members: [{ castId: "kuber", description: "", look: "navy t-shirt", voice: "Male, late 20s; accent and background unspecified", avatar: makeAvatar({ story: "Delhi office worker" }) }],
+    }, { write, save: vi.fn(async () => {}) });
+    expect(write).toHaveBeenCalledWith(expect.objectContaining({ region: "Urban India", avatarNotes: expect.stringContaining("Delhi office worker") }), undefined);
+    expect(out.get("kuber")?.voice).toBe("Male, late 20s, Indian English, easygoing");
+  });
+  it("never keeps a filler part the model writes", () => {
+    expect(parsePortrait({ look: "grey polo.", voice: "Male, 30s; accent unknown. Dry." })).toEqual({ look: "grey polo", voice: "Male, 30s; dry" });
+  });
+});

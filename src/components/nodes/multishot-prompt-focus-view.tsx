@@ -82,6 +82,7 @@ import { storedRefDialect, missingRefsMessage } from "@/lib/nodes/ref-binding";
 import type { VoLine } from "@/lib/nodes/reel-script";
 import type { RefineScope } from "@/lib/nodes/refine-suggestions";
 import { useMentionUpstream } from "@/hooks/use-mention-upstream";
+import { useShotPeople } from "@/hooks/use-shot-people";
 import { useMergePictureNames } from "@/hooks/queries/picture-names";
 import { useCanvasId } from "@/components/canvas/canvas-id-context";
 
@@ -131,6 +132,7 @@ export function MultishotPromptFocusView({
 }: MultishotPromptFocusViewProps) {
   // The @-mention list: the wired inputs plus the script's avatar while it is in this shot.
   const mentionUpstream = useMentionUpstream(nodeId, upstream);
+  const peopleLoading = useShotPeople(nodeId).loading === true;
   const mergePictureNames = useMergePictureNames(useCanvasId());
   const params = useParams<{ id: string }>();
   const setFocusedNodeId = useCanvasStore((s) => s.setFocusedNodeId);
@@ -301,8 +303,9 @@ export function MultishotPromptFocusView({
 
   // BUG-010 — cited images no longer connected. Shown below the plan; Video Gen refuses them.
   const missingRefs = useMemo(
-    () => (planDraft ? planMissingRefs(planDraft, cap, refIds) : []),
-    [planDraft, cap, refIds],
+    // D691 — not while the people are still loading: their pictures are not in `refIds` yet.
+    () => (planDraft && !peopleLoading ? planMissingRefs(planDraft, cap, refIds) : []),
+    [planDraft, cap, refIds, peopleLoading],
   );
 
   // D559 - the flat price comes from the catalog row; the button waits for it.

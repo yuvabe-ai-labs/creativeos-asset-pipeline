@@ -2,6 +2,7 @@
 // right (21–22 Dec 2026). Pictures are cited as stored chips (`@[Name](refId)`), which renderPlan
 // numbers for the model with every other citation. Pure and browser-safe: the focus view shows it.
 import type { PlacedLine, StoredLine, StoredPerson } from "./types";
+import { cleanPortraitText } from "./portrait-text";
 
 /** What opens a silent shot: request code finds it to add the avoid words and the timing. */
 export const SILENT_SHOT_OPENING = "This is a silent shot:";
@@ -36,7 +37,10 @@ export function shotSpeech(args: {
   /** For a model with a per-shot character limit: the same rules in fewer words. */
   short?: boolean;
 }): string {
-  const { beat, lines, people, short = false } = args;
+  const { beat, lines, short = false } = args;
+  // D691 — looks and voices as words that sit inside a sentence, with nothing "unspecified" in them,
+  // also for a plan saved before they were cleaned.
+  const people = args.people.map((p) => ({ ...p, look: cleanPortraitText(p.look), voice: cleanPortraitText(p.voice) }));
   const voiceRefs = args.voiceRefs ?? {};
   const speech = beat.speech ?? [];
   const parts: string[] = [];

@@ -6,6 +6,7 @@ import {
 } from "../panel-prompt";
 import { castReadyForPanels, estimatePanelCredits, panelInputs, panelReferenceCap, type PanelInputs } from "../panel-inputs";
 import { shotKey } from "../keys";
+import { PANEL_GROUP_CLAUSE } from "../panel-prompt";
 import type { ScriptDoc } from "@/lib/scripts/schema";
 import { seededPrice } from "@/lib/ai-models/test-prices";
 import { estimateAvatarImageCredits } from "@/lib/avatars/generation";
@@ -58,6 +59,12 @@ describe("panelInputs on Reel 01 (D342)", () => {
     expect(s06.prompt).toContain("Meenakshi, 54, Chennai.");
     expect(s06.prompt).toContain("Her husband, 58, in a veshti.");
     expect(s06.waitingFor).toEqual([]);
+  });
+
+  it("keeps everyone in a group shot clear of the side edges (D691)", () => {
+    expect(inputs("s06").prompt).toContain(PANEL_GROUP_CLAUSE);
+    const solo = doc.shots.find((x) => x.onScreen.length === 1);
+    if (solo) expect(inputs(solo.id).prompt).not.toContain(PANEL_GROUP_CLAUSE);
   });
 
   it("keeps every front when the model's reference cap is short, dropping other views first", () => {

@@ -31,6 +31,8 @@ export type DialogueLine = {
   language: string;
   /** The seconds its words take to say (0.4 s a word), without the start and finish a shot adds once. */
   seconds: number;
+  /** D691 — who the script says it is said to: a cast id or "camera". Absent when it does not say. */
+  to?: string;
 };
 
 /** A cast member as the lines are joined to it; `aliases` are other names it goes by (its avatar's). */
@@ -91,8 +93,15 @@ export function linesBlock(lines: DialogueLine[], people: DialoguePerson[]): str
     const p = people.find((x) => x.castId === l.castId);
     return p ? `@${p.handle}` : `${l.speaker}, not in this clip's pictures`;
   };
+  // D691 — who the script says it is said to, so the writer keeps it (code holds it to this after).
+  const saidTo = (l: DialogueLine) => {
+    if (!l.to || l.narrator) return "";
+    if (l.to === "camera") return " · to camera";
+    const p = people.find((x) => x.castId === l.to);
+    return p ? ` · to @${p.handle}` : "";
+  };
   return "The lines, in order. Place every one in a shot (see LINES). Never write their words in a beat:\n" +
-    lines.map((l) => `  ${l.id} · ${who(l)} · "${l.text}"${l.delivery ? ` (${l.delivery})` : ""} · about ${l.seconds} s`).join("\n");
+    lines.map((l) => `  ${l.id} · ${who(l)}${saidTo(l)} · "${l.text}"${l.delivery ? ` (${l.delivery})` : ""} · about ${l.seconds} s`).join("\n");
 }
 
 /** D686 §10 — people whose looks read the same, which the model may blend into one. One note a pair. */

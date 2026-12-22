@@ -1,4 +1,5 @@
 import "server-only";
+import { hasFiller } from "@/lib/dialogue/portrait-text";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/avatars/utils";
 import { reelLabel } from "@/lib/scripts/utils";
@@ -51,7 +52,8 @@ export async function fillCastPortraits(
   if (!stored) return;
   const row = stored as { doc: { cast?: Array<Record<string, unknown>> } | null; updated_at: string };
   if (!row.doc || !Array.isArray(row.doc.cast)) return;
-  const filled = (have: unknown, want: string) => (typeof have === "string" && have.trim() ? have : want);
+  // D691 — a stored value that only says something is unknown is replaced, never kept.
+  const filled = (have: unknown, want: string) => (typeof have === "string" && have.trim() && !hasFiller(have) ? have : want);
   let changed = false;
   const cast = row.doc.cast.map((c) => {
     const f = typeof c.id === "string" ? fill[c.id] : undefined;

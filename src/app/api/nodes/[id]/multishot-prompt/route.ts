@@ -1,5 +1,5 @@
 import { createOpenAI } from "@/lib/openai/server";
-import { resolveMultishotPromptInputs, buildMultishotUserTurn } from "@/lib/nodes/resolve-inputs";
+import { resolveMultishotPromptInputs, buildMultishotUserTurn, type MultishotScript } from "@/lib/nodes/resolve-inputs";
 import {
   asWriterNotes,
   parsePlan,
@@ -32,6 +32,7 @@ import { runPromptGeneration, CreditLimitError, type ModelUsage } from "@/lib/ap
 import { describeModelRequest } from "@/lib/nodes/model-request";
 import { apiError, apiOk, withNode } from "@/lib/api/route-helpers";
 import { dialogueLines, sameLookNotes } from "@/lib/dialogue/lines";
+import { scriptAddressees, scriptLineLabels } from "@/lib/dialogue/said-to";
 import { clipPeople, lineCast, onScreenByCut } from "@/lib/dialogue/clip-people";
 import { castPortraits, type Portrait } from "@/lib/dialogue/portraits";
 import { checkSpeech, fixSpeech, speechRetryFeedback, type SpeechBeat } from "@/lib/dialogue/check";
@@ -132,7 +133,7 @@ export async function POST(
     const savedScript = scope === "all" ? resolved.script ?? null : null;
     const shotPeople = resolved.people ?? [];
     const { lines, unlinked } = savedScript
-      ? dialogueLines(resolved.sequenceVoiceover, lineCast(savedScript.people.cast, shotPeople))
+      ? scriptedLines(savedScript, resolved.sequenceVoiceover, lineCast(savedScript.people.cast, shotPeople))
       : { lines: [], unlinked: [] };
     const speakers = lines.length > 0 ? portraitMembers(shotPeople, savedScript!.people.cast) : [];
 
@@ -142,7 +143,7 @@ export async function POST(
     const [roster, portraits] = await Promise.all([
       rosterFor(resolved.upstream, recordFor),
       speakers.length > 0
-        ? castPortraits({ clientId, scriptId: savedScript!.scriptId, members: speakers, recordFor })
+        ? castPortraits({ clientId, scriptId: savedScript!.scriptId, members: speakers, region: savedScript!.people.region, recordFor })
         : Promise.resolve(new Map<string, Portrait>()),
     ]);
     const handles = roster.map((r) => r.handle);
@@ -504,6 +505,18 @@ export async function POST(
       return apiError(message, status);
     }
   });
+}
+
+/** D686 — the lines by id, with who the script says each is said to (D691), read from its labels. */
+function scriptedLines(
+  script: MultishotScript,
+  voiceover: Parameters<typeof dialogueLines>[0],
+  cast: ReturnType<typeof lineCast>,
+): ReturnType<typeof dialogueLines> {
+  const joined = dialogueLines(voiceover, cast);
+  const labels = script.shotIndexes.flatMap((i) => scriptLineLabels(script.people.vo?.[i] ?? ""));
+  const to = scriptAddressees(joined.lines, labels, cast);
+  return { ...joined, lines: joined.lines.map((l) => (to[l.id] ? { ...l, to: to[l.id] } : l)) };
 }
 
 /** D687 — each cast member in the clip whose look and voice the prompt needs, once each. */

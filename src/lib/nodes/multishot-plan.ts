@@ -528,6 +528,15 @@ export function storePlanRefs(
 }
 
 /** Stored ids → positions over `refIds`, keeping the plan's shape (for the writer and renderPlan). */
+/**
+ * D691 — a person named in a shot's words is named by their front picture. The writer sometimes picks
+ * the profile sheet instead, so one person is cited two ways in one prompt. The sheet is still sent.
+ */
+export function frontForSheet(text: string, refIds: string[]): string {
+  return text.replace(/@\[([^\]]*)\]\(([^)\s]+):sheet\)/g, (all, label: string, id: string) =>
+    refIds.length === 0 || refIds.includes(id) ? `@[${label.replace(/\s*(?:profile|character)?\s*sheet$/i, "").trim() || label}](${id})` : all);
+}
+
 export function renderPlanRefs(
   plan: MultishotPlan,
   cap: MultishotCapability,
@@ -536,8 +545,8 @@ export function renderPlanRefs(
   const dialect = dialectForCapability(cap, refIds);
   return {
     ...plan,
-    look: renderRefs(plan.look, dialect).text,
-    beats: plan.beats.map((b) => ({ ...b, text: renderRefs(b.text, dialect).text })),
+    look: renderRefs(frontForSheet(plan.look, refIds), dialect).text,
+    beats: plan.beats.map((b) => ({ ...b, text: renderRefs(frontForSheet(b.text, refIds), dialect).text })),
   };
 }
 
