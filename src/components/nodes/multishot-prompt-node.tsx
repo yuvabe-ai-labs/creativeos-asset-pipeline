@@ -20,7 +20,8 @@ import type { MultishotNodeData, MultishotPromptNodeData } from "@/lib/canvas-no
 import { foldMultishotVoiceover, multishotVoiceover } from "@/lib/nodes/voiceover";
 import type { MultishotPlan } from "@/lib/nodes/multishot-plan";
 import { PresenterFace } from "./presenter-face";
-import { useShotPresenter } from "@/hooks/use-shot-presenter";
+import { useShotPeople } from "@/hooks/use-shot-people";
+import { peopleInShot } from "@/lib/avatars/people";
 import { withAvatarAsSpeaker } from "@/lib/avatars/presenter";
 import { canvasPicture, inputRowLabel } from "@/lib/nodes/canvas-picture";
 import { useCanvasId } from "@/components/canvas/canvas-id-context";
@@ -64,10 +65,12 @@ export function MultishotPromptNode({ id, data, selected, positionAbsoluteX, pos
     return nodes.find((n) => sourceIds.includes(n.id) && n.type === "multishot");
   }, [nodes, edges, id]);
   const budget = (multishotSource?.data as MultishotNodeData | undefined)?.totalSeconds;
-  // The avatar in this shot speaks the script's on-camera lines: the server renames that speaker
-  // for the writer and the request (withAvatarAsSpeaker), so the preview renames it the same way.
-  const presenter = useShotPresenter(id);
-  const avatarName = presenter?.inShot ? presenter.avatar.name : "";
+  // When one avatar is in this shot it speaks the script's on-camera lines: the server renames that
+  // speaker for the writer and the request (withPeopleRows), so the preview renames it the same way.
+  // With two or more, names stay as the script has them (D686).
+  const { people: shotPeople } = useShotPeople(id);
+  const inShot = peopleInShot(shotPeople);
+  const avatarName = inShot.length === 1 ? inShot[0].avatar.name : "";
   const { cuts, sequenceVoiceover } = useMemo(() => {
     const data = multishotSource?.data as MultishotNodeData | undefined;
     // D307 — one list for the sequence, with any lines an older node left on its cuts.

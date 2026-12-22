@@ -1,6 +1,7 @@
 "use client";
 
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
+import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { avatarsService } from "@/services/avatars.service";
 import { isNotFound } from "@/services/read-json";
 import type { Avatar, VoicePreview } from "@/lib/avatars/schema";
@@ -31,6 +32,30 @@ export function useCachedAvatars(clientId: string, avatarIds: readonly string[])
   return new Map(
     results.flatMap((r, i) => (r.data ? [[avatarIds[i], r.data] as const] : [])),
   );
+}
+
+/** D686 — several avatars by id, each its own cached detail (the same key and rules as `useAvatar`),
+ *  so a canvas makes one request per distinct avatar, never one per node. Missing ones are left out.
+ *  Pass a stable `ids` array: the Map is rebuilt only when it or a result changes. */
+export function useAvatarsById(clientId: string, ids: readonly string[]): Map<string, Avatar> {
+  const queryClient = useQueryClient();
+  const combine = useCallback(
+    (results: UseQueryResult<Avatar>[]) =>
+      new Map(results.flatMap((r, i) => (r.data ? [[ids[i], r.data] as const] : []))),
+    [ids],
+  );
+  return useQueries({
+    queries: ids.map((avatarId) => ({
+      queryKey: avatarKeys.detail(clientId, avatarId),
+      queryFn: () => avatarsService.get(clientId, avatarId),
+      enabled: Boolean(clientId && avatarId),
+      initialData: () =>
+        queryClient.getQueryData<Avatar[]>(avatarKeys.list(clientId))?.find((a) => a.id === avatarId),
+      initialDataUpdatedAt: () => queryClient.getQueryState(avatarKeys.list(clientId))?.dataUpdatedAt,
+      retry: (failures: number, error: unknown) => !isNotFound(error) && failures < 1,
+    })),
+    combine,
+  });
 }
 
 /** The client's avatars, drafts included. The list is edited in the Avatar Studio, a different

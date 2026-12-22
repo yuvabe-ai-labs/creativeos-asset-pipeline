@@ -133,7 +133,8 @@ import { VideoGenEditVideo } from "./video-gen-edit-video";
 import type { VideoEditNodeState } from "@/lib/video-edit/record";
 import { VideoGenChangeVoice, type VoiceChangeNodeState } from "./video-gen-change-voice";
 import { VideoGenPresenterNotes } from "./video-gen-presenter-notes";
-import { useShotPresenter } from "@/hooks/use-shot-presenter";
+import { useShotPeople } from "@/hooks/use-shot-people";
+import { peopleInShot } from "@/lib/avatars/people";
 import { presenterDefaultVoiceId, presenterVideoNotes, unavailableModelsFor } from "@/lib/avatars/presenter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VideoGenParamsPanel, hasParamsInGroup } from "./video-gen-params-panel";
@@ -570,9 +571,11 @@ export function VideoGenFocusView({
     [upstreamQuery.data],
   );
   const promptNode: UpstreamPromptNode | null = upstreamQuery.data?.promptNode ?? null;
-  // D299 — the script's presenter, when it is in this shot.
-  const shotPresenter = useShotPresenter(promptNode?.id);
-  const presenterAvatar = shotPresenter?.inShot ? shotPresenter.avatar : null;
+  // D299, D686 — the script's people in this shot. Model limits apply to all of them; the presenter
+  // notes and default voice only when one person is in the shot.
+  const { people: shotPeople } = useShotPeople(promptNode?.id);
+  const inShotAvatars = useMemo(() => peopleInShot(shotPeople).map((p) => p.avatar), [shotPeople]);
+  const presenterAvatar = inShotAvatars.length === 1 ? inShotAvatars[0] : null;
   // This node's versions, from the shared cache: a reopen renders the cached list at once and
   // re-checks behind it.
   const versionsQuery = useNodeVersions<VideoGenVersionSummary>(nodeId, open);
@@ -1484,8 +1487,11 @@ export function VideoGenFocusView({
       // Against the model chosen, not the plan's: a 14s Omni 1.2 plan switched to 1.1 must say so.
       ? checkLadder(upstreamMultishotCuts, multishotCapabilityFor(multishotTargetModel ?? effectiveMultishotModel))
       : null;
-  // D299 — models the presenter's face rules out; a node already on one can't generate with it.
-  const presenterUnavailable = presenterAvatar ? unavailableModelsFor(videos, presenterAvatar) : undefined;
+  // D299 — models a face in the shot rules out (any of them, D686); a node already on one can't
+  // generate with it.
+  const presenterUnavailable: Record<string, string> | undefined = inShotAvatars.length > 0
+    ? Object.assign({}, ...inShotAvatars.map((a) => unavailableModelsFor(videos, a)))
+    : undefined;
   const presenterBlock = presenterUnavailable?.[modelId];
   const presenterNotes = presenterAvatar
     ? presenterVideoNotes({
