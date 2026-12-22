@@ -11002,6 +11002,16 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Rejected.** Moving all line editing to the prompt node (a redesign of where lines live): more than the problem needs. Writing prompt-node edits back to the Multishot node: two nodes would change each other.
 
 **Originated →** operator request on Reel 04 (Madras Sarees, dev), 2026-12-22.
+
+### D690 — An avatar made in a cast card uses Nano Banana 3 by default *(recorded 2026-12-23; refines D339, D631)*
+
+**Decision.** `VISUALISE_AVATAR_MODEL_ID` is `gemini:gemini-nano-banana-3`, for the face and the views of an avatar made from a cast card at Visualise. Advanced still changes it. The Avatar Studio keeps its own defaults.
+
+**Why.** The operator's call. D631 moved panels to Nano Banana 3; the cast card was left on GPT Image 2 from D339's testing.
+
+**Rejected.** Keeping GPT Image 2: the panels and the people in them would be drawn by different models.
+
+**Originated →** operator request on Reel 10 (The Only Fix, dev), 2026-12-23.
 ### D652 — A Multishot shot can carry a chosen camera move, added to its beat by code in the same words for every model *(recorded 2026-12-16; refines D24, D263, D458, D615)*
 
 **Decision.** Each shot in the Multishot Prompt node's breakup view has a Camera chip. It opens the Motion Prompt node's own picker (`CameraSelect`) and shows the chosen move as a pill with a clear button. The choice is stored on the beat (`MultishotBeat.camera`, a `VIDEO_CONTROLS` camera value), never in its text.
