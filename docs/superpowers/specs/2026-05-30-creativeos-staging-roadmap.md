@@ -11009,3 +11009,90 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Originated →** staging click-through, 2026-12-22.
 
+
+### D687 — The assets step is out of the template flow, for now *(recorded 2026-12-22; removes the assets step of the design spec, §6)*
+
+**Decision.** Making a reel from a template has four steps: Product, Concept and ideas, Rough boards, Make it. After ideas the person goes straight to the rough boards. Nothing asks for an avatar or a location before the board is drawn: the place is one line of text on each idea, and the person on screen is described in words in each shot. The rough boards and their sketches stay. Who the person on screen is gets chosen at Make it, where the video model is chosen.
+
+**Why.** Cyril, 2026-12-22: "can I skip the assets step", then "yes take it out". The concept-to-reel spike made its clips from the script's words, a person and the product's pictures; it used no location pictures and drew no sketches, so the assets step was never tried. Which model makes the clip decides what the person on screen has to be, and that belongs to Make it.
+
+**Rejected.** Keeping the step with only an avatar (still a screen to check for every reel). Dropping the sketches too, as the spike did (Cyril kept them).
+
+**Accepted cost.** The same face and room are not held across a board's panels or across a product's reels, and saved avatars and locations are not reused. Design spec §6 and the two assets mockups are kept, marked removed for now.
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D688 — No Add a concept on the reel page, for now *(recorded 2026-12-22; changes D675)*
+
+**Decision.** The Concept and ideas screen has no Add a concept. Concepts are added only in Admin › Templates, by a super admin. When no concept suits a product, the page says so and offers nothing to press.
+
+**Why.** Cyril, 2026-12-22: "don't add the provision to add a concept here, we can bring it later." The admin page already does the whole job; a second way in is more to build and to keep the same.
+
+**Rejected.** A drawer on the reel page (D675, as the spike had it). A link from the reel page to the admin page (it takes the person out of what they were doing).
+
+**Changes.** D675's "a team member can add a concept while making a reel" is not built. Its other half, a video from a link becoming the concept's cover clip, stands.
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D689 — The person on screen is set at Make it, by the video model's rule *(recorded 2026-12-22; refines D687)*
+
+**Decision.** Taking the assets step out (D687) does not take the avatar out. At Make it, for a concept with a person on screen, what the person can do depends on the video model chosen for that reel:
+
+- **Seedance:** create an avatar, and nothing else. Seedance refuses a photo of a real person, so the avatar is made with Seedream and that is what Seedance is given. No upload.
+- **Any other model:** upload a photo, or choose a picture of a person from the product's own pictures. The model uses the photo as it is.
+
+**Why.** Cyril, 2026-12-22: "the flow should still allow uploading a custom avatar if the generation model is not Seedance, and the provision to detect and generate an avatar if Seedance is selected using Seedream"; then, on the mock: "for Seedance it will be only create", "for others it will be upload or choose from product images". It is the rule the concept-to-reel spike ran on (findings §5), which also offered the product page's pictures.
+
+**Rejected.** Upload for Seedance, with the photo remade by Seedream (drawn for a moment on the mock; Cyril: only create).
+
+**Open, for slice 4's spec.** What Create avatar makes the avatar from (the idea's "who" in words, or the app's avatar studio); whether one avatar serves all of a product's reels; whether Make it is held until there is an avatar (the spike let the model invent a person from the words); a concept with hands only or nobody on screen.
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D690 — Choosing the video model is a visible part of making a reel *(recorded 2026-12-22; refines D689)*
+
+**Decision.** The person making a reel chooses the video model, on screen, as a clear part of the flow. The app does not pick one silently. The choice is made at Make it, for each reel on its own, beside the cost; the avatar rule (D689) follows from it and is shown in the same place.
+
+**Why.** Cyril, 2026-12-22: "model selection has to be clearly brought in the flow." The model decides what the person on screen must be, how many generations a 20 s reel takes, and what it costs.
+
+**Rejected.** Choosing once before ideas, for all of a product's reels (the person commits before seeing a board, and changing it means starting over).
+
+**Open, for slice 4's spec.** Which models are offered and which is the default; what the choice shows beyond the cost and whether it is one generation or two. Every model offered must make a reel of about 20 s (D663), so the script and the rough board do not depend on the choice; only the prompt sent to the model does.
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D691 — Rough-board sketches are charged, and their model is fixed *(recorded 2026-12-22; refines D690)*
+
+**Decision.** Everything a template reel generates is charged, the rough-board sketches included: drawing a board, redrawing one shot and redrawing a whole board all cost credits. The model that draws the sketches is fixed by the app and is not shown as a choice. The only model the person chooses is the video model, and only for the final clip (D690).
+
+**Why.** Cyril, 2026-12-22: "everything is charged", "the model is set for boards", "the model selection is only for the final gen". A sketch is paid generation like any other; a model choice for a draft would add a decision that changes nothing the person cares about.
+
+**Rejected.** Free sketches with only Make it charged (the drawing still costs money, and three boards per product add up). A model choice on the board (a second choice with no visible difference to the person).
+
+**Open, for the slice 3 spec.** Whether every button that draws shows its cost before it runs (proposed: yes, as Make it does).
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D692 — Slice 3 of template reels: ideas on request, a reel from Next, boards drawn in the background *(recorded 2026-12-22)*
+
+**Decision.** Ideas are written when the person asks and kept only when ticked. A reel starts to exist when Next is pressed, one per ticked idea, and stays until someone removes it. The reels started together open as one page of up to three boards. Boards are drawn in the background, each reel on its own, and every button that draws shows its cost first; without credits for all the boards, Next is refused. Ideas and scripts read the concept, the product's details, its "may say" lines and the category's rules, never the brand KB, and use Suggested answers as they are. Starting and redrawing need Generate; removing needs what deleting a script needs, and a reel can't be removed while it is being written or drawn. Slice 3 stops at the rough board; Make it is slice 4.
+
+**Why.** Cyril, 2026-12-22, "yes to all" on the slice 3 questions. One client can hold several brands' products, so the brand KB can't be trusted about one product (D681). A person should see a cost before anything is spent.
+
+**Rejected.** Ideas written ahead and stored (most never read; stale when details change). A template reel stored as an ordinary script with the Visualise storyboard (it has shot details a script lacks, and would sit in the Scripts list as something it is not). One page per reel (splits what was chosen together). Starting some boards when credits don't cover all. Removing a reel mid-draw and stopping the drawing (Cyril, 2026-12-22: the trash is disabled until it finishes; simpler, and no charge is left in flight).
+
+**Open.** Five smaller questions Cyril gave no pick for are built as the spec's "my calls": a concept whose shots don't fit 20 s, what a script may say, a product with few answers, the brand's voice, going back for other ideas.
+
+**Originated →** `2026-12-22-template-reels-ideas-boards-design.md`.
+
+### D693 — A template reel shows its cost all along the journey *(recorded 2026-12-22; refines D691)*
+
+**Decision.** From picking a concept to the made clip, the flow shows a cost line in one fixed place: what these reels have cost so far, and what the next press will cost. It updates at each step (ticking ideas, boards drawn, each redraw, and later the avatar and the clip). Each reel also shows what it has cost, on its board and in the Reels list. Spent means really charged, after refunds.
+
+**Why.** Cyril, 2026-12-22: "costing needs to be shown all along the journey, which updates on each step." Everything in this flow is charged (D691), a person starts up to three reels at once, and a cost seen only on a button is forgotten by the next screen.
+
+**Rejected.** Cost only on the buttons that spend (shows the next charge, never the total). A cost summary only at the end (too late to change course).
+
+**Open.** Whether writing ideas and scripts is ever charged to the person (built as not charged, so it adds nothing to the line). Slice 4 adds the avatar and the clip to the same line.
+
+**Originated →** `2026-12-22-template-reels-ideas-boards-design.md`.

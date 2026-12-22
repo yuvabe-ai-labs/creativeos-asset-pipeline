@@ -21,7 +21,7 @@ Cyril has used on staging: adding a concept from a pin, and Add a product with a
 pictures brought the page's pictures in and Fill in details ran). The full click-through list under
 "The product page link, as built" has not been reported back item by item.
 
-Next ADR **D687**. Next migration **0127** (check `git ls-tree --name-only origin/staging
+Next ADR **D691**. Next migration **0127** (check `git ls-tree --name-only origin/staging
 supabase/migrations/ | tail -3` first: numbers have moved under this branch twice).
 
 What changed on 2026-12-22, after the whole-branch review:
@@ -55,8 +55,9 @@ What changed on 2026-12-22, after the whole-branch review:
 
 ## Next, in order
 
-1. **Slice 3: pick a concept, tick ideas, assets, rough boards, the Reels list.** Design spec →
-   approval → plan → approval → build. It starts where Add product ends: today Add product saves the
+1. **Slice 3: pick a concept, tick ideas, rough boards, the Reels list.** Design spec →
+   approval → plan → approval → build. **The design conversation started on 2026-12-22; see
+   "Slice 3, decided so far" right below this list before asking anything again.** It starts where Add product ends: today Add product saves the
    product and stays on its page; there is no next step to go to yet.
 
    Read first: the design spec §5–§7 and §9, "Decided 2026-12-18, after the spike" below, the spike
@@ -93,6 +94,48 @@ What changed on 2026-12-22, after the whole-branch review:
    link, as built". Two items have never been tried by anyone: a page that refuses to be read, and
    New script on a client with no brand KB.
 
+### Slice 3, decided so far (2026-12-22, with Cyril)
+
+- **No assets step, for now (D687).** Four steps: Product, Concept and ideas, Rough boards, Make
+  it. The place is a line of text on each idea; the person is only words until Make it. The
+  sketches stay. So "which video model" no longer blocks slice 3: it is slice 4's question.
+- **The avatar is still needed, at Make it (D689).** Seedance: Create avatar only (made with
+  Seedream), no upload. Any other model: upload a photo, or choose one of the product's pictures. This is slice 4; its open
+  points are in the ADR. On the mock the Make it row is laid out like a shot row, the avatar in the sketch's
+  place with its actions on it; for a model that takes a photo the product's pictures are shown in the row
+  straight away, with Upload as the only button (reel 2 shows it). Changing the model clears the avatar there: my call, not confirmed.
+- **The person chooses the video model, on screen, at Make it, per reel (D690).** Slice 4.
+  Board 3a's Make it panel shows it, with the avatar step under it; the three models there are
+  examples.
+- **The rough board has one Make it row under every board and no extra actions** (Cyril, on the
+  mock): no confirm step, no "Not yet", no "Make another" for the avatar. Make it spends on one
+  press, with the cost on the button. Removing a reel is a trash icon in the board's header (it
+  was a "Drop" button): a reel that is never made stays in the Reels list until it is removed.
+- **No Add a concept on the reel page, for now (D688).** Admin › Templates only, super admins.
+- **Ideas are written when the person asks**, by one call, never stored ahead (as the spike did).
+- The canvas was updated the same day: four steps everywhere, the assets boards moved under
+  "Removed for now · Assets" below the Make a reel section, the Add a concept tile gone from 2a.
+  The rough boards are now "Make a reel 3" (board 3a, file `R4aBoards`) and Make it is
+  "Make a reel 4" (board 4a, file `R5aMaking`). File names, and so board links, did not change.
+- **Sketches are charged and their model is fixed (D691).** Only the video model is chosen on
+  screen, and only for the final clip.
+- **Slice 3 design spec approved by Cyril 2026-12-22** ("yes to all, write the plan"; D692), with
+  the cost shown all along the journey added the same day (D693):
+  `docs/superpowers/specs/2026-12-22-template-reels-ideas-boards-design.md`. Its §7 lists what
+  is decided, what is proposed and not confirmed, my calls, and four open questions.
+- **Mockup controls copy the app's real controls** (sizes and variants from `src/components/ui/`),
+  redrawn 2026-12-22 on the Make a reel and Reels list boards; the Admin boards were not redone.
+- **Board 2a still differs from the spike** in ways shown to Cyril but not yet confirmed, so not
+  drawn: the story box should take several lines; ideas appear only after Write ideas; an opened
+  idea should show every shot in full; an idea that breaks a rule is shown and can't be ticked;
+  the states for a product with few answers, no concept for the product type, and a failure.
+- **Proposed, not confirmed:** ideas read the concept, the product's details, its "may say"
+  lines and the category's rules, and never the brand KB.
+- **Asked, not answered:** may an idea use an answer marked Suggested as it is; when a reel
+  starts to exist (the spec says as soon as an idea is ticked and the person moves on).
+- **Still open from the list above:** a product with few answers; spoken lines and claims; a
+  reel's states now that "Check the assets" is gone.
+
 Also owed: production needs `0119`, `0125`, `0124` and `0126`, a working `APIFY_TOKEN`, and its own
 check of the same settings before this reaches `main`; the plan workspace
 `.superpowers/sdd/2026-12-18-template-reels-1b-rework/` is kept (the product link's was removed).
@@ -105,7 +148,7 @@ check of the same settings before this reaches `main`; the plan workspace
 | 2 · Add product | **Built**, reviewed. Migration `0125` (written as `0120`, renamed on the merge with staging) **applied to staging** (Cyril, 2026-12-22); Skin must be switched on in Admin › Templates. 1b changed its details rows (see 1b). On staging; Cyril saved a product locally |
 | 1b · Slice 1 rework (2026-12-18) | **Built**, reviewed task by task (17 commits on the branch, `b097fc2c` to `97ef99ec`). Concept page is a shot sheet read from a video, with a pin link or an upload (D670, D675, D677 to D680). Category page has one details list with angle ticks and rules (D671, D674). Migration `0124_reel_templates_shot_sheet.sql` **not applied**: it deletes every concept and switches every category off. A whole-branch review ran on 2026-12-20; its two must-fix findings are fixed. Not clicked through yet |
 | Product page link on Add product (2026-12-22) | **Built**, one whole-branch review, its six important findings fixed. **On staging** at `1f46d7f5`; migration `0126` applied (Cyril). Add product no longer reads the brand KB (D681–D685); unticked page pictures are not kept once the product is stored (D686). Used by Cyril on staging; the full click-through list is not reported back |
-| 3 · Concept, ideas, assets, rough boards, the Reels list | No design spec, no plan, not built. Now includes ideas by angle, the optional story (D672) and the board with full shot details (D673) |
+| 3 · Concept, ideas, rough boards, the Reels list | Design conversation started 2026-12-22 (no assets step, D687; no Add a concept, D688). No design spec, no plan, not built. Now includes ideas by angle, the optional story (D672) and the board with full shot details (D673) |
 | 4 · Make it: the clip, Send for client review, Make it again, clip versions | No design spec, no plan, not built. Hold its spec until the clip-quality test |
 
 Branch `feat/template-reels` in `.claude/worktrees/template-reels`. Pushed, and on `staging`, at `1f46d7f5`. **Ask before every push.** `.env.example` is changed and uncommitted in the worktree on purpose: never commit it, and add files by path, never `git commit -a`.
@@ -115,9 +158,9 @@ Branch `feat/template-reels` in `.claude/worktrees/template-reels`. Pushed, and 
 | What | Where |
 |---|---|
 | Design spec | `docs/superpowers/specs/2026-12-09-template-reels-design.md` (§4 slice 2, §5–§7 slice 3, §8 slice 4) |
-| Decisions | D652–D686, roadmap §7. Next free: **D687** (D652–D680 were renumbered +8 from D644–D672 on 2026-12-22; staging holds D644–D651) |
+| Decisions | D652–D693, roadmap §7. Next free: **D694** (D652–D680 were renumbered +8 from D644–D672 on 2026-12-22; staging holds D644–D651) |
 | What the spike found (2026-12-18) | `docs/superpowers/specs/2026-12-17-concept-to-reel-spike-findings.md`; as a page: https://claude.ai/artifact/W8HVm1qyLb5Vkcws5HinNU |
-| Screens | https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX, rows "Make a reel 1" to "5" and "Reels in progress" |
+| Screens | https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX, rows "Make a reel 1" to "4" and "Reels in progress" (the assets boards sit under "Removed for now") |
 | Slice 1b design spec and plan (approved 2026-12-18) | `docs/superpowers/specs/2026-12-18-template-reels-rework-design.md`, `docs/superpowers/plans/2026-12-18-template-reels-1b-rework.md` |
 | Slice 1b code: pulling a video | `src/lib/templates/pull/` (`pin.ts`, `fetch.ts`, `run.ts`, `start.ts`, `status.ts`, `view.ts`, `types.ts`), `trigger/template-clip-pull.ts`, `src/app/api/admin/templates/pulls/`, `src/services/template-pulls.service.ts`, `src/hooks/queries/template-pulls.ts` |
 | Slice 1b code: concept page | `concept-shot-sheet.tsx`, `concept-shot-card.tsx`, `concept-pin-input.tsx`, `concept-clip-check.tsx`, `concept-source-note.tsx`, `use-clip-pull.ts`, `use-concept-video-flow.ts`, all in `src/components/admin/templates/` |
@@ -205,6 +248,74 @@ Then, one slice at a time:
 - **Charging credits for every LLM call** (Cyril, 2026-12-17): wanted, app-wide, as a larger plan of
   its own. On the canvas's To do board. Fill in details takes no credits today (cost is recorded).
 - The rest: spec §12 and §13.
+
+## Slice 3, as built (2026-12-22)
+
+Spec: `2026-12-22-template-reels-ideas-boards-design.md`. Plan:
+`docs/superpowers/plans/2026-12-22-template-reels-3-ideas-boards.md`. Decisions D687–D693. Built on
+`feat/template-reels`, local only, nothing pushed. Not clicked through in a browser.
+
+What a person can now do: after Add product, pick a concept, press Write ideas, tick up to three,
+see what the boards will cost, press Next, and get one rough board per ticked idea (a script and a
+sketch for every shot). On a board they can change any word, redraw a shot or the whole board, and
+remove the reel. Reels show in a Reels tab on the brand's Scripts page and on the home page.
+
+- **Step 2**, `/clients/<slug>/scripts/template/products/<id>/ideas`: concepts that suit the
+  product, the story box, ideas, the cost line, Next. Step 1 now goes on to it.
+- **Step 3**, `/clients/<slug>/scripts/template/reels/<page id>`: the boards. Each reel draws in its
+  own background task; the page checks every 4 seconds while anything is being written or drawn.
+- **Reels list**: `?tab=reels` on the Scripts page; a Reels tab on the home page. Both only when a
+  template category is switched on.
+- **Cost**: a sketch is priced as a storyboard panel, on the storyboard's model. Next is refused,
+  with nothing created, when the credits don't cover every board. Ideas and scripts are not charged.
+- **Trash**: disabled while a reel is being written or drawn. A reel not updated for 15 minutes
+  reads as stopped and can be tried again or removed.
+
+### What Cyril must do before it works on staging
+
+1. Apply migration `0127_template_reels.sql` (steps and checks in `docs/auth-production-migration.md`).
+2. Deploy the Trigger.dev tasks `template-reel-ideas` and `template-reel-board`.
+
+### Click-through owed (after `0127` and the deploy)
+
+- Add product goes on to step 2; a saved product shows Next: concept and ideas.
+- A product with one answer per detail: fewer than five ideas, and the line that says why.
+- Write ideas twice with one idea ticked: the ticked one stays, the rest change.
+- A typed story gets its own idea, which shows the story.
+- An idea that breaks a rule shows the rule and can't be ticked. A fourth idea can't be ticked.
+- Next with 1, 2 and 3 ideas: the cost before pressing matches what is charged after.
+- Next without enough credits: the sentence that says how many boards are covered, nothing created.
+- Leave while boards draw; find them in both Reels lists; open one from a row.
+- Change a shot's words, then Redraw it. Redraw board. Try again on a failed board.
+- The trash while a reel draws (disabled), and after (removes it).
+- A member without Generate: Next and every redraw are off, with the reason.
+- A music-only concept: no spoken line on its board.
+
+### Calls made while building, that the spec did not pin (for Cyril to confirm or correct)
+
+- A shot's label and its job can't be changed on a board; every other word can. A word is capped at
+  600 characters.
+- The angle on an idea reads in the category's own order of details (Concern, Moment of use, Who).
+- The trash removes on one press, with no "are you sure" (your rule), though a removed reel can't
+  be brought back.
+- A reload on step 2 loses the ideas and ticks (the spec says leaving loses them).
+- After the first ideas the button reads More ideas. The story box is labelled "Stories to build an
+  idea around, one on each line (optional)". An idea built on a story says "From your story: …".
+- A board's header shows the shots' seconds added up, not a fixed 20 s.
+- A redraw refused for credits uses the app's usual credit sentence, not the boards one.
+- Redraws are charged to whoever presses.
+- The Done group of the Reels list is empty until Make it exists (slice 4).
+- Still my calls from the spec: writing ideas and scripts is not charged; the five "no pick" items
+  in spec §7.
+
+### Known gaps
+
+- No browser tests exist in this repo, so the two hooks that wire the screens to the requests
+  (`use-ideas.ts`, and the query hooks) are checked by reading and by the click-through only.
+- The full test run has four old failures in files this branch never touched (`with-team.test.ts`
+  ×2, `model-page.test.tsx`, `video-edit/route.test.ts`). A handful of other route tests time out
+  when the whole suite runs at once and pass on their own.
+- The mockup boards 2a, 3a, Wa and Wb do not yet show the cost line.
 
 ## The product page link, as built (2026-12-22)
 
