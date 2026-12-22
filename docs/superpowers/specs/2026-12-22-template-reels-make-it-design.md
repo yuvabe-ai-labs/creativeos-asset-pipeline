@@ -1,6 +1,6 @@
 # Reels from a template: Make it — design
 
-*2026-12-22 · status: written for Cyril's approval · slice 4 of
+*2026-12-22 · status: approved by Cyril, 2026-12-22 ("yes, redraw the boards and then update the spec and then plan"; decisions D695–D701) · slice 4 of
 [Script from a template](2026-12-09-template-reels-design.md) (its §8, as changed by what is
 decided here). It builds on slice 3,
 [concept, ideas, rough boards](2026-12-22-template-reels-ideas-boards-design.md). Everything in
@@ -26,7 +26,7 @@ A team member making reels for a client. The client's own people never see it.
 Screens: the Design canvas https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX, board
 [3a](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-87905d457ee6) (the Make it row) and
 board [4a](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-59ef20438841) (the clips).
-Both are older than this page in places; §8 lists what is redrawn.
+Both were redrawn to this page on 2026-12-22.
 
 ```
 3  Rough boards   under every board, one Make it row:
@@ -121,7 +121,7 @@ Spent so far · ✦ N credits
 ### The avatar (D697)
 
 - **Create avatar** makes one of the brand's avatars, with Seedream, from the reel's "Who". It is
-  charged, with its cost on the button, and it shows on the cost line. It is kept in the brand's
+  charged, with its cost under the button, and it shows on the cost line. It is kept in the brand's
   avatars and can be used again anywhere avatars are used.
 - One press makes one picture of the person, and that picture is the avatar: there is no choosing
   between several, no second sheet of angles and no voice. It is named after the reel's "Who".
@@ -295,8 +295,5 @@ Cyril left the how to the builder; the first is the builder's pick.
   them for Seedance only). The resolution, and which of a product's pictures are sent when there are many.
 - **Testing.** Video never completes on localhost, so the click-through happens on staging. That
   needs slice 3 and this slice pushed and merged into staging, which Cyril decides.
-- The boards to redraw on the canvas: on 3a the model list, the brand's avatars in the row, the
-  line about the sketches, the pictures to tick with Seedance, and the avatar kept on a model
-  change; 4a as in §3 (four steps, no joins, no "generations", no Stop, no Send for client
-  review).
-- The decisions D695–D701 go into the ADR log when this page is approved.
+- Board 4a shows a third state the plan must cover: a reel whose clip failed, with what went wrong
+  and Try again with its cost.

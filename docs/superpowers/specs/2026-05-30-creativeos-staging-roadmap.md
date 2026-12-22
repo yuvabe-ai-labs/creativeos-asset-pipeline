@@ -11111,3 +11111,76 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Originated →** `2026-12-22-template-reels-ideas-boards-design.md`.
 
+### D695 — A template reel's clip is made by Seedance 2.5, HappyWan or HappyWan Prime, in one generation *(recorded 2026-12-22; refines D690)*
+
+**Decision.** The video models offered at Make it are Seedance 2.5, HappyWan and HappyWan Prime, the same list for every reel. Each makes about 20 s in one generation, so a clip is never joined from parts and never charged twice. The clip is upright (9:16) unless the person picks wide (16:9) in the Make it row, for each reel on its own.
+
+**Why.** Cyril, 2026-12-22: "keep Seedance and HappyWan and Wan Prime for now", and "upright by default, it also can be 16:9". Models that make the whole clip in one go remove joining, the "charged twice" line, and the question of refunds for a clip that fails part-way.
+
+**Rejected.** Gemini Omni 1.2, Kling 3.0 and Kling 3.0 Omni (they stop at 15 s, so a reel would be two joined generations). Kling 4.0 (it can make 20 s; left out for now, untried for this).
+
+**Open.** The spike made real clips with Seedance and one with HappyWan; HappyWan Prime is untried, and the three were never compared side by side. Whether HappyWan and HappyWan Prime take wide is checked in the plan.
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D696 — A clip is made from the shots' words, the product's pictures and the avatar, never the sketches *(recorded 2026-12-22; refines D673)*
+
+**Decision.** The clip is made from each shot's words with its own start and end second, the product's pictures as references, and the avatar when there is one. The rough sketches are only for a person to see the shots, and the board says so. Each model gets the script in its own form (how a shot is timed, how a picture is named); the script and the board do not change with the model. The model is asked only for natural sound and the spoken lines, never for music or on-screen text. With Seedance the person chooses which of the product's pictures are sent: all are ticked, and they untick the ones that show a person.
+
+**Why.** Cyril, 2026-12-22: "the storyboards are not for generation, they are just to visualize", and "every model has its own format of prompting so that should be taken care of". The spike's clips were made this way. Seedance refuses a picture of a real person, the app does not check which pictures show one, and without the ticks such a clip would fail, be refunded and fail again.
+
+**Rejected.** Sending the sketches as pictures (a rough sketch would pull the clip toward its look or its mistakes). Finding the pictures that show a person automatically (Cyril: "you don't need to detect"). Sending every picture to Seedance and relying on the failure message alone.
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D697 — The avatar at Make it is one of the brand's avatars, a product picture or an upload, with no consent tick *(recorded 2026-12-22; refines D689)*
+
+**Decision.** With Seedance, Create avatar makes one of the brand's avatars with Seedream from the reel's "Who": one picture, charged, kept in the brand's avatars. With HappyWan and HappyWan Prime the row shows the product's pictures to pick one from, and Upload; a product picture or an upload is used for that reel only. With every model the row also offers the brand's existing avatars (with Seedance, only those made with Seedream). Nothing is set for the person. No consent tick is asked for in this flow. One avatar per reel; one set on a reel is offered on the page's other reels. Changing the model keeps an avatar the new model can use.
+
+**Why.** Cyril, 2026-12-22: "no consent needed", "it can offer the existing", and "if it's Seedance use a create flow, refer the mockups". Using the brand's avatars keeps one kind of avatar in the app.
+
+**Rejected.** An avatar only the reel knows about. Setting a product picture as the avatar automatically (it needs the app to find the picture that shows a person). The mock's "changing the model clears the avatar" (it loses an avatar the new model could use).
+
+**Open.** Builder's calls, not confirmed by Cyril: one picture with no choosing, no sheet and no voice; the avatar is named after the reel's "Who"; picking another choice replaces an avatar that is set; a concept with nobody on screen, or hands only, has no avatar part; the row opens on Seedance 2.5. Whose voice speaks the lines is left to the model.
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D698 — A finished template reel is what the video model returns *(recorded 2026-12-22)*
+
+**Decision.** For the first version a finished clip is exactly what the video model returns: the shots, natural sound and the spoken lines. No captions, no on-screen text, no music, no logo. A concept whose sound is music has natural sound only.
+
+**Why.** Cyril, 2026-12-22: "yes that's fine". The spike found models refuse clips when asked for music and should not be asked for text, and the app has nothing that adds music or a logo to a video.
+
+**Rejected.** Captions, music or a logo added in this piece (each is a piece of work of its own).
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D699 — No Stop, a failed clip is refunded whole, and Make it again charges a whole clip *(recorded 2026-12-22; refines D666, D667)*
+
+**Decision.** A clip is made whole or fails whole. A failed clip costs nothing and offers Try again with the same model and avatar. There is no Stop. Make it again charges a whole clip, and the earlier clip stays the latest until the new one is made. While a clip is being made its board can't be changed or removed. A reel being made is under In progress in the Reels list, a made reel under Done, a failed one under Needs you. Make it is off, with the reason, when the board's seconds don't fit the chosen model.
+
+**Why.** Played back to Cyril on 2026-12-22 and not corrected. The provider charges when a clip is started, so stopping would save nothing.
+
+**Rejected.** A Stop button (drawn on the earlier board 4a). Replacing the earlier clip when Make it again is pressed (a failure would leave the reel with none).
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D700 — Client review of a template reel is one link per reel, and is built later *(recorded 2026-12-22; refines D666)*
+
+**Decision.** Send for client review is not part of slice 4. When it is built, each reel has its own link. Until then a made reel has only Make it again, and a clip is watched in the app.
+
+**Why.** Cyril, 2026-12-22: "yes one link per reel", then "forget the review for now, that will be built later".
+
+**Open.** D667 says a reel's link shows the latest clip; D496 gives every version of a canvas video its own link and rejected a link that always shows the latest. The two can't both hold on one shared review page. Settled when review is designed.
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D701 — A template reel owns its clips directly, on the canvas's generation and version framework *(recorded 2026-12-22; refines D665)*
+
+**Decision.** A clip's charge is a generation owned by its reel, as a sketch's is, made by the same paid video path as a canvas video. Its versions show in the app's one version list. For storing them, the plan first tries giving the canvas's versions a second kind of owner, the reel, each version belonging to exactly one node or one reel; if the canvas's hooks on that table can't be shown to leave reel versions alone, a reel keeps its versions in a list of its own with the same fields.
+
+**Why.** Cyril asked on 2026-12-22 whether this can use the same generation and version framework as the canvas. One place where video is charged and refunded, and one look for versions.
+
+**Rejected.** A hidden canvas and video node behind every reel (contradicts D665; hidden canvases would show in lists and counts). A separate paid path for reels (charging and refunds would exist twice and drift apart).
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
