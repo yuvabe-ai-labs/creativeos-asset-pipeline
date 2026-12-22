@@ -14,7 +14,7 @@ export function ConceptShotSheet({ beats, lengthSeconds, onChange }: {
   const set = (i: number, patch: Partial<ConceptBeat>) => onChange(beats.map((b, at) => (at === i ? { ...b, ...patch } : b)));
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted-foreground">
+      <p className="max-w-[720px] text-[0.8125rem] text-muted-foreground">
         Everything the app read from each shot. Every reel made from this concept keeps the first row as written, and films the second row again with its own product. Click any text to change it.
       </p>
       <ul className="flex flex-col gap-3">
@@ -25,7 +25,7 @@ export function ConceptShotSheet({ beats, lengthSeconds, onChange }: {
           />
         ))}
       </ul>
-      <p className="text-sm text-muted-foreground">A beat&apos;s label is picked from a list: {BEAT_LABELS.join(", ")}. A label can repeat.</p>
+      <p className="text-[0.8125rem] text-muted-foreground">A beat&apos;s label is picked from a list: {BEAT_LABELS.join(", ")}. A label can repeat.</p>
       <AddChip label="Add a beat" disabled={beats.length >= LIMITS.beats} onClick={() => onChange([...beats, emptyBeat()])} />
     </div>
   );

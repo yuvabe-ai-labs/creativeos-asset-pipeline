@@ -12,9 +12,9 @@ export default async function AdminTemplatesPage() {
   const categories = await listTemplateCategories();
   return (
     <main className={adminPageClass("wide")}>
-      <div className="mb-5 flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-semibold tracking-tight">Templates</h1>
-        <p className="text-sm text-muted-foreground">What each category asks about a product, and the concepts it offers. You set this up one time.</p>
+      <div className="mb-6 flex flex-col gap-1.5">
+        <h1 className="font-display text-3xl font-semibold tracking-[-0.01em]">Templates</h1>
+        <p className="max-w-2xl text-muted-foreground">What each category asks about a product, and the concepts it offers. You set this up one time.</p>
       </div>
       <TemplatesList categories={categories} />
     </main>

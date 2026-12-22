@@ -10,6 +10,6 @@ describe("ConceptAboutFields", () => {
     expect(html).toContain("Pace and look");
     expect(html).toContain(nightRoutine.cameraStory);
     expect(html).toContain(nightRoutine.feel);
-    expect(html).toContain("You set this. The app can&#x27;t tell from the video. None ticked means it suits every type.");
+    expect(html).toContain("you set this; the app can&#x27;t tell from the video. Leave it empty for every type.");
   });
 });

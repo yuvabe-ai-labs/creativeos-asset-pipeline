@@ -12,9 +12,9 @@ export const CELL_LABELS: Record<ShotCell, string> = {
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** "9 details · 3 change between ideas · 5 rules · 6 concepts · 4 with a video" */
-export function categorySummary(c: { fields: readonly ScaffoldField[]; rules: readonly string[]; conceptCount: number; clipCount: number }): string {
-  return [detailsSummary(c.fields), rulesSummary(c.rules), conceptsSummary(c.conceptCount, c.clipCount)].join(" · ");
+/** A category's card, in two lines: "9 details · 5 rules" and "6 concepts · 4 with a video". */
+export function categoryLines(c: { fields: readonly ScaffoldField[]; rules: readonly string[]; conceptCount: number; clipCount: number }): string[] {
+  return [`${count(c.fields.length, "detail")} · ${rulesSummary(c.rules)}`, conceptsSummary(c.conceptCount, c.clipCount)];
 }
 
 /** "9 details · 3 change between ideas" */

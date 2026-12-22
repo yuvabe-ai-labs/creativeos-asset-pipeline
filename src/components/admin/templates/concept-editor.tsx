@@ -29,6 +29,7 @@ const toForm = (c: TemplateConcept): ConceptForm => ({
   beats: c.beats, leftOut: c.leftOut, active: c.active,
 });
 const card = "flex flex-col gap-3 rounded-xl border bg-card p-5 shadow-card";
+const cardTitle = "font-display text-xl font-semibold";
 
 /** Set up 3: one video in, a draft out, checked and saved. Holds the concept's form; nothing is
  *  stored until Save concept (D650). */
@@ -86,21 +87,23 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
     });
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-display text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="text-sm text-muted-foreground">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-display text-3xl font-semibold tracking-[-0.01em]">{title}</h1>
+          <p className="max-w-2xl text-muted-foreground">
             {showForm
               ? "A concept made from one video. Every reel keeps its shots, camera and light, and films them again with its own product."
               : draft.uploading || pull.pulling
                 ? "Getting the video."
                 : draft.reading
                 ? "The app is watching the video and filling in the concept. You check it before anything is saved."
-                : "One video makes one concept. The app watches it and writes the first draft."}
+                : got
+                ? "The app has the video. Check it is the right one, then let the app read it."
+                : "One video makes one concept. The app watches it and writes down every shot. The video is a starting point for new reels, not something to copy."}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2.5">
           <Button variant="outline" nativeButton={false} render={<Link href={categoryPage} />}>Cancel</Button>
           {showForm && <Button onClick={save} disabled={saving || busy || got !== null || saveProblem !== null}>{saving ? "Saving…" : "Save concept"}</Button>}
         </div>
@@ -108,15 +111,15 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
       </div>
 
       {!clipUrl && !showForm && lines.length === 0 ? (
-        <div className={card}>
-          <ConceptVideoPanel clipUrl={null} busy={busy} onFile={flow.addVideo} onLink={pull.pullPin} />
+        <div className="flex flex-col rounded-xl border bg-card p-6 shadow-card">
+          <ConceptVideoPanel clipUrl={null} busy={busy} onFile={flow.addVideo} onLink={pull.pullPin} onByHand={() => setByHand(true)} />
         </div>
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
-          <div className={card}>
+        <div className="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+          <div className="flex flex-col rounded-xl border bg-card p-3.5 shadow-card">
             <ConceptVideoPanel clipUrl={clipUrl} source={source} busy={busy} onFile={flow.addVideo} onLink={pull.pullPin} />
           </div>
-          <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-5">
             {got && (
               <div className={card}>
                 <ConceptClipCheck pulled={got} busy={busy} onRead={flow.readPulled} onAnother={flow.chooseAnother} />
@@ -126,28 +129,39 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
             )}
             {!got && showsDraftCard({ hasLines: lines.length > 0, drafted: draft.drafted, formShown: showForm, failed: draft.failed || pull.failed }) && (
               <div className={card}>
-                <h2 className="font-semibold">{gettingVideo ? "Getting the video" : "Drafting the concept"}</h2>
+                <h2 className={cardTitle}>{gettingVideo ? "Getting the video" : "Drafting the concept"}</h2>
                 <ConceptDraftStatus
                   lines={lines} live={!gettingVideo && draft.reading}
                   onFillByHand={showForm || gettingVideo ? undefined : () => setByHand(true)}
                   onTryAgain={clipUrl && !gettingVideo ? flow.tryAgain : undefined}
                 />
-                {!showForm && !pull.failed && <div className="flex flex-col gap-2" aria-hidden><Skeleton className="h-9 w-2/3" /><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-5/6" /></div>}
+                {!showForm && !pull.failed && (
+                  <div className="flex flex-col gap-2.5 border-t pt-4" aria-hidden>
+                    <Skeleton className="h-3.5 w-[30%]" /><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-full" />
+                    <Skeleton className="mt-2 h-3.5 w-[22%]" /><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-full" />
+                  </div>
+                )}
               </div>
             )}
             {showForm && (
               <>
                 {draft.drafted && <ConceptDraftNotes places={draft.places} busy={busy} onDraftAgain={flow.draftAgain} />}
                 <section className={card}>
-                  <h2 className="font-semibold">About</h2>
+                  <h2 className={cardTitle}>About</h2>
                   <ConceptAboutFields form={form} categoryTypes={category.productTypes} onChange={patch} />
                 </section>
                 <section className={card}>
-                  <h2 className="font-semibold">Shot sheet</h2>
-                  {draft.drafted && <p className="text-sm text-muted-foreground">{measuredLine(draft.measured)}{draft.measured ? " One beat per shot, each starting on a cut." : ""}</p>}
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 className={cardTitle}>Shot sheet</h2>
+                    {draft.drafted && <span className="text-[0.8125rem] text-foreground/80">{measuredLine(draft.measured)}{draft.measured ? " One beat per shot, each starting on a cut." : ""}</span>}
+                  </div>
                   <ConceptShotSheet beats={form.beats} lengthSeconds={form.lengthSeconds} onChange={(beats) => patch({ beats })} />
-                  {form.leftOut.length > 0 && <p className="text-sm text-muted-foreground">Left out of the concept: {form.leftOut.join(", ")}.</p>}
                 </section>
+                {form.leftOut.length > 0 && (
+                  <p role="note" className="rounded-xl border border-dashed bg-card px-4 py-3 text-sm text-foreground/80">
+                    <span className="font-semibold">Left out of the concept:</span> {form.leftOut.join(", ")}. The sample is a starting point, not something to copy. Each reel uses the details of its own product, and how that product is truly used.
+                  </p>
+                )}
               </>
             )}
           </div>

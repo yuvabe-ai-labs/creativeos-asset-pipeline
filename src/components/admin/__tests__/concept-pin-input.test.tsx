@@ -28,7 +28,8 @@ describe("sending a pin link", () => {
 describe("ConceptPinInput", () => {
   it("is a box with the pin placeholder and a Get the video button", () => {
     const html = renderToStaticMarkup(<ConceptPinInput busy={false} onLink={() => {}} />);
-    expect(html).toContain('placeholder="Paste a Pinterest pin link"');
+    expect(html).toContain('placeholder="https://pinterest.com/pin/…"');
+    expect(html).toContain("Or paste a link to a Pinterest pin");
     expect(html).toContain("Get the video");
     expect(html).not.toContain(PULL_NOT_A_PIN); // no complaint before anything is sent
     expect(html).not.toContain('disabled=""');

@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 /** Set up 1: a category is added by name only, switched off; everything else is on its own page. */
-export function AddCategoryDialog() {
+export function AddCategoryDialog({ tile = false }: { tile?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -28,12 +28,16 @@ export function AddCategoryDialog() {
 
   return (
     <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (next) { setName(""); setError(null); } }}>
-      <DialogTrigger render={<AddChip label="Add a category" />} />
-      <DialogContent className="sm:max-w-md">
-        <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); add(); }}>
+      <DialogTrigger
+        render={tile
+          ? <Button type="button" variant="ghost" className="h-auto min-h-[120px] rounded-xl border-[1.5px] border-dashed border-primary/40 text-base font-semibold text-primary hover:bg-primary/5 hover:text-primary">+ Add a category</Button>
+          : <AddChip label="Add a category" />}
+      />
+      <DialogContent className="gap-0 rounded-2xl p-6 sm:max-w-[460px]">
+        <form className="flex flex-col gap-[18px]" onSubmit={(e) => { e.preventDefault(); add(); }}>
           <DialogHeader>
-            <DialogTitle>Add a category</DialogTitle>
-            <DialogDescription>It starts switched off. The team sees it only when you switch it on.</DialogDescription>
+            <DialogTitle className="font-display text-[22px] font-semibold">Add a category</DialogTitle>
+            <DialogDescription className="text-[0.9375rem]">It starts switched off. The team sees it only when you switch it on.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="category-name">Name</Label>
