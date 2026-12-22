@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ImagePlus, Star, Trash2, UploadCloud, X } from "lucide-react";
+import { ImagePlus, UploadCloud, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PictureSlotGrid } from "./picture-slot-grid";
 import { SCRIPT_IMAGE_EXTENSIONS, SCRIPT_IMAGE_MAX_BYTES, SCRIPT_IMAGE_MAX_LABEL } from "@/lib/scripts/constants";
 
 const ACCEPT = [...SCRIPT_IMAGE_EXTENSIONS].map((e) => `.${e}`).join(",");
@@ -67,7 +68,8 @@ export function ScriptImageUploadPane({ files, max, existing = [], onRemoveExist
       onDrop={(e) => { e.preventDefault(); setOver(false); add(Array.from(e.dataTransfer.files ?? [])); }}
     >
       {grid ? (
-        <SlotGrid
+        <PictureSlotGrid
+          className={cn(PICKER_BOX, "grid-rows-2")}
           pictures={[
             ...existing.map((url, i) => ({
               url,
@@ -158,87 +160,6 @@ export function ScriptImageUploadPane({ files, max, existing = [], onRemoveExist
         aria-hidden
         onChange={(e) => { add(Array.from(e.target.files ?? [])); e.target.value = ""; }}
       />
-    </div>
-  );
-}
-
-type Slot = { url: string; name: string; onRemove?: () => void; onMakeMain?: () => void };
-
-/** The fixed slots: filled ones in order (the first is the main picture), then the add slot,
- *  then quiet empty ones. */
-function SlotGrid({ pictures, slots, over, onAdd }: {
-  pictures: Slot[];
-  slots: number;
-  over: boolean;
-  onAdd: () => void;
-}) {
-  return (
-    <div
-      className={cn(
-        PICKER_BOX,
-        "grid grid-cols-3 grid-rows-2 gap-2 rounded-2xl border bg-muted/30 p-2 transition-colors",
-        over && "border-primary bg-primary/5",
-      )}
-    >
-      {Array.from({ length: slots }, (_, i) => {
-        if (i < pictures.length) {
-          const p = pictures[i];
-          return (
-            <div key={p.url} className="group relative min-h-0 overflow-hidden rounded-lg border bg-background">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.url} alt={p.name} className="size-full object-cover" />
-              {i === 0 && (
-                <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-foreground/70 px-2 py-0.5 text-[0.7rem] font-medium text-background">
-                  Main
-                </span>
-              )}
-              {/* Shown on hover (or keyboard focus), as on the product card: the star makes it
-                  the main picture, the bin removes it. */}
-              <span className="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                {i > 0 && p.onMakeMain && (
-                  <Button
-                    // Same look as the product card's star (secondary, its own hover).
-                    variant="secondary"
-                    size="icon-xs"
-                    aria-label={`Make ${p.name} the main picture`}
-                    onClick={p.onMakeMain}
-                  >
-                    <Star className="size-3.5" strokeWidth={1.5} />
-                  </Button>
-                )}
-                {p.onRemove && (
-                  <Button
-                    variant="outline"
-                    size="icon-xs"
-                    aria-label={`Remove ${p.name}`}
-                    onClick={p.onRemove}
-                    className="bg-background/90 hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
-                  >
-                    <Trash2 className="size-3.5" strokeWidth={1.5} />
-                  </Button>
-                )}
-              </span>
-            </div>
-          );
-        }
-        if (i === pictures.length) {
-          return (
-            <Button
-              key="add"
-              variant="ghost"
-              onClick={onAdd}
-              className="h-full min-h-0 flex-col gap-1.5 whitespace-normal rounded-lg border border-dashed border-primary/40 px-2 text-center text-primary hover:bg-primary/5 hover:text-primary"
-            >
-              <ImagePlus className="size-5" strokeWidth={1.5} />
-              <span className="text-sm font-medium">{pictures.length === 0 ? "Add pictures" : "Add a picture"}</span>
-              {pictures.length === 0 && (
-                <span className="text-xs font-normal text-muted-foreground">Drop or click to browse</span>
-              )}
-            </Button>
-          );
-        }
-        return <div key={`empty-${i}`} aria-hidden className="rounded-lg border border-dashed border-border/70" />;
-      })}
     </div>
   );
 }

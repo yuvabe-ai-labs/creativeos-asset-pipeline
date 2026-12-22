@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { skinCategory } from "../../__tests__/fixtures";
+import { emptyDetails } from "../../answers";
+import { addressAfterSave, mayStartReading, pendingStartFor, productCategoryToLoad, readingStarting, toProductForm, type PendingStart, type ProductFormState } from "../view";
+
+const state: ProductFormState = {
+  categoryId: "skin", categoryName: "Skin", name: "Glow Serum", productType: "Serum",
+  pictures: [{ url: "https://storage.example/a.jpg" }], details: emptyDetails(),
+};
+
+describe("toProductForm", () => {
+  it("sends only what is stored: never the category's name", () => {
+    const body = toProductForm(state);
+    expect(body).not.toHaveProperty("categoryName");
+    expect(Object.keys(body).sort()).toEqual(["categoryId", "details", "name", "pictures", "productType"]);
+    expect(body.name).toBe("Glow Serum");
+  });
+});
+
+describe("readingStarting", () => {
+  const answered: PendingStart = { job: "job-2", from: "job-1" }; // the start answered while the address named job-1
+  /** The pending start through a run of addresses, as the page re-checks it on every render. */
+  const through = (addresses: Array<string | null>) =>
+    addresses.reduce<{ pending: PendingStart | null; seen: boolean[] }>((acc, jobId) => {
+      const pending = pendingStartFor(acc.pending, jobId);
+      return { pending, seen: [...acc.seen, readingStarting(false, pending)] };
+    }, { pending: answered, seen: [] }).seen;
+
+  it("is starting while the start request is in flight", () => {
+    expect(readingStarting(true, null)).toBe(true);
+  });
+  it("is still starting once it answered, while the address still names the old reading", () => {
+    expect(through(["job-1", "job-1"])).toEqual([true, true]);
+    expect(pendingStartFor({ job: "job-2", from: null }, null)).not.toBeNull(); // a new product's page, no job yet
+  });
+  it("matched, then Back: forgotten once the address carried it, so Back does not stick", () => {
+    expect(through(["job-1", "job-2", "job-1"])).toEqual([true, false, false]);
+    expect(through(["job-2", null])).toEqual([false, false]);
+  });
+  it("never matched, then the address changed: not starting for good", () => {
+    expect(through(["job-1", "job-3"])).toEqual([true, false]);
+    expect(through(["job-1", null, "job-1"])).toEqual([true, false, false]);
+  });
+  it("is not starting when nothing was started", () => {
+    expect(readingStarting(false, null)).toBe(false);
+    expect(pendingStartFor(null, "job-1")).toBeNull();
+  });
+});
+
+describe("mayStartReading", () => {
+  const ok = { starting: false, live: false, pictures: 1, uploading: false };
+  it("allows a reading with a picture in and nothing else going on", () => {
+    expect(mayStartReading(ok)).toBe(true);
+  });
+  it("never starts a second reading while one is starting or live", () => {
+    expect(mayStartReading({ ...ok, starting: true })).toBe(false);
+    expect(mayStartReading({ ...ok, live: true })).toBe(false);
+  });
+  it("waits for a picture, and for every upload to finish", () => {
+    expect(mayStartReading({ ...ok, pictures: 0 })).toBe(false);
+    expect(mayStartReading({ ...ok, uploading: true })).toBe(false);
+  });
+});
+
+describe("productCategoryToLoad", () => {
+  it("loads nothing when the product's category is switched on", () => {
+    expect(productCategoryToLoad([skinCategory], skinCategory.id)).toBeNull();
+  });
+  it("loads the product's own category when it has since been switched off", () => {
+    expect(productCategoryToLoad([], skinCategory.id)).toBe(skinCategory.id);
+    expect(productCategoryToLoad([{ ...skinCategory, id: "other" }], skinCategory.id)).toBe(skinCategory.id);
+  });
+});
+
+describe("addressAfterSave", () => {
+  it("drops the reading from a saved product's address, and leaves an address without one alone", () => {
+    expect(addressAfterSave("/clients/acme/scripts/template/products/p1", "job-1")).toBe("/clients/acme/scripts/template/products/p1");
+    expect(addressAfterSave("/clients/acme/scripts/template/products/p1", null)).toBeNull();
+  });
+  it("ends no start in progress wrongly: the address going to none ends a pending start, as any move does", () => {
+    expect(pendingStartFor({ job: "job-2", from: "job-1" }, null)).toBeNull();
+  });
+});

@@ -2570,3 +2570,74 @@ select id, kind, status from ai_models where id = 'openai:gpt-6.2-sol';
 -- expect 1 row: lines input_token 2e-06, cached_input_token 1e-07, text_output_token 1e-05
 select effective_from, lines from ai_model_prices where model_id = 'openai:gpt-6.2-sol';
 ```
+
+---
+
+## Migration 0119 — reel templates (D657–D659, 2026-12-16)
+
+`supabase/migrations/0119_reel_templates.sql`. Paste into the Supabase SQL editor → Run, after 0118. Adds `template_categories` and `template_concepts`, and seeds the Skin category (switched off) with its 11 fields and 6 concepts. Re-running it never overwrites what a super admin has edited.
+
+**Apply before the code deploys:** Admin › Templates reads both tables on load and shows an error page without them. Nothing else in the app reads them yet.
+
+**Also needed:** a Trigger.dev deploy, for the new `template-concept-draft` task that reads a concept's video. Without it, "Add a concept from a video" fails with a sentence and the form can still be filled in by hand.
+
+**Verify:**
+
+```sql
+-- expect 1 row: skin, false, 8, 11
+select key, active, cardinality(product_types), jsonb_array_length(fields) from template_categories;
+-- expect 6 rows, each 20 s with no clip; beats 6, 6, 6, 6, 5, 7 in sort order
+select name, length_seconds, clip_url, jsonb_array_length(beats), jsonb_array_length(variables) from template_concepts order by sort;
+-- expect true, true
+select relrowsecurity from pg_class where relname in ('template_categories', 'template_concepts');
+```
+
+**Rollback:** `drop table if exists template_concepts, template_categories;` (Admin › Templates then shows its error page; nothing else is affected).
+
+---
+
+## Migration 0125 — the brand's products (D668, 2026-12-17)
+
+`supabase/migrations/0125_client_products.sql`. Paste into the Supabase SQL editor → Run, after 0119 and before 0124. It was written as 0120 and renamed 0125 when the branch met staging, whose 0120 is GPT-6.2 Sol; its place in the order did not change, and it does not depend on 0124 or 0124 on it. Adds `client_products`: a product a brand sells, with its pictures and details as jsonb on the row. Nothing is seeded. Re-running it changes nothing.
+
+**Apply before the code deploys:** Add product and Choose an existing product read and write this table, and fail with an error without it. Nothing else in the app reads it.
+
+**Also needed:** a Trigger.dev deploy, for the new task that does Fill in details. Without it, Fill in details fails with a sentence and the product can still be looked at.
+
+**Verify:**
+
+```sql
+-- expect 0 (no products yet)
+select count(*) from client_products;
+-- expect true
+select relrowsecurity from pg_class where relname = 'client_products';
+-- expect 4 rows: client_products_category_idx, client_products_client_name_idx, client_products_org_idx, client_products_pkey
+select indexname from pg_indexes where tablename = 'client_products' order by indexname;
+```
+
+**Rollback:** `drop table if exists client_products;` (Add product then shows an error; nothing else is affected).
+
+---
+
+## Migration 0124 — the reel templates' shot sheet (D677–D679, 2026-12-18)
+
+`supabase/migrations/0124_reel_templates_shot_sheet.sql`. Paste into the Supabase SQL editor → Run, after 0119. origin/staging holds 0120–0123 (unrelated AI-model migrations), which is why this one is 0124.
+
+Adds `rules` to `template_categories` and `camera_story`, `feel`, `left_out` and `source` to `template_concepts`, rewrites each category's details (`kind` becomes `changes`; Skin drops Skin type and Routine step and gets its five rules) and drops `template_concepts.variables`. **It deletes every concept and switches every category off.** Re-running it after that changes nothing.
+
+**Apply after 0119 and before this code is deployed:** the new code reads the new columns and the new shape of `fields`, and fails without them.
+
+Until 0124 is applied, Admin › Templates and Add product show the app's error page, because the code reads the new columns.
+
+**Also needed:** a Trigger.dev deploy, for the new `template-clip-pull` task that gets and measures a concept's video.
+
+**Verify:**
+
+```sql
+-- expect skin, false, 9, 5
+select key, active, jsonb_array_length(fields), cardinality(rules) from template_categories;
+-- expect 0
+select count(*) from template_concepts;
+```
+
+**Rollback:** not possible for the deleted concepts, and that was decided (D676). The videos of deleted concepts stay in storage, unused.

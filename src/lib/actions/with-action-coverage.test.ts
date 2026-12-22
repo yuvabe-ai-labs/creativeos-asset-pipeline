@@ -72,6 +72,15 @@ const ALLOWLIST: Record<string, string> = {
   setOfferShownAction:
     "billing-catalog.ts: Admin's Plans and prices, the same D85 platform-administration category as " +
     "admin.ts (requireSuperAdmin()-gated); it changes the catalog, not any agency's data.",
+  addTemplateCategoryAction:
+    "templates.ts: Admin's Templates, the same D85 platform-administration category as " +
+    "admin.ts (requireSuperAdmin()-gated); it changes the platform's templates, not any agency's data.",
+  saveTemplateCategoryAction:
+    "templates.ts: Admin's Templates, the same D85 platform-administration category as " +
+    "admin.ts (requireSuperAdmin()-gated); it changes the platform's templates, not any agency's data.",
+  saveTemplateConceptAction:
+    "templates.ts: Admin's Templates, the same D85 platform-administration category as " +
+    "admin.ts (requireSuperAdmin()-gated); it changes the platform's templates, not any agency's data.",
   setGrantEndAction:
     "billing-admin.ts: the agency page's Billing tab, the same D85 platform-administration category as " +
     "admin.ts (requireSuperAdmin()-gated); orgId is an explicit caller-supplied parameter.",

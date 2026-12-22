@@ -12,6 +12,10 @@ import {
 } from "@/lib/image-gen/task-payload";
 import {
   pathForBrandAsset,
+  pathForTemplateClip,
+  pathForProductPicture,
+  isProductPicturePath,
+  isTemplateClipPath,
   pathForBrandImage,
   pathForClientLogo,
   pathForImageGen,
@@ -626,4 +630,31 @@ export async function uploadScriptPanel(args: {
 }): Promise<UploadResult> {
   const path = pathForScriptPanel({ clientId: args.clientId, scriptId: args.scriptId, shotId: args.shotId, ext: args.ext });
   return _upload(path, args.body, args.contentType);
+}
+
+/** D658 — a signed upload for a concept's example video (Admin › Templates). */
+export async function signTemplateClip(args: { id: string; ext: string; contentType: string }): Promise<SignedUploadResult> {
+  return _sign(pathForTemplateClip(args), args.contentType);
+}
+
+/** A concept's video the app itself fetched (a pin's video, spec §4). Returns its public URL. */
+export async function uploadTemplateClip(args: { id: string; ext: string; body: Buffer; contentType: string }): Promise<string> {
+  return (await _upload(pathForTemplateClip(args), args.body, args.contentType)).url;
+}
+
+/** True when `url` is the public URL of a concept video this app stored. */
+export function isTemplateClipUrl(url: string): boolean {
+  const path = parsePathFromUrl(url);
+  return path !== null && isTemplateClipPath(path);
+}
+
+/** A signed upload for one of a brand's product pictures. */
+export async function signProductPicture(args: { clientId: string; id: string; ext: string; contentType: string }): Promise<SignedUploadResult> {
+  return _sign(pathForProductPicture(args), args.contentType);
+}
+
+/** True when `url` is the public URL of a picture this app stored for this brand's products. */
+export function isProductPictureUrl(url: string, clientId: string): boolean {
+  const path = parsePathFromUrl(url);
+  return path !== null && isProductPicturePath(path, clientId);
 }

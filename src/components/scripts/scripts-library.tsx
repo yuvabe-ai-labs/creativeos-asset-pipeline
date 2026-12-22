@@ -10,14 +10,18 @@ import { SCRIPT_STAGES, SCRIPT_STAGE_LABEL, type ScriptDeleteBlock, type ScriptS
 import { ScriptCard } from "./script-card";
 import { ScriptUnwrittenCard } from "./script-unwritten-card";
 import { NewScriptButton } from "./new-script-button";
+import { FromTemplateButton } from "@/components/template-reels/from-template-button";
 
 type Filter = "all" | ScriptStage;
 
 // Spec 1 §3, with spec 2's New script and the scripts the copilot has not written yet, and spec 4's
 // client-feedback count on each card.
-export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwritten, feedback, deleteBlocks, locked = false }: {
+export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwritten, feedback, deleteBlocks, locked = false, templates = false }: {
   /** Copilot journey spec §5.3 — new scripts wait for market research approval; a paste does not. */
   locked?: boolean;
+  /** Whether a template category is switched on: From a template shows only then, and only while
+   *  new scripts aren't locked (template reels, slice 2). */
+  templates?: boolean;
   clientId: string;
   clientName: string;
   clientSlug: string;
@@ -39,7 +43,12 @@ export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwr
       count: scripts.filter((s) => s.stage === stage).length + (stage === "generate" ? unwritten.length : 0),
     })),
   ];
-  const newScript = <NewScriptButton clientId={clientId} clientSlug={clientSlug} label={locked ? "Paste a script" : undefined} />;
+  const newScript = (
+    <div className="flex flex-wrap gap-2">
+      {templates && !locked && <FromTemplateButton clientSlug={clientSlug} />}
+      <NewScriptButton clientId={clientId} clientSlug={clientSlug} label={locked ? "Paste a script" : undefined} />
+    </div>
+  );
 
   return (
     <section className="animate-rise mt-4 flex flex-col gap-8">

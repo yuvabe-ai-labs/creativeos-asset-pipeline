@@ -1,5 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
+  pathForTemplateClip,
+  pathForProductPicture,
+  isProductPicturePath,
+  isTemplateClipPath,
   sanitizeSlug,
   timestampSuffix,
   buildStoredName,
@@ -292,5 +296,31 @@ describe("pathForDubbing", () => {
     expect(pathForDubbing({ ...base, variant: "dubbed" })).toBe("clients/c/canvases/cv/nodes/n/dubbing/g-dubbed.mp4");
     expect(pathForDubbing({ ...base, variant: "dubbed-audio" })).toBe("clients/c/canvases/cv/nodes/n/dubbing/g-dubbed-audio.wav");
     expect(pathForDubbing({ ...base, variant: "lip-synced" })).toBe("clients/c/canvases/cv/nodes/n/dubbing/g-lip-synced.mp4");
+  });
+});
+
+describe("template clips", () => {
+  const ID = "2b1b1b1b-1b1b-4b1b-8b1b-1b1b1b1b1b1b";
+  it("stores a concept's video under the platform's templates folder", () => {
+    expect(pathForTemplateClip({ id: ID, ext: "mp4" })).toBe(`templates/clips/${ID}.mp4`);
+  });
+  it("recognises only a clip path it could have made", () => {
+    expect(isTemplateClipPath(`templates/clips/${ID}.mov`)).toBe(true);
+    for (const path of ["clients/c1/x.mp4", `templates/clips/../${ID}.mp4`, `templates/clips/a/${ID}.mp4`, `templates/clips/${ID}.gif`, `templates/clips/${ID}.mp4?x=1`]) {
+      expect(isTemplateClipPath(path), path).toBe(false);
+    }
+  });
+});
+
+describe("product pictures", () => {
+  const ID = "2b1b1b1b-1b1b-4b1b-8b1b-1b1b1b1b1b1b";
+  it("tells a product picture path from anything else", () => {
+    expect(pathForProductPicture({ clientId: "c1", id: ID, ext: "jpg" })).toBe(`clients/c1/products/${ID}.jpg`);
+    expect(isProductPicturePath(pathForProductPicture({ clientId: "c1", id: ID, ext: "jpg" }), "c1")).toBe(true);
+    expect(isProductPicturePath(pathForProductPicture({ clientId: "c2", id: ID, ext: "jpg" }), "c1")).toBe(false);
+    expect(isProductPicturePath(pathForProductPicture({ clientId: "c1", id: ID, ext: "avif" }), "c1")).toBe(true);
+    expect(isProductPicturePath("clients/c1/products/../../x.jpg", "c1")).toBe(false);
+    expect(isProductPicturePath(`clients/c1/scripts/${ID}.jpg`, "c1")).toBe(false);
+    expect(isProductPicturePath(`clients/c1/products/${ID}.gif`, "c1")).toBe(false);
   });
 });

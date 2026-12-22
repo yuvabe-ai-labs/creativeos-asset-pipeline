@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { extractAudio, replaceAudio, probeDurationSeconds } from "../ffmpeg";
+import { extractAudio, replaceAudio, probeDurationSeconds, parseVideoMeasure, measureVideo, readFileWithin, saveStreamArgs, StreamTooBigError } from "../ffmpeg";
 
 const bin = process.env.FFMPEG_PATH ?? "ffmpeg";
 const hasFfmpeg = spawnSync(bin, ["-version"]).status === 0;
@@ -106,5 +106,52 @@ describe.skipIf(!hasFfmpeg)("ffmpeg helpers (needs ffmpeg on PATH)", () => {
     const audio = await extractAudio(makeClip(true));
     expect(await probeDurationSeconds(audio, "mp3")).toBeGreaterThan(1.8);
     expect(await probeDurationSeconds(audio, "mp3")).toBeLessThan(2.3);
+  });
+});
+
+describe("measuring a video's length and cuts (D661)", () => {
+  it("reads the length and the cuts from ffmpeg's output", () => {
+    const out = "  Duration: 00:00:15.02, start: 0.000000\n[Parsed_showinfo_1 @ 0x1] n:0 pts:1 pts_time:0.2 \n[Parsed_showinfo_1 @ 0x1] n:1 pts:2 pts_time:3.1333 \n[Parsed_showinfo_1 @ 0x1] n:2 pts:3 pts_time:6.6 \n[Parsed_showinfo_1 @ 0x1] n:3 pts:4 pts_time:11.0667 ";
+    expect(parseVideoMeasure(out)).toEqual({ lengthSeconds: 15, cuts: [3.1, 6.6, 11.1] });
+    expect(parseVideoMeasure("  Duration: 00:00:08.00, start: 0")).toEqual({ lengthSeconds: 8, cuts: [] });
+    expect(parseVideoMeasure("Invalid data found when processing input")).toBeNull();
+  });
+  it("sorts the cuts and keeps each once", () => {
+    expect(parseVideoMeasure("Duration: 00:00:10.00\n pts_time:6.62 \n pts_time:3.1 \n pts_time:6.58 ")).toEqual({ lengthSeconds: 10, cuts: [3.1, 6.6] });
+  });
+  it.skipIf(!hasFfmpeg)("finds the one cut in a clip made of two different pictures", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "ffmpeg-fixture-"));
+    const out = path.join(dir, "two.mp4");
+    spawnSync(bin, ["-y", "-f", "lavfi", "-i", "color=c=red:size=160x120:rate=10:duration=2", "-f", "lavfi", "-i", "testsrc=size=160x120:rate=10:duration=2",
+      "-filter_complex", "[0:v][1:v]concat=n=2:v=1[v]", "-map", "[v]", "-pix_fmt", "yuv420p", out]);
+    const clip = readFileSync(out);
+    rmSync(dir, { recursive: true, force: true });
+    const m = await measureVideo(clip, "mp4");
+    expect(m.lengthSeconds).toBe(4);
+    expect(m.cuts).toEqual([2]);
+  }, 30_000);
+  it.skipIf(!hasFfmpeg)("says so when the bytes are not a video", async () => {
+    await expect(measureVideo(Buffer.from("not a video"), "mp4")).rejects.toThrow("ffmpeg could not measure the video");
+  }, 30_000);
+});
+
+// Spec §4 — a pin's stream. Never run against a real address: only what can be checked without one.
+describe("saving a pin's stream", () => {
+  it("lets ffmpeg use https only, copies as it is, and stops writing past the limit", () => {
+    expect(saveStreamArgs("https://v1.pinimg.com/videos/a.m3u8", "/tmp/out.mp4", 100)).toEqual([
+      "-protocol_whitelist", "https,tls,tcp,crypto", "-i", "https://v1.pinimg.com/videos/a.m3u8",
+      "-c", "copy", "-fs", "101", "-movflags", "+faststart", "/tmp/out.mp4",
+    ]);
+  });
+  it("reads the saved file only when it is within the limit", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "stream-size-"));
+    try {
+      const file = path.join(dir, "stream.mp4");
+      writeFileSync(file, Buffer.alloc(100));
+      expect((await readFileWithin(file, 100)).length).toBe(100);
+      await expect(readFileWithin(file, 99)).rejects.toBeInstanceOf(StreamTooBigError);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

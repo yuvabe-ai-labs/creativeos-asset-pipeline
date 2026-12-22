@@ -9,7 +9,13 @@ export type JobKind =
   | "asset-import" | "image-analysis" | "editor-export" | "editor-transcribe" | "editor-render" | "kb-propose"
   /** The market research agent (D530): find brands to look at by web search (D614); bring in
    *  confirmed brands' posts; draft signals from them. */
-  | "market-brands" | "market-fetch" | "market-draft";
+  | "market-brands" | "market-fetch" | "market-draft"
+  /** Admin › Templates (D658): one video read into a concept draft. Platform work, no client. */
+  | "template-concept-draft"
+  /** Admin › Templates (spec §4): one concept video fetched from a pin, or an upload, stored and measured. No client. */
+  | "template-clip-pull"
+  /** Add product (D669): a product's pictures and the brand KB read into its details. Belongs to the brand. */
+  | "product-read";
 
 export const JOB_STATUSES = ["queued", "running", "succeeded", "failed"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];

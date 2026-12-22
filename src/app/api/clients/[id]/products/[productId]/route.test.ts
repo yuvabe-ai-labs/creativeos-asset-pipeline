@@ -1,0 +1,102 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
+import { skinCategory } from "@/lib/products/__tests__/fixtures";
+import { emptyDetails } from "@/lib/products/answers";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/dal", () => ({
+  resolveCallerContext: vi.fn(async () => ({ userId: "user-1", platformRole: "member", orgId: "org-1", mustChangePassword: false })),
+  resolveOrgId: vi.fn(async () => "org-1"),
+}));
+vi.mock("@/lib/auth/impersonation", () => ({ resolveImpersonationState: vi.fn(async () => ({ isImpersonating: false })) }));
+vi.mock("@/lib/db/impersonation-audit", () => ({ logImpersonationEvent: vi.fn(async () => undefined) }));
+vi.mock("@/lib/db/clients", () => ({ getClientById: vi.fn(async () => ({ id: "client-1", name: "Acme", org_id: "org-1" })) }));
+vi.mock("@/lib/storage", () => ({ isProductPictureUrl: (url: string, clientId: string) => url.startsWith(`https://s/clients/${clientId}/products/`) }));
+
+const m = vi.hoisted(() => {
+  class ProductNameTakenError extends Error {}
+  return { ProductNameTakenError, getClientProduct: vi.fn(), saveClientProduct: vi.fn(), getTemplateCategoryOnly: vi.fn() };
+});
+vi.mock("@/lib/db/products", () => ({ ProductNameTakenError: m.ProductNameTakenError, getClientProduct: m.getClientProduct, saveClientProduct: m.saveClientProduct }));
+vi.mock("@/lib/db/templates", () => ({ getTemplateCategoryOnly: m.getTemplateCategoryOnly }));
+
+import { GET, PATCH } from "./route";
+
+const PID = "2b1b1b1b-1b1b-4b1b-8b1b-1b1b1b1b1b1b";
+const OTHER_CAT = "33333333-3333-4333-8333-333333333333";
+const PIC = "https://s/clients/client-1/products/a.jpg";
+const params = (productId = PID) => Promise.resolve({ id: "client-1", productId });
+const stored = { id: PID, clientId: "client-1", categoryId: skinCategory.id, name: "Kojic", productType: "Night cream", pictures: [{ url: PIC }], details: emptyDetails() };
+const body = (over: Record<string, unknown> = {}) => ({ categoryId: skinCategory.id, name: "Kojic 2", productType: "Serum", pictures: [{ url: PIC }], details: emptyDetails(), ...over });
+const get = (productId?: string) => GET(new NextRequest("http://localhost/x"), { params: params(productId) });
+const patch = (b: unknown, productId?: string) => PATCH(new NextRequest("http://localhost/x", { method: "PATCH", body: JSON.stringify(b) }), { params: params(productId) });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  m.getClientProduct.mockResolvedValue(stored);
+  m.getTemplateCategoryOnly.mockResolvedValue({ ...skinCategory, active: false });
+  m.saveClientProduct.mockResolvedValue(true);
+});
+
+describe("/api/clients/[id]/products/[productId]", () => {
+  it("reads a product", async () => {
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect((await res.json()).product.name).toBe("Kojic");
+    expect(m.getClientProduct).toHaveBeenCalledWith("client-1", PID);
+  });
+  it("answers 404 for a product of another brand, on GET and PATCH", async () => {
+    m.getClientProduct.mockResolvedValue(null);
+    let res = await get();
+    expect(res.status).toBe(404);
+    expect((await res.json()).error).toBe("Not found");
+    res = await patch(body());
+    expect(res.status).toBe(404);
+    m.getClientProduct.mockClear();
+    res = await get("not-a-uuid");
+    expect(res.status).toBe(404);
+    res = await patch(body(), "not-a-uuid");
+    expect(res.status).toBe(404);
+    expect(m.getClientProduct).not.toHaveBeenCalled();
+    expect(m.saveClientProduct).not.toHaveBeenCalled();
+  });
+  it("saves changes and answers ok, even when the category is switched off since", async () => {
+    const res = await patch(body());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(m.saveClientProduct).toHaveBeenCalledWith({ clientId: "client-1", productId: PID, userId: "user-1", form: expect.objectContaining({ name: "Kojic 2", productType: "Serum" }) });
+  });
+  it("saving a product keeps its answers to details the category no longer asks", async () => {
+    const old = { fixed: { routine_step: { value: "Night, last", source: "you" as const, found: "" } },
+      variable: { skin_type: { values: [{ value: "Dry", source: "pictures" as const }], removed: [] } }, own: { name: false, productType: false } };
+    m.getClientProduct.mockResolvedValue({ ...stored, details: old });
+    const injected = { ...emptyDetails(), variable: { skin_type: { values: [{ value: "Injected", source: "you" as const }], removed: [] } } };
+    const res = await patch(body({ details: injected }));
+    expect(res.status).toBe(200);
+    const form = m.saveClientProduct.mock.calls[0][0].form;
+    expect(form.details.variable.skin_type).toEqual(old.variable.skin_type);
+    expect(form.details.fixed.routine_step).toEqual(old.fixed.routine_step);
+  });
+  it("keeps the stored category on PATCH even when the body names another", async () => {
+    const res = await patch(body({ categoryId: OTHER_CAT }));
+    expect(res.status).toBe(200);
+    expect(m.getTemplateCategoryOnly).toHaveBeenCalledWith(skinCategory.id);
+    expect(m.saveClientProduct.mock.calls[0][0].form.categoryId).toBe(skinCategory.id);
+  });
+  it("refuses a picture from another brand and a product type the category doesn't list", async () => {
+    let res = await patch(body({ pictures: [{ url: "https://s/clients/client-2/products/a.jpg" }] }));
+    expect((await res.json()).error).toBe("Add the pictures again.");
+    res = await patch(body({ productType: "Lipstick" }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("Pick the product type.");
+    expect(m.saveClientProduct).not.toHaveBeenCalled();
+  });
+  it("answers 404 when the product is gone by the time it is saved, and 409 for a taken name", async () => {
+    m.saveClientProduct.mockResolvedValueOnce(false);
+    expect((await patch(body())).status).toBe(404);
+    m.saveClientProduct.mockRejectedValueOnce(new m.ProductNameTakenError());
+    const res = await patch(body());
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("This brand already has a product with that name.");
+  });
+});

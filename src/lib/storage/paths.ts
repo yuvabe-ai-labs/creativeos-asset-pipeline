@@ -373,3 +373,37 @@ export function pathForScriptPanel(args: { clientId: string; scriptId: string; s
   const name = buildStoredName(undefined, { slug: "panel", ext: args.ext });
   return `clients/${args.clientId}/scripts/${args.scriptId}/panels/${shot}/${name}`;
 }
+
+// ── Reel templates (D658) ──────────────────────────────────────────────
+// A concept's example video. The first platform-level paths: a template belongs to no client,
+// so these do not sit under `clients/`.
+export const TEMPLATE_CLIPS_PREFIX = "templates/clips/";
+
+export function pathForTemplateClip(args: { id: string; ext: string }): string {
+  return `${TEMPLATE_CLIPS_PREFIX}${args.id}.${args.ext}`;
+}
+
+const TEMPLATE_CLIP_PATH = /^templates\/clips\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(mp4|mov|webm)$/;
+
+/** True only for a path pathForTemplateClip could have made: no other folder, no `..`. */
+export function isTemplateClipPath(path: string): boolean {
+  return TEMPLATE_CLIP_PATH.test(path);
+}
+
+// ── Products (template reels, slice 2) ─────────────────────────────────
+// A product's pictures sit under the brand that owns them.
+export function productPicturesPrefix(clientId: string): string {
+  return `clients/${clientId}/products/`;
+}
+
+export function pathForProductPicture(args: { clientId: string; id: string; ext: string }): string {
+  return `${productPicturesPrefix(args.clientId)}${args.id}.${args.ext}`;
+}
+
+/** True only for a path pathForProductPicture could have made for this client: no `..`, no other
+ *  client, no other folder. */
+export function isProductPicturePath(path: string, clientId: string): boolean {
+  const prefix = productPicturesPrefix(clientId);
+  if (!path.startsWith(prefix) || path.includes("..")) return false;
+  return /^[0-9a-f-]{36}\.(jpg|jpeg|png|webp|avif)$/.test(path.slice(prefix.length));
+}

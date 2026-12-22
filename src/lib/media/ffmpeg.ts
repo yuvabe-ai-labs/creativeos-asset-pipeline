@@ -1,7 +1,7 @@
 // D282 — thin ffmpeg wrappers for the video-voice-change task. Buffers in, buffers out; temp
 // files live in a per-call directory that is always removed.
-import { spawn } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { spawn, type ChildProcess } from "node:child_process";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -10,9 +10,21 @@ function ffmpegBin(): string {
   return process.env.FFMPEG_PATH ?? "ffmpeg";
 }
 
-function run(args: string[]): Promise<void> {
+/** Kills `proc` after `timeoutMs` (when given) and reports it; returns the clear-up. */
+function killAfter(proc: ChildProcess, timeoutMs: number | undefined, onTimeout: () => void): () => void {
+  if (!timeoutMs) return () => {};
+  const timer = setTimeout(() => {
+    proc.kill("SIGKILL");
+    onTimeout();
+  }, timeoutMs);
+  return () => clearTimeout(timer);
+}
+
+function run(args: string[], opts: { timeoutMs?: number } = {}): Promise<void> {
   return new Promise((resolve, reject) => {
     const proc = spawn(ffmpegBin(), ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: ["ignore", "ignore", "pipe"] });
+    const clear = killAfter(proc, opts.timeoutMs, () => reject(new Error(`ffmpeg took over ${opts.timeoutMs} ms`)));
+    proc.on("close", clear);
     let stderr = "";
     proc.stderr.on("data", (d: Buffer) => {
       stderr = (stderr + d.toString()).slice(-2000);
@@ -45,18 +57,26 @@ export async function extractAudio(video: Buffer): Promise<Buffer> {
   });
 }
 
+/** Everything ffmpeg wrote to stderr, whatever its exit code: for the calls that read what it
+ *  prints (its input probe, showinfo) where `run`'s `-loglevel error` would hide it. */
+function stderrOf(args: string[], opts: { timeoutMs?: number } = {}): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const proc = spawn(ffmpegBin(), ["-hide_banner", ...args], { stdio: ["ignore", "ignore", "pipe"] });
+    const clear = killAfter(proc, opts.timeoutMs, () => reject(new Error(`ffmpeg took over ${opts.timeoutMs} ms`)));
+    proc.on("close", clear);
+    let out = "";
+    proc.stderr.on("data", (d: Buffer) => { out += d.toString(); });
+    proc.on("error", (e) => reject(new Error(`ffmpeg could not start: ${e.message}`)));
+    proc.on("close", () => resolve(out));
+  });
+}
+
 /** Duration of an audio/video buffer in seconds, from ffmpeg's own input probe. */
 export async function probeDurationSeconds(media: Buffer, ext: string): Promise<number> {
   return inTempDir(async (dir) => {
     const input = path.join(dir, `in.${ext}`);
     await writeFile(input, media);
-    const stderr = await new Promise<string>((resolve, reject) => {
-      const proc = spawn(ffmpegBin(), ["-hide_banner", "-i", input], { stdio: ["ignore", "ignore", "pipe"] });
-      let out = "";
-      proc.stderr.on("data", (d: Buffer) => { out += d.toString(); });
-      proc.on("error", (e) => reject(new Error(`ffmpeg could not start: ${e.message}`)));
-      proc.on("close", () => resolve(out)); // exits non-zero (no output file) — the probe text is what we want
-    });
+    const stderr = await stderrOf(["-i", input]); // exits non-zero (no output file) — the probe text is what we want
     const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(stderr);
     if (!m) throw new Error("ffmpeg could not read the media duration");
     return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
@@ -158,5 +178,86 @@ export function ffmpegCanBurnSubtitles(): Promise<boolean> {
     proc.stdout.on("data", (d: Buffer) => (out += d.toString()));
     proc.on("error", () => resolve(false));
     proc.on("close", () => resolve(/\sass\s+V->V/.test(out)));
+  });
+}
+
+// ── A video's length and cuts (D661) ─────────────────────────────────────────────────────
+// A model asked to describe a reel merges shots and drifts on times; told the measured length and
+// cuts, it puts every beat on a cut. Found on one reel, so the two values are constants.
+
+/** A frame is a cut when ffmpeg's scene score against the frame before it is above this. */
+const CUT_SCENE_SCORE = 0.25;
+/** A "cut" this early is the first frame settling, not a new shot. */
+const CUT_IGNORE_BEFORE_SECONDS = 0.3;
+
+const oneDecimal = (n: number) => Math.round(n * 10) / 10;
+
+/** Length and cut times (seconds, one decimal, ascending) from ffmpeg's showinfo output, or null
+ *  when the output has no Duration line (not a video ffmpeg could open). */
+export function parseVideoMeasure(stderr: string): { lengthSeconds: number; cuts: number[] } | null {
+  const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(stderr);
+  if (!m) return null;
+  const lengthSeconds = oneDecimal(Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]));
+  const cuts = [...stderr.matchAll(/pts_time:(\d+(?:\.\d+)?)/g)]
+    .map((c) => oneDecimal(Number(c[1])))
+    .filter((s) => s > CUT_IGNORE_BEFORE_SECONDS);
+  return { lengthSeconds, cuts: [...new Set(cuts)].sort((a, b) => a - b) };
+}
+
+/** Measures a video in one ffmpeg run (the Trigger.dev image has no ffprobe, so the length comes
+ *  from the same run as the cuts). Throws when ffmpeg cannot open it. */
+export async function measureVideo(video: Buffer, ext: string): Promise<{ lengthSeconds: number; cuts: number[] }> {
+  return inTempDir(async (dir) => {
+    const input = path.join(dir, `in.${ext}`);
+    await writeFile(input, video);
+    const stderr = await stderrOf(["-i", input, "-vf", `select='gt(scene,${CUT_SCENE_SCORE})',showinfo`, "-an", "-f", "null", "-"]);
+    const measured = parseVideoMeasure(stderr);
+    if (!measured) throw new Error("ffmpeg could not measure the video");
+    return measured;
+  });
+}
+
+// ── A concept's video from a pin (spec §4) ───────────────────────────────────────────────
+
+/** How long one ffmpeg run for a pull may take before it is stopped. */
+const PULL_FFMPEG_TIMEOUT_MS = 120_000;
+
+/** Whether the video has a sound track, from ffmpeg's input probe ("Stream #0:1: Audio: …"). */
+export async function hasAudioStream(video: Buffer, ext: string): Promise<boolean> {
+  return inTempDir(async (dir) => {
+    const input = path.join(dir, `in.${ext}`);
+    await writeFile(input, video);
+    const stderr = await stderrOf(["-i", input], { timeoutMs: PULL_FFMPEG_TIMEOUT_MS }); // exits non-zero (no output file); the probe is the answer
+    return /Stream #[^\n]*Audio:/.test(stderr);
+  });
+}
+
+/** Thrown by saveStream when what ffmpeg saved is over the limit; the file is never read. */
+export class StreamTooBigError extends Error {
+  constructor(readonly maxBytes: number) {
+    super(`the saved stream is over ${maxBytes} bytes`);
+  }
+}
+
+/** ffmpeg's arguments for saving a stream: https only (a playlist can't point it at a local file
+ *  or plain http), picture and sound copied as they are, and writing stopped one byte past the limit. */
+export function saveStreamArgs(url: string, output: string, maxBytes: number): string[] {
+  return ["-protocol_whitelist", "https,tls,tcp,crypto", "-i", url, "-c", "copy", "-fs", String(maxBytes + 1), "-movflags", "+faststart", output];
+}
+
+/** The file's bytes, or StreamTooBigError without reading it when it is over `maxBytes`. */
+export async function readFileWithin(file: string, maxBytes: number): Promise<Buffer> {
+  const { size } = await stat(file);
+  if (size > maxBytes) throw new StreamTooBigError(maxBytes);
+  return readFile(file);
+}
+
+/** A stream (an .m3u8 address) saved as one mp4. The caller vets the address and every address
+ *  its playlist names first. Throws StreamTooBigError when the video is over `maxBytes`. */
+export async function saveStream(url: string, maxBytes: number): Promise<Buffer> {
+  return inTempDir(async (dir) => {
+    const output = path.join(dir, "stream.mp4");
+    await run(saveStreamArgs(url, output, maxBytes), { timeoutMs: PULL_FFMPEG_TIMEOUT_MS });
+    return readFileWithin(output, maxBytes);
   });
 }

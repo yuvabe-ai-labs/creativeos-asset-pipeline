@@ -32,6 +32,11 @@ const TABS = [
     href: "/admin/payments",
     active: (p: string) => p.startsWith("/admin/payments"),
   },
+  {
+    label: "Templates",
+    href: "/admin/templates",
+    active: (p: string) => p.startsWith("/admin/templates"),
+  },
 ];
 
 export function AdminSectionNav() {
