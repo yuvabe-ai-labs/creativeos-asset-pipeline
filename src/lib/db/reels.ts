@@ -167,6 +167,13 @@ export async function claimReel(clientId: string, reelId: string, status: "writi
   return (data ?? []).length > 0;
 }
 
+/** Settles a reel whose task died without saying so. Nothing changes once it is ready or failed. */
+export async function failReelIfLive(reelId: string, error: string): Promise<void> {
+  const { error: failed } = await createServerSupabase().from(REELS)
+    .update({ status: "failed", error, updated_at: new Date().toISOString() }).eq("id", reelId).in("status", ["writing", "drawing"]);
+  if (failed) throw failed;
+}
+
 export async function setReelRunId(reelId: string, runId: string): Promise<void> {
   const { error } = await createServerSupabase().from(REELS).update({ trigger_run_id: runId }).eq("id", reelId);
   if (error) throw error;

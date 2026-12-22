@@ -6,7 +6,7 @@ vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: m
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/profiles", () => ({ resolveDisplayNames: vi.fn(async () => new Map([["u1", "Priya"]])) }));
 
-import { claimReel, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveShotText, setSketch } from "./reels";
+import { claimReel, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveShotText, setSketch } from "./reels";
 
 type Call = [method: string, ...args: unknown[]];
 function chain(result: { data?: unknown; error?: unknown; count?: number }) {
@@ -112,6 +112,14 @@ describe("reel db access", () => {
     expect(q.arg("or")).toBe(`status.in.(ready,failed),updated_at.lt.${new Date(NOW - 15 * 60_000).toISOString()}`);
     queue(chain({ data: [] }));
     expect(await claimReel("c1", "r1", "drawing")).toBe(false);
+  });
+  it("fails a reel only while it is still being written or drawn", async () => {
+    const q = chain({});
+    queue(q);
+    await failReelIfLive("r1", "This reel stopped. Try again.");
+    expect(q.arg("update")).toMatchObject({ status: "failed", error: "This reel stopped. Try again." });
+    expect(q.calls).toContainEqual(["eq", "id", "r1"]);
+    expect(q.calls).toContainEqual(["in", "status", ["writing", "drawing"]]);
   });
   it("lists nothing, and asks nothing, for a person with no brands", async () => {
     expect(await listReelRows({ clientIds: [], orgId: "o1", userId: "u1" })).toEqual([]);

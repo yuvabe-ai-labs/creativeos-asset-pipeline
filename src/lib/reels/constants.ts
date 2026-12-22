@@ -28,3 +28,10 @@ export const IDEAS_STEPS = [
 export const IDEAS_FAILED = "Could not write ideas. Try again.";
 /** The product has no answer for a detail every idea needs. */
 export const IDEAS_NO_ROOM = (detail: string) => `Add more answers to "${detail}" on the product to get ideas.`;
+
+/** Writing one reel's script and drawing its sketches (D692): one background task per reel. */
+export const REEL_BOARD_TASK = "template-reel-board";
+export const SCRIPT_FAILED = "Could not write this reel. Try again.";
+export const SKETCHES_FAILED = "Some sketches could not be drawn.";
+export const BOARD_NOT_STARTED = "Could not start this board. Try again.";
+export const REEL_BUSY = "This board is still being drawn.";
