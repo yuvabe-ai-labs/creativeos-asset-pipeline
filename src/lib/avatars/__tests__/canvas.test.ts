@@ -3,7 +3,7 @@ import type { Edge } from "@xyflow/react";
 import type { AppNode } from "@/lib/canvas-nodes";
 import {
   avatarVoiceLine, parseAvatarDragPayload, presenterAvatarId, presenterEdge, replacedPresenterEdges,
-  PRESENTER_CARD_HEIGHT, assetColumnAnchor, castAvatarPosition, leadAvatarPosition, scriptKbNode,
+  PRESENTER_CARD_HEIGHT, assetColumnAnchor, castAvatarPosition, leadAvatarPosition, scriptKbNode, scriptAvatarNodes,
 } from "../canvas";
 
 const nodes = [
@@ -109,5 +109,12 @@ describe("the avatar stack under the Brand KB (D479)", () => {
     expect(assetColumnAnchor(script, null, [], 40)).toEqual({ right: 320, top: 120 });
     const avatar = { type: "avatar" as const, position: { x: 40, y: 120 } };
     expect(assetColumnAnchor(script, null, [avatar], 40)).toEqual({ right: 0, top: 120 });
+  });
+});
+
+describe("scriptAvatarNodes (D686)", () => {
+  it("lists every avatar connected to the script, newest edge first", () => {
+    const edges = [edge("e1", "v1", "s"), edge("e2", "f", "s"), edge("e3", "v2", "s"), edge("e4", "v1", "s2")];
+    expect(scriptAvatarNodes("s", nodes, edges)).toEqual([{ avatarNodeId: "v2", avatarId: "a2" }, { avatarNodeId: "v1", avatarId: "a1" }]);
   });
 });

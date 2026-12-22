@@ -24,6 +24,20 @@ export function seedingScriptId(rows: readonly PresenterRowInput[]): string | nu
   return null;
 }
 
+/** D686 — the script shots the prompt node's Shot or Multishot came from, and how many shots the
+ *  node has: a Multishot's cut count (cuts added by hand have no script shot), a Shot's indexes. */
+export function seededShots(rows: readonly PresenterRowInput[]): { scriptNodeId: string; shotIndexes: number[]; positions: number } | null {
+  for (const row of rows) {
+    if (!SEEDED_TYPES.has(row.type)) continue;
+    const seeded = row.data.seededFrom as { scriptNodeId?: unknown; shotIndexes?: unknown } | undefined;
+    if (typeof seeded?.scriptNodeId !== "string" || !seeded.scriptNodeId) continue;
+    const shotIndexes = Array.isArray(seeded.shotIndexes) ? seeded.shotIndexes.filter((i): i is number => Number.isInteger(i)) : [];
+    const cuts = Array.isArray(row.data.cuts) ? row.data.cuts.length : 0;
+    return { scriptNodeId: seeded.scriptNodeId, shotIndexes, positions: row.type === "multishot" ? cuts : shotIndexes.length };
+  }
+  return null;
+}
+
 function linesOf(row: PresenterRowInput): VoLine[] {
   if (row.type === "shot") {
     const script = row.data.script as ReelScript | undefined;

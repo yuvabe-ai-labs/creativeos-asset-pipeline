@@ -76,6 +76,20 @@ function avatarNodeIds(nodes: readonly AppNode[]): Set<string> {
   return new Set(nodes.filter((n) => n.type === "avatar").map((n) => n.id));
 }
 
+/** D686 — every avatar connected to the script, newest edge first. A script has one avatar per cast
+ *  member; which avatar is whom is decided by `resolveShotPeople`, not here. */
+export function scriptAvatarNodes(scriptId: string, nodes: readonly AppNode[], edges: readonly Edge[]): Array<{ avatarNodeId: string; avatarId: string }> {
+  const byId = new Map(nodes.filter((n) => n.type === "avatar").map((n) => [n.id, n]));
+  const out: Array<{ avatarNodeId: string; avatarId: string }> = [];
+  for (let i = edges.length - 1; i >= 0; i -= 1) {
+    const e = edges[i];
+    if (e.target !== scriptId) continue;
+    const avatarId = (byId.get(e.source)?.data as { avatarId?: unknown } | undefined)?.avatarId;
+    if (typeof avatarId === "string" && avatarId && !out.some((o) => o.avatarNodeId === e.source)) out.push({ avatarNodeId: e.source, avatarId });
+  }
+  return out;
+}
+
 /** The script's presenter edge: the newest avatar edge into it. A script has one presenter, but
  *  older data or another path could leave several — the last one added wins. */
 export function presenterEdge(scriptId: string, nodes: readonly AppNode[], edges: readonly Edge[]): Edge | null {
