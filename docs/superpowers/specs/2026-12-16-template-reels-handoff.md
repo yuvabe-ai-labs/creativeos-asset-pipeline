@@ -260,4 +260,4 @@ that blocks a merge. What is still not fixed:
   length field shows a raw message; Replace video is briefly clickable as a reading starts.
 - Four tests fail in files this branch never touched: `with-team.test.ts` (2), `model-page.test.tsx`,
   `video-edit/route.test.ts`.
-- The branch is 14 commits behind origin/staging, whose own D652–D659 clash with ours: renumber on merge.
+- origin/staging was merged in on 2026-12-22 (decisions renumbered to D652–D680, client products renamed `0125`). Not pushed.

@@ -7,7 +7,7 @@ import { useFlushAutosave } from "@/components/canvas/autosave-flush-context";
 import { refreshCanvasTurnLinesSoon } from "@/hooks/queries/copilot-traces";
 import { canvasCopilotKeys, threadWithMessages, updateCanvasThread, useConfirmCanvasChanges, withPendingCanvasMessage } from "@/hooks/queries/canvas-copilot";
 import type { CanvasCard, CanvasInstruction, InstructionResult } from "@/lib/canvas-copilot/instructions";
-import type { Attachment, ThreadMessage } from "@/lib/journey/thread/schema";
+import type { Attachment, PointedCard, ThreadMessage } from "@/lib/journey/thread/schema";
 import type { CanvasTurnEvent } from "@/lib/journey/thread/turn-events";
 import { applyTurnEvent, NO_PROGRESS, type TurnProgress } from "@/lib/journey/thread/turn-progress";
 import { canvasCopilotService, type CanvasThread, type CanvasTurnBody } from "@/services/canvas-copilot.service";
@@ -176,10 +176,17 @@ export type CanvasTurnInput = {
   openNodeId: string | null;
   selectedIds: string[];
   mentionedIds: string[];
+  /** The chips the message box showed, for the message while it is in flight (D647). The server
+   *  stores its own from the ids above; this is never sent. */
+  pointed?: PointedCard | null;
 };
 
 const bodyOf = (input: CanvasTurnInput, sessionId: string): CanvasTurnBody => ({
-  ...input,
+  text: input.text,
+  scriptFile: input.scriptFile,
+  openNodeId: input.openNodeId,
+  selectedIds: input.selectedIds,
+  mentionedIds: input.mentionedIds,
   sessionId,
   images: input.images.map(({ id, name, url }) => ({ id, name, url: url ?? "" })),
 });
@@ -205,7 +212,7 @@ export function useCanvasCopilotTurn(canvasId: string, deps: ApplyDeps, sessionI
       // The person's message shows at once; a read in flight would put the older thread back over it.
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<CanvasThread>(key);
-      if (previous) queryClient.setQueryData<CanvasThread>(key, withPendingCanvasMessage(previous, input.text, input.images));
+      if (previous) queryClient.setQueryData<CanvasThread>(key, withPendingCanvasMessage(previous, input.text, input.images, input.pointed ?? null));
       let landed = false;
       let sent = 0;
       try {

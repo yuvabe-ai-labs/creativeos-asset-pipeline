@@ -1,9 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { TEXT_MODEL_IDS, APIFY_MODEL_ID, textModelRows, TEXT_SEED_HEADER, LUNA_MODEL_ID, LUNA_SEED_HEADER, lunaModelRows } from "../text-models";
-import { textPriceRows, TEXT_PRICE_HEADER, lunaPriceRows, LUNA_PRICE_HEADER } from "../seeds/text-price-rows";
+import { TEXT_MODEL_IDS, APIFY_MODEL_ID, textModelRows, TEXT_SEED_HEADER, LUNA_MODEL_ID, LUNA_SEED_HEADER, lunaModelRows, SOL_MODEL_ID, SOL_SEED_HEADER, solModelRows } from "../text-models";
+import { textPriceRows, TEXT_PRICE_HEADER, lunaPriceRows, LUNA_PRICE_HEADER, solPriceRows, SOL_PRICE_HEADER } from "../seeds/text-price-rows";
 import { MULTISHOT_AUTHORING_MODEL } from "@/prompts/video-prompt-shared";
+import { websiteResearchPrompt } from "@/prompts/website-research";
+import { MARKET_BRANDS_MODEL } from "@/lib/journey/market-copilot/constants";
 import { seedSql } from "../seed";
 import { priceSql } from "../price-sql";
 import { seededPrice } from "../test-prices";
@@ -77,5 +79,36 @@ describe("GPT-6 Luna (D618)", () => {
     expect(registered, `${id} has no ai_models row: add one in a migration`).toContain(id);
     const priced = [...textPriceRows(), ...lunaPriceRows()].map((p) => p.model_id);
     expect(priced, `${id} has no price row: add one in a migration`).toContain(id);
+  });
+});
+
+// D650 — gpt-5 was shut down by OpenAI on 2026-12-11; the web research calls moved to its replacement.
+describe("GPT-6.2 Sol (D650)", () => {
+  it("is one live text row that passes the catalog's check", () => {
+    const rows = solModelRows();
+    expect(rows.map((r) => r.id)).toEqual([SOL_MODEL_ID]);
+    expect(parseAiModelRow({ ...rows[0], description: null, provider_model_id: null, updated_at: "x" })).not.toBeNull();
+    expect(rows[0]).toMatchObject({ kind: "text", provider: "openai", status: "live", adapter_key: "text:openai" });
+  });
+
+  it("is priced at its published token rates", () => {
+    const [p] = solPriceRows();
+    expect(parseAiModelPriceRow({ id: "x", ...p })).not.toBeNull();
+    expect(p.lines.map((l) => [l.meter, l.unit_usd])).toEqual([["input_token", 2e-6], ["cached_input_token", 1e-7], ["text_output_token", 1e-5]]);
+  });
+
+  it("0120 and 0121 match the builders", () => {
+    drift("0120_ai_gpt_6_2_sol_model.sql", seedSql(solModelRows(), SOL_SEED_HEADER));
+    drift("0121_ai_gpt_6_2_sol_price.sql", priceSql(solPriceRows(), SOL_PRICE_HEADER));
+  });
+
+  it("the web research models are registered, priced and not the retired gpt-5", () => {
+    const registered = [...textModelRows(), ...lunaModelRows(), ...solModelRows()].map((r) => r.id);
+    const priced = [...textPriceRows(), ...lunaPriceRows(), ...solPriceRows()].map((p) => p.model_id);
+    for (const model of [websiteResearchPrompt.model, MARKET_BRANDS_MODEL]) {
+      expect(model).not.toBe("gpt-5");
+      expect(registered, `${model} has no ai_models row: add one in a migration`).toContain(`openai:${model}`);
+      expect(priced, `${model} has no price row: add one in a migration`).toContain(`openai:${model}`);
+    }
   });
 });

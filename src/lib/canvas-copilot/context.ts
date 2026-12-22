@@ -1,9 +1,9 @@
 import { nodeRowToFlow, type AppNode, type NodeWithActive } from "@/lib/canvas-nodes";
 import { ADD_NODE_OPTIONS } from "@/lib/canvas-node-options";
-import type { ThreadMessage } from "@/lib/journey/thread/schema";
+import type { PointedCard, ThreadMessage } from "@/lib/journey/thread/schema";
 import { describeNode, nodeHandle, nodeLabel, resolveMentions, shotCardLabel } from "@/lib/nodes/describe-node";
 import type { ScriptDoc } from "@/lib/scripts/schema";
-import { CANVAS_FIELD_MAX_CHARS, CANVAS_KB_MAX_CHARS, CANVAS_OPEN_FIELD_MAX_CHARS, CANVAS_SCRIPT_MAX_CHARS, CANVAS_SUMMARY_MAX_NODES } from "./constants";
+import { CANVAS_FIELD_MAX_CHARS, CANVAS_KB_MAX_CHARS, CANVAS_MANUAL_ONLY_TYPES, CANVAS_OPEN_FIELD_MAX_CHARS, POINTED_MAX_NODES, CANVAS_SCRIPT_MAX_CHARS, CANVAS_SUMMARY_MAX_NODES } from "./constants";
 import { fieldOf, promptText, shotAction } from "./fields";
 import type { CanvasInstruction } from "./instructions";
 
@@ -64,6 +64,56 @@ export function lastTalkedAbout(
     if (ids.length > 0) return [...new Set(ids)];
   }
   return [];
+}
+
+/** A turn's nodes in play (D642): what the person points at now (open, selected or mentioned), and
+ *  only when none of those is on this canvas, what the conversation last talked about. Selecting
+ *  another shot after changing one moves "it" to the selected shot, and the earlier shot is no
+ *  longer shown, so it cannot be rewritten by mistake. */
+export function turnInPlay(
+  snap: CanvasSnapshot,
+  history: ThreadMessage[],
+  pointed: Omit<InPlay, "talkedAboutIds">,
+): InPlay {
+  const onCanvas = new Set(snap.nodes.map((n) => n.id));
+  const pointing = [pointed.openNodeId, ...pointed.selectedIds, ...pointed.mentionedIds].some((id) => !!id && onCanvas.has(id));
+  return { ...pointed, talkedAboutIds: pointing ? [] : lastTalkedAbout(history, snap.nodes) };
+}
+
+/** A line for the model on the person's own message (D643): the node they have open, or selected,
+ *  as they sent it. The canvas block says the same, but it sits above a history that may be all
+ *  about another shot; on the message itself it is what "it" means. Null when nothing on this
+ *  canvas is open or selected. Never stored: the thread keeps the person's words only. */
+export function pointingNote(snap: CanvasSnapshot, p: InPlay): string | null {
+  const at = pointedAt(snap, p);
+  if (!at) return null;
+  const byId = new Map(snap.nodes.map((n) => [n.id, n]));
+  const name = (id: string) => { const n = byId.get(id)!; return `${cardName(flowNode(n))} (${nodeHandle(n)})`; };
+  const what = `${at.open ? "open" : "selected"}: ${at.ids.map(name).join(", ")}`;
+  return `(From the canvas, not the person.) With this message the person has ${what}. "It" and "this" mean ${at.ids.length === 1 ? "that node" : "those nodes"}, not one talked about earlier.`;
+}
+
+/** The nodes the person had in front of them as they sent: the open node, else the selected ones,
+ *  only those on this canvas. Null when there is none. */
+function pointedAt(snap: CanvasSnapshot, p: InPlay): { open: boolean; ids: string[] } | null {
+  const onCanvas = new Set(snap.nodes.map((n) => n.id));
+  if (p.openNodeId && onCanvas.has(p.openNodeId)) return { open: true, ids: [p.openNodeId] };
+  const selected = [...new Set(p.selectedIds.filter((id) => onCanvas.has(id)))];
+  return selected.length > 0 ? { open: false, ids: selected } : null;
+}
+
+/** What the person's stored message was about (D647): the same nodes as `pointingNote`, named as the
+ *  message box's chips name them (chipLabel), so the thread shows what the box showed. */
+export function pointedCard(snap: CanvasSnapshot, p: InPlay): PointedCard | null {
+  const at = pointedAt(snap, p);
+  if (!at) return null;
+  const flows = snap.nodes.map(flowNode);
+  const byId = new Map(flows.map((n) => [n.id, n]));
+  const nodes = at.ids.slice(0, POINTED_MAX_NODES).map((id) => {
+    const n = byId.get(id)!;
+    return { id, handle: nodeHandle(n), label: chipLabel(n, flows, snap.edges) };
+  });
+  return { kind: "pointed", open: at.open, nodes };
 }
 
 /** The in-play ids that are on this canvas (an id from elsewhere is dropped), then the shot wired
@@ -179,6 +229,9 @@ function inPlayBlock(snap: CanvasSnapshot, n: NodeWithActive, p: InPlay): string
   if (field === "prompt.text") {
     const text = promptText(n.active?.output);
     lines.push(`  Generated prompt: ${text === null ? "not generated yet" : cut(text, max)}`);
+  }
+  if (CANVAS_MANUAL_ONLY_TYPES.includes(n.type)) {
+    lines.push("  You cannot change this node yet: if asked to, say so and tell the person to make the change on the node by hand.");
   }
   const from = snap.edges.filter((e) => e.target === n.id).map((e) => handleOf(e.source)).filter(Boolean);
   const to = snap.edges.filter((e) => e.source === n.id).map((e) => handleOf(e.target)).filter(Boolean);

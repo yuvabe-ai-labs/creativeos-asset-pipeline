@@ -130,13 +130,20 @@ export const SHEET_ORDER = ["front", "left", "right", "back"] as const;
 /** D395 — one image holding all four views, as an animation turnaround sheet is drawn: one
  *  render, so the face, outfit and scale cannot drift between views the way four separate edits
  *  did. The layout rules are what let the server cut it into four views cleanly. */
-export function buildAvatarSheetPrompt(description?: string): string {
+export function buildAvatarSheetPrompt(description?: string, guidance?: string): string {
   // D462 — the front is cut at the waist, so the sheet guessed the rest: a shirt worn untucked in
   // the front came back tucked in the back view, and "slip-on sandals" came back as shoes. The
   // front's own description, when it was generated, says how everything is worn.
   const described = description?.trim()
     ? `The person as described when the reference image was made: ${description.trim()} Every garment is worn ` +
       "exactly as described in all four views, the back view too (tucked or untucked, sleeves, drape, footwear)."
+    : "";
+  // D650 — the operator's own direction for these views (pose, how the outfit falls, a detail to
+  // keep). Blank adds nothing, so the sheet is made exactly as before. It never overrides the
+  // layout the sheet is cut by, nor who the person is.
+  const directed = guidance?.trim()
+    ? `Direction for these views: ${guidance.trim()} Follow it in every view where it applies, ` +
+      "while keeping the same person, the four-figure layout and the order of the views above."
     : "";
   return [
     "A character turnaround sheet of the same person as the reference image: four full-body views " +
@@ -155,6 +162,7 @@ export function buildAvatarSheetPrompt(description?: string): string {
     "Arms relaxed at the sides, a little away from the body, neutral expression. Even, soft, " +
       "shadowless studio light on a plain light-grey seamless background, with no floor line and " +
       "no cast shadows. Drawn in exactly the style of the reference image.",
+    directed,
     "Exactly four figures and nothing else: no text, no labels, no numbers, no borders, no " +
       "dividing lines, no props.",
   ].filter(Boolean).join(" ");

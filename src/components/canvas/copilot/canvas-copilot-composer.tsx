@@ -8,7 +8,7 @@ import { ThreadComposer } from "@/components/journey/thread-composer";
 import { useThreadAttachments, type PendingAttachment } from "@/hooks/use-thread-attachments";
 import { CANVAS_SCRIPT_FILE_MAX_CHARS, CANVAS_TURN_MAX_CHARS, CANVAS_TURN_MAX_IMAGES } from "@/lib/canvas-copilot/constants";
 import {
-  CANVAS_COMPOSER_ACCEPT, canvasFileKind, checkCanvasImage, composerContext, contextSignature, dismissalAfter, NOT_DISMISSED, type ComposerContext, type Dismissal,
+  CANVAS_COMPOSER_ACCEPT, canvasFileKind, checkCanvasImage, composerContext, contextSignature, dismissalAfter, mentionSpans, NOT_DISMISSED, type ComposerContext, type Dismissal,
 } from "@/lib/canvas-copilot/panel";
 import { resolveMentions } from "@/lib/nodes/describe-node";
 import { canvasCopilotService } from "@/services/canvas-copilot.service";
@@ -92,6 +92,7 @@ export function CanvasCopilotComposer({ canvasId, sessionId, busy, resetKey = 0,
         openNodeId: withContext ? context.openNodeId : null,
         selectedIds: withContext && !context.openNodeId ? context.nodes.map((n) => n.id) : [],
         mentionedIds: resolveMentions(text, nodes),
+        pointed: withContext && context.nodes.length > 0 ? { kind: "pointed", open: context.openNodeId !== null, nodes: context.nodes } : null,
       },
       (partway) => {
         // Nothing the person wrote is lost, unless the turn got far enough to change the canvas:
@@ -122,6 +123,8 @@ export function CanvasCopilotComposer({ canvasId, sessionId, busy, resetKey = 0,
       extraReady={script !== null}
       textareaRef={textarea}
       onKeyDown={mention.onKeyDown}
+      // Read when the text changes, which is what re-renders the box: no subscription to the canvas.
+      badges={mentionSpans(text, storeApi.getState().nodes)}
       onSend={sendFromBox}
       context={hasContext ? (
         <>

@@ -83,7 +83,17 @@ export type SignalDraftDecision =
   | { decision: "keep"; name: string; tags: string[]; description: string; itemIds: string[] }
   | { decision: "drop" };
 
-/** The structured part of an assistant message. The gate card is not here: it is worked out on
+/** What a person's message on the canvas was about (D647): the node they had open, else the nodes
+ *  they had selected, as the message box's chips named them when it was sent. Stored on the person's
+ *  own message, so the thread shows it beside their words after a reload too. */
+export const pointedCardSchema = z.object({
+  kind: z.literal("pointed"),
+  open: z.boolean(),
+  nodes: z.array(z.object({ id: z.string(), handle: z.string(), label: z.string() })).min(1).max(50),
+});
+export type PointedCard = z.infer<typeof pointedCardSchema>;
+
+/** The structured part of an assistant message, and the `pointed` card of a person's message. The gate card is not here: it is worked out on
  *  each read, never stored (see `Waiting`). */
 export const threadCardSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("status"), lines: z.array(statusLineSchema) }),
@@ -99,6 +109,7 @@ export const threadCardSchema = z.discriminatedUnion("kind", [
   signalDraftCardSchema,
   canvasCardSchema,
   guidedNoteSchema,
+  pointedCardSchema,
 ]);
 export type ThreadCard = z.infer<typeof threadCardSchema>;
 
@@ -119,8 +130,8 @@ export type ThreadMessage = {
 };
 
 /** The person's message as shown while its turn is in flight, before the server has stored it. */
-export function pendingUserMessage(text: string, attachments: Attachment[]): ThreadMessage {
-  return { id: `pending-${Date.now()}`, role: "user", content: text, card: null, attachments, suggestions: [], createdAt: new Date().toISOString() };
+export function pendingUserMessage(text: string, attachments: Attachment[], card: ThreadCard | null = null): ThreadMessage {
+  return { id: `pending-${Date.now()}`, role: "user", content: text, card, attachments, suggestions: [], createdAt: new Date().toISOString() };
 }
 
 /** Which saved thread of a client (D508). The onboarding thread belongs to the client alone; a

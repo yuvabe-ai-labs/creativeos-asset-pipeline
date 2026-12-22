@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CANVAS_FIELD_MAX_CHARS, CANVAS_KB_MAX_CHARS, CANVAS_OPEN_FIELD_MAX_CHARS, CANVAS_SCRIPT_MAX_CHARS, CANVAS_SUMMARY_MAX_NODES } from "../constants";
-import { cardLabels, chipLabel, inPlayIds, lastTalkedAbout, namedShotIds, nodeLabels, renderCanvasContext, renderScriptText, type InPlay } from "../context";
+import { cardLabels, chipLabel, inPlayIds, lastTalkedAbout, namedShotIds, nodeLabels, renderCanvasContext, pointedCard, pointingNote, renderScriptText, turnInPlay, type InPlay } from "../context";
 import type { ThreadMessage } from "@/lib/journey/thread/schema";
 import { nodeHandle } from "@/lib/nodes/describe-node";
-import { PROMPT, row, SHOT, SHOT2, shotRow, snapOf } from "./fixtures";
+import { MULTISHOT, PROMPT, row, SHOT, SHOT2, shotRow, snapOf } from "./fixtures";
 import type { ScriptDoc } from "@/lib/scripts/schema";
 
 const NONE: InPlay = { openNodeId: null, selectedIds: [], mentionedIds: [] };
@@ -22,6 +22,14 @@ describe("renderCanvasContext", () => {
   it("names a shot in the summary as its card does, so \"Shot 3\" can be found", () => {
     const text = render(snapOf([shotRow(SHOT, "She pours the chai", 3)]));
     expect(text).toContain(`${nodeHandle({ id: SHOT, type: "shot" })} | shot | Shot 3: She pours the chai | ${SHOT}`);
+  });
+
+  it("tells the model a selected Multishot node is changed by hand, not by the copilot (D644)", () => {
+    for (const type of ["multishot", "multishot-prompt"]) {
+      const text = render(snapOf([row(MULTISHOT, type)]), { ...NONE, selectedIds: [MULTISHOT] });
+      expect(text).toContain("You cannot change this node yet");
+    }
+    expect(render(snapOf([row(PROMPT, "prompt", {}, "x")]), { ...NONE, selectedIds: [PROMPT] })).not.toContain("You cannot change this node yet");
   });
 
   it("gives a selected prompt its generated text, cut to CANVAS_FIELD_MAX_CHARS", () => {
@@ -114,6 +122,74 @@ describe("lastTalkedAbout", () => {
     const history = [said("user", "rewrite shot 3"), said("assistant", "", changed("gone-node"))];
     expect(lastTalkedAbout(history, nodes)).toEqual([SHOT]);
     expect(lastTalkedAbout([said("user", "hello"), said("assistant", "Hi.")], nodes)).toEqual([]);
+  });
+});
+
+// D642: what the person points at now wins over what was talked about before.
+describe("turnInPlay", () => {
+  const snap = snapOf([shotRow(SHOT, "She pours the chai", 3), shotRow(SHOT2, "Close on her smile", 4)]);
+  const history: ThreadMessage[] = [
+    { id: "m1", role: "user", content: "rewrite shot 3", card: null, attachments: [], suggestions: [], createdAt: "" },
+    { id: "m2", role: "assistant", content: "Sent.", card: null, attachments: [], suggestions: [], createdAt: "" },
+  ];
+
+  it("leaves the earlier shot out when another node is selected, open or named now", () => {
+    for (const pointed of [
+      { openNodeId: null, selectedIds: [SHOT2], mentionedIds: [] },
+      { openNodeId: SHOT2, selectedIds: [], mentionedIds: [] },
+      { openNodeId: null, selectedIds: [], mentionedIds: [SHOT2] },
+    ]) {
+      const inPlay = turnInPlay(snap, history, pointed);
+      expect(inPlay.talkedAboutIds).toEqual([]);
+      expect(inPlayIds(snap, inPlay)).toEqual([SHOT2]);
+    }
+  });
+
+  it("keeps the talked-about shot when nothing on this canvas is pointed at", () => {
+    expect(turnInPlay(snap, history, { openNodeId: null, selectedIds: [], mentionedIds: [] }).talkedAboutIds).toEqual([SHOT]);
+    expect(turnInPlay(snap, history, { openNodeId: null, selectedIds: ["not-on-this-canvas"], mentionedIds: [] }).talkedAboutIds).toEqual([SHOT]);
+  });
+});
+
+// D643: the node the person points at is named on their own message.
+describe("pointingNote", () => {
+  const snap = snapOf([shotRow(SHOT, "She pours the chai", 1), shotRow(SHOT2, "Close on her smile", 2)]);
+  const handle = nodeHandle(snap.nodes[1]);
+
+  it("names the selected shot and says 'it' means that one", () => {
+    const note = pointingNote(snap, { openNodeId: null, selectedIds: [SHOT2], mentionedIds: [] });
+    expect(note).toContain(`Shot 2 (${handle})`);
+    expect(note).toContain("selected");
+    expect(note).toContain('"It" and "this" mean that node');
+    expect(note).not.toContain("Shot 1");
+  });
+
+  it("names the open node as open", () => {
+    expect(pointingNote(snap, { openNodeId: SHOT2, selectedIds: [], mentionedIds: [] })).toContain(`open: Shot 2 (${handle})`);
+  });
+
+  it("is nothing when no node on this canvas is open or selected", () => {
+    expect(pointingNote(snap, { openNodeId: null, selectedIds: ["not-on-this-canvas"], mentionedIds: [SHOT] })).toBeNull();
+  });
+});
+
+describe("pointedCard (D647)", () => {
+  const snap = snapOf([shotRow(SHOT, "She pours the chai", 1), shotRow(SHOT2, "Close on her smile", 2)]);
+
+  it("keeps the open node, named as the message box's chip names it", () => {
+    expect(pointedCard(snap, { openNodeId: SHOT2, selectedIds: [SHOT], mentionedIds: [] })).toEqual({
+      kind: "pointed", open: true, nodes: [{ id: SHOT2, handle: nodeHandle(snap.nodes[1]), label: "Shot 2" }],
+    });
+  });
+
+  it("keeps the selected nodes when none is open, each once", () => {
+    const card = pointedCard(snap, { openNodeId: null, selectedIds: [SHOT, SHOT2, SHOT], mentionedIds: [] });
+    expect(card?.open).toBe(false);
+    expect(card?.nodes.map((n) => n.label)).toEqual(["Shot 1", "Shot 2"]);
+  });
+
+  it("is nothing for a message sent about no node on this canvas; a mention alone is not one", () => {
+    expect(pointedCard(snap, { openNodeId: "gone", selectedIds: ["gone"], mentionedIds: [SHOT] })).toBeNull();
   });
 });
 

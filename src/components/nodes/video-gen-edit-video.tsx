@@ -7,8 +7,6 @@ import { useCreditSettings, useModelPrice, useVideoModels } from "@/hooks/querie
 import { durationOfParams } from "@/lib/voice-change/record";
 import { mentionedImageIds } from "@/lib/video-edit/prompt";
 import {
-  VIDEO_EDIT_MODEL_IDS,
-  VIDEO_EDIT_RESOLUTIONS,
   editOwnModelId,
   editResolutionForTake,
   firstOfferedEditModel,
@@ -16,6 +14,7 @@ import {
   videoEditEstimateCredits,
   videoEditGate,
   videoEditLimitsFor,
+  videoEditModelIds,
   type VideoEditNodeState,
   type VideoEditResolution,
 } from "@/lib/video-edit/record";
@@ -71,9 +70,12 @@ export function VideoGenEditVideo({ nodeId, versions, sourceId, images, running,
   // D563 — the same own model the route checks against; until the operator picks, the newest
   // edit model offered on this take.
   const editedWith = editOwnModelId(source?.inputsUsed, nodeModelId);
-  const modelId = isVideoEditModelId(state.modelId) ? state.modelId : firstOfferedEditModel(videos, editedWith);
+  const editModelIds = videoEditModelIds(videos);
+  const modelId = editModelIds.find((id) => id === state.modelId) ?? firstOfferedEditModel(videos, editedWith);
   const limits = videoEditLimitsFor(videos, modelId);
-  const resolution = state.resolution ?? editResolutionForTake(source?.paramsUsed?.resolution);
+  // The picked resolution, or the take's, or the closest to it that this model offers.
+  const takeResolution = source?.paramsUsed?.resolution;
+  const resolution = editResolutionForTake(state.resolution ?? takeResolution, limits.resolutions);
 
   // Until the operator picks, the images this take was generated with start ticked. An image
   // @-mentioned in the instruction is always ticked: it is sent whether or not its tile is.
@@ -92,6 +94,7 @@ export function VideoGenEditVideo({ nodeId, versions, sourceId, images, running,
     sourceId,
     instruction: draft,
     durationSeconds: duration,
+    takeResolution,
     referenceCount: selectedIds.length,
     modelId,
     running,
@@ -133,7 +136,7 @@ export function VideoGenEditVideo({ nodeId, versions, sourceId, images, running,
       <VideoGenModelPicker
         modelId={modelId}
         onModelChange={(next) => isVideoEditModelId(next) && onChange({ ...state, instruction: draft, modelId: next })}
-        offeredModelIds={VIDEO_EDIT_MODEL_IDS}
+        offeredModelIds={editModelIds}
         ownModelId={editedWith}
       />
 
@@ -163,7 +166,7 @@ export function VideoGenEditVideo({ nodeId, versions, sourceId, images, running,
         <div className="flex flex-col gap-2">
           <span className="text-eyebrow text-[0.65rem]! text-muted-foreground">Resolution</span>
           <ParamChipGroup
-            options={VIDEO_EDIT_RESOLUTIONS.map((r) => ({ value: r, label: r }))}
+            options={limits.resolutions.map((r) => ({ value: r, label: r }))}
             value={resolution}
             onValueChange={(r) => onChange({ ...state, instruction: draft, resolution: r as VideoEditResolution })}
             disabled={busy}

@@ -7,11 +7,12 @@ import type { TraceableBrandKB } from "@/lib/kb/schema";
 import { briefFront } from "@/lib/avatars/brief";
 import { getAvatar } from "@/lib/db/avatars";
 import type { Avatar } from "@/lib/avatars/schema";
+import { CAST_INSTRUCTIONS_MAX } from "@/lib/scripts/visualise/constants";
 
 type Ctx = { params: Promise<{ id: string; scriptId: string; castId: string }> };
 
-// The instructions box takes 300 characters; a little room for anything pasted.
-const Body = z.object({ instructions: z.string().max(1000) });
+// The same limit as the instructions box.
+const Body = z.object({ instructions: z.string().max(CAST_INSTRUCTIONS_MAX) });
 
 /** The shots a brief reads: enough to see the person's outfit and world, not the whole reel. */
 const MAX_SHOTS = 8;

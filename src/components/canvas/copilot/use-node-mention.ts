@@ -2,7 +2,7 @@
 
 import { useState, type KeyboardEvent, type RefObject } from "react";
 import { useCanvasStoreApi } from "@/components/canvas/canvas-store-provider";
-import { mentionOptions, mentionQueryAt, mentionText, type MentionOption } from "@/lib/canvas-copilot/panel";
+import { mentionBackspace, mentionOptions, mentionQueryAt, mentionSpans, mentionText, type MentionOption } from "@/lib/canvas-copilot/panel";
 
 /** The @-mention picker's state, ported from the old canvas composer (copilot-composer.tsx). Typing
  *  "@word" lists the canvas's nodes matching it by card name ("shot 1"), handle or what they show;
@@ -46,8 +46,20 @@ export function useNodeMention({ text, setText, textarea }: {
     });
   };
 
-  /** While the picker is open, the arrows, Enter and Escape drive it, not the message box. */
+  /** Backspace right after a node's badge takes the whole reference (D645). While the picker is
+   *  open, the arrows, Enter and Escape drive it, not the message box. */
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    const el = textarea.current;
+    if (e.key === "Backspace" && !e.altKey && !e.ctrlKey && !e.metaKey && el && el.selectionStart === el.selectionEnd) {
+      const next = mentionBackspace(text, el.selectionStart, mentionSpans(text, storeApi.getState().nodes));
+      if (next) {
+        e.preventDefault();
+        setText(next.text);
+        setMention(null);
+        requestAnimationFrame(() => el.setSelectionRange(next.caret, next.caret));
+        return;
+      }
+    }
     if (mention === null || options.length === 0) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();

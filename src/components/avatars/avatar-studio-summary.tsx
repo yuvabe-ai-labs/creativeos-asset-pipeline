@@ -5,6 +5,7 @@ import { UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { avatarWorksWith } from "@/lib/avatars/generation";
 import { avatarFaceLabel, sheetStatusLabel } from "@/lib/avatars/studio";
 import { avatarVoiceLabel } from "@/lib/avatars/voice";
@@ -13,15 +14,24 @@ import { FullScreenImageZoom } from "@/components/shared/full-screen-image-zoom"
 
 // D297 — the avatar so far, beside every step: its face, what it has, and the names of the video
 // models it can be used with. It carries no Save and no Archive; those have their own places.
-export function AvatarStudioSummary({ avatar, name }: { avatar: Avatar | null; name: string }) {
+// D651 — while the Profile sheet step changes the look, the face shows the same skeleton the
+// four views do, so the old look never reads as the result.
+export function AvatarStudioSummary({ avatar, name, changingLook = false }: {
+  avatar: Avatar | null;
+  name: string;
+  /** A new look is being made: the face is a skeleton until it is set. */
+  changingLook?: boolean;
+}) {
   const [zoomed, setZoomed] = useState(false);
   const models = avatar ? avatarWorksWith(avatar) : [];
   const native = avatar?.voice?.mode === "native";
 
   return (
     <Card className="flex flex-col gap-3 self-start p-4 shadow-card lg:sticky lg:top-6">
-      <div className="grid aspect-square place-items-center overflow-hidden rounded-lg bg-muted">
-        {avatar?.front ? (
+      <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg bg-muted">
+        {changingLook ? (
+          <Skeleton aria-label="Changing the look" className="absolute inset-0 rounded-none" />
+        ) : avatar?.front ? (
           <Button
             variant="ghost"
             aria-label="View the front image full size"

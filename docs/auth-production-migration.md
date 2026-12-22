@@ -2526,6 +2526,51 @@ select id, kind, status, adapter_key, provider_model_id from ai_models where id 
 select model_id, effective_from, jsonb_array_length(lines) from ai_model_prices where model_id like 'openai:gpt-image-2.6-%';
 ```
 
+## Migrations 0122–0123 — HappyWan start and end frames, and video editing on Kling 4.0, HappyWan and HappyWan Prime (D651, 2026-12-17)
+
+`supabase/migrations/0122_ai_fal_video_edit_prices.sql`, then `supabase/migrations/0123_ai_fal_video_frames_edit.sql`. Paste each into the Supabase SQL editor → Run, after 0116 (they need its models). 0120 and 0121 are GPT-6.2 Sol's and do not matter to these two. Both are generated from `src/lib/ai-models/seeds/fal-video-frames-edit.ts`; a test fails if a file and its builder differ.
+- 0122 adds one price row per model, effective 2026-12-17: the generation prices as they were, plus a price per second of video edited (`edit_second`), which covers the source and the result:
+  - Kling 4.0: $0.188 / $0.282 / $0.658 at 720p / 1080p / 4k.
+  - HappyWan: $0.10 / $0.20 / $0.40 at 480p / 720p / 1080p.
+  - HappyWan Prime: $0.1088 / $0.224 / $0.448 at 480p / 720p / 1080p.
+- 0123 updates `rules` and `capabilities` on the three rows: HappyWan and HappyWan Prime take a start and end frame (not together with reference images), and all three can edit a take. Names, status, order and parameters are untouched.
+
+**Apply after the code deploys, both of them.** The previous build does not know the `edit_second` meter and would refuse the new price rows, and it refuses a frame on HappyWan. Until they are applied, the new build works as before: no frames on HappyWan and Omni only in Edit video.
+**If a price was changed from Admin since 0116:** 0122's rows are dated 2026-12-17 and carry the 0116 prices. Check the first query before applying.
+**Safe to re-run:** yes.
+**Ordering:** 0122 before 0123, so a model never offers editing without a price.
+**Rollback:** take the edit and frame settings off the rows (the price rows cannot be deleted once their date has passed, and do nothing without them):
+`update ai_models set capabilities = capabilities - 'videoEdit' where id in ('kling:kling-4-0', 'alibaba:happy-wan', 'alibaba:happy-wan-prime'); update ai_models set rules = '[]'::jsonb, capabilities = jsonb_set(jsonb_set(capabilities, '{imageInputs,startFrame}', 'false'), '{imageInputs,endFrame}', 'false') where id in ('alibaba:happy-wan', 'alibaba:happy-wan-prime');`
+
+```sql
+-- before applying: expect 3 rows, all effective 2026-12-12
+select model_id, effective_from, lines from ai_model_prices
+where model_id in ('kling:kling-4-0', 'alibaba:happy-wan', 'alibaba:happy-wan-prime') order by model_id, effective_from;
+-- after 0122: expect 3 rows of 6 lines each
+select model_id, jsonb_array_length(lines) from ai_model_prices
+where effective_from = '2026-12-17T00:00:00Z' and model_id in ('kling:kling-4-0', 'alibaba:happy-wan', 'alibaba:happy-wan-prime');
+-- after 0123: expect 3 rows, start_frame true and can_edit true on each
+select id, capabilities #> '{imageInputs,startFrame}' as start_frame, capabilities ? 'videoEdit' as can_edit from ai_models
+where id in ('kling:kling-4-0', 'alibaba:happy-wan', 'alibaba:happy-wan-prime');
+## Migrations 0120–0121 — GPT-6.2 Sol in the model catalog (D650, 2026-12-16)
+
+`supabase/migrations/0120_ai_gpt_6_2_sol_model.sql`, then `supabase/migrations/0121_ai_gpt_6_2_sol_price.sql`. Paste each into the Supabase SQL editor → Run, after 0118 (0119 belongs to another branch and is not needed first). Both are generated from `src/lib/ai-models/text-models.ts` and `src/lib/ai-models/seeds/text-price-rows.ts`; a test fails if a file and its builder differ.
+- 0120 adds the `ai_models` row `openai:gpt-6.2-sol` (kind `text`, live), the model website research and the market brand search run on.
+- 0121 adds its price row: $2 input, $0.10 cached input, $10 output per million tokens, effective 2026-01-01.
+
+**Apply before the code deploys if possible, but do not hold the hotfix for it:** without them the brand build works, and its website research is recorded with no cost.
+**The fix is live once the Trigger.dev tasks are deployed:** the brand build and the market brand search run there. The production workflow deploys them on a merge to `main`.
+**Safe to re-run:** yes (`on conflict … do nothing`).
+**Ordering:** 0120 before 0121 (the price row references the model).
+**Rollback:** the price row cannot be deleted (its date has passed, and the 0088 guard refuses it), so retire the model instead: `update ai_models set status = 'retired' where id = 'openai:gpt-6.2-sol';`. The code cannot go back to gpt-5: OpenAI no longer serves it.
+
+```sql
+-- expect 1 row: openai:gpt-6.2-sol, text, live
+select id, kind, status from ai_models where id = 'openai:gpt-6.2-sol';
+-- expect 1 row: lines input_token 2e-06, cached_input_token 1e-07, text_output_token 1e-05
+select effective_from, lines from ai_model_prices where model_id = 'openai:gpt-6.2-sol';
+```
+
 ---
 
 ## Migration 0119 — reel templates (D657–D659, 2026-12-16)

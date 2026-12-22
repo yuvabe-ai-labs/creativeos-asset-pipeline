@@ -2,7 +2,7 @@
 
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { GuidedNote, InstructionResult } from "@/lib/canvas-copilot/instructions";
-import { pendingUserMessage, type Attachment, type ThreadMessage } from "@/lib/journey/thread/schema";
+import { pendingUserMessage, type Attachment, type PointedCard, type ThreadMessage } from "@/lib/journey/thread/schema";
 import { canvasCopilotService, type CanvasThread } from "@/services/canvas-copilot.service";
 
 // A canvas's copilot thread through TanStack Query (D602). One read per canvas when the panel opens,
@@ -32,8 +32,8 @@ export function useCanvasThread(canvasId: string) {
 }
 
 /** The thread with the person's message already in it, shown while the turn is in flight. */
-export function withPendingCanvasMessage(thread: CanvasThread, text: string, images: Attachment[]): CanvasThread {
-  return { ...thread, messages: [...thread.messages, pendingUserMessage(text, images)] };
+export function withPendingCanvasMessage(thread: CanvasThread, text: string, images: Attachment[], pointed: PointedCard | null = null): CanvasThread {
+  return { ...thread, messages: [...thread.messages, pendingUserMessage(text, images, pointed)] };
 }
 
 /** The thread with one stored message (a card just confirmed or undone) in place of its old copy. */

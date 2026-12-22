@@ -94,6 +94,23 @@ describe("POST sheet — one turnaround sheet, cut into four views (D395)", () =
     expect(vi.mocked(updateAvatar).mock.calls[0][2].sheetViews).toEqual(VIEWS);
   });
 
+  // D650 — the operator's optional direction for the views.
+  it("puts the operator's direction in the sheet prompt, and leaves it out when none is sent", async () => {
+    const { POST } = await import("./route");
+    expect((await POST(post({ modelId: NB2, guidance: "Hands clasped in front." }), { params })).status).toBe(200);
+    expect(vi.mocked(runAvatarGeneration).mock.calls[0][0].prompt).toContain("Direction for these views: Hands clasped in front.");
+    expect((await POST(post({ modelId: NB2 }), { params })).status).toBe(200);
+    expect(vi.mocked(runAvatarGeneration).mock.calls[1][0].prompt).not.toContain("Direction for these views");
+  });
+
+  it("is a 400 for a direction that is too long, before generating anything", async () => {
+    const { POST } = await import("./route");
+    const res = await POST(post({ modelId: NB2, guidance: "x".repeat(1501) }), { params });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toContain("Keep the direction under");
+    expect(runAvatarGeneration).not.toHaveBeenCalled();
+  });
+
   it("keeps the paid-for sheet when cutting fails, with no views, and names every view", async () => {
     vi.mocked(cutSheetIntoViews).mockRejectedValue(new Error("fetch failed"));
     const { POST } = await import("./route");

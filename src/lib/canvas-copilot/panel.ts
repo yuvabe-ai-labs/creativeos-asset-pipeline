@@ -50,9 +50,6 @@ export const contextSignature = (c: ComposerContext) => `${c.openNodeId ?? ""}|$
  *  differs from `name`, which is what the node shows (a shot's visual description, a file's name). */
 export type MentionOption = { id: string; handle: string; label: string | null; name: string };
 
-/** How many nodes the picker lists, so it stays scannable. */
-export const MENTION_MAX_OPTIONS = 8;
-
 /** The @-reference being typed right before the caret, or null. One space is let through when only a
  *  number follows it, so "@shot 1" stays one reference while "@shot and" ends it. */
 export function mentionQueryAt(beforeCaret: string): { query: string; start: number } | null {
@@ -61,28 +58,68 @@ export function mentionQueryAt(beforeCaret: string): { query: string; start: num
 }
 
 /** The nodes the picker lists for what was typed after "@": matched by card name ("shot 1", "shot1"),
- *  handle, or what the node shows. Shots found by card name come first; shots are in shot order. */
+ *  handle, or what the node shows. Shots found by card name come first; shots are in shot order. Every
+ *  match is listed (D646); the picker scrolls. */
 export function mentionOptions(nodes: { id: string; type?: string; data: Record<string, unknown> }[], query: string): MentionOption[] {
   const q = query.trim().toLowerCase();
   const squashed = q.replace(/\s+/g, "");
   return nodes
     .map((n, at) => {
-      const { name, handle } = nodeLabel(n);
-      const card = cardName(n);
-      const label = card === name ? null : card;
+      const option = mentionOptionOf(n);
+      const { label } = option;
       const byLabel = label !== null && label.toLowerCase().replace(/\s+/g, "").includes(squashed);
       const order = label !== null && typeof n.data?.order === "number" ? n.data.order : Infinity;
-      return { option: { id: n.id, handle, label, name }, byLabel, order, at };
+      return { option, byLabel, order, at };
     })
     .filter((r) => r.byLabel || r.option.handle.toLowerCase().includes(q) || r.option.name.toLowerCase().includes(q))
     .sort((a, b) => Number(b.byLabel) - Number(a.byLabel) || a.order - b.order || a.at - b.at)
-    .slice(0, MENTION_MAX_OPTIONS)
     .map((r) => r.option);
 }
 
 /** What choosing a row writes into the message: the handle the turn resolves (resolveMentions stops
  *  at the space), then the name the person reads in the thread. */
 export const mentionText = (o: MentionOption) => `@${o.handle} ${o.label ?? o.name} `;
+
+/** A node as one row of the picker. */
+function mentionOptionOf(n: { id: string; type?: string; data: Record<string, unknown> }): MentionOption {
+  const { name, handle } = nodeLabel(n);
+  const card = cardName(n);
+  return { id: n.id, handle, label: card === name ? null : card, name };
+}
+
+/** Where a node reference sits in the message, end exclusive. */
+export type MentionSpan = { start: number; end: number };
+
+/** The node references in a message, shown as badges in the box: each "@HANDLE" of a node on this
+ *  canvas, with the name the picker wrote after it ("@SHOT-D0BA Shot 1") while that name is still
+ *  there whole. A handle no node has stays plain text. */
+export function mentionSpans(text: string, nodes: { id: string; type?: string; data: Record<string, unknown> }[]): MentionSpan[] {
+  if (!text.includes("@")) return [];
+  const byHandle = new Map(nodes.map((n) => [nodeHandle(n).toUpperCase(), n]));
+  const spans: MentionSpan[] = [];
+  for (const m of text.matchAll(/@([\w-]+)/g)) {
+    const at = m.index ?? 0;
+    // An "@" inside a word (an email address) is not a reference.
+    if (at > 0 && /[\w@]/.test(text[at - 1])) continue;
+    const node = byHandle.get(m[1].toUpperCase());
+    if (!node) continue;
+    const option = mentionOptionOf(node);
+    const named = ` ${option.label ?? option.name}`;
+    let end = at + m[0].length;
+    if (text.startsWith(named, end)) end += named.length;
+    spans.push({ start: at, end });
+  }
+  return spans;
+}
+
+/** What Backspace does at `caret` (D645): right after a reference, or after the space the picker put
+ *  behind it, the whole reference goes at once. Null when the caret is anywhere else, so the key does
+ *  what it always does. */
+export function mentionBackspace(text: string, caret: number, spans: MentionSpan[]): { text: string; caret: number } | null {
+  const span = spans.find((s) => caret === s.end || (caret === s.end + 1 && text[s.end] === " "));
+  if (!span) return null;
+  return { text: text.slice(0, span.start) + text.slice(caret), caret: span.start };
+}
 
 /** Whether the person took the context chip off (the ×), and for which context. */
 export type Dismissal = { seen: string; off: boolean };

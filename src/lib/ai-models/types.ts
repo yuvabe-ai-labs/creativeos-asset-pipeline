@@ -15,7 +15,7 @@ export type AiModelStatus = (typeof AI_MODEL_STATUSES)[number];
 export const METERS = [
   "input_token", "text_input_token", "image_input_token", "cached_input_token",
   "text_output_token", "thought_token", "image_output_token", "video_output_token",
-  "output_image", "input_image", "video_second", "audio_second", "character",
+  "output_image", "input_image", "video_second", "edit_second", "audio_second", "character",
   "provider_unit", "provider_credit", "usd", "request",
 ] as const;
 export type Meter = (typeof METERS)[number];

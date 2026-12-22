@@ -30,8 +30,9 @@ ${SHARED_BODY}`;
 
 export const websiteResearchPrompt = {
   id: "website-research",
-  version: "1.0.0",
-  model: "gpt-5",
+  version: "1.1.0",
+  // D650: OpenAI shut gpt-5 down on 2026-12-11; this is its listed replacement.
+  model: "gpt-6.2-sol",
   system: WEBSITE_RESEARCH_SYSTEM_PROMPT,
-  notes: "Free-form Markdown brand brief produced by gpt-5 + web_search tool. Consumed by kb-extract as another document.",
+  notes: "Free-form Markdown brand brief produced by a web_search call tool. Consumed by kb-extract as another document.",
 } as const;

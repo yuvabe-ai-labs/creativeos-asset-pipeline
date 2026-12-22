@@ -10481,7 +10481,67 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 
 **Originated →** this entry.
 
-### D642 — Who says each line is decided when the script is written; every line gets the time it needs, and the canvas says when it does not *(recorded 2026-12-13; refines D267, D472, D474, D623, D640)*
+### D642 — In the canvas copilot, the node pointed at now wins over the one talked about before *(recorded 2026-12-14; refines D607)*
+
+**Decision.** A turn puts the talked-about node (`lastTalkedAbout`, D607) in play only when the person points at no node on this canvas: nothing open, nothing selected and nothing named in the message (`turnInPlay`). When they do point at one, the talked-about node is left out, so the model neither sees its fields nor can rewrite it. The prompt now says "it" and "this" mean the open node, else the selected ones, else one the message names, and fall back to the latest thing talked about only when none of those is there.
+
+**Why.** In manual QA (2026-12-14), after changing one shot, selecting another shot and asking for a change still changed the first one. D607 put "talked about last" ahead of the selection, and kept the earlier shot in play, so the model followed it. Selecting a shot is the plainest way to say "this one".
+
+**Rejected.** A prompt-only change (both shots would stay in play, so the model could still rewrite the wrong one). Clearing the talked-about node after each change (a follow-up with nothing selected, D607's case, would lose its "it").
+
+**Originated →** this entry.
+
+### D643 — The canvas copilot's model reads the selection on the person's own message *(recorded 2026-12-14; refines D642)*
+
+**Decision.** When the person sends a message with a node open or selected, the message the model reads carries one more line (`pointingNote`): "(From the canvas, not the person.) With this message the person has selected: Shot 2 (SHOT-9AAB). "It" and "this" mean that node, not one talked about earlier." It names the open node, else the selected ones, only those on this canvas. It goes to the model only: the stored thread keeps the person's words, and the turn's trace shows the line as sent.
+
+**Why.** In manual QA (2026-12-14), after D642, with Shot 2 selected, "make it long" still got "Do you want Shot 1's action made longer…?". Shot 1 was no longer in play, but the selection was stated only in the canvas block at the top of the system prompt, while the last dozen messages were all about Shot 1. The model followed the conversation. The note puts the selection next to the words it belongs to.
+
+**Rejected.** A stronger prompt rule alone (the canvas block already said "selected"; distance from the message was the problem). Storing the note in the thread (the person would see words they did not write).
+
+**Originated →** this entry.
+
+### D644 — The canvas copilot says it cannot change Multishot nodes yet, and points the person to do it by hand *(recorded 2026-12-14)*
+
+**Decision.** Multishot and Multishot Prompt nodes (`CANVAS_MANUAL_ONLY_TYPES`) are off limits to the canvas copilot's edits for now. Asked to change one, it says plainly that right now it can't make changes to Multishot nodes and that the person can make the change by hand on the node, and offers nothing else (an earlier wording that let it "talk through the change" made it offer to word a change for a shot inside the Multishot, which reads as a half-promise). This holds in three places: the prompt has a rule, the in-play block for such a node says "You cannot change this node yet", and `set_shot_action` and `set_prompt` refuse such a node with `CANVAS_MANUAL_ONLY_REFUSAL` before any other check, so nothing is sent whatever the model does.
+
+**Why.** With a Multishot node selected, an edit request got a confusing answer ("is not a Prompt or Motion Prompt node"), or a guess at a nearby node. A Multishot's prompts are per cut, and no ability edits them yet. Saying so, and naming the manual route, is clearer than a type error.
+
+**Rejected.** Teaching the copilot to edit Multishot cuts now (a new field and instruction kind; later work). A prompt-only rule (the tools must refuse too: the prompt asks, the tools refuse).
+
+**Originated →** this entry.
+
+### D645 — In the canvas copilot's message box, an @-referenced node is a badge, and one Backspace removes it *(recorded 2026-12-14)*
+
+**Decision.** A node picked from the @ menu shows in the message box as a badge (`bg-primary/10 text-primary`, the look of the mention chips in the node editors), and Backspace right after it, or after the space behind it, removes the whole reference at once. The message stays plain text (`@SHOT-D0BA Shot 1`), so what is sent, stored and resolved (`resolveMentions`) is unchanged. The box is still the shared textarea: `ThreadComposer` takes optional `badges` and draws the text again underneath (`ComposerBadges`) with those stretches as badges, while the textarea above keeps the caret and shows its own text transparent. `mentionSpans` finds the references (a handle of a node on this canvas, with the name the picker wrote after it while that name is whole); `mentionBackspace` decides what one Backspace removes. While the message has a badge, the textarea's spell checker is off: it underlines the transparent text, so its red line lands on the badges (a handle is never a word), and a textarea cannot exempt part of its text.
+
+**Why.** Manual QA (2026-12-14): a reference read as ordinary text, and taking one out meant deleting it a character at a time, which could leave half a handle that points at nothing.
+
+**Rejected.** Swapping the textarea for the contenteditable `MentionInstructionEditor` (it would move every copilot's box off the shared textarea, with its Enter-to-send, paste and file handling, for one visual change). A badge with its own × (it would need a real element in the text, which only a contenteditable gives).
+
+**Originated →** this entry.
+
+### D646 — The canvas copilot's @ picker lists every matching node, not the first eight *(recorded 2026-12-14)*
+
+**Decision.** `mentionOptions` no longer cuts its list at eight (`MENTION_MAX_OPTIONS` is gone). Every node that matches what was typed after "@" is listed, in the same order as before (shots found by card name first, in shot order, then canvas order); the picker scrolls inside its own height and keeps the row the arrows highlight in view.
+
+**Why.** Manual QA (2026-12-14): a bare "@" filled all eight rows with shots, so on a canvas with eight or more shots the Script, Brand KB, Multishot and Prompt nodes never showed until part of their name was typed, which read as those nodes being missing.
+
+**Rejected.** A higher cap (the same problem on a bigger canvas). Mixing other node types into the first rows of a bare "@" (keeps a hidden limit, and makes the order harder to predict).
+
+**Originated →** this entry.
+
+### D647 — A message sent with a node open or selected keeps that node, and the thread shows it *(recorded 2026-12-14; refines D643)*
+
+**Decision.** When a person sends a canvas copilot message with a node open, or nodes selected, the stored message carries a `pointed` card naming them (`{ kind: "pointed", open, nodes: [{ id, handle, label }] }`, built by `pointedCard` from the same nodes as D643's `pointingNote`, labelled with `chipLabel` as the message box's chips are). The thread draws it above the person's words with the message box's own chips (`ContextNodeChips`, now shared by `ComposerContextChips` and `ThreadMessageItem`), at once while the turn runs (from the box's chips) and from the stored card after a reload. A chip taken off with × is not sent and is not kept. A node only @-mentioned is not a `pointed` node: the mention is already in the words. The card is for the thread only; the model still reads the person's words and D643's note, never the card.
+
+**Why.** Manual QA (2026-12-14): after sending, only the words showed, so "make it dynamic" read as if it were about nothing, and later nobody could tell which node it had been about.
+
+**Rejected.** A new column (the message's `card` jsonb already carries structured parts, and a user message had none). Storing D643's note as words (the person would see text they did not write). Naming the nodes as the thread reads them now (a renamed or deleted node would change an old message): the labels are kept as they were sent.
+
+**Originated →** this entry.
+
+### D648 — Who says each line is decided when the script is written; every line gets the time it needs, and the canvas says when it does not *(recorded 2026-12-13; refines D267, D472, D474, D623, D640)*
 
 **Decision.**
 - **Who says it.** Each shot with a vo records whose voice says it (`voSpeaker`: a cast id, or "narrator"). The script copilot (v17) fills it in the draft, the edits and the import; in a reel where one person does the talking (an avatar, a presenter, a founder, a creator), every unlabelled line is theirs. A doc saved before it, with a one-person cast, reads that person.
@@ -10494,7 +10554,7 @@ Code: `src/lib/scripts/make-real.ts`, the `real` edit intent (`edit-prompt.ts`),
 
 **Rejected.** Deciding the speaker on the canvas from the script's on-screen lists alone (D640): it never ran, because the lines arrived as the narrator. Keeping a pasted script's timings as written: they cut lines off, so they are lengthened and listed for the person to check.
 
-### D643 — Founder-led reels are switched off in code until they are ready *(recorded 2026-12-14; refines D623)*
+### D649 — Founder-led reels are switched off in code until they are ready *(recorded 2026-12-14; refines D623)*
 
 **Decision.** `FOUNDER_LED_ENABLED` in `src/lib/scripts/script-types.ts` is `false`. While it is off:
 - no script becomes founder-led: a draft's format type and an import's reading are dropped (`liveScriptType`), and `set_field scriptType` is refused;
@@ -10507,6 +10567,54 @@ Everything else on the branch stays on: Real storyboards, Make real, a frame per
 **Why.** The storyboard and video fixes save the creative team time now; the founder-led script type needs more testing before it changes how real scripts are written.
 
 **Rejected.** An environment setting per deployment: a constant in code is enough until founder-led ships.
+
+### D650 — The Profile sheet step takes an optional direction for the four views *(recorded 2026-12-15; refines D395, D462)*
+
+**Decision.** The Profile sheet step has an optional "Direction for the views" text field (up to `AVATAR_SHEET_GUIDANCE_MAX`, 1500 characters, the same as the character description) above Generate / Regenerate. When it has text, `buildAvatarSheetPrompt` adds it as "Direction for these views: …", after the default pose and lighting lines and before the four-figures-only line, telling the model to keep the same person, the four-figure layout and the view order. When it is blank, nothing is sent and the prompt is byte-for-byte what it was before. The text lives in `useAvatarGeneration` next to the sheet model, so it survives leaving the step; it is not stored on the avatar (the generation row's prompt already records it). The cast avatar maker does not send one.
+
+**Why.** Operators wanted to steer a regenerate (pose, how a garment falls, a detail to keep) without changing the front image.
+
+**Rejected.** Hiding it under Advanced: it is what people reach for when regenerating, so it sits in view. Saving it on the avatar for the next regenerate: a one-off note would silently steer a later sheet.
+
+### D651 — "Also apply this to the look": the Profile sheet direction can change the front first *(recorded 2026-12-15; refines D395, D650)*
+
+**Decision.** Under the Profile sheet step's direction (D650) is a checkbox, **"Also apply this to the look"**, offered only when the front is AI-generated and enabled only when a direction is typed. Ticked, one click does two things in order:
+1. `POST …/avatars/:id/front-edit` makes ONE new front candidate: the current front as the only reference image, prompt `buildAvatarLookEditPrompt` (keep the face, hair, skin, build, age, expression and style; change only what the direction says; the usual framing clause). The route does not pick it.
+2. The browser picks it through `…/front` (the one place a front changes: precondition, stale sheet, person type), then makes the four views from the new front with the same direction.
+
+The button reads "Change the look and views" and its cost is the look plus the sheet; while running it says "Changing the look…", then "Generating the views…". The model is the sheet's model; when that would change what the look works with, the note under the checkbox says so. After the look has changed the checkbox unticks, so the next Regenerate does not change and bill the look again. The new look also stays in the Look step's results.
+
+Failures are said for what they are: the look failed (nothing changed); the look was made but could not be set (it is in the Look step's results); the look changed but the views failed (the sheet is marked out of date, "Generate them again").
+
+**Why.** A direction that changes the outfit changed only the four views, so the look and the views showed different clothes, and panels and video use both.
+
+**Rejected.** Changing a real person's uploaded photo: the edit comes back "generated", and picking it would make a real face read as generic (consent cleared, offered to Seedance), so the route refuses it. Doing both steps in one server request: the front pick already has its own route and checks, and two images in one request crowds `maxDuration`. Merging the Look and Profile sheet steps: considered separately, not done here.
+### D651 — HappyWan takes start and end frames, and Kling 4.0, HappyWan and HappyWan Prime edit videos, each as the same model *(recorded 2026-12-17; refines D635, D483, D566)*
+
+**Decision.** One model in the picker covers all of its fal endpoints; what is connected picks the endpoint.
+- **Frames.** HappyWan and HappyWan Prime with a start or end frame run on fal's image-to-video; with reference images, or neither, on reference-to-video as before. The two cannot be mixed, by the same pair of rules as Seedance's. With a frame the clip takes the frame's shape ("adaptive"). An unassigned image still goes as a reference, so existing nodes run unchanged.
+- **Editing.** The three models join the Edit video tab beside Omni. A model edits when its catalog row has `capabilities.videoEdit` (its resolutions, take length, smallest take and reference limit); Omni keeps its own limits. A take made on one of them starts on that model, any other take on Omni.
+- **Prompt.** The edit names the take and the images as the model reads them: "@Video1" and "@Image1" on Kling 4.0, "Video 1" and "Image 1" on HappyWan.
+- **Sound.** Kling 4.0 keeps the take's own audio (`keep_audio`). HappyWan has no such setting and makes the sound again.
+- **Price.** A new meter, `edit_second`: one second of the take, source and result together, since fal bills both. An edit is reserved and charged on it, and a fal model without it gives no estimate and does not run.
+- Migrations 0122 (prices) and 0123 (rules and capabilities).
+
+**Why.** D635 connected HappyWan through reference-to-video only, so a shot with a fixed opening frame could not use it, and edits could run only on Omni, which takes up to 15 seconds.
+
+**Rejected.**
+- Separate picker entries for each endpoint: the person chooses a model, and the connected images already say which endpoint is meant.
+- Sending a start frame as the first reference when references are also connected: fal does not promise it is used as the opening frame.
+- Editing on H3 Max: fal has no general edit endpoint for it, only single-purpose ones (relight, reframe, recast).
+- Charging an edit as twice the generation seconds: HappyWan Prime and Kling 4.0 bill the source at a different rate.
+### D650 — Website research and the market brand search run on GPT-6.2 Sol *(recorded 2026-12-16; refines D530, D560)*
+
+**Decision.** `websiteResearchPrompt.model` is `gpt-6.2-sol`; the market brand search reads the same constant. The prompts and the `web_search` tool are unchanged. Migrations 0120 and 0121 add its catalog and price rows ($2 input, $0.10 cached input, $10 output per million tokens). A test fails if either call names a model with no row or price.
+
+**Why.** OpenAI shut `gpt-5` down on 2026-12-11, so every brand build with a website failed with a 404. `gpt-6.2-sol` is the replacement OpenAI lists for it, and it supports `web_search`.
+
+**Rejected.** GPT-6.3 Astra: four times the price for a research brief. GPT-6 Luna or GPT-6.1 Terra: cheaper, but their research quality has not been compared, and a hotfix is not the place to find out.
+
+**Originated →** this entry.
 
 ### D652 — A script can start from a template: a guided sequence, no conversation; physical products, Skin first *(recorded 2026-12-09)*
 

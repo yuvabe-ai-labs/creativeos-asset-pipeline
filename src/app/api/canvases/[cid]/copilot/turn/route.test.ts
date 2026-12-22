@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { PICTURE, PROMPT, row, SHOT, shotRow, snapOf } from "@/lib/canvas-copilot/__tests__/fixtures";
+import { PICTURE, PROMPT, row, SHOT, SHOT2, shotRow, snapOf } from "@/lib/canvas-copilot/__tests__/fixtures";
 
 vi.mock("server-only", () => ({}));
 // The route asks the platform to see the turn through after the answer has gone; the tests keep
@@ -100,7 +100,11 @@ describe("POST /api/canvases/[cid]/copilot/turn", () => {
     });
 
     const inserts = vi.mocked(insertCanvasMessages).mock.calls;
-    expect(inserts[0]).toEqual(["cl1", "cv1", "u1", [{ role: "user", content: "warmer light, please", attachments: [{ kind: "image", id: PICTURE, name: "cup.png", url: OURS }] }]]);
+    // The message keeps the node it was sent with, as the message box named it (D647).
+    expect(inserts[0]).toEqual(["cl1", "cv1", "u1", [{
+      role: "user", content: "warmer light, please", attachments: [{ kind: "image", id: PICTURE, name: "cup.png", url: OURS }],
+      card: { kind: "pointed", open: true, nodes: [{ id: PROMPT, handle: expect.stringMatching(/^PR/), label: "Hero prompt" }] },
+    }]]);
     const [reply, card] = inserts[1][3];
     expect(reply).toMatchObject({ role: "assistant", content: "Made the light warmer." });
     expect(card).toEqual({
@@ -140,6 +144,23 @@ describe("POST /api/canvases/[cid]/copilot/turn", () => {
     vi.mocked(openaiAgentModel).mockReturnValue(shotModel);
     const { events } = await send(body({ text: "make it shorter", openNodeId: null }));
     expect(events.find((e) => e.type === "instruction")?.instruction).toMatchObject({ kind: "set_field", nodeId: SHOT, after: "She pours the chai" });
+  });
+
+  // D642: after changing one shot, selecting another and asking again changes the selected one.
+  it("does not let the earlier shot be changed once another shot is selected", async () => {
+    vi.mocked(loadCanvasTurnContext).mockResolvedValue({
+      snap: snapOf([shotRow(SHOT, "She pours the chai", 3), shotRow(SHOT2, "Close on her smile", 4)]), kb: "Brand", script: null, avatars: "",
+    });
+    vi.mocked(listCanvasMessages).mockResolvedValue([
+      { id: "m1", role: "user", content: "rewrite shot 3", card: null, attachments: [], suggestions: [], createdAt: "" },
+      { id: "m2", role: "assistant", content: "I've sent Shot 3's new action to the canvas.", card: null, attachments: [], suggestions: [], createdAt: "" },
+    ]);
+    const wrongShot: AgentModel = async ({ rounds }) => rounds.length === 0
+      ? { text: "", calls: [{ id: "c1", name: "set_shot_action", args: { node: "Shot 3", text: "She sips" } }] }
+      : { text: "Sent.", calls: [] };
+    vi.mocked(openaiAgentModel).mockReturnValue(wrongShot);
+    const { events } = await send(body({ text: "make it shorter", openNodeId: null, selectedIds: [SHOT2] }));
+    expect(events.find((e) => e.type === "instruction")).toBeUndefined();
   });
 
   it("records the model's cost for the agency and client", async () => {

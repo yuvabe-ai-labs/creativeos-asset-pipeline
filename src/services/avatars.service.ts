@@ -115,6 +115,19 @@ class AvatarsService {
     return readJson(res, "Could not generate the image.");
   }
 
+  /** D651 — the current (generated) front changed as `change` says, as ONE new front candidate.
+   *  Not picked: pickFront does that. */
+  async editFront(
+    clientId: string,
+    avatarId: string,
+    body: { modelId: string; change: string; batchId: string },
+  ): Promise<{ candidate: AvatarCandidate; creditsCharged: number; spentCredits: number | null }> {
+    const res = await fetch(`/api/clients/${clientId}/avatars/${avatarId}/front-edit`, {
+      method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body),
+    });
+    return readJson(res, "Could not change the look.");
+  }
+
   async pickFront(clientId: string, avatarId: string, generationId: string): Promise<Avatar> {
     const res = await fetch(`/api/clients/${clientId}/avatars/${avatarId}/front`, {
       method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ generationId }),
@@ -123,11 +136,13 @@ class AvatarsService {
   }
 
   /** D395 — makes the one turnaround sheet and the four views cut from it. `failed` names the
-   *  views when the sheet was made but could not be cut. */
+   *  views when the sheet was made but could not be cut. `guidance` (D650) is the operator's
+   *  optional direction for the views; blank is not sent. */
   async generateSheet(
     clientId: string,
     avatarId: string,
     modelId: string,
+    guidance?: string,
   ): Promise<{
     avatar: Avatar;
     creditsCharged: number;
@@ -135,7 +150,8 @@ class AvatarsService {
     failed: { view: AvatarViewId; label: string; error: string }[];
   }> {
     const res = await fetch(`/api/clients/${clientId}/avatars/${avatarId}/sheet`, {
-      method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ modelId }),
+      method: "POST", headers: JSON_HEADERS,
+      body: JSON.stringify({ modelId, guidance: guidance?.trim() || undefined }),
     });
     return readJson(res, "Could not generate the profile sheet.");
   }

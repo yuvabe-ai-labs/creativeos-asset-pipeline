@@ -30,7 +30,7 @@ export const MARKET_ARCHIVE_WAIT_MS = 10 * 60_000;
 export const MARKET_STALE_AFTER_MS = 45 * 60_000;
 
 /** The three background jobs (Trigger.dev task ids and `background_jobs.kind`). The brand search
- *  is one: a gpt-5 + web_search call runs 1–3 minutes, past the copilot turn route's limit. */
+ *  is one: a web_search call runs 1–3 minutes, past the copilot turn route's limit. */
 export const MARKET_BRANDS_KIND = "market-brands" as const;
 export const MARKET_FETCH_KIND = "market-fetch" as const;
 export const MARKET_DRAFT_KIND = "market-draft" as const;
