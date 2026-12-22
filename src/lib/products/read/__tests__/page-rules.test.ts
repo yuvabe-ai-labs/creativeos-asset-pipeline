@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { skinCategory } from "../../__tests__/fixtures";
 import { emptyDetails } from "../../answers";
@@ -94,5 +96,25 @@ describe("addressWith", () => {
     expect(addressAfterSave("/p", null, "P")).toBe("/p");
     expect(addressAfterSave("/p", "J", "P")).toBe("/p");
     expect(addressAfterSave("/p", null, null)).toBeNull();
+  });
+});
+
+// D681: From a template is its own way in, with no brand KB and no market research behind it, for now.
+describe("the pages that open without a brand KB", () => {
+  const source = (path: string) => readFileSync(join(process.cwd(), "src/app/clients/[id]", path), "utf8");
+  const OPEN = ["scripts/(library)/page.tsx", "scripts/template/page.tsx", "scripts/template/products/[productId]/page.tsx"];
+  const CHECKED = ["scripts/[scriptId]/page.tsx", "avatars/(library)/page.tsx", "avatars/new/page.tsx", "avatars/[avatarId]/page.tsx", "(canvases)/page.tsx"];
+
+  it("the Scripts page and both Add product pages never send anyone to the brand KB", () => {
+    for (const path of OPEN) expect(source(path), path).not.toContain("redirectUnlessKbReady");
+  });
+  it("the Add product pages do not wait for market research either", () => {
+    for (const path of OPEN.slice(1)) expect(source(path), path).not.toContain("scriptsLocked");
+  });
+  it("a script's own page, the avatars and the canvases still need the brand KB", () => {
+    for (const path of CHECKED) expect(source(path), path).toContain("redirectUnlessKbReady(client");
+  });
+  it("writing a new script still needs the brand KB", () => {
+    expect(readFileSync(join(process.cwd(), "src/app/api/clients/[id]/scripts/route.ts"), "utf8")).toContain("if (!isKbReady(client)) return apiError(KB_NOT_READY_MESSAGE, 409)");
   });
 });

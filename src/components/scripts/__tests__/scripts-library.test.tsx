@@ -19,8 +19,8 @@ describe("ScriptsLibrary", () => {
     expect(html.indexOf("From a template")).toBeLessThan(html.indexOf("New script"));
   });
 
-  it("hides From a template while new scripts are locked, or when no category is on", () => {
-    expect(render({ templates: true, locked: true })).not.toContain("From a template");
+  it("shows From a template while new scripts are locked too (D681), and hides it when no category is on", () => {
+    expect(render({ templates: true, locked: true })).toContain('href="/clients/acme/scripts/template"');
     expect(render({ templates: false })).not.toContain("From a template");
     expect(render({})).not.toContain("From a template");
   });

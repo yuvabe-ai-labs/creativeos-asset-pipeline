@@ -19,8 +19,8 @@ type Filter = "all" | ScriptStage;
 export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwritten, feedback, deleteBlocks, locked = false, templates = false }: {
   /** Copilot journey spec §5.3 — new scripts wait for market research approval; a paste does not. */
   locked?: boolean;
-  /** Whether a template category is switched on: From a template shows only then, and only while
-   *  new scripts aren't locked (template reels, slice 2). */
+  /** Whether a template category is switched on: From a template shows only then. It does not wait
+   *  for market research, as new scripts do (D681). */
   templates?: boolean;
   clientId: string;
   clientName: string;
@@ -45,7 +45,7 @@ export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwr
   ];
   const newScript = (
     <div className="flex flex-wrap gap-2">
-      {templates && !locked && <FromTemplateButton clientSlug={clientSlug} />}
+      {templates && <FromTemplateButton clientSlug={clientSlug} />}
       <NewScriptButton clientId={clientId} clientSlug={clientSlug} label={locked ? "Paste a script" : undefined} />
     </div>
   );
