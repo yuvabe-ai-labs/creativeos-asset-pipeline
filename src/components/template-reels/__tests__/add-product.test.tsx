@@ -274,4 +274,11 @@ describe("AddProduct", () => {
     expect(html).toContain('aria-label="Add what a reel may say"');
     expect(html.match(/>You</g)).toHaveLength(1);
   });
+  it("a saved product goes on to its concept and ideas; a new one has no next step until it is added", () => {
+    vi.mocked(useAddProductForm).mockReturnValue(api({ form: filled, category: skinCategory, isNew: false, nextPath: "/clients/acme/scripts/template/products/p1/ideas" }));
+    const html = render();
+    expect(html).toMatch(/<a[^>]*href="\/clients\/acme\/scripts\/template\/products\/p1\/ideas"[^>]*>Next: concept and ideas</);
+    vi.mocked(useAddProductForm).mockReturnValue(api({ form: filled, category: skinCategory, isNew: true, nextPath: null }));
+    expect(render()).not.toContain("Next: concept and ideas");
+  });
 });

@@ -1,0 +1,103 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { details, i1, i2, i3, i4, idea, night, product, skin } from "@/lib/reels/__tests__/fixtures";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("@/hooks/queries/ai-models", () => ({ useAiCatalog: () => ({ isPending: false, data: undefined }) }));
+vi.mock("@/hooks/queries/reels", () => ({ useSketchCredits: () => 12, useStartReels: () => ({ mutate: vi.fn(), isPending: false, error: null }) }));
+vi.mock("@/components/permissions/use-can", () => ({ useCan: () => true }));
+vi.mock("../use-ideas", () => ({ useIdeas: vi.fn() }));
+
+import { useIdeas } from "../use-ideas";
+import { ConceptIdeas } from "../concept-ideas";
+
+type Api = ReturnType<typeof useIdeas>;
+const noop = () => {};
+function api(over: Partial<Api> = {}): Api {
+  return { conceptId: null, pickConcept: noop, stories: "", setStories: noop, ideas: [], ticked: [], toggle: noop, write: noop,
+    writing: false, lines: [], error: null, picks: [], ...over };
+}
+const props = { clientId: "c1", clientSlug: "acme", product, category: skin, concepts: [night], batchId: null, spent: 0 };
+const render = (over: Partial<typeof props> = {}) => renderToStaticMarkup(<ConceptIdeas {...props} {...over} />);
+const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+const count = (markup: string, part: string) => markup.split(part).length - 1;
+
+beforeEach(() => vi.mocked(useIdeas).mockReturnValue(api()));
+
+describe("ConceptIdeas", () => {
+  it("says so, and offers nothing to press, when no concept suits the product", () => {
+    const markup = render({ concepts: [] });
+    expect(text(markup)).toContain("No concept suits this product yet.");
+    expect(markup).not.toContain("<button");
+  });
+  it("shows the concepts, and no idea or checkbox, before Write ideas is pressed", () => {
+    const markup = render();
+    expect(text(markup)).toContain("Night routine");
+    expect(text(markup)).toContain("Each clip is an example, made with another product.");
+    expect(markup).not.toContain('role="checkbox"');
+    expect(text(markup)).not.toContain("Tick up to 3");
+  });
+  it("offers Write ideas only once a concept is picked", () => {
+    expect(text(render())).not.toContain("Write ideas");
+    vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id }));
+    const markup = render();
+    expect(text(markup)).toContain("Write ideas");
+    expect(markup).toContain("One line about a real person or moment.");
+  });
+  it("lists each idea with its angle, place and story, and a box to tick", () => {
+    const told = idea("i5", { story: "My sister before her wedding" });
+    vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1, i2, told], ticked: [i1] }));
+    const markup = render();
+    expect(count(markup, 'role="checkbox"')).toBe(3);
+    expect(count(markup, 'aria-checked="true"')).toBe(1);
+    expect(text(markup)).toContain("Tick up to 3. Each becomes its own reel.");
+    expect(text(markup)).toContain("Concern 1 · Moment 1 · Who 1");
+    expect(text(markup)).toContain("Bathroom mirror");
+    expect(text(markup)).toContain("My sister before her wedding");
+  });
+  it("shows the rule an idea breaks and does not let it be ticked; nor a fourth idea", () => {
+    const broken = idea("bad", { breaks: "No medical claims" });
+    vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1, i2, i3, i4, broken], ticked: [i1, i2, i3] }));
+    const markup = render();
+    expect(text(markup)).toContain("Breaks a rule: No medical claims");
+    expect(count(markup, "data-disabled")).toBe(2); // the fourth idea and the one that breaks a rule
+  });
+  it("shows the cost of the boards beside Next, for the ideas ticked", () => {
+    vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1, i2], ticked: [i1, i2] }));
+    const line = text(render({ spent: 300 }));
+    expect(line).toMatch(/Boards for 2 reels\s*·?\s*144\s*credits/); // 2 reels × 6 shots × 12
+    expect(line).toMatch(/Spent so far\s*·?\s*300\s*credits/);
+    expect(line).toContain("Next: rough boards");
+  });
+  it("does not let Next be pressed with nothing ticked", () => {
+    vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1] }));
+    expect(render()).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Next: rough boards/);
+  });
+  it("says what the writing is doing, and shows its failure with the ideas still on the page", () => {
+    vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1], writing: false, error: "Could not write ideas. Try again.",
+      lines: [{ text: "Could not write ideas. Try again.", state: "failed" }] }));
+    const markup = text(render());
+    expect(markup).toContain("Could not write ideas. Try again.");
+    expect(markup).toContain("Idea i1");
+  });
+  it("links to the product when it has too few answers for ideas, or for five of them", () => {
+    const short = { ...product, details: details({ who: 0, concern: 2, moment: 2 }) };
+    vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, error: 'Add more answers to "Who" on the product to get ideas.',
+      lines: [{ text: 'Add more answers to "Who" on the product to get ideas.', state: "failed" }] }));
+    expect(render({ product: short })).toContain(`href="/clients/acme/scripts/template/products/${product.id}"`);
+    const few = { ...product, details: details({ who: 1, concern: 2, moment: 1 }) };
+    vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1, i2] }));
+    const markup = render({ product: few });
+    expect(text(markup)).toContain("Add more answers to the product for more ideas.");
+    expect(markup).toContain(`href="/clients/acme/scripts/template/products/${product.id}"`);
+    expect(text(render())).not.toContain("Add more answers to the product for more ideas.");
+  });
+  it("uses only the design system's controls", () => {
+    vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1, i2], ticked: [i1] }));
+    const markup = render();
+    for (const tag of markup.match(/<(?:button|textarea|input)\b[^>]*>/g) ?? []) {
+      expect(tag).toMatch(/data-slot="|aria-hidden="true"/); // a Base UI checkbox keeps a hidden input of its own
+    }
+    expect(markup).not.toContain("<select");
+  });
+});

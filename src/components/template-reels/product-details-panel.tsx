@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Clock, Sparkles } from "lucide-react";
 import { ThreadStatusLines } from "@/components/journey/thread-status-lines";
 import { EditableField } from "@/components/nodes/editable-field";
@@ -142,9 +143,10 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
             <div className="flex flex-wrap items-center justify-end gap-2">
               {needsGet}
               <Button variant="outline" disabled={cannotRead} onClick={api.fill}>Fill in details again</Button>
-              <Button disabled={cannotSave} onClick={api.submit}>
+              <Button variant={api.isNew ? "default" : "outline"} disabled={cannotSave} onClick={api.submit}>
                 {api.isNew ? (api.saving ? "Adding…" : "Add product") : api.saving ? "Saving…" : "Save changes"}
               </Button>
+              {api.nextPath && <Button nativeButton={false} render={<Link href={api.nextPath} />}>Next: concept and ideas</Button>}
             </div>
           </div>
         </>
