@@ -108,6 +108,18 @@ describe("refineInstruction", () => {
     expect(out).toMatch(/only the text for that shot/i);
   });
 
+  // D652 — a camera reaches the writer in the shot list, never as a plan field to copy back.
+  it("sends the beats' text without their cameras", () => {
+    const out = refineInstruction({
+      scope: "cut",
+      cutId: "c1",
+      note: "",
+      plan: { beats: [{ cutId: "c1", text: "Keys.", camera: "static" } as { cutId: string; text: string }] },
+    });
+    expect(out).toContain("Keys.");
+    expect(out).not.toContain("static");
+  });
+
   // A one-off steer and a permanent brief are different things. Folding the note into the standing
   // instruction would make "try it darker" part of the shot's definition on every later generate.
   it("puts the note in its own block, only when there is one", () => {
@@ -462,9 +474,9 @@ describe("each model's own rules (D615)", () => {
   });
 
   it("bumps every prompt id", () => {
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@28");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@25");
-    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@24");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@29");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@26");
+    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@25");
   });
 });
 
@@ -478,7 +490,7 @@ describe("D619 mentions", () => {
       expect(s).toContain("never linked to the name of a person in the shot");
     }
     expect(referenceIdentificationBlock("timecode")).toContain("never a pronoun");
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@28");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@29");
   });
 
   it("holds each mention to the attached handles, after the text", () => {

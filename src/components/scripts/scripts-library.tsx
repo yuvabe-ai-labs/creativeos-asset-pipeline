@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
+import { CreditsUsed } from "@/components/shared/credits-used";
 import { cn } from "@/lib/utils";
 import type { Script } from "@/lib/scripts/schema";
 import type { UnwrittenScript } from "@/lib/scripts/copilot/schema";
@@ -16,7 +17,9 @@ type Filter = "all" | ScriptStage;
 
 // Spec 1 §3, with spec 2's New script and the scripts the copilot has not written yet, and spec 4's
 // client-feedback count on each card.
-export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwritten, feedback, deleteBlocks, locked = false, templates = false }: {
+export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwritten, feedback, deleteBlocks, scriptingCredits = 0, locked = false, templates = false }: {
+  /** D653 — credits spent on scripting across all this client's scripts (the brand total). */
+  scriptingCredits?: number;
   /** Copilot journey spec §5.3 — new scripts wait for market research approval; a paste does not. */
   locked?: boolean;
   /** Whether a template category is switched on: From a template shows only then, and only while
@@ -63,7 +66,10 @@ export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwr
             </p>
           )}
         </div>
-        {newScript}
+        <div className="flex items-center gap-4">
+          <CreditsUsed credits={scriptingCredits} label="Scripting Consumption" />
+          {newScript}
+        </div>
       </header>
 
       {scripts.length === 0 && unwritten.length === 0 ? (

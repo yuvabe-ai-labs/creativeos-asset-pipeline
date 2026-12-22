@@ -390,7 +390,52 @@ export async function sumAvatarCredits(avatarId: string): Promise<number> {
     .eq("avatar_id", avatarId)
     .eq("status", "succeeded");
   if (error) throw error;
-  return ((data ?? []) as { credits_charged: number | null }[]).reduce(
+  return sumCharged(data);
+}
+
+/**
+ * D653 — what scripting has cost this client: every settled run owned by one of its scripts
+ * (storyboard panels, location plates), across all its scripts. The brand total shown on the
+ * Scripts page; a canvas counts only its own nodes. Writing a script is record-only (D560), so it
+ * adds nothing. Avatars are not counted here.
+ */
+export async function sumScriptingCredits(clientId: string): Promise<number> {
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase
+    .from("generations")
+    .select("credits_charged")
+    .eq("client_id", clientId)
+    .not("script_id", "is", null)
+    .is("node_id", null)
+    .eq("status", "succeeded")
+    .eq("record_only", false);
+  if (error) throw error;
+  return sumCharged(data);
+}
+
+/**
+ * D654 — what avatars have cost this client: every settled run owned by one of its avatars (face,
+ * profile sheet, edits, voice previews), across all its avatars. The brand total shown on the
+ * Avatars page, beside the scripting total on the Scripts page (D653). A run has one owner, so an
+ * avatar made while scripting counts here and never under scripting.
+ */
+export async function sumClientAvatarCredits(clientId: string): Promise<number> {
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase
+    .from("generations")
+    .select("credits_charged")
+    .eq("client_id", clientId)
+    .not("avatar_id", "is", null)
+    .is("node_id", null)
+    .eq("status", "succeeded")
+    .eq("record_only", false);
+  if (error) throw error;
+  return sumCharged(data);
+}
+
+/** Settled credits over ledger rows; a row from before the credit system has none and counts 0. */
+function sumCharged(rows: unknown[] | null): number {
+  return ((rows ?? []) as { credits_charged: number | null }[]).reduce(
     (sum, row) => sum + (row.credits_charged ?? 0),
     0,
   );

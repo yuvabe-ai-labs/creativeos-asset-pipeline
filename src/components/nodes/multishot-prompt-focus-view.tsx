@@ -71,6 +71,7 @@ import {
   planIsDirty,
   planCoverage,
   setBeatText,
+  setBeatCamera,
   type MultishotPlan,
   asViewablePlan,
 } from "@/lib/nodes/multishot-plan";
@@ -324,10 +325,12 @@ export function MultishotPromptFocusView({
     return planDraft.beats.map((b) => {
       const seconds = secondsById.get(b.cutId);
       // A beat whose cut is gone has no timing to show — rendering 0–0s invented one (BUG-006).
-      if (seconds === undefined) return { cutId: b.cutId, text: b.text, from: null, to: null };
+      if (seconds === undefined) {
+        return { cutId: b.cutId, text: b.text, camera: b.camera, cameraAt: b.cameraAt, from: null, to: null };
+      }
       const from = at;
       at += seconds;
-      return { cutId: b.cutId, text: b.text, from, to: at };
+      return { cutId: b.cutId, text: b.text, camera: b.camera, cameraAt: b.cameraAt, from, to: at };
     });
   }, [planDraft, cuts]);
 
@@ -649,6 +652,12 @@ export function MultishotPromptFocusView({
 
   function updateBeat(cutId: string, v: string) {
     setPlanDraft((prev) => (prev ? setBeatText(prev, cutId, v) : prev));
+  }
+
+  // D652 — same updater form as updateBeat, for the same reason. D656 — `at` is where the shot's
+  // camera chip sits in its text (display only); the move itself is saved and sent as before.
+  function updateBeatCamera(cutId: string, camera: string | null, at: number | null) {
+    setPlanDraft((prev) => (prev ? setBeatCamera(prev, cutId, camera, at) : prev));
   }
 
   function toggleSlice(key: KBSliceKey) {
@@ -1130,6 +1139,9 @@ export function MultishotPromptFocusView({
 
                               dialect={beatDialect}
                               onChange={(v) => updateBeat(beat.cutId, v)}
+                              camera={beat.camera}
+                              cameraAt={beat.cameraAt}
+                              onCameraChange={(c, at) => updateBeatCamera(beat.cutId, c, at)}
                               onRerun={() => runRefine("cut", { cutId: beat.cutId })}
                               onRefine={(note) => runRefine("cut", { cutId: beat.cutId, note })}
                               mentionables={planMentions}
