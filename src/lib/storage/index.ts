@@ -34,6 +34,7 @@ import {
   pathForAvatarGenerated,
   pathForScriptPanel,
   pathForReelSketch,
+  pathForReelClip,
   pathForScriptAsset,
   pathForScriptHouseStyle,
   pathForAvatarVoicePreview,
@@ -643,6 +644,18 @@ export async function uploadReelSketch(args: {
   contentType: string;
 }): Promise<UploadResult> {
   return _upload(pathForReelSketch(args), args.body, args.contentType);
+}
+
+/** D702 — a reel's finished clip, downloaded from the provider when its run completes. */
+export async function uploadReelClip(args: {
+  clientId: string;
+  reelId: string;
+  generationId: string;
+  body: Buffer;
+  contentType: string;
+}): Promise<UploadResult> {
+  const path = pathForReelClip({ ...args, ext: extForContentType(args.contentType) });
+  return _upload(path, args.body, args.contentType);
 }
 
 /** D658 — a signed upload for a concept's example video (Admin › Templates). */

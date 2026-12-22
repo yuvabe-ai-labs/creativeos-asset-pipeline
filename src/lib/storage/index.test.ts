@@ -27,6 +27,7 @@ import {
   uploadImageGen,
   uploadImageGenMask,
   uploadVideoGen,
+  uploadReelClip,
   uploadClientLogo,
   uploadBrandImage,
   uploadKBDocument,
@@ -109,6 +110,13 @@ describe("uploadVideoGen", () => {
     expect(result.path).toBe(
       "clients/c1/canvases/ca1/nodes/n1/video-gen/output__2026-06-30T14-23-45-678Z.mp4",
     );
+  });
+});
+
+describe("uploadReelClip", () => {
+  it("stores a reel's clip under the reel, with the extension of its type", async () => {
+    const result = await uploadReelClip({ clientId: "c1", reelId: "r1", generationId: "g1", body: Buffer.from("vid"), contentType: "video/mp4" });
+    expect(result.path).toBe("clients/c1/reels/r1/clips/g1.mp4");
   });
 });
 

@@ -143,6 +143,8 @@ export type GenerationRow = {
   avatar_id: string | null;
   // D338 — set for a storyboard panel (migration 0053). Optional so older literals still type.
   script_id?: string | null;
+  // D702 — set for a reel's sketch or clip (migrations 0127, 0128). Optional so older literals still type.
+  reel_id?: string | null;
   org_id: string; // RLS backstop (D78), added in migration 0014
   client_id: string | null; // forward-looking, added in 0016 — nullable, not backfilled
   type: "image" | "video" | "prompt" | "voice" | "dub" | "lipsync" | "transcribe" | "edit" | RecordOnlyType;

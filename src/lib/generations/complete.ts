@@ -16,6 +16,7 @@ import { readVideoEdit, plainVideoEditFailure } from "@/lib/video-edit/record";
 import { readVoiceChange } from "@/lib/voice-change/source";
 import { isVoicePreviewGeneration } from "@/lib/avatars/voice-preview";
 import { completeAvatarVoicePreview } from "@/lib/avatars/complete-voice-preview";
+import { completeReelClip } from "@/lib/reels/clip/complete";
 import { imageChargeUsd } from "@/lib/ai-models/image-price";
 import { IMAGE_GENERATION_FAILED_MESSAGE, plainImageFailure } from "@/lib/image-gen/failure-copy";
 import type { ImageGenerationSucceeded } from "@/lib/image-gen/run-task";
@@ -186,6 +187,11 @@ export async function completeGeneration(
   // settlement. The Studio's images (D291) finish inside their own request and never arrive
   // here, so anything else is dropped the same defensive way as the org-mismatch backstop below.
   if (!generation.node_id) {
+    // D702 — a reel's video: its sketches finish inside their own run, so here it is always a clip.
+    if (generation.reel_id) {
+      await completeReelClip(generation, input, { failAndRefund });
+      return;
+    }
     if (isVoicePreviewGeneration(generation)) {
       await completeAvatarVoicePreview(generation, input);
       return;

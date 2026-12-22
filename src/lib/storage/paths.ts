@@ -381,6 +381,12 @@ export function pathForReelSketch(args: { clientId: string; reelId: string; shot
   return `clients/${args.clientId}/reels/${args.reelId}/sketches/${args.shotId}/${name}`;
 }
 
+/** D702 — a reel's finished clip, named by the run that made it: a repeated delivery of the same
+ *  run writes the same file again rather than a second one. */
+export function pathForReelClip(args: { clientId: string; reelId: string; generationId: string; ext: string }): string {
+  return `clients/${args.clientId}/reels/${args.reelId}/clips/${args.generationId}.${args.ext}`;
+}
+
 // ── Reel templates (D658) ──────────────────────────────────────────────
 // A concept's example video. The first platform-level paths: a template belongs to no client,
 // so these do not sit under `clients/`.
