@@ -1,6 +1,6 @@
 # Two or more people talking in one clip
 
-Status: design, 21 Dec 2026. ADR: D657 in roadmap §7.
+Status: design, 21 Dec 2026. ADR: D682 in roadmap §7.
 Prototype (four directions, A to D, in a copy of the platform screen): design folder
 `CreativeOS/MultiCharacterDialogue/dialogue-prototype.html`.
 

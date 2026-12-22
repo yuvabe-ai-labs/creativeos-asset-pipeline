@@ -16,7 +16,7 @@ React, Base UI shadcn primitives, Vitest.
 
 **Spec:** [2026-12-21-multi-character-dialogue-design.md](../specs/2026-12-21-multi-character-dialogue-design.md)
 §4 ("Several avatars on one script", "In this shot, per person", "How the default is worked out"),
-§11, §13. ADR D657. Plans 2 (the writer) and 3 (editing) follow; `VoLine.castId` belongs to plan 2,
+§11, §13. ADR D682. Plans 2 (the writer) and 3 (editing) follow; `VoLine.castId` belongs to plan 2,
 where the writer first reads it.
 
 ## Global Constraints
@@ -104,7 +104,7 @@ import { inShotDefault, inShotWhyText, listLabels, mentionsName, type ShotOnScre
 const shot = (label: string | null, onScreen: string[] | null, text = "", speaker: string | null = null): ShotOnScreen =>
   ({ label, onScreen, speaker, text });
 
-describe("inShotDefault (D657)", () => {
+describe("inShotDefault (D682)", () => {
   it("is on when the avatar is not linked to a cast member", () => {
     expect(inShotDefault({ castId: null, name: "Ramya", shots: [shot("S1", [])] }))
       .toEqual({ inShot: true, why: { kind: "unlinked" } });
@@ -176,7 +176,7 @@ Expected: FAIL, "Failed to resolve import ../in-shot".
 
 ```ts
 // src/lib/avatars/in-shot.ts
-// D657 — whether a person is in a prompt node's shot by default, from the saved script, by cast id.
+// D682 — whether a person is in a prompt node's shot by default, from the saved script, by cast id.
 // Pure and browser-safe: the People list and the request both call it, so the switch shows what is
 // sent. Off ONLY when certain; anything unsure is on, because a face missing from a shot the person
 // is in gives the wrong person, which is worse than an extra face.
@@ -254,7 +254,7 @@ Expected: PASS, 13 tests.
 
 ```bash
 git add src/lib/avatars/in-shot.ts src/lib/avatars/__tests__/in-shot.test.ts
-git commit -m "feat(avatars): In this shot default from the script's on-screen lists (D657)"
+git commit -m "feat(avatars): In this shot default from the script's on-screen lists (D682)"
 ```
 
 ---
@@ -303,7 +303,7 @@ const doc = {
   ],
 };
 
-describe("scriptPeopleMap (D657)", () => {
+describe("scriptPeopleMap (D682)", () => {
   it("keeps valid cast entries and maps canvas shots to script shots by label", () => {
     const map = scriptPeopleMap(["S1", "S2", "S3"], doc)!;
     expect(map.cast).toEqual([
@@ -348,7 +348,7 @@ Expected: FAIL, "Failed to resolve import ../script-people-map".
 
 ```ts
 // src/lib/scripts/script-people-map.ts
-// D657 — who the saved script puts in each shot, by cast id, keyed to the CANVAS Script node's shot
+// D682 — who the saved script puts in each shot, by cast id, keyed to the CANVAS Script node's shot
 // index (the index a Shot's or Multishot's `seededFrom.shotIndexes` holds). Pure: the canvas-wide
 // read (browser) and the per-node read (server) both build it here, so they cannot disagree.
 import { shotLabel } from "@/lib/scripts/storyboard";
@@ -445,12 +445,12 @@ async function load(clientId: string, filter: { canvasId: string } | { scriptNod
   return out;
 }
 
-/** D657 — every Script node on the canvas that came from a saved script: its cast and who is on screen. */
+/** D682 — every Script node on the canvas that came from a saved script: its cast and who is on screen. */
 export function listScriptPeopleForCanvas(canvasId: string, clientId: string): Promise<Record<string, ScriptPeopleMap>> {
   return load(clientId, { canvasId });
 }
 
-/** D657 — the same for one Script node, for a request. Null when it did not come from a saved script. */
+/** D682 — the same for one Script node, for a request. Null when it did not come from a saved script. */
 export async function getScriptNodePeople(scriptNodeId: string, clientId: string): Promise<ScriptPeopleMap | null> {
   return (await load(clientId, { scriptNodeId }))[scriptNodeId] ?? null;
 }
@@ -465,7 +465,7 @@ Check the import path of `createServerSupabase` against `src/lib/db/scripts.ts` 
 import { listScriptPeopleForCanvas } from "@/lib/db/script-people";
 import { apiOk, withCanvas, withTryCatch } from "@/lib/api/route-helpers";
 
-// D657 — who each script on this canvas puts in each shot, and its cast's avatars. One request per
+// D682 — who each script on this canvas puts in each shot, and its cast's avatars. One request per
 // open canvas, whatever its size; refreshed only when a script lands or a cast member is linked.
 export async function GET(req: Request, { params }: { params: Promise<{ cid: string }> }) {
   const { cid } = await params;
@@ -501,7 +501,7 @@ import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { scriptPeopleService } from "@/services/script-people.service";
 
-// D657 — loaded ONCE per canvas by the canvas itself; every prompt node reads the cache. A failed
+// D682 — loaded ONCE per canvas by the canvas itself; every prompt node reads the cache. A failed
 // read leaves the switches on their unsure default (on), never off.
 export const scriptPeopleKeys = {
   canvas: (canvasId: string) => ["script-people", canvasId] as const,
@@ -535,7 +535,7 @@ export function useRefreshScriptPeople(canvasId: string) {
 In `src/components/canvas/canvas.tsx`, under `useLoadPictureNames(canvasId);`:
 
 ```tsx
-  // D657 — who each script puts in each shot: one request for the whole canvas.
+  // D682 — who each script puts in each shot: one request for the whole canvas.
   useLoadScriptPeople(canvasId);
 ```
 
@@ -550,7 +550,7 @@ Expected: no errors.
 
 ```bash
 git add src/lib/scripts/script-people-map.ts src/lib/scripts/__tests__/script-people-map.test.ts src/lib/db/script-people.ts "src/app/api/canvases/[cid]/script-people/route.ts" src/services/script-people.service.ts src/hooks/queries/script-people.ts src/components/canvas/canvas.tsx
-git commit -m "feat(scripts): who each script puts in each shot, read once per canvas (D657)"
+git commit -m "feat(scripts): who each script puts in each shot, read once per canvas (D682)"
 ```
 
 ---
@@ -599,7 +599,7 @@ const shots: ShotOnScreen[] = [
 const ram: ScriptAvatar = { avatarNodeId: "n-ram", avatarId: "a-ram", name: "Ram" };
 const ramya: ScriptAvatar = { avatarNodeId: "n-ramya", avatarId: "a-ramya", name: "Ramya" };
 
-describe("resolveShotPeople (D657)", () => {
+describe("resolveShotPeople (D682)", () => {
   it("gives each script avatar its cast member and default, lead first", () => {
     const out = resolveShotPeople({ avatars: [ram, ramya], people, shots, promptData: {} });
     expect(out.map((p) => [p.avatarNodeId, p.castId, p.isLead, p.status, p.inShot])).toEqual([
@@ -662,7 +662,7 @@ Append to `src/lib/avatars/__tests__/presenter.test.ts`:
 ```ts
 import { seededShots } from "../presenter";
 
-describe("seededShots (D657)", () => {
+describe("seededShots (D682)", () => {
   it("reads a Multishot's script, shot indexes and cut count", () => {
     expect(seededShots([{ nodeId: "m", type: "multishot", data: { seededFrom: { scriptNodeId: "s", shotIndexes: [4, 5] }, cuts: [{}, {}, {}] } }]))
       .toEqual({ scriptNodeId: "s", shotIndexes: [4, 5], positions: 3 });
@@ -684,7 +684,7 @@ file; if it has none, build plain `{ id, type, position: { x: 0, y: 0 }, data }`
 ```ts
 import { scriptAvatarNodes } from "../canvas";
 
-describe("scriptAvatarNodes (D657)", () => {
+describe("scriptAvatarNodes (D682)", () => {
   it("lists every avatar connected to the script, newest edge first", () => {
     const nodes = [
       { id: "s", type: "script", position: { x: 0, y: 0 }, data: {} },
@@ -707,7 +707,7 @@ Expected: FAIL, missing `../people`, `seededShots` and `scriptAvatarNodes`.
 
 ```ts
 // src/lib/avatars/people.ts
-// D657 — the people of a prompt node's shot: every avatar the script brings, each joined to its cast
+// D682 — the people of a prompt node's shot: every avatar the script brings, each joined to its cast
 // member by avatar id, with the In this shot default and the operator's choice. Pure: the server
 // (getPromptUpstream, the Seedance voice) and the browser (useShotPeople) call it with the same data.
 import { inShotDefault, listLabels, type InShotWhy, type ShotOnScreen } from "./in-shot";
@@ -716,7 +716,7 @@ import type { ScriptPeopleMap } from "@/lib/scripts/script-people-map";
 
 export type ScriptAvatar = { avatarNodeId: string; avatarId: string; name: string };
 /** used: sent when in the shot. duplicate: another avatar of the same cast member is newer.
- *  noCast: the script has no saved cast, so only its newest avatar is used (as before D657). */
+ *  noCast: the script has no saved cast, so only its newest avatar is used (as before D682). */
 export type PersonStatus = "used" | "duplicate" | "noCast";
 export type ShotPerson = {
   avatarNodeId: string;
@@ -787,7 +787,7 @@ export function peopleInShot(people: ShotPerson[]): ShotPerson[] {
   return people.filter((p) => p.status === "used" && p.inShot);
 }
 
-/** D657 — a person switched off who has a line on camera in these shots: the line goes off-screen. */
+/** D682 — a person switched off who has a line on camera in these shots: the line goes off-screen. */
 export function lineOffWarning(person: ShotPerson, shots: ShotOnScreen[]): string | null {
   if (person.inShot || !person.castId) return null;
   const labels = shots
@@ -803,7 +803,7 @@ export function lineOffWarning(person: ShotPerson, shots: ShotOnScreen[]): strin
 Below `seedingScriptId` (`src/lib/avatars/presenter.ts:18-25`):
 
 ```ts
-/** D657 — the script shots the prompt node's Shot or Multishot came from, and how many shots the
+/** D682 — the script shots the prompt node's Shot or Multishot came from, and how many shots the
  *  node has: a Multishot's cut count (cuts added by hand have no script shot), a Shot's indexes. */
 export function seededShots(rows: readonly PresenterRowInput[]): { scriptNodeId: string; shotIndexes: number[]; positions: number } | null {
   for (const row of rows) {
@@ -823,7 +823,7 @@ export function seededShots(rows: readonly PresenterRowInput[]): { scriptNodeId:
 Beside `presenterEdge` (`src/lib/avatars/canvas.ts:81`); Task 6 removes the old helpers once nothing uses them.
 
 ```ts
-/** D657 — every avatar connected to the script, newest edge first. A script has one avatar per cast
+/** D682 — every avatar connected to the script, newest edge first. A script has one avatar per cast
  *  member; which avatar is whom is decided by `resolveShotPeople`, not here. */
 export function scriptAvatarNodes(scriptId: string, nodes: readonly AppNode[], edges: readonly Edge[]): Array<{ avatarNodeId: string; avatarId: string }> {
   const byId = new Map(nodes.filter((n) => n.type === "avatar").map((n) => [n.id, n]));
@@ -847,7 +847,7 @@ Expected: PASS.
 
 ```bash
 git add src/lib/avatars/people.ts src/lib/avatars/presenter.ts src/lib/avatars/canvas.ts src/lib/avatars/__tests__/people.test.ts src/lib/avatars/__tests__/presenter.test.ts src/lib/avatars/__tests__/canvas.test.ts
-git commit -m "feat(avatars): the people of a shot, one per cast member, with a choice each (D657)"
+git commit -m "feat(avatars): the people of a shot, one per cast member, with a choice each (D682)"
 ```
 
 ---
@@ -884,7 +884,7 @@ In `src/lib/avatars/__tests__/presenter-server.test.ts`:
 Then add:
 
 ```ts
-describe("several people from one script (D657)", () => {
+describe("several people from one script (D682)", () => {
   const ram = makeAvatar({ id: "a-ram", name: "Ram" });
   const ramya = makeAvatar({ id: "a-ramya", name: "Ramya" });
   const multishot = {
@@ -946,7 +946,7 @@ Expected: FAIL (missing exports `getScriptAvatarSources`, `loadShotPeople`).
 - [ ] **Step 3: Replace `getScriptPresenterSource` in `src/lib/db/presenter.ts`**
 
 ```ts
-/** D657 — every avatar connected to the Script node, newest edge first. Which one is whom is the
+/** D682 — every avatar connected to the Script node, newest edge first. Which one is whom is the
  *  cast's call (`resolveShotPeople`); a script with no saved cast still uses only the first. */
 export async function getScriptAvatarSources(scriptNodeId: string): Promise<Array<{ avatarNodeId: string; avatarId: string }>> {
   const supabase = createServerSupabase();
@@ -975,9 +975,9 @@ Replace `ShotPresenter`, `loadPresenterForPromptNode` and `withPresenterRow` (li
 ```ts
 export type ShotPersonWithAvatar = ShotPerson & { avatar: Avatar };
 
-/** D657 — the people the script that seeded this prompt node's Shot or Multishot brings, with the
+/** D682 — the people the script that seeded this prompt node's Shot or Multishot brings, with the
  *  In this shot default and the operator's choice. A failed read of the script's people is unsure,
- *  never "nobody": it falls back to the newest avatar, in the shot (as before D657). */
+ *  never "nobody": it falls back to the newest avatar, in the shot (as before D682). */
 export async function loadShotPeople(promptNodeId: string, ups: readonly UpstreamOutput[]): Promise<ShotPersonWithAvatar[]> {
   const seeded = seededShots(ups);
   if (!seeded) return [];
@@ -1025,7 +1025,7 @@ In `getPromptUpstream` (line 79):
 In `presenterVoiceForSeedance` (lines 155-157):
 
 ```ts
-  // D657 §12 — a voice is applied for one speaker only: with two people in the shot, the model's own
+  // D682 §12 — a voice is applied for one speaker only: with two people in the shot, the model's own
   // voices are kept until applying several is decided.
   const inShot = peopleInShot(await loadShotPeople(promptNodeId, promptUps)) as ShotPersonWithAvatar[];
   if (inShot.length !== 1) return null;
@@ -1051,7 +1051,7 @@ switch it to `loadShotPeople` in this task.
 
 ```bash
 git add src/lib/db/presenter.ts src/lib/avatars/presenter-server.ts src/lib/avatars/__tests__/presenter-server.test.ts
-git commit -m "feat(avatars): a prompt sends every person the script puts in its shot (D657)"
+git commit -m "feat(avatars): a prompt sends every person the script puts in its shot (D682)"
 ```
 
 ---
@@ -1078,7 +1078,7 @@ git commit -m "feat(avatars): a prompt sends every person the script puts in its
 In `src/hooks/queries/avatars.ts`, beside `useAvatar`:
 
 ```ts
-/** D657 — several avatars by id, each its own cached detail (the same key as `useAvatar`), so a
+/** D682 — several avatars by id, each its own cached detail (the same key as `useAvatar`), so a
  *  canvas makes one request per distinct avatar, never one per node. Missing ones are left out. */
 export function useAvatarsById(clientId: string, ids: string[]): Map<string, Avatar> {
   const queryClient = useQueryClient();
@@ -1121,7 +1121,7 @@ export type ShotPersonView = ShotPerson & { avatar: Avatar };
 
 const EMPTY = { people: [] as ShotPersonView[], shots: [] as ShotOnScreen[] };
 
-// D657 — the people of a prompt node's shot, read from the canvas and the canvas-wide script people
+// D682 — the people of a prompt node's shot, read from the canvas and the canvas-wide script people
 // query, through the same pure rules the request uses (`resolveShotPeople`), so the People list and
 // the faces show what generation sends. Makes no request of its own.
 export function useShotPeople(promptNodeId: string | null | undefined): { people: ShotPersonView[]; shots: ShotOnScreen[] } {
@@ -1177,7 +1177,7 @@ export function useShotPeople(promptNodeId: string | null | undefined): { people
 import { useShotPeople } from "@/hooks/use-shot-people";
 import { peopleInShot } from "@/lib/avatars/people";
 
-// D299, D657 — on a prompt card, a small face for each person in this shot, so the canvas shows who
+// D299, D682 — on a prompt card, a small face for each person in this shot, so the canvas shows who
 // each shot carries without opening it.
 export function PresenterFace({ promptNodeId }: { promptNodeId: string }) {
   const { people } = useShotPeople(promptNodeId);
@@ -1269,7 +1269,7 @@ Expected: PASS.
 
 ```bash
 git add src/hooks/queries/avatars.ts src/hooks/use-shot-people.ts src/hooks/use-shot-presenter.ts src/components/nodes/presenter-face.tsx src/components/nodes/multishot-prompt-node.tsx src/hooks/use-mention-upstream.ts src/components/nodes/video-gen-focus-view.tsx
-git commit -m "feat(canvas): prompt cards and mentions show every person in the shot (D657)"
+git commit -m "feat(canvas): prompt cards and mentions show every person in the shot (D682)"
 ```
 
 ---
@@ -1302,7 +1302,7 @@ import { inShotWhyText } from "@/lib/avatars/in-shot";
 import { lineOffWarning, readPeopleSwitches } from "@/lib/avatars/people";
 import type { ShotOnScreen } from "@/lib/avatars/in-shot";
 
-// D657 — who is in this shot: one row per person the script brings, each with its own switch. The
+// D682 — who is in this shot: one row per person the script brings, each with its own switch. The
 // default comes from the script (inShotWhyText says why); a hand choice is stored per person and
 // "Use the script's" clears it. Replaces the single presenter switch (D299, D438) on every screen.
 export function ShotPeople({ promptNodeId }: { promptNodeId: string }) {
@@ -1398,7 +1398,7 @@ the face chips on the card follow.
 
 ```bash
 git add src/components/nodes/shot-people.tsx src/components/nodes/presenter-switch.tsx src/components/nodes/prompt-focus-shell.tsx src/components/nodes/prompt-focus-view.tsx
-git commit -m "feat(canvas): a People list with an In this shot switch per person (D657)"
+git commit -m "feat(canvas): a People list with an In this shot switch per person (D682)"
 ```
 
 ---
@@ -1422,7 +1422,7 @@ In `src/lib/canvas-store.test.ts`, replace the test(s) asserting that a second a
 first (search `PRESENTER_REPLACED_MESSAGE` / `replaced`) with:
 
 ```ts
-it("keeps every avatar connected to a script (D657)", () => {
+it("keeps every avatar connected to a script (D682)", () => {
   // build a store with a script node "s" and avatar nodes "n1" and "n2", as the neighbouring tests do
   store.getState().connectNodes("n1", "s");
   store.getState().connectNodes("n2", "s");
@@ -1507,7 +1507,7 @@ Rewrite `src/components/nodes/script-presenter.tsx` around one hook that resolve
 people the same way prompt nodes do (no shots: the Script node only needs who is whom):
 
 ```tsx
-/** D657 — every avatar connected to the script, joined to its cast. No request of its own. */
+/** D682 — every avatar connected to the script, joined to its cast. No request of its own. */
 function useScriptCast(scriptId: string) {
   const clientId = useClientId();
   const nodes = useCanvasStore((s) => s.nodes);
@@ -1565,7 +1565,7 @@ picker, and linking it moves it into the cast.
 
 ```bash
 git add src/lib/avatars/canvas.ts src/lib/avatars/__tests__/canvas.test.ts src/lib/canvas-store.ts src/lib/canvas-store.test.ts src/hooks/use-add-avatar-node.ts src/hooks/use-add-script-node.ts src/components/nodes/script-presenter.tsx
-git commit -m "feat(canvas): a script keeps one avatar per cast member (D657)"
+git commit -m "feat(canvas): a script keeps one avatar per cast member (D682)"
 ```
 
 ---
@@ -1574,7 +1574,7 @@ git commit -m "feat(canvas): a script keeps one avatar per cast member (D657)"
 
 **Files:**
 - Modify: `docs/superpowers/specs/2026-12-21-multi-character-dialogue-design.md` (the shot-label wording)
-- Modify: `docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md` (D657: D479 and D298 refined)
+- Modify: `docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md` (D682: D479 and D298 refined)
 
 - [ ] **Step 1: Check the rule against production, as code now has it**
 
@@ -1590,7 +1590,7 @@ query production again without asking.
 - Spec §4 "In this shot, per person" table: shot numbers are the script's labels ("On screen in S1
   and S3, from the script"), as in the Global Constraints.
 - Spec §4: directly wired avatars show in the rail's input list, not repeated in People (Task 6).
-- D657: add "Refines D298 and D479: connecting an avatar to a script no longer replaces another, and
+- D682: add "Refines D298 and D479: connecting an avatar to a script no longer replaces another, and
   the rest of the cast lands connected." and to **Rejected**: "Keeping 'Change' on the Script node's
   avatar: with several people, Remove and Add do it."
 
@@ -1610,7 +1610,7 @@ Expected: no errors.
 
 ```bash
 git add docs/superpowers/specs/2026-12-21-multi-character-dialogue-design.md docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md
-git commit -m "docs(spec): plan 1 as built: labels, rail inputs, D298 and D479 refined (D657)"
+git commit -m "docs(spec): plan 1 as built: labels, rail inputs, D298 and D479 refined (D682)"
 ```
 
 ---
