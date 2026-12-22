@@ -8,5 +8,5 @@ import type { ReadJobInput, ReadStatus } from "./types";
 export async function getProductReadStatus(jobId: string, clientId: string): Promise<ReadStatus | null> {
   const job = await getJob<ReadJobInput, ProductRead>(jobId);
   if (!job || job.kind !== PRODUCT_READ_JOB_KIND || job.client_id !== clientId) return null;
-  return { status: job.status, phase: job.phase_message, error: job.error, read: job.status === "succeeded" ? job.result : null, pictures: job.input?.pictures ?? [] };
+  return { status: job.status, phase: job.phase_message, error: job.error, read: job.status === "succeeded" ? job.result : null, pictures: job.input?.pictures ?? [], hasPage: Boolean(job.input?.pageJobId) };
 }

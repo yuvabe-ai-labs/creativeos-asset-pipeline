@@ -40,8 +40,8 @@ export const productsService = {
     });
   },
 
-  async startReading(clientId: string, pictures: string[]): Promise<{ jobId: string }> {
-    const res = await fetch(`${base(clientId)}/readings`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ pictures }) });
+  async startReading(clientId: string, body: { pictures: string[]; pageJobId: string | null }): Promise<{ jobId: string }> {
+    const res = await fetch(`${base(clientId)}/readings`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
     return readJson(res, "Couldn't start filling in the details. Try again.");
   },
 

@@ -48,7 +48,7 @@ describe("readingStarting", () => {
 });
 
 describe("mayStartReading", () => {
-  const ok = { starting: false, live: false, pictures: 1, uploading: false };
+  const ok = { starting: false, live: false, pictures: 1, uploading: false, pageLive: false };
   it("allows a reading with a picture in and nothing else going on", () => {
     expect(mayStartReading(ok)).toBe(true);
   });
@@ -59,6 +59,7 @@ describe("mayStartReading", () => {
   it("waits for a picture, and for every upload to finish", () => {
     expect(mayStartReading({ ...ok, pictures: 0 })).toBe(false);
     expect(mayStartReading({ ...ok, uploading: true })).toBe(false);
+    expect(mayStartReading({ ...ok, pageLive: true })).toBe(false); // the page is still being read: its words are not ready
   });
 });
 

@@ -116,9 +116,9 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
       : categories.some((c) => c.id === read.categoryId) ? null : unsupportedLine(categories.filter((c) => c.active).map((c) => c.name));
 
   function fill() {
-    if (!mayStartReading({ starting, live, pictures: form.pictures.length, uploading: pictures.uploading })) return;
+    if (!mayStartReading({ starting, live, pictures: form.pictures.length, uploading: pictures.uploading, pageLive: false })) return;
     startedFrom.current = form;
-    start.mutate(form.pictures.map((p) => p.url), {
+    start.mutate({ pictures: form.pictures.map((p) => p.url), pageJobId: form.page?.jobId ?? null }, {
       onSuccess: ({ jobId: next }) => {
         startedHere.current.add(next);
         setPendingStart({ job: next, from: address.current });

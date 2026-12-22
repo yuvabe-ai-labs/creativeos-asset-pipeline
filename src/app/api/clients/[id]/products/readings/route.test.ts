@@ -9,7 +9,8 @@ vi.mock("@/lib/dal", () => ({
 vi.mock("@/lib/auth/impersonation", () => ({ resolveImpersonationState: vi.fn(async () => ({ isImpersonating: false })) }));
 vi.mock("@/lib/db/impersonation-audit", () => ({ logImpersonationEvent: vi.fn(async () => undefined) }));
 vi.mock("@/lib/db/clients", () => ({ getClientById: vi.fn(async () => ({ id: "client-1", org_id: "org-1", slug: "acme", name: "Acme" })) }));
-const m = vi.hoisted(() => ({ startProductRead: vi.fn(), isProductPictureUrl: vi.fn() }));
+const m = vi.hoisted(() => ({ startProductRead: vi.fn(), isProductPictureUrl: vi.fn(), pageWords: vi.fn() }));
+vi.mock("@/lib/products/page/status", () => ({ getProductPageWords: m.pageWords }));
 vi.mock("@/lib/products/read/start", () => ({ startProductRead: m.startProductRead, COULD_NOT_START: "Couldn't start filling in the details. Try again." }));
 vi.mock("@/lib/storage", () => ({ isProductPictureUrl: m.isProductPictureUrl }));
 
@@ -44,7 +45,25 @@ describe("POST /api/clients/[id]/products/readings", () => {
     const res = await POST(req({ pictures: [pic(1), pic(2)] }), { params });
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ jobId: "j1" });
-    expect(m.startProductRead).toHaveBeenCalledWith({ clientId: "client-1", orgId: "org-1", userId: "user-1", pictures: [pic(1), pic(2)] });
+    expect(m.startProductRead).toHaveBeenCalledWith({ clientId: "client-1", orgId: "org-1", userId: "user-1", pictures: [pic(1), pic(2)], pageJobId: null });
+    expect(m.pageWords).not.toHaveBeenCalled();
+  });
+  const PAGE_JOB = "33333333-3333-4333-8333-333333333333";
+  it("starts with a page this brand read", async () => {
+    m.startProductRead.mockResolvedValue({ jobId: "j1" });
+    m.pageWords.mockResolvedValue("the page's words");
+    const res = await POST(req({ pictures: [pic(1)], pageJobId: PAGE_JOB }), { params });
+    expect(res.status).toBe(202);
+    expect(m.pageWords).toHaveBeenCalledWith(PAGE_JOB, "client-1");
+    expect(m.startProductRead).toHaveBeenCalledWith({ clientId: "client-1", orgId: "org-1", userId: "user-1", pictures: [pic(1)], pageJobId: PAGE_JOB });
+  });
+  it("refuses a page that is not this brand's, is not finished, or is not an id, and starts nothing", async () => {
+    m.pageWords.mockResolvedValue(null);
+    const res = await POST(req({ pictures: [pic(1)], pageJobId: PAGE_JOB }), { params });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("Press Get pictures again.");
+    expect((await POST(req({ pictures: [pic(1)], pageJobId: "nope" }), { params })).status).toBe(400);
+    expect(m.startProductRead).not.toHaveBeenCalled();
   });
   it("answers 502 with a sentence when the task can't be started", async () => {
     m.startProductRead.mockRejectedValue(new Error("anything"));

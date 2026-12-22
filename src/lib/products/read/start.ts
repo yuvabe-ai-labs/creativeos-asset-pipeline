@@ -6,9 +6,9 @@ import type { ReadJobInput } from "./types";
 
 export const COULD_NOT_START = "Couldn't start filling in the details. Try again.";
 
-/** Queues the reading of one product's pictures. The job belongs to the brand, with no lock key. */
-export async function startProductRead(args: { clientId: string; orgId: string; userId: string; pictures: string[] }): Promise<{ jobId: string }> {
-  const input: ReadJobInput = { clientId: args.clientId, pictures: args.pictures };
+/** Queues the reading of one product's pictures and, when it has one, its page. The job belongs to the brand, with no lock key. */
+export async function startProductRead(args: { clientId: string; orgId: string; userId: string; pictures: string[]; pageJobId: string | null }): Promise<{ jobId: string }> {
+  const input: ReadJobInput = { clientId: args.clientId, pictures: args.pictures, pageJobId: args.pageJobId };
   const job = await insertJob({ orgId: args.orgId, clientId: args.clientId, kind: PRODUCT_READ_JOB_KIND, input, phaseMessage: "Queued…", createdBy: args.userId });
   try {
     const run = await tasks.trigger(PRODUCT_READ_JOB_KIND, { jobId: job.id });

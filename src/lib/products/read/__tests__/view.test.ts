@@ -3,10 +3,11 @@ import { READ_FAILED } from "../../constants";
 import { detailsFromRead, emptyDetails } from "../../answers";
 import type { ClientProduct, ProductRead } from "../../schema";
 import type { ReadStatus } from "../types";
+import { readSteps } from "../../constants";
 import { applyReading, emptyProductForm, formFromProduct, isReadingLive, pictureProblem, readingLandsAtOnce, readingLines, unsupportedLine } from "../view";
 
 type Supported = Extract<ProductRead, { supported: true }>;
-const status = (over: Partial<ReadStatus>): ReadStatus => ({ status: "running", phase: null, error: null, read: null, pictures: [], ...over });
+const status = (over: Partial<ReadStatus>): ReadStatus => ({ status: "running", phase: null, error: null, read: null, pictures: [], hasPage: false, ...over });
 const read: Supported = {
   supported: true, categoryId: "skin", name: "Glow Serum", productType: "Serum",
   fixed: { claim: { value: "Brightens", source: "pictures" } },
@@ -18,7 +19,11 @@ const typed = { ...emptyProductForm(), name: "Typed", pictures: [{ url: "https:/
 describe("readingLines", () => {
   it("shows finished steps and the one that is running", () => {
     expect(readingLines(status({ phase: "Working out the category…" }), false)).toEqual([
-      { text: "Looked at the pictures", state: "done" }, { text: "Read the brand KB", state: "done" }, { text: "Working out the category…", state: "running" }]);
+      { text: "Looked at the pictures", state: "done" }, { text: "Working out the category…", state: "running" }]);
+    expect(readingLines(status({ phase: "Working out the category…", hasPage: true }), false).map((l) => l.text))
+      .toEqual(["Looked at the pictures", "Read the product page", "Working out the category…"]);
+    expect(readSteps(false).map((s) => s.now)).toEqual(["Looking at the pictures…", "Working out the category…", "Filling in the details…"]);
+    expect(readSteps(true).map((s) => s.now)).toEqual(["Looking at the pictures…", "Reading the product page…", "Working out the category…", "Filling in the details…"]);
     expect(readingLines(undefined, true)).toEqual([{ text: "Starting…", state: "running" }]);
     expect(readingLines(status({ phase: "Looking at the pictures…" }), true)).toEqual([{ text: "Starting…", state: "running" }]);
   });

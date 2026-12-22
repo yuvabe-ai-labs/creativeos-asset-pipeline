@@ -2,7 +2,7 @@ import { JOB_LIVE_STATUSES } from "@/lib/jobs/types";
 import type { StatusLine } from "@/lib/journey/thread/schema";
 import { detailsFromRead, emptyDetails, mergeReading, normaliseDetails } from "../answers";
 import {
-  PRODUCT_PICTURES_MAX, PRODUCT_PICTURE_EXTENSIONS, PRODUCT_PICTURE_MAX_LABEL, PRODUCT_PICTURE_MAX_SIZE, PRODUCT_PICTURE_NOT_ALLOWED, READ_FAILED, READ_STEPS,
+  PRODUCT_PICTURES_MAX, PRODUCT_PICTURE_EXTENSIONS, PRODUCT_PICTURE_MAX_LABEL, PRODUCT_PICTURE_MAX_SIZE, PRODUCT_PICTURE_NOT_ALLOWED, READ_FAILED, readSteps,
 } from "../constants";
 import type { ScaffoldField } from "@/lib/templates/schema";
 import type { ClientProduct, ProductForm, ProductRead } from "../schema";
@@ -18,11 +18,12 @@ export function readingLines(status: ReadStatus | undefined, starting: boolean):
   if (status.status === "succeeded") {
     return status.read?.supported === false ? [] : [{ text: "Details filled in. Check them.", state: "done" }];
   }
-  const at = READ_STEPS.findIndex((s) => s.now === status.phase);
+  const steps = readSteps(status.hasPage);
+  const at = steps.findIndex((s) => s.now === status.phase);
   if (at < 0) return [{ text: status.phase || "Starting…", state: "running" }];
   return [
-    ...READ_STEPS.slice(0, at).map((s): StatusLine => ({ text: s.done, state: "done" })),
-    { text: READ_STEPS[at].now, state: "running" },
+    ...steps.slice(0, at).map((s): StatusLine => ({ text: s.done, state: "done" })),
+    { text: steps[at].now, state: "running" },
   ];
 }
 
@@ -107,9 +108,10 @@ export const addressAfterSave = (pathname: string, jobId: string | null): string
 export const readingStarting = (requesting: boolean, pending: PendingStart | null) => requesting || pending !== null;
 
 /** Fill in details (again, or Try again) may start a reading only with a picture in, every upload
- *  done, and no reading starting or running: each one is paid for. */
-export const mayStartReading = ({ starting, live, pictures, uploading }: { starting: boolean; live: boolean; pictures: number; uploading: boolean }) =>
-  !starting && !live && pictures > 0 && !uploading;
+ *  done, no reading starting or running (each one is paid for), and no page still being read (its
+ *  words would be missed). */
+export const mayStartReading = ({ starting, live, pictures, uploading, pageLive }: { starting: boolean; live: boolean; pictures: number; uploading: boolean; pageLive: boolean }) =>
+  !starting && !live && pictures > 0 && !uploading && !pageLive;
 
 /** The category a saved product's page must load besides the active ones: its own, when it has
  *  since been switched off. Null when it is among them. */

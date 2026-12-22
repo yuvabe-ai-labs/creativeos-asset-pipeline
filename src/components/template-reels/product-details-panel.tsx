@@ -21,7 +21,7 @@ const GHOST_WIDTHS = ["w-[62%]", "w-[40%]", "w-[55%]", "w-[48%]", "w-[70%]"];
 export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeof useAddProductForm>; clientName: string }) {
   const { form, category, lines, live, failed, unsupported } = api;
   const uploading = api.uploads.some((u) => !u.problem);
-  const cannotRead = !mayStartReading({ starting: api.starting, live, pictures: form.pictures.length, uploading });
+  const cannotRead = !mayStartReading({ starting: api.starting, live, pictures: form.pictures.length, uploading, pageLive: false });
   const hasForm = Boolean(form.categoryId);
   const cannotSave = api.saving || live || uploading || !form.name.trim() || !form.productType || form.pictures.length === 0
     || (!api.isNew && !api.changed);

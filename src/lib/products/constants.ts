@@ -11,12 +11,21 @@ export const PRODUCT_READ_JOB_KIND = "product-read";
 /** The one field shown as a pick-list bound to the product's own product type, never asked of the model. */
 export const PRODUCT_TYPE_FIELD_KEY = "product_type";
 
-export const READ_STEPS = [
-  { now: "Looking at the pictures…", done: "Looked at the pictures" },
-  { now: "Reading the brand KB…", done: "Read the brand KB" },
-  { now: "Working out the category…", done: "Worked out the category" },
-  { now: "Filling in the details…", done: "Filled in the details" },
-] as const;
+/** A reading started with a page whose read can't be found any more (or is another client's). */
+export const PAGE_AGAIN = "Press Get pictures again.";
+/** Reading a product's page (D685): its own kind of background job. */
+export const PRODUCT_PAGE_JOB_KIND = "product-page-read";
+/** How much of a page's words the reading is sent. */
+export const PAGE_TEXT_MAX = 40_000;
+
+const LOOK = { now: "Looking at the pictures…", done: "Looked at the pictures" };
+const PAGE = { now: "Reading the product page…", done: "Read the product page" };
+const CATEGORY = { now: "Working out the category…", done: "Worked out the category" };
+const DETAILS = { now: "Filling in the details…", done: "Filled in the details" };
+/** The lines of a reading, in order. The page's line is there only when a page is read (D681). */
+export function readSteps(hasPage: boolean): ReadonlyArray<{ now: string; done: string }> {
+  return hasPage ? [LOOK, PAGE, CATEGORY, DETAILS] : [LOOK, CATEGORY, DETAILS];
+}
 export const READ_FAILED = "Couldn't fill in the details. Your pictures are still here. Try again.";
 
 export function templatePath(slug: string, productId?: string): string {

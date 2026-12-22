@@ -64,7 +64,7 @@ export function useUploadProductPicture(clientId: string) {
 }
 
 export function useStartProductReading(clientId: string) {
-  return useMutation({ mutationFn: (pictures: string[]) => productsService.startReading(clientId, pictures) });
+  return useMutation({ mutationFn: (body: { pictures: string[]; pageJobId: string | null }) => productsService.startReading(clientId, body) });
 }
 
 /** A reading's status, line and (once it succeeds) result. Polled until the reading ends. */
