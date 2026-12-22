@@ -11184,3 +11184,13 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Rejected.** A hidden canvas and video node behind every reel (contradicts D665; hidden canvases would show in lists and counts). A separate paid path for reels (charging and refunds would exist twice and drift apart).
 
 **Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D702 — A reel's clips are versions in the canvas's versions table, with the reel as a second owner *(recorded 2026-12-22; refines D701)*
+
+**Decision.** A finished clip is a row of `node_versions` owned by its reel instead of a canvas node; each version belongs to exactly one node or one reel. A clip being made, or one that failed, is the reel's video row in `generations`, as a running or failed canvas video is, so a clip has no status of its own. "One clip being made per reel" is a unique index on the reel's running video generation. A reel's versions and video runs are read on the server only.
+
+**Why.** Cyril chose it on 2026-12-22, when asked between this, a table of its own, and a hidden canvas. One version store, and one way a video is made, charged, failed and swept. Checked in the code first: the trigger that fills a version's agency (0030) can find it through the reel; the trigger that marks a canvas changed (0008) does nothing without a node; the approval queue (0031, 0032) starts from `nodes.active_version_id`, so a version without a node never appears in it; the browser's read rule (0065) goes through the node, so the browser never reads a reel's version; every action and route that takes a version id resolves or compares its node.
+
+**Rejected.** A table of its own for clips (a second clip state and a second stuck-clip rule beside the canvas's). A hidden canvas per reel (reverses D665; hidden canvases would have to be kept out of every list, count, lock and autosave).
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`; plan `2026-12-22-template-reels-4-make-it.md`, Task 1.

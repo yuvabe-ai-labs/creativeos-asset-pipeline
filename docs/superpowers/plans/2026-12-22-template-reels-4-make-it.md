@@ -4,7 +4,7 @@
 
 **Goal:** Under each rough board a person picks a video model, a shape and an avatar, presses Make it once, and gets that reel's clip of about 20 s, kept as a version, with Make it again and Try again.
 
-**Architecture:** A clip is a row of a new table, `template_reel_clips`, one per press of Make it: it is both the clip's state (making, ready, failed) and its version. Its charge is an ordinary `generations` row owned by the reel, started by the existing `video-generate` background task and finished by the existing webhook, which learns that a reel is a valid owner. Charging a finished video stays in one function shared with canvas videos. Nothing about review is built.
+**Architecture:** No new table (D702). Each press of Make it is an ordinary `generations` row owned by the reel, started by the existing `video-generate` background task and finished by the existing webhook, which learns that a reel is a valid owner. A finished clip is a row of the canvas's versions table, `node_versions`, owned by the reel instead of a node. A clip being made or failed is the reel's video generation, as a canvas video is, so a clip has no status of its own and the existing sweep handles a stuck one. Charging a finished video stays in one function shared with canvas videos. Nothing about review is built.
 
 **Tech Stack:** Next.js (this repo's version: read `node_modules/next/dist/docs/` before writing route or page code), Supabase through the service role, Trigger.dev (`video-generate`, unchanged), TanStack Query v5, vitest, shadcn/Base UI controls.
 
@@ -14,10 +14,11 @@
 
 - Work only in `.claude/worktrees/template-reels`, branch `feat/template-reels`. Start every shell command with `cd "/c/Users/cyril varghese/code/canvas-apps/asset-pipleline/.claude/worktrees/template-reels"` (a lower-case `c:` folder breaks every vitest file).
 - Never run SQL or apply a migration; Cyril applies them. Never push; ask first. Never commit `.env.example` or `.env.local`; add files by path, never `git commit -a`. Never copy from `spikes/`.
-- Load the `database-schema` skill before Task 1. Next migration is `0128` (check `git ls-tree --name-only origin/staging supabase/migrations/ | tail -3` first). Next ADR is **D702**.
+- Load the `database-schema` skill before Task 1. Next migration is `0128` (check `git ls-tree --name-only origin/staging supabase/migrations/ | tail -3` first). **D702** is already in the ADR log; the next free number is **D703**.
 - The three models, and no others: `SEEDANCE_MODEL_ID`, `HAPPY_WAN_MODEL_ID`, `HAPPY_WAN_PRIME_MODEL_ID` from `src/lib/ai-models/model-ids.ts`. The two shapes: `"9:16"` (default) and `"16:9"`.
 - **A clip is never paid for twice and a failed clip is always refunded.** One attempt per run (the task already has `maxAttempts: 1`); never retry after the provider answered.
-- **Canvas videos must not change.** Task 3 touches `src/lib/generations/complete.ts`; its existing tests must pass unchanged before and after.
+- **Canvas videos and canvas versions must not change.** Task 1 touches `node_versions`, `src/lib/db/versions.ts` and `src/lib/db/generations.ts`; Task 3 touches `src/lib/generations/complete.ts`. Their existing tests must pass unchanged before and after.
+- **A reel's versions and video runs are read on the server only.** The browser's read rules go through the node, so it never sees them; do not add a policy or a Realtime subscription for them.
 - Screen words: "avatar" (never presenter), "clip", "reel", "board", "version". Never job, batch, generation, scaffold, fixed, variable. No confirm step, no "Not yet", no Stop, no Send for client review.
 - Controls are shadcn primitives from `src/components/ui/*` only (`Button`, `ToggleGroup`, `Checkbox`); Lucide icons at 1.5 stroke; colours through the CSS variables. A screen file must not import from a server-only module (only `npm run build` catches it).
 - Data: services in `src/services/reels.service.ts`, keys and hooks in `src/hooks/queries/reels.ts`, components call the hooks. No per-reel request on mount: the page's one read (`useBatch`) carries the clips.
@@ -26,69 +27,152 @@
 
 ## Review Focus
 
-1. **Make it pressed twice, or in two tabs:** one clip, one charge. (Task 1's unique index, Task 4's test.)
-2. **A clip whose run died silently:** after the stuck-video sweep refunds it, the reel reads as failed with Try again, and a new clip can start. (Tasks 1 and 4.)
-3. **A late or repeated webhook for a reel's clip:** nothing is charged twice and a ready clip is not overwritten. (Task 3.)
+1. **Make it pressed twice, or in two tabs:** one clip, one charge. (Task 1's unique index on the reel's running video generation, Task 4's test.)
+2. **A clip whose run died silently:** after the stuck-video sweep fails and refunds its generation, the reel reads as failed with Try again, and a new clip can start. A run that died before it reserved anything is not seen by the sweep: Make it fails it after `CLIP_STUCK_MS`. (Tasks 1 and 4.)
+3. **A late or repeated webhook for a reel's clip:** nothing is charged twice and no second version is written. (Task 3.)
+6. **A canvas never sees a reel's version:** not in a version list, the approval queue, an approval or label action, or the browser. (Task 1's checked list and Step 6.)
 4. **A board whose seconds don't fit the model, or a Seedance clip with every picture unticked:** refused before anything is recorded or reserved. (Tasks 2 and 4.)
 5. **A picture or avatar address sent by the browser that is not this reel's or this brand's:** refused. (Task 4.)
 
 ---
 
-### Task 1: Storing clips (migration 0128, types, database functions)
+### Task 1: A reel's clips in the canvas's versions table (migration 0128, types, database functions)
 
 **Files:**
-- Create: `supabase/migrations/0128_template_reel_clips.sql`, `src/lib/db/reel-clips.ts`, `src/lib/reels/clip/rows.ts`, `src/lib/reels/__tests__/migration-0128.test.ts`, `src/lib/reels/clip/__tests__/rows.test.ts`
-- Modify: `src/lib/reels/schema.ts`, `src/lib/reels/constants.ts`, `src/lib/reels/rules.ts` (+ its test), `docs/database-schema.md`, `docs/auth-production-migration.md`, `docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md` (D702)
+- Create: `supabase/migrations/0128_reel_clip_versions.sql`, `src/lib/reels/clip/rows.ts`, `src/lib/reels/__tests__/migration-0128.test.ts`, `src/lib/reels/clip/__tests__/rows.test.ts`
+- Modify: `src/lib/db/versions.ts` (+ `versions.test.ts`), `src/lib/db/generations.ts` (+ its test), `src/lib/db/types.ts`, `src/lib/db/reels.ts`, `src/lib/reels/schema.ts`, `src/lib/reels/constants.ts`, `src/lib/reels/rules.ts` (+ its test), `docs/database-schema.md`, `docs/auth-production-migration.md`, `docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md` (D702, only if Step 6 finds more)
 
-**Why a table, for the ADR (D702):** D701 said to try the canvas's `node_versions` first. It can't take a reel: `node_id` is `not null`; `set_node_version_org_id` and the client-scoped read policy (0030, 0065) find the agency through the node's canvas; `node_versions_touch_canvas` (0008) marks a canvas changed on every write; and the approval queue counts every row by `(org_id, approval_status)` (0030–0034), so reel clips would show as work waiting for approval. So D701's fallback applies: the reel keeps its own list, with the same fields (what was sent, model, output, error). Record this as D702, with "Rejected: making `node_versions.node_id` optional".
+**No new table (D702).** Cyril chose this on 2026-12-22. A finished clip is a row of `node_versions` owned by its reel instead of a node. A clip being made, or one that failed, is not a version: it is the reel's video row in `generations`, exactly as a canvas video that is running or failed is. So a clip has no status column of its own.
+
+**What was checked in the code before choosing this:**
+
+- `set_node_version_org_id` (0030) finds the agency through the node. It learns to find it through the reel.
+- `touch_canvas_via_node` (0008) updates `canvases … where n.id = coalesce(new.node_id, old.node_id)`: with no node it changes nothing. Left as it is.
+- The approval queue (`review_queue_items`, 0031/0032) joins `nodes.active_version_id` to a version, so a version with no node never appears in it or in `org_review_counts`.
+- The browser's read rule (0065) is `node_client_id(node_id) in (select auth_client_ids())`: null for a reel's version, so the browser never reads one, by a query or over Realtime. Reel versions are read on the server only. The same holds for a reel's `generations` rows today.
+- Every action that takes a version id from the browser (`approval.ts`, `eval.ts`) resolves it in `src/lib/permissions/targets.ts` with `nodes!inner`, which finds nothing for a reel's version, so it is refused.
+- Every route that reads a version by id (`compose/select`, `composite-generate`, `image-generate`, `lip-sync`, `video-edit`, `dubbing/complete.ts`, `dubbing/source.ts`) already compares `version.node_id` with its node.
+- Every other read of the table filters by `node_id` or by ids taken from a canvas.
+
+**D702 is already recorded in the ADR log** (2026-12-22). If Step 6 finds a reader of the table that is not in the list above, add it to D702's "Why".
 
 **Interfaces — Produces:**
 
 ```ts
+// src/lib/db/types.ts
+// NodeVersionRow gains `reel_id: string | null`. `node_id` stays `string` on this type: every
+// canvas read returns canvas rows. A reel's versions are read only through ReelVersionRow.
+export type ReelVersionRow = Pick<NodeVersionRow, "id" | "inputs_used" | "params_used" | "model_used" | "output" | "created_at"> & { reel_id: string };
+/** A reel's video run, as read for its clip state. */
+export type ReelVideoRun = Pick<GenerationRow, "id" | "status" | "error" | "model_used" | "params_snapshot" | "inputs_snapshot" | "version_id" | "created_at"> & { reel_id: string };
+
+// src/lib/db/versions.ts
+// insertVersion takes `nodeId?: string; reelId?: string` and throws unless exactly one is given.
+export async function listReelVersions(reelIds: string[]): Promise<ReelVersionRow[]>; // one query, error is null, oldest first, only the columns above
+
+// src/lib/db/generations.ts
+/** Each reel's newest video run (one row per reel, through the SQL function, so the row limit never cuts it). */
+export async function latestReelVideoRuns(reelIds: string[]): Promise<Map<string, ReelVideoRun>>;
+/** True when the insert failed on `generations_one_reel_video_running` (Postgres code 23505). */
+export function isReelVideoBusy(error: unknown): boolean;
+/** A reel's video run still `running` past CLIP_STUCK_MS is failed (the caller refunds it). Returns its id and org, or null. */
+export async function failStaleReelVideo(reelId: string, nowMs?: number): Promise<{ generationId: string; orgId: string } | null>;
+
 // src/lib/reels/schema.ts
 export type ClipStatus = "making" | "ready" | "failed";
 export type ClipShape = "9:16" | "16:9";
 /** Who is on screen: one of the brand's avatars, or a picture used for this reel only. */
 export type ClipAvatar = { kind: "avatar"; avatarId: string; url: string } | { kind: "picture"; url: string };
-/** `version` counts the reel's ready clips from 1, oldest first; null unless ready. */
+/** What a clip was made from, kept under `clip` in the run's inputs_snapshot and so in the version's inputs_used. */
+export type ClipRecord = { shape: ClipShape; seconds: number; avatar: ClipAvatar | null; skipped: string[]; pictures: string[]; shots: ShotText[] };
+/** `id` is the version's id when ready, the run's id when making or failed.
+ *  `version` counts the reel's ready clips from 1, oldest first; null unless ready. */
 export type ReelClip = { id: string; status: ClipStatus; error: string | null; modelId: string; shape: ClipShape;
   seconds: number; videoUrl: string | null; avatar: ClipAvatar | null; skipped: string[]; version: number | null; createdAt: string };
-// Reel gains:    clips: ReelClip[] (oldest first);  pictures: string[] (the product's picture URLs)
-// ReelRow gains: clip: ClipStatus | null (its newest clip's state now; null when it has none)
+// Reel gains:    clips: ReelClip[] (the ready ones oldest first, then the one being made or failed, if any);  pictures: string[]
+// ReelRow gains: clip: ClipStatus | null (from its newest video run; null when it has none)
 
 // src/lib/reels/constants.ts
-export const CLIP_STUCK_MS = 70 * 60 * 1000; // the sweep refunds a video at 50 minutes and runs every 15
+export const CLIP_STUCK_MS = 70 * 60 * 1000; // the sweep refunds a reserved video at 50 minutes and runs every 15; this covers a run that never reserved
 export const CLIP_STOPPED = "This clip stopped. Nothing was charged. Try again.";
+export const CLIP_FAILED = "Could not make this clip. Nothing was charged. Try again.";
+export const CLIP_PERSON_REFUSED = "Seedance refused a picture that shows a person. Nothing was charged. Untick that picture on the board, or try again.";
 export const CLIP_BUSY = "This reel's clip is still being made.";
 
+// src/lib/reels/clip/rows.ts (no server-only: pure)
+export function readClipRecord(inputs: unknown): ClipRecord | null;                 // loose: wrong shapes become null, [] or defaults
+export function clipErrorText(raw: string | null): string;                           // one of the three sentences above when raw is one of them, else CLIP_STOPPED
+export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoRun | null): ReelClip[];
+//   every version → a ready clip, numbered from 1 (videoUrl = output, seconds = params_used.durationSeconds);
+//   run running → one more, making;  run failed → one more, failed, with clipErrorText;  run succeeded → nothing more (its version is already there)
+export function clipStateOf(run: Pick<ReelVideoRun, "status"> | null): ClipStatus | null; // running → making, succeeded → ready, failed → failed
+
 // src/lib/reels/rules.ts
-export function clipStatusNow(status: ClipStatus, createdAt: string, now: number): ClipStatus; // making past CLIP_STUCK_MS → failed
-export function latestClip(clips: readonly ReelClip[]): ReelClip | null;        // newest by createdAt
+export function latestClip(clips: readonly ReelClip[]): ReelClip | null;        // the last of the list
 export function latestReadyClip(clips: readonly ReelClip[]): ReelClip | null;
 export function isReelBusy(reel: { status: ReelStatus; clips: readonly { status: ClipStatus }[] }): boolean; // board live, or a clip making
 export function reelGroup(row: { status: ReelStatus; clip: ClipStatus | null }): ReelGroup;
 //   board writing/drawing or clip making → "working";  board failed or clip failed → "needs_you";
 //   clip ready → "done";  otherwise (board ready, no clip) → "needs_you"
-
-// src/lib/db/reel-clips.ts (server-only)
-export async function insertClip(args: { orgId: string; reelId: string; userId: string; modelId: string; shape: ClipShape;
-  seconds: number; inputs: Record<string, unknown> }): Promise<{ id: string } | "busy">; // "busy" on the unique index (code 23505)
-export async function setClipGeneration(clipId: string, generationId: string): Promise<void>;
-export async function finishClip(generationId: string, videoUrl: string, seconds: number): Promise<boolean>; // only while making
-export async function failClip(by: { clipId: string } | { generationId: string }, error: string): Promise<void>; // only while making
-export async function failStaleClips(reelId: string): Promise<void>; // making and older than CLIP_STUCK_MS → failed, CLIP_STOPPED
-export async function listClips(reelIds: string[]): Promise<Map<string, ReelClip[]>>; // one query, oldest first
-export async function clipOrgForGeneration(generationId: string): Promise<{ clipId: string; reelId: string; orgId: string; clientId: string } | null>;
 ```
 
-- [ ] **Step 1: Write the migration test** `migration-0128.test.ts`, in the style of the 0127 text test: the file creates `template_reel_clips` with `org_id uuid not null references organizations(id)`, `reel_id … references template_reels(id) on delete cascade`, `status … check (status in ('making', 'ready', 'failed'))`, `shape … check (shape in ('9:16', '16:9'))`; has `create unique index if not exists template_reel_clips_one_making on template_reel_clips (reel_id) where status = 'making'`; indexes on `reel_id, created_at`, `generation_id`, `org_id`, `created_by`; `enable row level security`; ends with `notify pgrst, 'reload schema';`; and never mentions `node_versions`.
+- [ ] **Step 1: Write the migration test** `migration-0128.test.ts`, in the style of the 0127 text test. The file: has `alter table node_versions alter column node_id drop not null`; adds `reel_id uuid references template_reels(id) on delete cascade` with `add column if not exists`; drops then adds the constraint `node_versions_one_owner check (num_nonnulls(node_id, reel_id) = 1)`; has `create index if not exists node_versions_reel_idx on node_versions (reel_id, created_at) where reel_id is not null`; has `create or replace function set_node_version_org_id` whose body reads `from template_reels`; has `create unique index if not exists generations_one_reel_video_running on generations (reel_id) where reel_id is not null and type = 'video' and status = 'running'`; creates `template_reel_latest_video(p_reel_ids uuid[])` with `security definer`, `set search_path = public`, the revoke from `public, anon, authenticated` and the grant to `service_role`; ends with `notify pgrst, 'reload schema';`; and never contains `create table`, `create policy` or `touch_canvas`.
 - [ ] **Step 2: Run it** — `npx vitest run src/lib/reels/__tests__/migration-0128.test.ts` → FAIL (no file).
-- [ ] **Step 3: Write `0128_template_reel_clips.sql`.** Columns: `id uuid pk default gen_random_uuid()`, `org_id`, `reel_id`, `status text not null default 'making'`, `error text`, `model_id text not null`, `shape text not null`, `seconds int not null`, `video_url text`, `inputs jsonb not null default '{}' check (jsonb_typeof(inputs) = 'object')`, `generation_id uuid references generations(id) on delete set null`, `created_by uuid references auth.users(id) on delete set null`, `created_at timestamptz not null default now()`, `finished_at timestamptz`. Idempotent. Header comment in 0127's style, saying what `inputs` holds: `{ prompt, shots, pictures, skipped, avatar }`. No change to `template_reel_credits`: it already sums every succeeded generation with the reel's id, so clips are counted.
-- [ ] **Step 4: Write the failing tests for the rules and rows:** `clipStatusNow("making", <71 min ago>, now) === "failed"` and `=== "making"` at 69 min; `reelGroup` for each of the five cases in the comment above; `isReelBusy` true for a ready board with a making clip; `toReelClip` gives `version` 1, 2 to the ready clips in order and null to a failed one between them, reads `inputs.avatar` and `inputs.skipped` loosely (wrong shapes become null and `[]`), and turns a stuck making clip into failed with `CLIP_STOPPED`.
-- [ ] **Step 5: Implement** the types, constants, rules, `src/lib/reels/clip/rows.ts` (`CLIP_COLUMNS`, `toReelClip(row, now)`, `withVersions(clips)`), and `src/lib/db/reel-clips.ts`. Then make `withShots` in `src/lib/db/reels.ts` read clips in the same `Promise.all` (`listClips(ids)`) and fill `Reel.clips` and `Reel.pictures`; make `listReelRows` add one `listClips` to its `Promise.all` and fill `ReelRow.clip` with `clipStatusNow` of the newest. Update every caller of `reelGroup` and every test fixture that builds a `Reel` or `ReelRow`.
-- [ ] **Step 6: Run** `npx vitest run src/lib/reels src/lib/db src/components/template-reels` → PASS; `npx tsc --noEmit` → clean.
-- [ ] **Step 7: Docs.** `docs/database-schema.md`: bump "up to 0128", add the table's heading (`src/lib/db/schema-map.test.ts` fails without it). `docs/auth-production-migration.md`: section "Migration 0128" with apply order (after 0127), a verify query (`select count(*) from template_reel_clips` → 0, and the unique index exists in `pg_indexes`), and rollback (`drop table template_reel_clips`). ADR log: append D702.
-- [ ] **Step 8: Commit** — `feat(reels): a reel keeps its clips (0128, D702)`.
+- [ ] **Step 3: Write `0128_reel_clip_versions.sql`.** Header comment in 0127's style: what a reel's version is, that the browser never reads one, and what `inputs_used.clip` holds. Then, in this order:
+
+```sql
+alter table node_versions alter column node_id drop not null;
+alter table node_versions add column if not exists reel_id uuid references template_reels(id) on delete cascade;
+alter table node_versions drop constraint if exists node_versions_one_owner;
+alter table node_versions add constraint node_versions_one_owner check (num_nonnulls(node_id, reel_id) = 1);
+create index if not exists node_versions_reel_idx on node_versions (reel_id, created_at) where reel_id is not null;
+
+create or replace function set_node_version_org_id() returns trigger
+language plpgsql as $$
+begin
+  if new.org_id is null and new.node_id is not null then
+    select cl.org_id into new.org_id
+      from nodes n
+      join canvases cv on cv.id = n.canvas_id
+      join clients  cl on cl.id = cv.client_id
+     where n.id = new.node_id;
+  elsif new.org_id is null and new.reel_id is not null then
+    select r.org_id into new.org_id from template_reels r where r.id = new.reel_id;
+  end if;
+  return new;
+end;
+$$;
+
+-- One clip being made per reel: Make it pressed twice, or in two tabs, starts one.
+create unique index if not exists generations_one_reel_video_running
+  on generations (reel_id) where reel_id is not null and type = 'video' and status = 'running';
+
+create or replace function template_reel_latest_video(p_reel_ids uuid[])
+returns table (id uuid, reel_id uuid, status text, error text, model_used text, params_snapshot jsonb,
+               inputs_snapshot jsonb, version_id uuid, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select distinct on (g.reel_id) g.id, g.reel_id, g.status, g.error, g.model_used, g.params_snapshot,
+         g.inputs_snapshot, g.version_id, g.created_at
+    from generations g
+   where g.reel_id = any(p_reel_ids) and g.type = 'video'
+   order by g.reel_id, g.created_at desc
+$$;
+revoke all on function template_reel_latest_video(uuid[]) from public, anon, authenticated;
+grant execute on function template_reel_latest_video(uuid[]) to service_role;
+
+notify pgrst, 'reload schema';
+```
+
+  Check the column types of `generations.status`, `error` and `model_used` in 0007 and its later migrations and match the function's return types to them. No change to `template_reel_credits`, to any policy, or to `touch_canvas_via_node`.
+- [ ] **Step 4: Write the failing tests.**
+  - `versions.test.ts`: `insertVersion({ reelId })` inserts `reel_id` and a null `node_id`; with both ids, or neither, it throws before any insert. `listReelVersions([])` makes no query.
+  - generations test: `isReelVideoBusy` is true for `{ code: "23505", message: '… "generations_one_reel_video_running"' }` and false for another 23505 and for any other error; `failStaleReelVideo` fails a run started 71 minutes ago and leaves one started 69 minutes ago.
+  - `rows.test.ts`: `toReelClips` with two versions and a succeeded run gives two ready clips numbered 1 and 2; with a running run it adds a making clip with a null `version`; with a failed run whose error is the sweep's "Generation timed out — no response from provider" it adds a failed clip reading `CLIP_STOPPED`; a failed run reading `CLIP_PERSON_REFUSED` keeps that sentence. `readClipRecord` of a wrong shape gives a null avatar and `[]` skipped. `clipStateOf` for each status and null.
+  - rules: `reelGroup` for each of the five cases in the comment above; `isReelBusy` true for a ready board with a making clip.
+- [ ] **Step 5: Implement** the types, constants, rules, `rows.ts`, and the functions in `versions.ts` and `generations.ts`. Then make `withShots` in `src/lib/db/reels.ts` read `listReelVersions(ids)` and `latestReelVideoRuns(ids)` in its existing `Promise.all` and fill `Reel.clips` (through `toReelClips`) and `Reel.pictures`; make `listReelRows` add one `latestReelVideoRuns` to its `Promise.all` and fill `ReelRow.clip` with `clipStateOf`. Update every caller of `reelGroup` and every test fixture that builds a `Reel`, a `ReelRow` or a `NodeVersionRow`.
+- [ ] **Step 6: Canvas versions must not change.** Run `grep -rn "node_versions" src trigger --include=*.ts --include=*.tsx -l` and confirm each file is in the checked list above; a file that is not gets the same check (does it filter by node, or compare the node?) and a line in D702. Then `npx vitest run src/lib/db src/lib/reels src/lib/permissions src/components/template-reels` → PASS; `npx tsc --noEmit` → clean.
+- [ ] **Step 7: Docs.** `docs/database-schema.md`: bump "up to 0128"; under `node_versions` say a version belongs to a node or to a reel (`reel_id`, the check, the index, the trigger's second path, "a reel's versions are read on the server only"); under `generations` add the unique index and `template_reel_latest_video`. `docs/auth-production-migration.md`: section "Migration 0128" with apply order (after 0127), verify queries (`select count(*) from node_versions where node_id is null and reel_id is null` → 0; the constraint in `pg_constraint`; both indexes in `pg_indexes`) and rollback (drop the function and both indexes, drop the constraint, delete the reels' versions, drop `reel_id`, set `node_id` not null again, restore 0030's trigger function). The ADR log and the spec's §8 already say this (D702); change them only if Step 6 found something new.
+- [ ] **Step 8: Commit** — `feat(reels): a reel's clips are versions in the canvas's versions table (0128, D702)`.
 
 ---
 
@@ -173,7 +257,7 @@ export function clipCredits(price: AiModelPrice | null, settings: CreditSettings
 - Create: `src/lib/reels/clip/complete.ts`, `src/lib/reels/clip/__tests__/complete.test.ts`
 
 **Interfaces:**
-- Consumes: `finishClip`, `failClip`, `clipOrgForGeneration` (Task 1).
+- Consumes: `insertVersion({ reelId })`, `CLIP_FAILED`, `CLIP_PERSON_REFUSED` (Task 1); `getReelForRun` (slice 3).
 - Produces:
 
 ```ts
@@ -181,24 +265,22 @@ export function clipCredits(price: AiModelPrice | null, settings: CreditSettings
 export async function settleFinishedVideo(args: { generation: GenerationRow; input: VideoGenerationSucceeded;
   storedVideoUrl: string; versionId?: string }): Promise<void>;
 // src/lib/storage/index.ts
-export async function uploadReelClip(args: { clientId: string; reelId: string; clipId: string; body: Buffer; contentType: string }): Promise<UploadResult>;
+export async function uploadReelClip(args: { clientId: string; reelId: string; generationId: string; body: Buffer; contentType: string }): Promise<UploadResult>;
 // src/lib/reels/clip/complete.ts (server-only)
-export const CLIP_FAILED = "Could not make this clip. Nothing was charged. Try again.";
-export const CLIP_PERSON_REFUSED = "Seedance refused a picture that shows a person. Nothing was charged. Untick that picture on the board, or try again.";
 export function plainClipFailure(raw: string): string; // CLIP_PERSON_REFUSED when raw contains "appear to show a real person" (explainSeedanceError's words), else CLIP_FAILED
 export async function completeReelClip(generation: GenerationRow, input: CompleteGenerationInput,
   deps: { failAndRefund: (generationId: string, orgId: string, error: string) => Promise<void> }): Promise<void>;
 ```
 
-`completeReelClip`, in order: find the clip by the generation (`clipOrgForGeneration`); none, or its `orgId` differs from `generation.org_id` → `failAndRefund` with a "Dropped:" reason, as the node path does. `input.status === "failed"` → log the raw reason, `failAndRefund(…, plainClipFailure(raw))`, `failClip({ generationId }, same text)`. A result that is not a plain video (`!isVideoSucceeded(input)`) → fail and refund. Otherwise download with `videoDownloadHeaders(generation.model_used)`, `uploadReelClip`, `settleFinishedVideo({ generation, input, storedVideoUrl })`, then `finishClip`. A failed download or upload → fail and refund, and fail the clip. The already-ended check at the top of `completeGeneration` stays the only idempotency guard.
+`completeReelClip`, in order, the same steps the canvas's video takes with the reel in the node's place: read the reel (`getReelForRun(generation.reel_id)`); none, or its agency differs from `generation.org_id` → `failAndRefund` with a "Dropped:" reason, as the node path does. `input.status === "failed"` → log the raw reason, `failAndRefund(…, plainClipFailure(raw))`: the failed generation is the failed clip, nothing else is written. A result that is not a plain video (`!isVideoSucceeded(input)`) → fail and refund. Otherwise download with `videoDownloadHeaders(generation.model_used)`, `uploadReelClip`, then `insertVersion({ reelId, operatorUserId: generation.user_id, inputsUsed: generation.inputs_snapshot ?? {}, paramsUsed: { ...(generation.params_snapshot ?? {}), durationSeconds: input.durationSeconds }, modelUsed: generation.model_used, output: storedVideoUrl })`, then `settleFinishedVideo({ generation, input, storedVideoUrl, versionId: version.id })`. There is no active pointer to move: a reel's latest clip is its newest version. A failed download or upload → fail and refund with `CLIP_FAILED`. The already-ended check at the top of `completeGeneration` stays the only idempotency guard.
 
 In `completeGeneration`, inside `if (!generation.node_id)`, before the voice-preview check: `if (generation.reel_id) { await completeReelClip(generation, input, { failAndRefund }); return; }`. Sketches never arrive here (they finish inside their own run), so a reel's generation at this webhook is always a clip. Check `GenerationRow` has `reel_id`; add it if 0127's code did not.
 
 - [ ] **Step 1: Run the existing tests first** — `npx vitest run src/lib/generations/complete.test.ts` → PASS. Note the count.
 - [ ] **Step 2: Extract `settleFinishedVideo`** with no behaviour change (the voice-change branches move with it). Run the same command → the same count PASS. Commit — `refactor(generations): settling a finished video is one function`.
-- [ ] **Step 3: Write the failing tests** in `src/lib/reels/clip/__tests__/complete.test.ts` (stand-ins for the db, storage and fetch, in the style of `complete.test.ts`): a succeeded video for a reel's generation uploads under the reel, settles once, and makes the clip ready with the stored URL and the reported seconds; a failed one refunds and fails the clip with `CLIP_FAILED`; a raw error containing `appear to show a real person` gives `CLIP_PERSON_REFUSED`; a generation whose clip is of another agency is dropped and refunded; a provider download answering 500 refunds and fails the clip. And in `complete.test.ts`: a generation with `reel_id` and no `node_id` is no longer answered with "has no node", and a second delivery for a generation that already succeeded settles nothing (Review Focus 3).
-- [ ] **Step 4: Run** → FAIL. **Step 5: Implement** `uploadReelClip` (path helper `pathForReelClip({ clientId, reelId, clipId, ext })` beside `pathForVideoGen`, under the client's folder), `complete.ts`, and the branch. **Step 6: Run** `npx vitest run src/lib/generations src/lib/reels/clip src/lib/storage` → PASS.
-- [ ] **Step 7: Commit** — `feat(reels): a finished video can belong to a reel (D701)`.
+- [ ] **Step 3: Write the failing tests** in `src/lib/reels/clip/__tests__/complete.test.ts` (stand-ins for the db, storage and fetch, in the style of `complete.test.ts`): a succeeded video for a reel's generation uploads under the reel, writes one version with `reelId`, the stored URL as its output and the reported seconds in `paramsUsed.durationSeconds`, and settles once with that version's id; a failed one refunds, fails the generation with `CLIP_FAILED` and writes no version; a raw error containing `appear to show a real person` gives `CLIP_PERSON_REFUSED`; a generation whose reel is of another agency is dropped and refunded; a provider download answering 500 refunds, fails the generation and writes no version. And in `complete.test.ts`: a generation with `reel_id` and no `node_id` is no longer answered with "has no node", and a second delivery for a generation that already succeeded settles nothing (Review Focus 3).
+- [ ] **Step 4: Run** → FAIL. **Step 5: Implement** `uploadReelClip` (path helper `pathForReelClip({ clientId, reelId, generationId, ext })` beside `pathForVideoGen`, under the client's folder), `complete.ts`, and the branch. **Step 6: Run** `npx vitest run src/lib/generations src/lib/reels/clip src/lib/storage` → PASS.
+- [ ] **Step 7: Commit** — `feat(reels): a finished video can belong to a reel (D701, D702)`.
 
 ---
 
@@ -213,7 +295,7 @@ In `completeGeneration`, inside `if (!generation.node_id)`, before the voice-pre
 - Produces:
 
 ```ts
-// POST /api/clients/:id/reels/:reelId/clip → 202 { clipId }
+// POST /api/clients/:id/reels/:reelId/clip → 202 { clipId }   (clipId is the generation's id)
 // MakeClipBody lives in src/lib/reels/schema.ts (the service and the row use it too)
 export type MakeClipBody = { modelId: ClipModelId; shape: ClipShape;
   avatar: { kind: "avatar"; avatarId: string } | { kind: "picture"; url: string } | null; skipped: string[] };
@@ -231,9 +313,9 @@ export async function clipPrice(modelId: ClipModelId, args: { seconds: number; i
 2. Resolve the avatar to a `ClipAvatar`: a brand avatar must exist, not be archived and have a `front` (its `url`); a picture's `url` must be one of the reel's pictures, or `isOwnStoredUrl(url)` and under this client's product-picture folder (the Upload path, Task 6). Anything else → 400 "That can't be used." `avatarFits` false → 400 `SEEDANCE_NO_PHOTO`. Every `skipped` entry not among the reel's pictures is dropped.
 3. `videoRun(catalog, modelId)` not ok → 409 with its message. Params: the model's defaults from its catalog row, with `duration` set to `clipSeconds`, and the shape set on whichever of `ratio` (Seedance) or `aspect_ratio` (HappyWan) the row has; if the row's options do not include the shape → 400 "This model can't make that shape." Validate with the spec's schema exactly as the canvas route does (`src/app/api/nodes/[id]/video-generate/route.ts`), and run `validateAgainstRules` with `referenceCount` and no frames.
 4. `clipRefusal(...)` not null → 409 with that sentence.
-5. `failStaleClips(reelId)`, then `insertClip(...)` with `inputs: { prompt, shots: <each shot's text>, pictures: <sent URLs>, skipped, avatar }`; `"busy"` → 409 `CLIP_BUSY`.
-6. `insertGeneration({ reelId, orgId, clientId, userId, userEmail, type: "video", modelUsed: modelId, modelPriceId: price.id, paramsSnapshot: params, inputsSnapshot: { prompt, referenceUrls, clipId } })`, `setClipGeneration`, `reserveCredits` (not ok → `creditLimitError`, status 402), then `trigger("video-generate", { generationId, modelId, prompt, referenceUrls, params, mockMode: mock })`.
-7. Any failure after step 5: `failGeneration` and `refundReservation` when a generation exists (each `.catch(() => null)`), and `failClip({ clipId }, CLIP_FAILED)`. Rethrow as `ClipRefused`.
+5. `failStaleReelVideo(reelId)`; when it returns a run, `refundReservation` for it (idempotent; nothing to refund when it never reserved).
+6. `insertGeneration({ reelId, orgId, clientId, userId, userEmail, type: "video", modelUsed: modelId, modelPriceId: price.id, paramsSnapshot: params, inputsSnapshot: { prompt, referenceUrls, clip: <ClipRecord: shape, seconds, avatar, skipped, pictures sent, each shot's text> } })`. When it throws and `isReelVideoBusy(error)` → 409 `CLIP_BUSY`, with nothing reserved: the unique index is the only guard against two presses. Then `reserveCredits` (not ok → `creditLimitError`, status 402), then `trigger("video-generate", { generationId, modelId, prompt, referenceUrls, params, mockMode: mock })`.
+7. Any failure after the generation is inserted: `failGeneration` with `CLIP_FAILED` and `refundReservation` (each `.catch(() => null)`). The failed generation is the failed clip. Rethrow as `ClipRefused`.
 
 No avatar voice is sent (spec §7: the model voices the lines).
 
@@ -241,7 +323,7 @@ The route: `withClient(req, params, { need: "generate" }, …)` + `withTryCatch(
 
 **The lock:** in the draw route, the shot-text route and DELETE, after the reel is read: `if (isReelBusy(reel)) return apiError(isReelLive(reel) ? REEL_BUSY : CLIP_BUSY, 409)`. (`Reel.clips` is on the reel since Task 1.) Register the new route in `route-coverage.test.ts` as a `generate` route.
 
-- [ ] **Step 1: Write the failing tests** for `startClip` (stand-ins for db, catalog and trigger): a good press inserts one clip, one generation with `reelId`, reserves once and triggers `video-generate` once with the reel's prompt and the sent pictures; `insertClip` answering `"busy"` → 409 `CLIP_BUSY` with no generation and no reservation (Review Focus 1); a refused reservation → 402, the generation failed, the clip failed, nothing triggered; a trigger that throws → generation failed, reservation refunded, clip failed; a picture URL of another brand → 400 with nothing inserted (Review Focus 5); a 31 s board on Seedance → 409 with nothing inserted (Review Focus 4); Seedance with every picture skipped → 409; a photo on Seedance → 400; a brand avatar with no front → 400; a stale making clip is failed before the new one is inserted (Review Focus 2). Route tests: 404 for a bad id, 400 for an unknown model, the 202 body, a member without Generate refused. Lock tests: draw, shot-text and DELETE each answer 409 `CLIP_BUSY` for a reel with a making clip.
+- [ ] **Step 1: Write the failing tests** for `startClip` (stand-ins for db, catalog and trigger): a good press inserts one generation with `reelId`, type `video` and the clip record under `inputsSnapshot.clip`, reserves once and triggers `video-generate` once with the reel's prompt and the sent pictures; an insert refused by the unique index → 409 `CLIP_BUSY` with no reservation and nothing triggered (Review Focus 1); a refused reservation → 402, the generation failed, nothing triggered; a trigger that throws → generation failed with `CLIP_FAILED`, reservation refunded; a picture URL of another brand → 400 with nothing inserted (Review Focus 5); a 31 s board on Seedance → 409 with nothing inserted (Review Focus 4); Seedance with every picture skipped → 409; a photo on Seedance → 400; a brand avatar with no front → 400; a video run of the reel still running after `CLIP_STUCK_MS` is failed and refunded before the new one is inserted (Review Focus 2). Route tests: 404 for a bad id, 400 for an unknown model, the 202 body, a member without Generate refused. Lock tests: draw, shot-text and DELETE each answer 409 `CLIP_BUSY` for a reel with a making clip.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** `npx vitest run src/lib/reels/clip "src/app/api/clients/[id]/reels" src/lib/permissions` → PASS.
 - [ ] **Step 5: Commit** — `feat(reels): Make it starts a reel's clip (D699)`.
 
@@ -387,7 +469,7 @@ export function reelRowLabel(row: Pick<ReelRow, "status" | "clip" | "error">): s
 - [ ] **Step 5: Commit** — `docs(reels): handoff after slice 4`.
 
 **What Cyril must do before it works on staging** (write this into the handoff; do none of it yourself):
-1. Apply `0128_template_reel_clips.sql` (steps in `docs/auth-production-migration.md`).
+1. Apply `0128_reel_clip_versions.sql` (steps in `docs/auth-production-migration.md`). It changes `node_versions` and `generations`, tables the canvas uses: apply it at a quiet moment and run its verify queries.
 2. Decide on pushing `feat/template-reels` and merging it into `staging`: slices 3 and 4 both ride on it, and the staging Trigger project gets `template-reel-ideas` and `template-reel-board` only then. `video-generate` is already deployed and is not changed.
 
 **Click-through owed on staging:**
@@ -395,6 +477,7 @@ export function reelRowLabel(row: Pick<ReelRow, "status" | "clip" | "error">): s
 - Make it on HappyWan with a product picture, and on HappyWan Prime with an upload, in both shapes.
 - Seedance with a picture of a person left ticked: the plain sentence, nothing charged; untick it and try again.
 - Make it pressed twice quickly, and in two tabs: one clip.
+- After a reel's clip is made: open a canvas of the same brand; its video versions, the approval queue and its counts are as before.
 - Leave while a clip is made; find the reel under "The app is working", then under Done.
 - Make it again after rewording a shot: version 2 appears, version 1 still plays with the arrows.
 - A board edited to 31 s on Seedance: Make it is off and says why.

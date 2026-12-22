@@ -283,11 +283,11 @@ Cyril left the how to the builder; the first is the builder's pick.
 - **Use the canvas's generation and version framework wherever it can take a reel** (Cyril asked
   for this on 2026-12-22). A clip's charge is a generation owned by the reel, as a sketch's is,
   made and settled by the same paid video path as a canvas video.
-- **Versions, as settled in the plan (D702):** the canvas's versions table can't take a reel. It
-  requires a node, finds the agency through the node's canvas, marks a canvas changed on every
-  write, and feeds the approval queue, where reel clips would show as work waiting for approval.
-  So a reel keeps its clips in a list of its own with the same fields. On screen the versions are
-  the arrows of board 4a, stepped with the same code the canvas uses to step through versions.
+- **Versions, as Cyril settled on 2026-12-22 (D702):** a reel's finished clips are kept in the
+  canvas's versions table, with the reel as a second kind of owner beside the canvas node. A clip
+  being made or failed is the reel's video generation, as on the canvas, so a clip has no state of
+  its own. The approval queue starts from canvas nodes, so a reel's clip never shows there. On
+  screen the versions are the arrows of board 4a, stepped with the same code the canvas uses.
 - How the paid video path and the stuck-video sweep take a reel, with tests that hold canvas
   videos as they are first.
 - The wording each model needs, from the spike's findings. Never copy from `spikes/`.

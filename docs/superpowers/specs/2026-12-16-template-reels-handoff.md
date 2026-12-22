@@ -5,21 +5,21 @@ Short reels at scale: a product becomes up to 3 reels of about 20 s, from a temp
 ## To start a new conversation
 
 > Read `.claude/worktrees/template-reels/docs/superpowers/specs/2026-12-16-template-reels-handoff.md`
-> and continue from "Slice 4: where it stands". The design spec is approved and the plan is written.
-> One question is open with me: whether a reel's clips are stored in the canvas's versions table.
-> Ask me that first, change the plan to my answer, show me the plan, then build it.
+> and continue from "Slice 4: where it stands". The design spec is approved. The plan is written
+> to my answer on the versions table (D702) and waits for my go-ahead. Ask me for it, and how to
+> build it (a fresh agent per task, or one session), then build it.
 
 ## Slice 4: where it stands (2026-12-22, end of the design conversation)
 
 **Nothing of slice 4 is built.** Branch `feat/template-reels`, worktree
 `.claude/worktrees/template-reels`. Slice 3 and slice 4's documents are local only, about 27
 commits on top of `1f46d7f5` (what `origin/staging` and `origin/feat/template-reels` hold).
-**Nothing is pushed; ask before every push or merge.** Next ADR **D702**. Next migration **0128**.
+**Nothing is pushed; ask before every push or merge.** Next ADR **D703**. Next migration **0128**.
 
 **Done in this conversation:**
 
 - **Design spec, approved by Cyril:** `docs/superpowers/specs/2026-12-22-template-reels-make-it-design.md`.
-  Decisions **D695–D701** are in the ADR log.
+  Decisions **D695–D702** are in the ADR log.
 - **Boards redrawn and published** on the canvas: 3a (the Make it row)
   https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-87905d457ee6 and 4a (the clips)
   https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-59ef20438841 . The edited files are in
@@ -43,11 +43,11 @@ commits on top of `1f46d7f5` (what `origin/staging` and `origin/feat/template-re
 - A reel has one board and keeps every clip made as a version. Screens say "clip".
 - Use the canvas's generation and version framework wherever it can take a reel.
 
-**Open with Cyril, and it changes the plan (ask first):**
-
-The plan stores clips in a new table, `template_reel_clips` (its Task 1, and a planned D702).
-Cyril then asked to use the canvas's own versions table, `node_versions`, and whether making a
-hidden canvas per reel would do it. My answer, which he has not replied to:
+**Settled 2026-12-22 (D702): clips are versions in the canvas's versions table, the reel as a
+second owner.** Cyril chose it; the plan's Tasks 1, 3 and 4, the spec's §8 and the ADR log now say
+so, and the plan waits for his go-ahead. One thing differs from the note below: a small stuck rule
+stays (`CLIP_STUCK_MS`), for a run that died before it reserved credits, which the sweep can't see.
+The earlier note, kept for the reasoning:
 
 - **Recommended: the same table, with the reel as a second owner.** `node_id` becomes optional, a
   `reel_id` column is added, a check says each version has exactly one; the trigger that fills a
@@ -64,9 +64,6 @@ hidden canvas per reel would do it. My answer, which he has not replied to:
 - **Not recommended: a hidden canvas per reel.** A canvas video needs a prompt node wired to a
   video node, hidden canvases must be kept out of every list, count, lock and autosave, and it
   reverses D665.
-
-If he says yes to the same table: rewrite the plan's Tasks 1, 3 and 8, replace the planned D702,
-and bring the spec's last section in line (it currently says clips get a list of their own).
 
 **Also open, not blocking:** a made reel opened from the Reels list opens the page with its
 sibling reels (assumed); the voice is left to the model; HappyWan's own guide warns about
