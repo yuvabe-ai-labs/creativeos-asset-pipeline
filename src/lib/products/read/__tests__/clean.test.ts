@@ -29,12 +29,18 @@ describe("quoteOnPage", () => {
     ["helps target dark spots", true],
     ['Helps target "dark spots" and hyperpigmentation', true],
     ["2% Kojic Acid", true],
-    ["2 % kojic acid", false],
+    ["2 % kojic acid", true],
     ["cures acne", false],
     ["", false],
     ["  ", false],
   ])("%s → %s", (quote, want) => expect(quoteOnPage(quote, PAGE)).toBe(want));
   it("is false with no page", () => expect(quoteOnPage("anything", null)).toBe(false));
+  it("reads through a link in the page's words (final review)", () => {
+    const linked = "Helps fade [dark spots](https://shop.example/c/dark-spots?ref=pdp) in 4 weeks. 2 % kojic acid.";
+    expect(quoteOnPage("helps fade dark spots in 4 weeks", linked)).toBe(true);
+    expect(quoteOnPage("2% Kojic Acid", linked)).toBe(true);
+    expect(quoteOnPage("shop example", linked)).toBe(false);
+  });
   it("reads a page in another script", () => expect(quoteOnPage("त्वचा को निखारे", "यह क्रीम त्वचा को, निखारे!")).toBe(true));
 });
 

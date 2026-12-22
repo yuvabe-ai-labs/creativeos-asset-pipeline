@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { StatusLine } from "@/lib/journey/thread/schema";
 import { PAGE_FAILED } from "@/lib/products/constants";
+import { readAgain } from "@/lib/products/page/choose";
 import { LINK_PROBLEM, cleanProductLink } from "@/lib/products/page/link";
 import type { PagePicture } from "@/lib/products/page/types";
 import { isPageLive, pageLines } from "@/lib/products/page/view";
@@ -22,7 +23,7 @@ export function useProductPage({ clientId, saved, readingLive, onStarted, onArri
   saved: ProductPage | null;
   /** Fill in details is starting or running: the page is not read again under it. */
   readingLive: boolean;
-  /** Get pictures started a read here. `again` when it is the link whose pictures are already offered. */
+  /** Get pictures started a read here. `again` when it is the link the product already holds. */
   onStarted: (again: boolean) => void;
   /** A read's pictures are here, once per read. `mine` when this page started it. */
   onArrived: (page: ProductPage, offered: PagePicture[], mine: boolean) => void;
@@ -75,7 +76,7 @@ export function useProductPage({ clientId, saved, readingLive, onStarted, onArri
   function get() {
     if (!canGet) return;
     if (!cleaned) return setProblem(LINK_PROBLEM);
-    const again = data?.status === "succeeded" && data.url === cleaned;
+    const again = readAgain(saved, cleaned);
     start.mutate(cleaned, {
       onSuccess: ({ jobId: next }) => {
         startedHere.current.add(next);

@@ -25,6 +25,17 @@ describe("product answers", () => {
     expect(d.fixed.what_it_is).toEqual({ value: "Mine", source: "you", found: "New" });
     expect(d.fixed.key_ingredient.value).toBe("Kojic acid");
   });
+  it("a new reading replaces a single answer saved from the brand KB, found again or not (final review 5)", () => {
+    const old = detailsFromRead(read());
+    old.fixed.key_ingredient = { value: "Ceramides", source: "brand_kb", found: "Ceramides" };
+    old.fixed.where_to_buy = { value: "Our own shop", source: "brand_kb", found: "Our own shop" };
+    old.fixed.routine_step = { value: "Mine", source: "you", found: "" };
+    const d = mergeReading(old, read({ fixed: { key_ingredient: { value: "Kojic acid", source: "page" } } }));
+    expect(d.fixed.key_ingredient).toEqual({ value: "Kojic acid", source: "page", found: "Kojic acid" });
+    expect(d.fixed.where_to_buy).toBeUndefined();
+    expect(d.fixed.routine_step.value).toBe("Mine");
+    expect(d.fixed.what_it_is.source).toBe("pictures"); // an answer the last reading found stays when this one does not
+  });
   it("a new reading keeps added values, never brings back removed ones, and adds no repeats", () => {
     let d = detailsFromRead(read());
     d = removeValue(d, "concern", "Dullness");

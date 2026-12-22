@@ -239,9 +239,18 @@ never go to the browser. Pictures and pages are only ever fetched from public ht
 - **Pressing Get pictures again on the same link ticks nothing new.** Each read stores fresh
   copies, so ticking the gallery again would add the same photos twice. The pictures chosen before
   stay under Your pictures; the fresh grid shows 0 chosen.
-- **A new read replaces the old one at once.** The old page's unticked pictures go when the new
-  read starts, not when it succeeds, and Fill in details has no page until the new one arrives. If
-  the new read fails and the product is saved, it has no link.
+- **A new read replaces the old one's pictures at once.** The old page's unticked pictures go when
+  the new read starts, not when it succeeds. The product keeps the page it had until the new one
+  arrives, so a read that fails costs it nothing (the field then shows the link that failed, with
+  the sentence under it, while Fill in details still uses the last page that was read).
+- **When a page lists the product's own pictures** (two or more, in its product data), only those
+  are ticked. Otherwise the pictures filed beside the main one are. On the Purplle page this was
+  built on, pictures the list leaves out would then arrive unticked: check it in the click-through.
+- **A picture address with no size in it is taken to be the original** and beats its resized copies.
+- **Bringing pictures in stops after 90 seconds** with the ones it has; one picture is waited on
+  for 8 seconds.
+- **A single answer saved from the brand KB goes at the next Fill in details**, found again or not.
+- **"2 %" matches "2%"**, and a link inside the page's words does not break a quote.
 - **A page's first guess does not count as unsaved work.** Leaving right after Get pictures gives
   no warning; changing a tick afterwards does.
 - **A link that starts with http is accepted**, but only https pictures are fetched, so such a shop
@@ -254,6 +263,37 @@ never go to the browser. Pictures and pages are only ever fetched from public ht
 - **Not defended against:** a shop's host that answers with a public address when checked and a
   private one a moment later (DNS rebinding). See the review notes below.
 - `use-add-product-form.ts` is 213 lines, a little over the 200-line guide.
+
+### Whole-branch review (2026-12-22): fixed, and not fixed
+
+One fresh review of the whole branch. No critical finding. Six important ones, all fixed with a
+test that failed first: a thumbnail beating its original; other products' pictures ticked on shops
+that keep everything in one folder; a saved product showing a new link while using the old page; a
+failed Get pictures dropping the product's link; old brand KB answers surviving Fill in details; no
+time limit on bringing pictures in. Two smaller ones about the quote check were fixed with them.
+
+Not fixed, small:
+
+- A one-word quote ("cream") passes the check for any answer.
+- The picture finder's address pattern is slow on a page built to abuse it (seconds at 400 KB); such
+  a read would time out and fail with the one sentence.
+- Shopify addresses written `//cdn.shopify.com/…` inside scripts are not found in the plain copy;
+  `a.png.webp` is cut to `a.png`.
+- A few unusual IPv6 forms count as public (`64:ff9b::/96`, `2002::/16`, `::7f00:1`); any port is
+  allowed. DNS rebinding: judged low risk (https with certificate checks, and the answer is kept
+  only if it is a picture).
+- Ticking a picture in the same instant an upload lands can lose the upload.
+- Save changes is not held while a page is being read.
+- "Filled in from the product page and N pictures" shows once a page is there, even if Fill in
+  details ran before it. Nothing says "press Fill in details again" after a new page arrives.
+- Chips say only You or Suggested; a line from the pack is not marked Pictures.
+- "Reading the product page…" is written and replaced at once, so it is never seen.
+- Checking a product's page on save loads the whole page read, words included, to read one address.
+- Opening a saved product flashes "Starting…" under the link for a moment.
+- After the same link is read again, the earlier chosen photos show again unticked in the grid.
+- Unticked pictures stay in storage; every read stores fresh copies. A page can't be taken off a
+  product.
+- The two hooks have no test that renders them.
 
 ## Slice 2, as built (2026-12-17)
 

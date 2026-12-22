@@ -29,9 +29,10 @@ export function ownPictures(pictures: readonly ProductPicture[], offered: readon
 /**
  * A form once a page read's pictures are here. A read this page started (`mine`) sets the page and
  * ticks the first guess, unless it is the same link read `again`: then the pictures chosen before
- * stay and nothing is ticked twice. A read the page was opened again on fills in a page only where
- * the form has none, and guesses only for a new product with no reading yet: after Fill in details,
- * the reading's own pictures are the ones chosen.
+ * stay and nothing is ticked twice. A read the page was opened again on is the form's page too: it
+ * is the product's own, or the address names a later Get pictures, and what is on screen is what is
+ * used and saved. It guesses only for a new product with no reading yet: after Fill in details, the
+ * reading's own pictures are the ones chosen.
  */
 export function landPage<F extends { page: ProductPage | null; pictures: ProductPicture[] }>(
   form: F, read: ProductPage, offered: readonly PagePicture[],
@@ -39,5 +40,11 @@ export function landPage<F extends { page: ProductPage | null; pictures: Product
 ): F {
   const guesses = how.mine ? !how.again : how.isNew && !how.hasReading;
   const guess = guesses ? firstGuess(offered, form.pictures) : [];
-  return { ...form, page: how.mine ? read : form.page ?? read, pictures: [...form.pictures, ...guess] };
+  return { ...form, page: read, pictures: [...form.pictures, ...guess] };
+}
+
+/** Whether Get pictures is reading the link the product already holds: its pictures were chosen
+ *  from once, so they are not ticked a second time (each read stores its own copies). */
+export function readAgain(held: ProductPage | null, link: string): boolean {
+  return held !== null && held.url === link;
 }

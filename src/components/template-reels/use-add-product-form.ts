@@ -123,12 +123,9 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
   const again = useRef(false); // the page being read is the one whose pictures were already offered
   const page = useProductPage({
     clientId, saved: form.page, readingLive: live,
-    // A new read replaces the page the form held: until it arrives, Fill in details has no page to use.
-    onStarted: (same) => {
-      again.current = same;
-      setForm((f) => ({ ...f, page: null }));
-      setBaseline((b) => ({ ...b, page: null }));
-    },
+    // The form keeps the page it holds until the new read arrives (Fill in details waits for it
+    // meanwhile): a read that fails then costs the product nothing.
+    onStarted: (same) => { again.current = same; },
     // The page and the app's first guess at its pictures land in the form, and in the baseline:
     // leaving loses nothing typed (landPage holds the rules).
     onArrived: (read, offeredPictures, mine) => {

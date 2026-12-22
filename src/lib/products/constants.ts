@@ -27,6 +27,10 @@ export const PAGE_PICTURES_MAX = 20;
 export const PAGE_PICTURE_MIN_SIDE = 200;
 /** The most that is read of the page's own html, asked for plainly beside the crawler. */
 export const PAGE_PLAIN_MAX_BYTES = 3 * 1024 * 1024;
+/** How long bringing the pictures in may take in all; then the read ends with the ones it has. */
+export const PAGE_PICTURES_BUDGET_MS = 90_000;
+/** How long one picture is waited for. */
+export const PAGE_PICTURE_TIMEOUT_MS = 8_000;
 /** The lines of a page read, in order. */
 export const PAGE_STEPS = [
   { now: "Opening the page…", done: "Opened the page" },

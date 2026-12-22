@@ -64,7 +64,8 @@ function mergeList(row: VariableAnswer, incoming: ReadonlyArray<{ value: string;
 /** `current` is read through `fields` first, so an answer in the other group is not lost to a reading. */
 export function mergeReading(details: ProductDetails, read: Read, fields?: readonly ScaffoldField[]): ProductDetails {
   const current = fields ? normaliseDetails(details, fields) : details;
-  const fixed = { ...current.fixed };
+  // An answer saved from the brand KB goes at the next reading, found again or not (D681).
+  const fixed = Object.fromEntries(Object.entries(current.fixed).filter(([, a]) => a.source !== "brand_kb"));
   for (const [k, a] of Object.entries(read.fixed)) {
     const mine = current.fixed[k];
     fixed[k] = mine?.source === "you" ? { ...mine, found: a.value } : { value: a.value, source: a.source, found: a.value };

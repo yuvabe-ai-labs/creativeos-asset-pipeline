@@ -68,4 +68,24 @@ describe("candidatePictures", () => {
     expect(candidatePictures({ pageUrl, html: "", plainHtml: "", openGraph: [], jsonLd: [] })).toEqual([]);
     expect(candidatePictures({ pageUrl: "not a url", html, plainHtml, openGraph: og, jsonLd: [null, "x", 3] }).length).toBeGreaterThan(0);
   });
+  it("keeps a full-size original over its own smaller copies (final review 1)", () => {
+    const base = "https://shop.example/wp-content/uploads/2024/05/cream-1";
+    const out = candidatePictures({ pageUrl: "https://shop.example/p/cream", plainHtml: "", jsonLd: [],
+      html: `<img src="${base}-300x300.jpg"><img src="${base}.jpg"><img src="${base}-150x150.jpg">`,
+      openGraph: [{ property: "og:image", content: `${base}.jpg` }] });
+    expect(out).toEqual([{ url: `${base}.jpg`, gallery: true }]);
+    const late = candidatePictures({ pageUrl: "https://shop.example/p/cream", plainHtml: "", jsonLd: [], openGraph: [],
+      html: `<img src="${base}-300x300.jpg"><img src="${base}-600x600.jpg"><img src="${base}.jpg">` });
+    expect(late.map((c) => c.url)).toEqual([`${base}.jpg`]);
+  });
+  it("when the page lists the product's own pictures, only those are its gallery (final review 2)", () => {
+    const f = (name: string) => `https://shop.example/cdn/shop/files/${name}.jpg`;
+    const out = candidatePictures({ pageUrl: "https://shop.example/products/cream", plainHtml: "", openGraph: [],
+      jsonLd: [{ "@type": "Product", image: [f("cream-front"), f("cream-back")] }],
+      html: [f("cream-front"), f("other-serum"), f("home-banner"), f("cream-back")].map((u) => `<img src="${u}">`).join("") });
+    expect(out).toEqual([
+      { url: f("cream-front"), gallery: true }, { url: f("cream-back"), gallery: true },
+      { url: f("other-serum"), gallery: false }, { url: f("home-banner"), gallery: false },
+    ]);
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { PICTURES_FULL, firstGuess, landPage, ownPictures, togglePicture } from "../choose";
+import { PICTURES_FULL, firstGuess, landPage, ownPictures, readAgain, togglePicture } from "../choose";
 
 const g = (url: string) => ({ url, gallery: true });
 const o = (url: string) => ({ url, gallery: false });
@@ -51,8 +51,17 @@ describe("a page's pictures arriving in the form", () => {
     expect(landPage(form(), read, offered, { ...reopened, hasReading: true })).toEqual({ name: "Kept", page: read, pictures: [] });
   });
   it("a saved product opened again keeps its page and its pictures as they are", () => {
-    const saved = form({ page: old, pictures: [{ url: "up" }] });
+    const saved = form({ page: read, pictures: [{ url: "up" }] });
     expect(landPage(saved, read, offered, { ...reopened, isNew: false })).toEqual(saved);
+  });
+  it("a saved product opened again on another read takes that read as its page: the address names the latest Get pictures (final review 3)", () => {
+    const saved = form({ page: old, pictures: [{ url: "up" }] });
+    expect(landPage(saved, read, offered, { ...reopened, isNew: false })).toEqual({ ...saved, page: read });
+  });
+  it("a link is read again when it is the one the product holds, whatever became of the read in between (final review 4)", () => {
+    expect(readAgain(old, "https://shop.example/old")).toBe(true);
+    expect(readAgain(old, "https://shop.example/p")).toBe(false);
+    expect(readAgain(null, "https://shop.example/p")).toBe(false);
   });
   it("never adds a picture twice", () => {
     expect(landPage(form({ pictures: [{ url: "a" }] }), read, offered, started).pictures).toEqual([{ url: "a" }]);

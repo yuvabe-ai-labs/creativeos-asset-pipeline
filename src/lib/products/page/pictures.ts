@@ -89,7 +89,10 @@ export function candidatePictures(page: {
   const listed = productImages(page.jsonLd);
   const main = listed[0] ?? page.openGraph.find((o) => o.property === "og:image")?.content ?? "";
   const mainUrl = main ? absolute(main, page.pageUrl) : null;
-  const mainFolder = mainUrl ? pictureKey(mainUrl).folder : null;
+  // A page that lists the product's own pictures has said which they are: only those are the
+  // gallery. With one main picture alone, the pictures filed beside it are taken to be the rest of
+  // it. (Shops often keep every product's pictures in one folder, so the folder is the weaker sign.)
+  const mainFolder = mainUrl && listed.length < 2 ? pictureKey(mainUrl).folder : null;
 
   type Entry = { url: string; size: number; listed: number; place: number; seen: number; gallery: boolean };
   const found = new Map<string, Entry>();
@@ -98,7 +101,8 @@ export function candidatePictures(page: {
     if (!url || NOT_A_PICTURE.test(url.pathname) || PAGE_FURNITURE.test(url.pathname.toLowerCase())) return;
     const { key, folder, file } = pictureKey(url);
     const href = url.toString();
-    const size = sizeHint(href);
+    // An address that names no size is the original: it beats every resized copy of itself.
+    const size = sizeHint(href) || Number.POSITIVE_INFINITY;
     const before = found.get(key);
     if (before) {
       if (size > before.size) Object.assign(before, { url: href, size });

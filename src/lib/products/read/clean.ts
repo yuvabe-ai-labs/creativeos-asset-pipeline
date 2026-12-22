@@ -31,8 +31,10 @@ export function cleanCategory(
   return { category, productType: snapProductType(raw.productType, category.productTypes), name: tidy(raw.name, LIMITS.name) };
 }
 
-/** Letters, digits and % only, lower-cased, one space between words: how a quote and a page are compared. */
-const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}%]+/gu, " ").trim();
+/** Letters, digits and % only, lower-cased, one space between words: how a quote and a page are
+ *  compared. A link's address is not among the page's words ("[dark spots](https://…)" reads as
+ *  "dark spots"), and "2 %" is "2%". */
+const plain = (text: string) => text.toLowerCase().replace(/\]\([^)\s]*\)/g, " ").replace(/[^\p{L}\p{M}\p{N}%]+/gu, " ").replace(/ %/g, "%").trim();
 
 /** Whether `quote` really is on the page (D684): the same words in the same order, whatever the
  *  case, punctuation or line breaks. An empty quote, or no page, is never on it. */

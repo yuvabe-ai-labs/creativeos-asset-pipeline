@@ -40,6 +40,7 @@ function depsFor({ row = item(), plain = plainWith(10), measure }: { row?: unkno
   return {
     asked, runActor, readDataset, fetchImpl,
     lookup: async (host: string) => (host === "inner.shop.example" ? ["10.0.0.9"] : ["93.184.216.34"]),
+    now: undefined as (() => number) | undefined,
     measure: vi.fn(async (bytes: Buffer) => (measure ? measure(bytes.toString().slice(4)) : { width: 800, height: 800, format: "jpeg" })),
   };
 }
@@ -146,5 +147,16 @@ describe("runProductPageRead", () => {
     m.getJob.mockResolvedValue(null);
     expect(await runProductPageRead("nope", depsFor())).toBeNull();
     expect(m.startJob).not.toHaveBeenCalled();
+  });
+  it("stops bringing pictures in when its time is up, and succeeds with the ones it has (final review 6)", async () => {
+    const deps = depsFor();
+    let clock = 0;
+    deps.now = () => clock;
+    deps.measure.mockImplementation(async () => { clock += 30_000; return { width: 800, height: 800, format: "jpeg" }; }); // every picture is slow
+    const read = await runProductPageRead("j1", deps);
+    expect(read!.pictures).toHaveLength(4); // the first four, fetched together, took the whole 90 s
+    expect(read!.pictures.every((p) => p.gallery)).toBe(true);
+    expect(m.succeedJob).toHaveBeenCalledWith("j1", expect.objectContaining({ text: expect.stringContaining("Kojic Acid") }), "Pictures ready");
+    expect(m.failJob).not.toHaveBeenCalled();
   });
 });
