@@ -78,6 +78,11 @@ vi.mock("@/lib/api/prompt-run", () => ({
   CreditLimitError: class extends Error {},
 }));
 
+// D687 — the speakers' look and voice, as the script or the portrait call would give them.
+vi.mock("@/lib/dialogue/portraits", () => ({
+  castPortraits: vi.fn(async () => new Map([["ananya", { look: "red saree", voice: "woman, 30s, Tamil accent" }]])),
+}));
+
 const create = vi.fn();
 vi.mock("@/lib/openai/server", () => ({ createOpenAI: () => ({ chat: { completions: { create } } }) }));
 
@@ -757,5 +762,102 @@ describe("D619 mentions", () => {
     ]));
     await post({ scope: "all" });
     expect(create).toHaveBeenCalledTimes(1);
+  });
+});
+
+// D686 — from a saved script, the writer places the lines by id; code checks, fixes and stores them.
+describe("POST multishot-prompt — lines in their shots (D686)", () => {
+  const ananya = {
+    avatarNodeId: "a1", avatarId: "av-1", name: "Ananya", castId: "ananya", castName: "Ananya", isLead: true,
+    status: "used" as const, inShot: true, chosen: false, why: { kind: "onScreen" as const, labels: ["S1"] },
+    avatar: { id: "av-1", name: "Ananya", front: { url: "https://x/f.png" } } as never,
+  };
+  const withScript = () => vi.mocked(resolveMultishotPromptInputs).mockResolvedValueOnce({
+    clientContext: "", kbVersionId: null, slices: [], upstream: [], cuts: CUTS, targetModel: undefined, scriptNotes: "",
+    story: { purpose: "", before: [], onScreen: {} } as never,
+    sequenceVoiceover: [{ text: "Hi there!", speaker: "Ananya" }, { text: "Sale today.", speaker: "narrator" }],
+    script: {
+      scriptId: "11111111-1111-4111-8111-111111111111",
+      shotIndexes: [0, 1],
+      people: {
+        cast: [{ id: "ananya", name: "Ananya", isLead: true, manner: "", description: "Woman, 30s", avatarId: "av-1", look: "", voice: "" }],
+        onScreen: [["ananya"], []],
+        scriptType: null,
+      },
+    },
+    people: [ananya] as never,
+  });
+  const say = (lineId: string, onScreen: boolean) => ({ lineId, to: "camera", onScreen, delivery: "", gesture: "", listeners: [] });
+  const reply = (beat2Speech: unknown[]) => ({
+    references: [], notes: [],
+    beats: [
+      { cutId: "c1", text: "Ananya waves.", mentions: [], speech: [say("L1", true)] },
+      { cutId: "c2", text: "The shop front.", mentions: [], speech: beat2Speech },
+    ],
+  });
+  const answer = (obj: unknown) => ({ choices: [{ message: { content: JSON.stringify(obj) } }], usage: null });
+
+  it("asks against the lines and people, and stores the lines, people and each shot's speech", async () => {
+    withScript();
+    create.mockResolvedValue(answer(reply([say("L2", false)])));
+    const res = await post({});
+    expect(res.status).toBe(200);
+    expect(create).toHaveBeenCalledTimes(1);
+    const schema = create.mock.calls[0][0].response_format.json_schema.schema;
+    const speech = schema.properties.beats.items.properties.speech;
+    expect(speech.items.properties.lineId.enum).toEqual(["L1", "L2"]);
+    expect(speech.items.properties.to.enum).toEqual(["ananya", "camera", "nobody"]);
+    const turn = vi.mocked(buildMultishotUserTurn).mock.calls[0][0];
+    expect(turn.dialogue?.lines.map((l) => [l.id, l.castId])).toEqual([["L1", "ananya"], ["L2", null]]);
+    expect(turn.dialogue?.people).toEqual([{ castId: "ananya", name: "Ananya", handle: "ananya", refId: "a1", look: "red saree", voice: "woman, 30s, Tamil accent", isLead: true }]);
+    const { plan, prompt } = (await res.json()) as { plan: MultishotPlan; prompt: string };
+    expect(plan.lines?.map((l) => l.text)).toEqual(["Hi there!", "Sale today."]);
+    expect(plan.people?.[0]).toMatchObject({ castId: "ananya", refId: "a1", look: "red saree" });
+    expect(plan.beats[0]).toMatchObject({ people: ["ananya"], speech: [{ lineId: "L1", onScreen: true }] });
+    expect(plan.beats[1]).toMatchObject({ people: [], speech: [{ lineId: "L2", onScreen: false }] });
+    // The shots are 2 s each: too short for a line and its start and finish, and the operator is told.
+    expect(plan.writerNotes).toEqual([
+      "Shot 1's lines need about 3 s; the shot is 2 s. Lengthen it or move a line.",
+      "Shot 2's lines need about 3 s; the shot is 2 s. Lengthen it or move a line.",
+    ]);
+    expect(prompt).toContain('says on camera to the camera: "Hi there!"');
+    expect(prompt).toContain('Voiceover, off-screen: "Sale today." Nobody on screen speaks.');
+    expect(prompt).not.toContain("Spoken over the whole sequence");
+  });
+
+  it("asks once more when a line is left out, and uses the fixed answer", async () => {
+    withScript();
+    create.mockResolvedValueOnce(answer(reply([]))).mockResolvedValueOnce(answer(reply([say("L2", false)])));
+    const res = await post({});
+    expect(create).toHaveBeenCalledTimes(2);
+    const retry = create.mock.calls[1][0].messages.at(-1).content as string;
+    expect(retry).toContain("- L2 is not placed in any shot.");
+    const { plan } = (await res.json()) as { plan: MultishotPlan };
+    expect(plan.beats[1].speech?.map((s) => s.lineId)).toEqual(["L2"]);
+    expect(plan.writerNotes?.some((n) => n.includes("not placed"))).toBe(false);
+  });
+
+  it("places a line both answers leave out, off-screen, and says so", async () => {
+    withScript();
+    create.mockResolvedValue(answer(reply([])));
+    const res = await post({});
+    const { plan } = (await res.json()) as { plan: MultishotPlan };
+    expect(plan.beats[0].speech?.map((s) => [s.lineId, s.onScreen])).toEqual([["L1", true], ["L2", false]]);
+    expect(plan.writerNotes?.[0]).toBe("L2 was not placed by the writer: it is said off-screen in shot 1. Check it.");
+  });
+
+  it("keeps a whole write without a saved script on the sequence voiceover, as before", async () => {
+    vi.mocked(resolveMultishotPromptInputs).mockResolvedValueOnce({
+      clientContext: "", kbVersionId: null, slices: [], upstream: [], cuts: CUTS, targetModel: undefined, scriptNotes: "",
+      story: { purpose: "", before: [], onScreen: {} } as never,
+      sequenceVoiceover: [{ text: "Sale today.", speaker: "narrator" }],
+    });
+    returns(PLAN);
+    const res = await post({});
+    const schema = create.mock.calls[0][0].response_format.json_schema.schema;
+    expect(schema.properties.beats.items.properties.speech).toBeUndefined();
+    const { plan, prompt } = (await res.json()) as { plan: MultishotPlan; prompt: string };
+    expect(plan.lines).toBeUndefined();
+    expect(prompt).toContain("Spoken over the whole sequence");
   });
 });

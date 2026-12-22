@@ -31,6 +31,13 @@ import { NO_PRICE_MESSAGE, NoPriceError } from "@/lib/ai-models/run-price";
 import { runPromptGeneration, CreditLimitError, type ModelUsage } from "@/lib/api/prompt-run";
 import { describeModelRequest } from "@/lib/nodes/model-request";
 import { apiError, apiOk, withNode } from "@/lib/api/route-helpers";
+import { dialogueLines } from "@/lib/dialogue/lines";
+import { clipPeople, lineCast, onScreenByCut } from "@/lib/dialogue/clip-people";
+import { castPortraits, type Portrait } from "@/lib/dialogue/portraits";
+import { checkSpeech, fixSpeech, speechRetryFeedback, type SpeechBeat } from "@/lib/dialogue/check";
+import type { PlacedLine } from "@/lib/dialogue/types";
+import type { ShotPersonWithAvatar } from "@/lib/avatars/presenter-server";
+import type { ScriptPeople } from "@/lib/db/scripts";
 
 // A returned plan that fails parsePlan must never become the node's output — it is thrown from
 // inside `call()` below, BEFORE runPromptGeneration ever reaches its insertVersion step, so the
@@ -118,12 +125,36 @@ export async function POST(
     const refs = refEntriesOf(resolved.upstream);
     const refIds = refs.map((r) => r.id);
 
+    const recordFor = { orgId: effectiveOrgId, clientId, userId: caller.userId, userEmail: caller.email, nodeId };
+
+    // D686 — on a whole write from a saved script, the lines by id and the people who may say them.
+    // A one-shot refine keeps every shot's speech, so it reads none of this.
+    const savedScript = scope === "all" ? resolved.script ?? null : null;
+    const shotPeople = resolved.people ?? [];
+    const { lines, unlinked } = savedScript
+      ? dialogueLines(resolved.sequenceVoiceover, lineCast(savedScript.people.cast, shotPeople))
+      : { lines: [], unlinked: [] };
+    const speakers = lines.length > 0 ? portraitMembers(shotPeople, savedScript!.people.cast) : [];
+
     // D619 — who each attached picture is, as the writer will be told. Cards for pictures the canvas
     // does not know are read from the cache or written now, in parallel; a failed one falls back.
-    const roster = await rosterFor(resolved.upstream, {
-      orgId: effectiveOrgId, clientId, userId: caller.userId, userEmail: caller.email, nodeId,
-    });
+    // D687 — each speaker's look and voice, beside it: from the script, else written once now.
+    const [roster, portraits] = await Promise.all([
+      rosterFor(resolved.upstream, recordFor),
+      speakers.length > 0
+        ? castPortraits({ clientId, scriptId: savedScript!.scriptId, members: speakers, recordFor })
+        : Promise.resolve(new Map<string, Portrait>()),
+    ]);
     const handles = roster.map((r) => r.handle);
+    const people = lines.length > 0 ? clipPeople({ people: shotPeople, roster, portraits }) : [];
+    const onScreen = savedScript
+      ? onScreenByCut({
+          cutIds: resolved.cuts.map((c) => c.id),
+          shotIndexes: savedScript.shotIndexes,
+          onScreen: savedScript.people.onScreen,
+          chosenOn: shotPeople.flatMap((p) => (p.chosen && p.inShot && p.castId ? [p.castId] : [])),
+        })
+      : {};
     const imageLabels = roster.map(rosterLine);
     const cutOrder = resolved.cuts.map((c) => c.id);
     const planCap = multishotCapabilityFor(
@@ -153,6 +184,8 @@ export async function POST(
         cameras: beatCameras(previousPlan),
         // D286 — lines spanning every shot, stated once so the writer frames for them.
         sequenceVoiceover: resolved.sequenceVoiceover,
+        // D686 — or, from a saved script, the lines by id for the writer to place shot by shot.
+        ...(lines.length > 0 ? { dialogue: { people, lines } } : {}),
         // D267 (Task 5) — the same per-cut ceiling `checkPlanLimits` measures the rendered
         // voiceover against, so the "Room for your beat" hint agrees with what actually gets
         // rejected after generation. `planCap` is the model THIS write is for (D236): the node's
@@ -271,7 +304,9 @@ export async function POST(
           // The one-shot refine schema needs no such treatment: it contains no `cutId` at all. A
           // "cut" refine names its shot in the INSTRUCTION and returns bare text, which is why that
           // path never produced this error in the first place.
-          const schema = scope === "cut" ? beatSchemaFor(handles) : planSchemaForCuts(cutOrder, handles);
+          const schema = scope === "cut"
+            ? beatSchemaFor(handles)
+            : planSchemaForCuts(cutOrder, handles, lines.length > 0 ? { lineIds: lines.map((l) => l.id), people: people.map((p) => p.handle) } : undefined);
           const messages: ChatCompletionMessageParam[] = [
             { role: "system", content: spec.system },
             {
@@ -308,11 +343,23 @@ export async function POST(
                   mentions: Array.isArray(b?.mentions) ? b.mentions : [],
                 }));
           let problems = checkMentions(asBeats(raw), roster);
-          if (problems.length > 0) {
+          // D686 — the lines' placement is checked beside the mentions, in the same one retry.
+          const speechOf = (r: any): SpeechBeat[] => (Array.isArray(r?.beats) ? r.beats : []).map((b: any) => ({
+            cutId: String(b?.cutId ?? ""),
+            speech: (Array.isArray(b?.speech) ? b.speech : []) as PlacedLine[],
+          }));
+          const speechArgs = (r: any) => ({ beats: speechOf(r), lines, people, cuts: resolved.cuts, onScreen });
+          const spoken = scope === "all" && lines.length > 0;
+          let speechProblems = spoken ? checkSpeech(speechArgs(raw)) : [];
+          if (problems.length > 0 || speechProblems.length > 0) {
             // The retry is a bonus: if it fails, the first answer stands, its problems are dropped and
             // noted, and the tokens already spent stay on the record.
             try {
-              messages.push({ role: "assistant", content: rawText }, { role: "user", content: retryFeedback(problems, cutOrder, scope !== "cut") });
+              const feedback = [
+                problems.length > 0 ? retryFeedback(problems, cutOrder, scope !== "cut") : "",
+                speechProblems.length > 0 ? speechRetryFeedback(speechProblems, cutOrder) : "",
+              ].filter(Boolean).join("\n\n");
+              messages.push({ role: "assistant", content: rawText }, { role: "user", content: feedback });
               const second = await ask();
               const secondText = second.choices[0]?.message?.content ?? "null";
               usage = sumUsage(usage, (second.usage ?? null) as ModelUsage | null);
@@ -324,14 +371,35 @@ export async function POST(
               rawText = secondText;
               raw = secondRaw;
               problems = checkMentions(asBeats(raw), roster);
+              speechProblems = spoken ? checkSpeech(speechArgs(raw)) : [];
             } catch (e) {
               console.error("[mentions]", "retry failed, keeping the first answer", e instanceof Error ? e.message : e);
             }
           }
+          // D686 — what one retry left wrong in the lines' placement is fixed by code, with a note.
+          const fixedSpeech = spoken ? fixSpeech(speechArgs(raw)) : null;
           const dropped = new Set(problems.map((p) => dropKey(p.cutId, p.handle)));
           const placed = applyMentions(asBeats(raw), roster, dropped);
           raw = scope === "cut" ? { ...raw, text: placed[0]?.text ?? raw?.text } : { ...raw, beats: placed };
-          const dropNotes = droppedNotes(problems, cutOrder);
+          if (fixedSpeech) {
+            const byCut = new Map(fixedSpeech.beats.map((b) => [b.cutId, b.speech]));
+            raw = {
+              ...raw,
+              beats: (raw.beats as Array<Record<string, unknown>>).map((b) => ({
+                ...b,
+                speech: byCut.get(String(b.cutId)) ?? [],
+                people: onScreen[String(b.cutId)] ?? null,
+              })),
+            };
+          }
+          const dropNotes = [
+            ...droppedNotes(problems, cutOrder),
+            ...(fixedSpeech?.notes ?? []),
+            // D686 — a speaker the cast does not have is heard, never shown.
+            ...(lines.length > 0
+              ? unlinked.map((name) => `${name} is not in this script's cast, so their lines are said by an unseen voice. Link them to someone in the cast.`)
+              : []),
+          ];
 
           // MERGED BEFORE VALIDATION, and validated WHOLE. The merge is what makes the version
           // row equal the plan the node ends up holding — the look re-run used to record a full
@@ -386,6 +454,14 @@ export async function POST(
                   look: previousPlan?.look ?? "",
                   ...(refRoles.length > 0 ? { refRoles } : {}),
                   ...(writerNotes.length > 0 ? { writerNotes } : {}),
+                  // D686 — what each line id meant and who the people were, so the plan renders the
+                  // same later and a change to the script's lines can be seen.
+                  ...(lines.length > 0
+                    ? {
+                        lines: lines.map(({ id, castId, speaker, narrator, text, delivery, language }) => ({ id, castId, speaker, narrator, text, delivery, language })),
+                        people: people.map(({ castId, handle, name, refId, look, voice }) => ({ castId, handle, name, refId, look, voice })),
+                      }
+                    : {}),
                   targetModel: multishotCapabilityFor(resolved.targetModel).id,
                 }
               : dropNotes.length > 0
@@ -423,5 +499,20 @@ export async function POST(
         e instanceof PlanValidationError ? 422 : e instanceof CreditLimitError ? 402 : 500;
       return apiError(message, status);
     }
+  });
+}
+
+/** D687 — each cast member in the clip whose look and voice the prompt needs, once each. */
+function portraitMembers(
+  people: ShotPersonWithAvatar[],
+  cast: ScriptPeople["cast"],
+): Array<{ castId: string; description: string; look: string; voice: string; avatar: ShotPersonWithAvatar["avatar"] }> {
+  const seen = new Set<string>();
+  return people.flatMap((p) => {
+    if (p.status !== "used" || !p.inShot || !p.castId || seen.has(p.castId)) return [];
+    const member = cast.find((c) => c.id === p.castId);
+    if (!member) return [];
+    seen.add(p.castId);
+    return [{ castId: p.castId, description: member.description, look: member.look, voice: member.voice, avatar: p.avatar }];
   });
 }

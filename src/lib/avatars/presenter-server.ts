@@ -90,13 +90,20 @@ export async function withAvatarImages(nodeId: string, ups: UpstreamOutput[]): P
  *  the presenter as a virtual File input when it is in the shot. Use this, not
  *  `getUpstreamOutputs`, wherever a Prompt, Motion Prompt or Multishot Prompt node's upstream is read. */
 export async function getPromptUpstream(nodeId: string): Promise<UpstreamOutput[]> {
+  return (await getPromptUpstreamWithPeople(nodeId)).ups;
+}
+
+/** The same, with the people in the script's shots it read on the way (D686: the Multishot writer
+ *  names them), so a caller that needs both reads them once. */
+export async function getPromptUpstreamWithPeople(nodeId: string): Promise<{ ups: UpstreamOutput[]; people: ShotPersonWithAvatar[] }> {
   const direct = withScriptAssetImages(await withAvatarImages(nodeId, await getUpstreamOutputs(nodeId)));
   const { ups, panels } = await withShotAssets(direct);
-  const withPresenter = withPeopleRows(ups, await loadShotPeople(nodeId, ups));
+  const people = await loadShotPeople(nodeId, ups);
+  const withPresenter = withPeopleRows(ups, people);
   // D453 — storyboard panels last of all, after the presenter too: the order is a signal the video
   // model reads, and a sketch must never lead the real pictures.
   const seen = new Set(withPresenter.map((u) => u.nodeId));
-  return [...withPresenter, ...panels.filter((p) => !seen.has(p.nodeId))];
+  return { ups: [...withPresenter, ...panels.filter((p) => !seen.has(p.nodeId))], people };
 }
 
 /**
