@@ -23,7 +23,7 @@ export default async function AddProductPage({ params }: { params: Promise<{ id:
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
-      <ScriptBreadcrumb client={client} title="Add a product" />
+      <ScriptBreadcrumb client={client} title="From a template" />
       {categories.length === 0 ? (
         <TemplatesNotSetUp clientSlug={client.slug} />
       ) : (

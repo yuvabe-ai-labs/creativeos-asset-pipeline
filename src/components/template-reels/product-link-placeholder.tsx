@@ -12,7 +12,7 @@ export function ProductLinkPlaceholder() {
         <InputGroupInput disabled placeholder="A shop or brand page" aria-label="Product page link" />
         <InputGroupAddon align="inline-end"><Badge variant="outline">Coming soon</Badge></InputGroupAddon>
       </InputGroup>
-      <p className="text-xs text-muted-foreground">Soon you&apos;ll be able to paste the product&apos;s page and bring its pictures in.</p>
+      <p className="text-[0.8125rem] text-muted-foreground">Soon you&apos;ll be able to paste the product&apos;s page and bring its pictures in.</p>
     </div>
   );
 }

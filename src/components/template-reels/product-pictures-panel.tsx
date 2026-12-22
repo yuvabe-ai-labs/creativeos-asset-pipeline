@@ -46,7 +46,7 @@ export function ProductPicturesPanel({ clientId, clientSlug, hasProducts, dirty,
 
   return (
     <section
-      className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-card"
+      className="flex flex-col gap-3.5 rounded-xl border bg-card p-5 shadow-card"
       onDragOver={(e) => { e.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); onAddFiles(Array.from(e.dataTransfer.files ?? [])); }}
@@ -68,7 +68,7 @@ export function ProductPicturesPanel({ clientId, clientSlug, hasProducts, dirty,
             slots={slots.length}
             over={over}
             onAdd={() => inputRef.current?.click()}
-            className="rounded-none border-0 bg-transparent p-0 *:aspect-square"
+            plain
           />
         </>
       )}
@@ -77,7 +77,7 @@ export function ProductPicturesPanel({ clientId, clientSlug, hasProducts, dirty,
           variant="ghost"
           onClick={() => inputRef.current?.click()}
           className={cn(
-            "h-auto w-full rounded-lg border border-dashed border-primary/40 py-3 font-semibold text-primary hover:bg-primary/5 hover:text-primary",
+            "h-auto w-full rounded-[10px] border-[1.5px] border-dashed border-primary/40 py-3 text-[0.9375rem] font-semibold text-primary hover:bg-primary/5 hover:text-primary",
             over && "border-primary bg-primary/5",
           )}
         >
@@ -95,7 +95,7 @@ export function ProductPicturesPanel({ clientId, clientSlug, hasProducts, dirty,
         aria-hidden
         onChange={(e) => { onAddFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }}
       />
-      <p className="text-xs text-muted-foreground">Always the client&apos;s real product. Products are never generated.</p>
+      <p className="text-[0.8125rem] text-muted-foreground">Always the client&apos;s real product. Products are never generated.</p>
     </section>
   );
 }

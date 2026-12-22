@@ -19,8 +19,8 @@ export function ProductDetailRows({ productTypes, productType, rows, onProductTy
   onChange: (key: string, value: string) => void;
 }) {
   return (
-    <ul className="flex flex-col divide-y">
-      <li className={cn(ROW, "py-2")}>
+    <ul className="flex flex-col divide-y divide-border/60">
+      <li className={cn(ROW, "py-[9px]")}>
         <span className="text-sm text-foreground/80">Product type</span>
         <Select value={productType || null} onValueChange={(v) => v && onProductType(v)}>
           <SelectTrigger className="w-full max-w-64" aria-label="Product type">
@@ -32,9 +32,9 @@ export function ProductDetailRows({ productTypes, productType, rows, onProductTy
       {rows.map(({ field, answer }) => {
         const empty = !answer.value.trim();
         return (
-          <li key={field.key} className={cn(ROW, "py-2")}>
+          <li key={field.key} className={cn(ROW, "py-[9px]")}>
             <span className="text-sm text-foreground/80">{field.name}</span>
-            <EditableField value={answer.value} placeholder="Type it in" ariaLabel={field.name} className="text-sm" onCommit={(v) => onChange(field.key, v)} />
+            <EditableField value={answer.value} placeholder="Type it in" ariaLabel={field.name} className={cn("text-sm", empty && "w-full rounded-lg border border-dashed border-input px-2.5 py-1 text-muted-foreground")} onCommit={(v) => onChange(field.key, v)} />
             <span className={cn("text-xs", empty ? "font-medium text-warning-text" : "text-muted-foreground")}>
               {sourceLabel(answer.source, answer.value)}
             </span>

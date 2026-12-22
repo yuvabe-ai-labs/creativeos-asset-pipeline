@@ -1,4 +1,4 @@
-import { ImagePlus, RotateCcw, Star, Trash2 } from "lucide-react";
+import { ImagePlus, RotateCcw, Star, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -16,27 +16,30 @@ export type PictureSlot = {
 
 /** D446 — the fixed slots: filled ones in order (the first is the main picture), then the add slot,
  *  then quiet empty ones. The script picker's Upload tab and the Add product page share it;
- *  `className` sets the grid's height and rows. */
-export function PictureSlotGrid({ pictures, slots, over, onAdd, className }: {
+ *  `className` sets the grid's height and rows. `plain` is the Add product page's look: square
+ *  tiles with no frame around them, each with a round remove button that is always there. */
+export function PictureSlotGrid({ pictures, slots, over, onAdd, className, plain = false }: {
   pictures: PictureSlot[];
   slots: number;
   over: boolean;
   onAdd: () => void;
   className?: string;
+  plain?: boolean;
 }) {
   return (
     <div
       className={cn(
-        "grid grid-cols-3 gap-2 rounded-2xl border bg-muted/30 p-2 transition-colors",
+        "grid grid-cols-3 gap-2 transition-colors",
+        plain ? "*:aspect-square" : "rounded-2xl border bg-muted/30 p-2",
         className,
-        over && "border-primary bg-primary/5",
+        over && !plain && "border-primary bg-primary/5",
       )}
     >
       {Array.from({ length: slots }, (_, i) => {
         if (i < pictures.length) {
           const p = pictures[i];
           return (
-            <div key={p.url} className="group relative min-h-0 overflow-hidden rounded-lg border bg-background">
+            <div key={p.url} className={cn("group relative min-h-0 overflow-hidden border bg-background", plain ? "rounded-[10px] bg-muted" : "rounded-lg")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.url} alt={p.name} className={cn("size-full object-cover", (p.percent !== undefined || p.problem) && "opacity-40")} />
               {i === 0 && p.percent === undefined && !p.problem && (
@@ -61,7 +64,7 @@ export function PictureSlotGrid({ pictures, slots, over, onAdd, className }: {
               )}
               {/* Shown on hover (or keyboard focus), as on the product card: the star makes it
                   the main picture, the bin removes it. */}
-              <span className="absolute right-2 top-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+              <span className={cn("absolute flex gap-1", plain ? "right-1 top-1" : "right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100")}>
                 {i > 0 && p.onMakeMain && (
                   <Button
                     // Same look as the product card's star (secondary, its own hover).
@@ -73,7 +76,12 @@ export function PictureSlotGrid({ pictures, slots, over, onAdd, className }: {
                     <Star className="size-3.5" strokeWidth={1.5} />
                   </Button>
                 )}
-                {p.onRemove && (
+                {p.onRemove && plain && (
+                  <Button variant="outline" size="icon-xs" aria-label={`Remove ${p.name}`} onClick={p.onRemove} className="size-[22px] rounded-full bg-background text-muted-foreground">
+                    <X className="size-3" strokeWidth={1.5} />
+                  </Button>
+                )}
+                {p.onRemove && !plain && (
                   <Button
                     variant="outline"
                     size="icon-xs"

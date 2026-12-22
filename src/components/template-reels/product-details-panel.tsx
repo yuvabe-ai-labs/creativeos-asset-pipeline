@@ -11,6 +11,8 @@ import { ProductDetailRows } from "./product-detail-rows";
 import { ProductReelRows } from "./product-reel-rows";
 import type { useAddProductForm } from "./use-add-product-form";
 
+/** The boards' small section label: 12px, semibold, lightly tracked. */
+const LABEL = "text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground";
 const PILL = "rounded-full px-3 py-1 text-[0.8125rem] font-semibold";
 const GHOST_WIDTHS = ["w-[62%]", "w-[40%]", "w-[55%]", "w-[48%]", "w-[70%]"];
 
@@ -34,7 +36,7 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
   const waiting = !hasForm && lines.length === 0 && !unsupported;
 
   return (
-    <section className="flex min-w-0 flex-col gap-5 rounded-xl border bg-card p-5 shadow-card">
+    <section className="flex min-w-0 flex-col gap-[1.125rem] rounded-xl border bg-card p-[1.375rem] shadow-card">
       {!hasForm && (
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
@@ -62,7 +64,7 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
             Fill in details looks at what&apos;s below, sets the category and fills in what it can. You see each step as it happens, and you check everything before the product is added.
           </p>
           <div className="flex flex-col gap-1">
-            <h3 className="text-eyebrow">Fills in from</h3>
+            <h3 className={LABEL}>Fills in from</h3>
             <ul className="flex flex-col divide-y">
               {sources.map((s) => (
                 <li key={s.name} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-2.5 py-2">
@@ -106,7 +108,7 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
             <span className={PILL + " bg-primary/10 text-primary"}>{form.categoryName} › {form.productType || "Pick the product type"}</span>
           </div>
           <div className="flex flex-col gap-1">
-            <h3 className="text-eyebrow">Details</h3>
+            <h3 className={LABEL}>Details</h3>
             <ProductDetailRows
               productTypes={category?.productTypes ?? []}
               productType={form.productType}
@@ -117,7 +119,7 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
           </div>
           {variable.length > 0 && (
             <div className="flex flex-col gap-1">
-              <h3 className="text-eyebrow">For the reels · add as many as fit</h3>
+              <h3 className={LABEL}>For the reels · add as many as fit</h3>
               <ProductReelRows rows={variable} onAdd={api.addValue} onRemove={api.removeValue} />
             </div>
           )}
