@@ -10943,7 +10943,7 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Originated →** the task reviews and the whole-branch review of slice 1b ([2026-12-18-template-reels-1b-rework.md](../plans/2026-12-18-template-reels-1b-rework.md)).
 
-### D682 — Lines are placed in their shots when the Multishot prompt is written; who is who comes from the script's cast by id *(recorded 2026-12-21; refines D299, D307, D438, D619, D640, D648)*
+### D686 — Lines are placed in their shots when the Multishot prompt is written; who is who comes from the script's cast by id *(recorded 2026-12-21; refines D299, D307, D438, D619, D640, D648)*
 
 **Decision.**
 - **The writer places the lines.** Each beat of the Multishot plan gains `speech` (`lineId`, `to`, `onScreen`, `runsInto`, `delivery`, `gesture`) and `listeners` (`who`, `does`). `lineId`, `to`, `who` and `runsInto` are schema enums. The writer never writes a line's words or picks its speaker: code fills both in from the line's id, as the script has them.

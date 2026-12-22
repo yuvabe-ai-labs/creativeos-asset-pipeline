@@ -1,6 +1,6 @@
 # Two or more people talking in one clip
 
-Status: design, 21 Dec 2026. ADR: D682 in roadmap §7.
+Status: design, 21 Dec 2026. ADR: D686 in roadmap §7.
 Prototype (four directions, A to D, in a copy of the platform screen): design folder
 `CreativeOS/MultiCharacterDialogue/dialogue-prototype.html`.
 
@@ -214,6 +214,11 @@ beat {
   The plan stores, beside each id, the speaker's cast id and the line's text as code filled them in,
   so a saved plan renders the same later. A plan whose stored text no longer matches the script says
   "The lines changed in the script. Write the prompt again."
+- **Beside the camera.** PR #190 (open, 2026-12-22) adds `camera` and `cameraAt` to each beat: set by
+  the operator, kept out of the writer's schema, and copied across a rewrite by the route. `speech`
+  and `listeners` are the writer's, so they are written fresh on each write, but a refine of one shot
+  must copy the other shots' `speech` and `listeners` the same way it copies their camera. Plan 2
+  builds on that PR's `MultishotBeat` once it is merged.
 
 ## 6. Checks in code after the writer returns
 
