@@ -75,6 +75,19 @@ describe("product db access", () => {
     expect(q.calls).toContainEqual(["eq", "client_id", "client-1"]);
     expect(q.calls).toContainEqual(["eq", "id", "p1"]);
   });
+  it("writes the product's page with it, and two nulls when it has none", async () => {
+    const page = { url: "https://shop.example/p/1", jobId: "7b0f7f0e-3c1a-4f7e-9d55-0c2d9a1b2c3d" };
+    const added = chain({ data: { id: "new-id" } });
+    const saved = chain({ data: { id: "p1" } });
+    const cleared = chain({ data: { id: "p1" } });
+    queue(added, saved, cleared);
+    await addClientProduct({ orgId: "org-1", clientId: "client-1", userId: "user-1", form: { ...form, page } });
+    await saveClientProduct({ clientId: "client-1", productId: "p1", userId: "user-1", form: { ...form, page } });
+    await saveClientProduct({ clientId: "client-1", productId: "p1", userId: "user-1", form: { ...form, page: null } });
+    expect(added.arg("insert")).toMatchObject({ page_url: page.url, page_job_id: page.jobId });
+    expect(saved.arg("update")).toMatchObject({ page_url: page.url, page_job_id: page.jobId });
+    expect(cleared.arg("update")).toMatchObject({ page_url: null, page_job_id: null });
+  });
   it("answers false when the product isn't this brand's", async () => {
     queue(chain({ data: null }));
     expect(await saveClientProduct({ clientId: "client-1", productId: "p9", userId: "user-1", form })).toBe(false);

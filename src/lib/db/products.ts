@@ -59,7 +59,8 @@ export async function addClientProduct(args: { orgId: string; clientId: string; 
     .from(TABLE)
     .insert({
       org_id: orgId, client_id: clientId, category_id: form.categoryId, name: form.name, product_type: form.productType,
-      pictures: form.pictures, details: form.details, created_by: userId, updated_by: userId,
+      pictures: form.pictures, details: form.details, page_url: form.page?.url ?? null, page_job_id: form.page?.jobId ?? null,
+      created_by: userId, updated_by: userId,
     })
     .select("id")
     .single();
@@ -76,6 +77,7 @@ export async function saveClientProduct(args: { clientId: string; productId: str
     .from(TABLE)
     .update({
       name: form.name, product_type: form.productType, pictures: form.pictures, details: form.details,
+      page_url: form.page?.url ?? null, page_job_id: form.page?.jobId ?? null,
       updated_by: userId, updated_at: new Date().toISOString(),
     })
     .eq("id", productId)

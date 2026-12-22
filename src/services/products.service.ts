@@ -2,6 +2,7 @@ import { uploadViaSignedUrl } from "@/lib/uploads/client";
 import { contentTypeForExt } from "@/lib/storage/paths";
 import type { ClientProduct, ProductForm, ProductSummary } from "@/lib/products/schema";
 import type { ReadStatus } from "@/lib/products/read/types";
+import type { PageStatus } from "@/lib/products/page/types";
 import { readJson } from "./read-json";
 
 // A brand's products and the reading of their pictures (template reels, slice 2). One route per function.
@@ -47,5 +48,14 @@ export const productsService = {
 
   async readingStatus(clientId: string, jobId: string): Promise<ReadStatus> {
     return readJson(await fetch(`${base(clientId)}/readings/${jobId}`), "Could not check on the reading.");
+  },
+
+  async startPage(clientId: string, url: string): Promise<{ jobId: string }> {
+    const res = await fetch(`${base(clientId)}/pages`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ url }) });
+    return readJson(res, "Couldn't start reading the page. Try again.");
+  },
+
+  async pageStatus(clientId: string, jobId: string): Promise<PageStatus> {
+    return readJson(await fetch(`${base(clientId)}/pages/${jobId}`), "Could not check on the page.");
   },
 };

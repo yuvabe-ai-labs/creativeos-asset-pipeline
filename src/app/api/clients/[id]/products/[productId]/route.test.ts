@@ -19,6 +19,9 @@ const m = vi.hoisted(() => {
 });
 vi.mock("@/lib/db/products", () => ({ ProductNameTakenError: m.ProductNameTakenError, getClientProduct: m.getClientProduct, saveClientProduct: m.saveClientProduct }));
 vi.mock("@/lib/db/templates", () => ({ getTemplateCategoryOnly: m.getTemplateCategoryOnly }));
+const page = vi.hoisted(() => ({ getProductPageStatus: vi.fn() }));
+vi.mock("@/lib/products/page/status", () => ({ getProductPageStatus: page.getProductPageStatus }));
+const JOB = "7b0f7f0e-3c1a-4f7e-9d55-0c2d9a1b2c3d";
 
 import { GET, PATCH } from "./route";
 
@@ -98,5 +101,24 @@ describe("/api/clients/[id]/products/[productId]", () => {
     const res = await patch(body());
     expect(res.status).toBe(409);
     expect((await res.json()).error).toBe("This brand already has a product with that name.");
+  });
+  it("saves a product with its page, keeping the address the page read itself holds", async () => {
+    page.getProductPageStatus.mockResolvedValue({ status: "succeeded", url: "https://shop.example/p/real", pictures: [], hasWords: true });
+    const res = await patch(body({ page: { url: "https://elsewhere.example/typed", jobId: JOB } }));
+    expect(res.status).toBeLessThan(300);
+    expect(page.getProductPageStatus).toHaveBeenCalledWith(JOB, "client-1");
+    expect(m.saveClientProduct).toHaveBeenCalledWith({ clientId: "client-1", productId: PID, userId: "user-1", form: expect.objectContaining({ page: { url: "https://shop.example/p/real", jobId: JOB } }) });
+  });
+  it("refuses a page that is another brand's read, and writes nothing", async () => {
+    page.getProductPageStatus.mockResolvedValue(null);
+    const res = await patch(body({ page: { url: "https://shop.example/p", jobId: JOB } }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("Press Get pictures again.");
+    expect(m.saveClientProduct).not.toHaveBeenCalled();
+  });
+  it("writes no page for a product without one, and never asks about a page", async () => {
+    await patch(body());
+    expect(m.saveClientProduct.mock.calls[0][0].form.page).toBeNull();
+    expect(page.getProductPageStatus).not.toHaveBeenCalled();
   });
 });

@@ -2,6 +2,8 @@ import * as z from "zod";
 import { apiError, apiOk, withClient, withTryCatch } from "@/lib/api/route-helpers";
 import { addClientProduct, listClientProducts, ProductNameTakenError } from "@/lib/db/products";
 import { getTemplateCategoryOnly } from "@/lib/db/templates";
+import { PAGE_AGAIN } from "@/lib/products/constants";
+import { getProductPageStatus } from "@/lib/products/page/status";
 import { NAME_TAKEN, NOT_SUPPORTED, parseProductBody, prepareProductForm } from "@/lib/products/prepare";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -22,9 +24,15 @@ export async function POST(req: Request, { params }: Ctx) {
       const parsed = parseProductBody(await req.json().catch(() => null), clientId);
       if (!parsed.ok) return apiError(parsed.error, 400);
       if (!z.uuid().safeParse(parsed.form.categoryId).success) return apiError(NOT_SUPPORTED, 400);
-      const category = await getTemplateCategoryOnly(parsed.form.categoryId);
+      // The page must be one this brand read (rule 14). What is kept is the address that read holds.
+      const { page } = parsed.form;
+      const [category, pageRead] = await Promise.all([
+        getTemplateCategoryOnly(parsed.form.categoryId),
+        page ? getProductPageStatus(page.jobId, clientId) : null,
+      ]);
       if (!category || !category.active) return apiError(NOT_SUPPORTED, 400);
-      const prepared = prepareProductForm(parsed.form, category);
+      if (page && !pageRead) return apiError(PAGE_AGAIN, 400);
+      const prepared = prepareProductForm({ ...parsed.form, page: page && pageRead ? { url: pageRead.url, jobId: page.jobId } : null }, category);
       if (!prepared.ok) return apiError(prepared.error, 400);
       try {
         return apiOk({ id: await addClientProduct({ orgId, clientId, userId: caller.userId, form: prepared.form }) }, 201);
