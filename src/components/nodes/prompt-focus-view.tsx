@@ -98,7 +98,7 @@ import {
 import { ApprovalStatusBadge } from "@/components/review/approval-status-badge";
 import { LeftSection } from "./focus-left-section";
 import { RailItem } from "./focus-rail-item";
-import { PresenterSwitch } from "./presenter-switch";
+import { ShotPeople } from "./shot-people";
 import { ShotAssetsRail } from "./shot-assets-rail";
 import { useMentionUpstream } from "@/hooks/use-mention-upstream";
 
@@ -696,7 +696,7 @@ export function PromptFocusView({
                 );
               })
             )}
-            <PresenterSwitch promptNodeId={nodeId} />
+            <ShotPeople promptNodeId={nodeId} />
             <ShotAssetsRail nodeId={nodeId} editable={editable} />
 
             <div className="mx-2.5 my-2 h-px bg-border" />
