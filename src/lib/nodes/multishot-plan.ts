@@ -713,7 +713,9 @@ export function planIsDirty(
       // D652 — a camera the operator picked is an edit to save.
       (b.camera ?? "") !== (draft.beats[i].camera ?? "") ||
       // D656 — and so is moving its chip in the text.
-      (b.cameraAt ?? 0) !== (draft.beats[i].cameraAt ?? 0),
+      (b.cameraAt ?? 0) !== (draft.beats[i].cameraAt ?? 0) ||
+      // D686 §8 — and a line's choices or shot, changed with its pickers.
+      JSON.stringify(b.speech ?? []) !== JSON.stringify(draft.beats[i].speech ?? []),
   );
 }
 

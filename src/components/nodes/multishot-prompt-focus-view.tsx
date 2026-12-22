@@ -58,6 +58,8 @@ import {
 } from "@/hooks/queries/node-versions";
 import type { NodeVersionsResponse } from "@/services/node-versions.service";
 import { MultishotBeatCard } from "./multishot-beat-card";
+import type { BeatLineChange } from "./multishot-beat-lines";
+import { beatLineRows, moveLine, setLineChoice } from "@/lib/dialogue/edit";
 import { MultishotWriterNotes } from "./multishot-writer-notes";
 import { VoLinesEditor } from "./vo-lines-editor";
 import { RefineWithAI } from "./refine-with-ai";
@@ -334,6 +336,9 @@ export function MultishotPromptFocusView({
       return { cutId: b.cutId, text: b.text, camera: b.camera, cameraAt: b.cameraAt, from, to: at };
     });
   }, [planDraft, cuts]);
+
+  // D686 §8 — each shot's placed lines with what their pickers offer; none on a plan without lines.
+  const lineRows = useMemo(() => beatLineRows(planDraft), [planDraft]);
 
   // D279 — which cuts this plan does not write. The same function the video-generate route
   // enforces with, so this panel and that refusal cannot describe the ladder differently.
@@ -657,6 +662,15 @@ export function MultishotPromptFocusView({
 
   // D652 — same updater form as updateBeat, for the same reason. D656 — `at` is where the shot's
   // camera chip sits in its text (display only); the move itself is saved and sent as before.
+  // D686 §8 — a line's pickers change the plan in code; the prompt is built again from it.
+  function updateLine(change: BeatLineChange) {
+    setPlanDraft((prev) => {
+      if (!prev) return prev;
+      if (change.kind === "move") return moveLine(prev, change.lineId, change.cutId);
+      return setLineChoice(prev, change.lineId, { to: change.to, onScreen: change.onScreen, delivery: change.delivery });
+    });
+  }
+
   function updateBeatCamera(cutId: string, camera: string | null, at: number | null) {
     setPlanDraft((prev) => (prev ? setBeatCamera(prev, cutId, camera, at) : prev));
   }
@@ -1143,6 +1157,8 @@ export function MultishotPromptFocusView({
                               camera={beat.camera}
                               cameraAt={beat.cameraAt}
                               onCameraChange={(c, at) => updateBeatCamera(beat.cutId, c, at)}
+                              lines={lineRows.get(beat.cutId)}
+                              onLineChange={updateLine}
                               onRerun={() => runRefine("cut", { cutId: beat.cutId })}
                               onRefine={(note) => runRefine("cut", { cutId: beat.cutId, note })}
                               mentionables={planMentions}
@@ -1162,7 +1178,7 @@ export function MultishotPromptFocusView({
                         {/* The Multishot node's voiceover, which ships with this plan (renderPlan).
                             It was only visible in the Prompt tab, so the Breakup view read as if
                             the sequence had none. Read-only: it belongs to the Multishot node. */}
-                        {(sequenceVoiceover?.length ?? 0) > 0 && (
+                        {(sequenceVoiceover?.length ?? 0) > 0 && !planDraft.lines?.length && (
                           <div className="flex shrink-0 flex-col gap-2 rounded-xl border border-border bg-card p-3 shadow-card">
                             <FieldLabel icon={Mic} label="Voiceover · whole sequence" />
                             <VoLinesEditor lines={sequenceVoiceover} readOnly />
