@@ -40,6 +40,7 @@ Both are older than this page in places; §8 lists what is redrawn.
 
 - **The video model.** Three to pick from, for each reel on its own: Seedance 2.5, HappyWan,
   HappyWan Prime. Each makes the whole clip in one go.
+- **The shape**: upright (9:16) unless the person picks wide (16:9).
 - **The product's pictures that are sent**, with Seedance 2.5 only: the row shows the product's
   pictures, all ticked, under the line about a real person's photo. The person unticks the ones
   that show a person.
@@ -105,7 +106,10 @@ Spent so far · ✦ N credits
   change with the model.
 - The model is asked only for natural sound and the spoken lines. Never for music, and never for
   text on screen.
-- The clip's length is the shots' seconds added up. It is upright (9:16).
+- The clip's length is the shots' seconds added up.
+- **The clip's shape** is chosen in the Make it row, for each reel on its own: upright (9:16),
+  which is what the row opens on, or wide (16:9) (Cyril, 2026-12-22). The sketches stay upright
+  whichever is chosen; they are only for seeing the shots.
 - A shot's seconds can be changed on the board, so a board can add up to more than a model can
   make (Seedance 2.5: 30 s; HappyWan and HappyWan Prime: 45 s) or to fewer than it needs. Make it
   is then off for that model and says why *(my call)*.
@@ -237,6 +241,7 @@ Cyril left the how to the builder; the first is the builder's pick.
 - The first version's clip is what the model returns (D698).
 - One review link per reel (D700), and review itself is built later, not in this piece.
 - With Seedance, the person chooses which of the product's pictures are sent.
+- The clip is upright (9:16) by default and can be wide (16:9).
 - Already decided before this page: D665, D666, D667, D689, D690, D691, D693, and one Make it row
   with no confirm step.
 
@@ -250,7 +255,8 @@ Cyril left the how to the builder; the first is the builder's pick.
 
 **My calls, never shown**
 - Picking another choice in the row replaces an avatar that is set.
-- The clip is upright, and as long as its shots add up to.
+- The clip is as long as its shots add up to.
+- A wide clip's sketches stay upright.
 - No voice is chosen: the model voices the spoken lines itself.
 - A made reel being made again is under In progress.
 - Make it is off when the board's seconds don't fit the chosen model.
@@ -277,7 +283,8 @@ Cyril left the how to the builder; the first is the builder's pick.
 - How the paid video path and the stuck-video sweep take a reel, with tests that hold canvas
   videos as they are first.
 - The wording each model needs, from the spike's findings. Never copy from `spikes/`.
-- The resolution, and which of a product's pictures are sent when there are many.
+- Checking that both shapes are offered by all three models (the app's list of models names
+  them for Seedance only). The resolution, and which of a product's pictures are sent when there are many.
 - **Testing.** Video never completes on localhost, so the click-through happens on staging. That
   needs slice 3 and this slice pushed and merged into staging, which Cyril decides.
 - The boards to redraw on the canvas: on 3a the model list, the brand's avatars in the row, the
