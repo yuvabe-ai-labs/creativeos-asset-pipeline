@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyDetails, neededForIdeas } from "../answers";
-import { needsAnswer, prepareProductForm } from "../prepare";
+import { needsAnswer } from "../constants";
+import { prepareProductForm } from "../prepare";
 import type { ProductDetails, ProductForm } from "../schema";
 import { skinCategory } from "./fixtures";
 

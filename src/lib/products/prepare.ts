@@ -1,6 +1,7 @@
 import { isProductPictureUrl } from "@/lib/storage";
 import type { TemplateCategory } from "@/lib/templates/schema";
 import { detailsForCategory, neededForIdeas } from "./answers";
+import { needsAnswer } from "./constants";
 import { ProductFormSchema, type ProductDetails, type ProductForm } from "./schema";
 
 // The checks both write routes make before a product is stored, in the order a person would fix them.
@@ -9,9 +10,6 @@ export const PICTURES_AGAIN = "Add the pictures again.";
 export const NOT_SUPPORTED = "That kind of product isn't supported yet.";
 export const PICK_TYPE = "Pick the product type.";
 export const NAME_TAKEN = "This brand already has a product with that name.";
-
-/** Said for a detail ideas are built from that has no answer. */
-export const needsAnswer = (name: string) => `Add at least one answer to ${name}.`;
 
 export type Prepared = { ok: true; form: ProductForm } | { ok: false; error: string };
 

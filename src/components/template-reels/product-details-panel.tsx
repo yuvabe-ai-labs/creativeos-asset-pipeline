@@ -6,7 +6,7 @@ import { ThreadStatusLines } from "@/components/journey/thread-status-lines";
 import { EditableField } from "@/components/nodes/editable-field";
 import { Button } from "@/components/ui/button";
 import { detailsForFields, neededForIdeas } from "@/lib/products/answers";
-import { needsAnswer } from "@/lib/products/prepare";
+import { needsAnswer } from "@/lib/products/constants";
 import { cleanProductLink } from "@/lib/products/page/link";
 import { mayStartReading } from "@/lib/products/read/view";
 import { cn } from "@/lib/utils";
