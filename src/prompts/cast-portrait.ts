@@ -1,0 +1,17 @@
+// D687 — a person's look and voice in words, once per cast member, for the video prompt: the look
+// tells two people apart in one shot; the voice is said on models that take no voice reference.
+export const CAST_PORTRAIT_PROMPT_ID = "cast-portrait@1";
+
+export const CAST_PORTRAIT_SYSTEM = `You describe one person for a video prompt, from their picture, the script's words about them and their voice settings.
+look: at most 12 words that tell this person apart from others in the same shot: hair, clothing and its colour, glasses, beard. Only what the picture shows. No skin tone, no build, no words about beauty.
+voice: at most 20 words on how they sound: gender, age range, accent and background (for example "Indian English with a Tamil accent"), and pace or tone when the script or the voice settings give it. Take the accent and background from the script's words and the voice settings first, and from the picture only when neither says. Never a person's name.`;
+
+export const CAST_PORTRAIT_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["look", "voice"],
+  properties: {
+    look: { type: "string", description: "At most 12 words: what tells them apart in a shot." },
+    voice: { type: "string", description: "At most 20 words: gender, age range, accent and background, pace or tone." },
+  },
+} as const;
