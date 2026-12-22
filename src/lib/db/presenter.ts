@@ -28,11 +28,11 @@ export async function getNodeClientAndData(
   return { clientId: (canvas as { client_id: string }).client_id, data: row.data ?? {} };
 }
 
-/** The script's presenter: the newest edge into it from an Avatar node (D298 — one presenter;
- *  if older data left several, the newest wins), with the avatar id that node holds. */
-export async function getScriptPresenterSource(
+/** D686 — every avatar connected to the Script node, newest edge first. Which one is whom is the
+ *  cast's call (`resolveShotPeople`); a script with no saved cast still uses only the first. */
+export async function getScriptAvatarSources(
   scriptNodeId: string,
-): Promise<{ avatarNodeId: string; avatarId: string } | null> {
+): Promise<Array<{ avatarNodeId: string; avatarId: string }>> {
   const supabase = createServerSupabase();
   const { data: edges, error: edgeErr } = await supabase
     .from("edges")
@@ -41,7 +41,7 @@ export async function getScriptPresenterSource(
     .order("created_at", { ascending: false });
   if (edgeErr) throw edgeErr;
   const sourceIds = ((edges ?? []) as { source_node_id: string }[]).map((e) => e.source_node_id);
-  if (sourceIds.length === 0) return null;
+  if (sourceIds.length === 0) return [];
 
   const { data: nodes, error: nodeErr } = await supabase
     .from("nodes")
@@ -51,9 +51,8 @@ export async function getScriptPresenterSource(
   if (nodeErr) throw nodeErr;
   const byId = new Map(((nodes ?? []) as { id: string; data: Record<string, unknown> | null }[]).map((n) => [n.id, n]));
 
-  for (const id of sourceIds) {
+  return [...new Set(sourceIds)].flatMap((id) => {
     const avatarId = byId.get(id)?.data?.avatarId;
-    if (typeof avatarId === "string" && avatarId) return { avatarNodeId: id, avatarId };
-  }
-  return null;
+    return typeof avatarId === "string" && avatarId ? [{ avatarNodeId: id, avatarId }] : [];
+  });
 }
