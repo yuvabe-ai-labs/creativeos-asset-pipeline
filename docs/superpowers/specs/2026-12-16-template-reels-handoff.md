@@ -1,25 +1,91 @@
-# Reels from a template: handoff (updated 2026-12-18)
+# Reels from a template: handoff (updated 2026-12-22)
 
 Short reels at scale: a product becomes up to 3 reels of about 20 s, from a template instead of a script.
 
 ## To start a new conversation
 
 > Read `.claude/worktrees/template-reels/docs/superpowers/specs/2026-12-16-template-reels-handoff.md`
-> and continue: slice 1b (the shot-sheet rework) is built. I have applied the migrations, done the
-> click-through and answered its questions (section "Slice 1b, as built"). Now write the design spec
-> for slice 3, show it to me, then the plan, then build it. Then the same for slice 4. One slice at a time.
+> and continue from "Next, in order". Slices 1, 2 and 1b are on staging and I have clicked through
+> set up. First: write the design spec for reading the product page link on Add product, show it to
+> me, then the plan, then build it. One piece at a time.
+
+## State on 2026-12-22
+
+**Everything built so far is on staging and works there.** `origin/staging` and
+`origin/feat/template-reels` are both at `35a1faf0`. The three Trigger tasks deploy by themselves on a
+push to `staging` (GitHub workflow "Deploy staging"). Migrations `0119`, `0125` and `0124` are applied
+to the staging database. Cyril added a concept from a pin on staging and it drafted.
+
+What changed on 2026-12-22, after the whole-branch review:
+
+- **Staging was merged in.** This work's decisions moved from D644–D672 to **D652–D680** (+8), and
+  `0120_client_products.sql` became `0125_client_products.sql`, because staging had taken D644–D651
+  and `0120`–`0123`. Commit messages before the merge still carry the old numbers.
+- **The pages follow their boards.** Add a product, the category page, the templates list, the
+  add-category dialog and the three concept pages were restyled from the canvas
+  (https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX). Cyril wants an exact replica of the boards.
+  Kept on purpose where the board differs: the app's shared status lines while a video is read, the
+  app's own segmented switch for On screen and Sound, the × that removes a shot, a concept's own
+  On/Off switch, and the "about 20 s" line. He has not yet said whether those may stay.
+- **Details and rules are not reordered** (Cyril: "don't add stuff not part of the spec"). The
+  buttons are gone from the code, the rework spec and board 2b.
+- **A product picture can be an avif.**
+- **The draft route logs why it refuses a video** (`[api] refused a concept draft`), with the
+  server's bucket beside the video's address.
+
+### What staging taught us
+
+- The staging site is the Vercel project behind `creativeos-yuvabe-stg.vercel.app`. Its
+  **Production** environment is built from the `staging` branch. Its `GCS_BUCKET` there was
+  `creativeos-assets` (production's) while the staging Trigger project saved to
+  `creativeos-assets-staging`, so the app refused every pulled video with "Upload the video again."
+  Cyril fixed the variable on 2026-12-22. Whether that environment's other values (storage key,
+  Supabase, Trigger keys) are staging's was not confirmed here.
+- Vercel's Logs show nothing for a 400 unless the route prints something. When a refusal has two
+  possible causes, the route should log which one.
+- "Upload the video again." is the wrong sentence when the cause is a setting. Not changed.
+
+## Next, in order
+
+1. **Read the product page link on Add product** (Cyril, 2026-12-22: before the next slice). Needs
+   a design spec first. What is known:
+   - The Add product spec already shapes it (`2026-12-17-template-reels-add-product-design.md` §8):
+     paste the page, Get pictures, the app shows every picture the page has minus icons, tiny images
+     and repeats, the person prunes, and the page's text becomes one more source for the details,
+     marked "Product page". A site that can't be read says so and the person uploads instead.
+   - The link box is already on the page, switched off (`product-link-placeholder.tsx`).
+   - The spike read a link with Apify's `apify~website-content-crawler` on one page
+     (`spikes/concept-to-reel/product-from-link.mjs`; read it, never copy it): text for the details,
+     the gallery's pictures from the page's HTML, and every answer checked against the page's words.
+   - The app's Apify runner is `runApifyActor` / `readApifyDataset` in `src/lib/asset-import/apify.ts`
+     (deadline, abort, cost recorded against the brand). The brand KB's website import uses a
+     different actor that collects media only and never reads text.
+   - **For Cyril to settle in the spec:** which sites it is tried on first; how many pictures a page
+     may bring in; every picture on the page (the spec) or only the product's own gallery (the spike).
+   - The local Apify token was dead (401) on 2026-12-04; the working one was in the main repo's
+     `.env.staging`. Never call Apify from a test.
+2. **The three "Questions for Cyril"** under "Slice 1b, as built" (limits for converted answers,
+   Replace video from a pin, the pin stream risk). Unanswered.
+3. **Slice 3** (pick a concept, tick ideas, assets, rough boards, the Reels list): design spec →
+   approval → plan → approval → build. Settle first: which video model, and what a product with few
+   answers shows.
+4. **Slice 4**, after the clip-quality question under "Open" is answered.
+
+Also owed: production needs `0119`, `0125` and `0124` and its own check of the same settings before
+this reaches `main`; `superpowers:finishing-a-development-branch` has not been run; the plan
+workspace `.superpowers/sdd/2026-12-18-template-reels-1b-rework/` is kept.
 
 ## Where it stands
 
 | Slice | State |
 |---|---|
-| 1 · Templates admin | **Built**, reviewed. Migration `0119` applied on staging. Its concept page and category page were reworked by 1b. Not clicked through yet |
-| 2 · Add product | **Built**, reviewed. Migration `0125` (written as `0120`, renamed on the merge with staging) **applied to staging** (Cyril, 2026-12-22); Skin must be switched on in Admin › Templates. 1b changed its details rows (see 1b). Not clicked through yet |
+| 1 · Templates admin | **Built**, reviewed. On staging. Its concept page and category page were reworked by 1b. Clicked through by Cyril (2026-12-22) |
+| 2 · Add product | **Built**, reviewed. Migration `0125` (written as `0120`, renamed on the merge with staging) **applied to staging** (Cyril, 2026-12-22); Skin must be switched on in Admin › Templates. 1b changed its details rows (see 1b). On staging; Cyril saved a product locally |
 | 1b · Slice 1 rework (2026-12-18) | **Built**, reviewed task by task (17 commits on the branch, `b097fc2c` to `97ef99ec`). Concept page is a shot sheet read from a video, with a pin link or an upload (D670, D675, D677 to D680). Category page has one details list with angle ticks and rules (D671, D674). Migration `0124_reel_templates_shot_sheet.sql` **not applied**: it deletes every concept and switches every category off. A whole-branch review ran on 2026-12-20; its two must-fix findings are fixed. Not clicked through yet |
 | 3 · Concept, ideas, assets, rough boards, the Reels list | No design spec, no plan, not built. Now includes ideas by angle, the optional story (D672) and the board with full shot details (D673) |
 | 4 · Make it: the clip, Send for client review, Make it again, clip versions | No design spec, no plan, not built. Hold its spec until the clip-quality test |
 
-Branch `feat/template-reels` in `.claude/worktrees/template-reels`. **Not pushed; ask before pushing.**
+Branch `feat/template-reels` in `.claude/worktrees/template-reels`. Pushed, and on `staging`, at `35a1faf0`. **Ask before every push.**
 
 ## Read these
 
@@ -61,6 +127,8 @@ Branch `feat/template-reels` in `.claude/worktrees/template-reels`. **Not pushed
   is the record.
 
 ## Execution plan from here
+
+**Superseded on 2026-12-22 by "Next, in order" at the top.** Steps 1 to 5 below are done.
 
 Cyril does, in order:
 
@@ -260,4 +328,4 @@ that blocks a merge. What is still not fixed:
   length field shows a raw message; Replace video is briefly clickable as a reading starts.
 - Four tests fail in files this branch never touched: `with-team.test.ts` (2), `model-page.test.tsx`,
   `video-edit/route.test.ts`.
-- origin/staging was merged in on 2026-12-22 (decisions renumbered to D652–D680, client products renamed `0125`). Not pushed.
+- origin/staging was merged in on 2026-12-22 (decisions renumbered to D652–D680, client products renamed `0125`) and pushed.
