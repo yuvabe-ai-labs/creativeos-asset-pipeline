@@ -1,5 +1,5 @@
 import { templatePath } from "@/lib/products/constants";
-import type { ReelStatus } from "./schema";
+import type { ReelStatus, ShotTextKey } from "./schema";
 
 // Limits, screen words and paths of a reel from a template (spec 2026-12-22 §4).
 
@@ -35,3 +35,8 @@ export const SCRIPT_FAILED = "Could not write this reel. Try again.";
 export const SKETCHES_FAILED = "Some sketches could not be drawn.";
 export const BOARD_NOT_STARTED = "Could not start this board. Try again.";
 export const REEL_BUSY = "This board is still being drawn.";
+
+/** The words of a shot a person may change on its board. Its label and its job are the concept's,
+ *  and its seconds are a number checked on their own. */
+export const SHOT_TEXT_KEYS = ["happens", "framing", "movement", "product", "begins", "camera", "light", "sound", "line", "speaker"] as const satisfies readonly ShotTextKey[];
+export const SHOT_TEXT_MAX = 600;
