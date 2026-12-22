@@ -1,0 +1,83 @@
+import { describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { HAPPY_WAN_MODEL_ID, SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
+import { SEEDANCE_FACE_MODEL_ID } from "@/lib/avatars/constants";
+import type { Avatar } from "@/lib/avatars/schema";
+import { reel } from "@/lib/reels/__tests__/fixtures";
+import type { Reel, ReelClip } from "@/lib/reels/schema";
+
+vi.mock("@/hooks/queries/ai-models", () => ({ useAiCatalog: () => ({ isPending: false, data: undefined }) }));
+vi.mock("@/hooks/queries/reels", () => {
+  const mutation = () => ({ mutate: vi.fn(), isPending: false });
+  const limits = { min: 4, max: 20 };
+  const shapes = ["9:16", "16:9"];
+  return {
+    useMakeClip: mutation, useCreateReelAvatar: mutation, useClipCredits: () => 90, useAvatarCredits: () => 6,
+    useClipModels: () => [
+      { id: "seedance:seedance-2-5", label: "Seedance 2.5", limits, shapes },
+      { id: "alibaba:happy-wan", label: "HappyWan", limits, shapes },
+      { id: "alibaba:happy-wan-prime", label: "HappyWan Prime", limits, shapes },
+    ],
+  };
+});
+vi.mock("@/hooks/queries/products", () => ({ useUploadProductPicture: () => ({ mutate: vi.fn(), isPending: false }) }));
+
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { MakeItRow } from "../make-it-row";
+
+const failed = (over: Partial<ReelClip>): ReelClip => ({
+  id: "run-1", status: "failed", error: "x", modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: null,
+  avatar: null, skipped: [], version: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
+});
+const brand = (id: string, name: string, modelId: string): Avatar => ({
+  id, name, front: { url: `https://x/${id}.png`, source: { kind: "generated", modelId }, width: null, height: null, sizeBytes: 1 }, archivedAt: null,
+} as unknown as Avatar);
+const avatars = [brand("a1", "Priya", SEEDANCE_FACE_MODEL_ID), brand("a2", "Anita", "openai:gpt-image-1")];
+const render = (r: Reel, list: Avatar[] = avatars) =>
+  renderToStaticMarkup(<TooltipProvider><MakeItRow reel={r} clientId="c1" batchId="b1" avatars={list} mayGenerate /></TooltipProvider>);
+const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+const makeButton = (markup: string) => (markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => text(b).includes("Make it")) ?? "";
+
+describe("MakeItRow", () => {
+  it("on Seedance: Create avatar with its cost, every product picture ticked to send, and the line about photos", () => {
+    const markup = render(reel());
+    expect(text(markup)).toMatch(/Create avatar\s*6\s*credits/);
+    expect(text(markup)).toContain("Product pictures to send");
+    expect(text(markup)).toContain("Seedance can't use a real person's photo. Untick any picture that shows a person.");
+    expect(markup.match(/role="checkbox"[^>]*aria-checked="true"/g)).toHaveLength(2);
+    expect(text(markup)).toContain("Or use one of the brand's avatars");
+  });
+  it("offers on Seedance only the brand's avatars made with Seedream", () => {
+    const markup = render(reel());
+    expect(markup).toContain('aria-label="Priya"');
+    expect(markup).not.toContain('aria-label="Anita"');
+  });
+  it("starts from the newest clip: its model, its avatar and its unticked pictures", () => {
+    const skipped = render(reel({ clips: [failed({ skipped: ["https://x/p1.jpg"] })] }));
+    expect(skipped.match(/role="checkbox"[^>]*aria-checked="true"/g)).toHaveLength(1);
+    const happy = render(reel({ clips: [failed({ modelId: HAPPY_WAN_MODEL_ID, avatar: { kind: "picture", url: "https://x/p2.jpg" } })] }));
+    expect(text(happy)).toContain("Choose one of the product's pictures for the avatar");
+    expect(text(happy)).toContain("Or one of the brand's avatars");
+    expect(happy).toContain('aria-label="Anita"');
+    expect(happy).toMatch(/aria-pressed="true"[^>]*aria-label="Use picture 2 for the avatar"/);
+    expect(happy).toContain('alt="The avatar"');
+    expect(text(happy)).not.toContain("Upload"); // a set avatar shows its picture, no button
+  });
+  it("on the other two, an empty tile offers Upload", () => {
+    expect(text(render(reel({ clips: [failed({ modelId: HAPPY_WAN_MODEL_ID })] })))).toContain("Upload");
+  });
+  it("Make it shows its cost and is off, with the reason, until there is an avatar", () => {
+    const markup = render(reel());
+    expect(text(makeButton(markup))).toMatch(/Make it\s*·\s*90\s*credits/);
+    expect(makeButton(markup)).toContain('disabled=""');
+    expect(text(markup)).toContain("Choose an avatar first.");
+    const ready = render(reel({ clips: [failed({ avatar: { kind: "avatar", avatarId: "a1", url: "https://x/a1.png" } })] }));
+    expect(makeButton(ready)).not.toContain('disabled=""');
+  });
+  it("a reel with no person on screen has no avatar part", () => {
+    const markup = render(reel({ onScreen: "hands" }));
+    expect(text(markup)).not.toContain("Create avatar");
+    expect(text(markup)).not.toContain("brand's avatars");
+    expect(makeButton(markup)).not.toContain('disabled=""');
+  });
+});

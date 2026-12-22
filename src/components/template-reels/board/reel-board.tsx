@@ -6,29 +6,28 @@ import { AvatarCreditCost } from "@/components/avatars/avatar-credit-cost";
 import { GatedButton } from "@/components/permissions/gated-button";
 import { useCan } from "@/components/permissions/use-can";
 import { useDrawReel, useRemoveReel, useSaveShotText } from "@/hooks/queries/reels";
-import { creditRefusalMessage } from "@/lib/billing/refusal-copy";
+import type { Avatar } from "@/lib/avatars/schema";
+import { makePath } from "@/lib/reels/constants";
 import { isReelLive } from "@/lib/reels/rules";
 import type { Reel, ShotTextKey } from "@/lib/reels/schema";
-import { ApiError } from "@/services/read-json";
+import { MakeItRow } from "../make/make-it-row";
+import { refusalMessage } from "../refusal-message";
 import { ReelBoardHeader } from "./reel-board-header";
 import { ShotRow } from "./shot-row";
 import { ShotSketch } from "./shot-sketch";
 
-/** A refused draw, as a person reads it: the credit wording for a refusal over credits, the
- *  server's own sentence otherwise (a board still being drawn, a price not set). */
-function refusal(e: Error): string {
-  return e instanceof ApiError && e.status === 402 ? creditRefusalMessage(e.message) : e.message;
-}
-
 /** One reel's rough board (board 3a): its header, then every shot with its sketch and words, or
- *  only the row of sketches when the details are hidden. */
-export function ReelBoard({ reel, number, clientId, batchId, perSketch }: {
+ *  only the row of sketches when the details are hidden, then the Make it row once it is ready. */
+export function ReelBoard({ reel, number, clientId, clientSlug, batchId, perSketch, avatars }: {
   reel: Reel;
   /** Its place on the page, from 1. */
   number: number;
   clientId: string;
+  clientSlug: string;
   batchId: string;
   perSketch: number | null;
+  /** The brand's avatars, read once for the page. */
+  avatars: readonly Avatar[];
 }) {
   const [open, setOpen] = useState(true);
   // The words the last note rewrote, by shot: marked on the board until that shot is redrawn again.
@@ -40,9 +39,11 @@ export function ReelBoard({ reel, number, clientId, batchId, perSketch }: {
   const mayGenerate = useCan("generate", clientId);
   const mayRemove = useCan("delete", clientId);
 
-  const busy = isReelLive(reel) || draw.isPending;
+  // While its clip is made, the board it is made from stays as it is.
+  const making = reel.clips.some((c) => c.status === "making");
+  const busy = isReelLive(reel) || draw.isPending || making;
   // While the script is being written, or is about to be, a changed word would be written over.
-  const locked = reel.status === "writing" || (isReelLive(reel) && reel.shots.some((s) => s.text.seconds === 0));
+  const locked = making || reel.status === "writing" || (isReelLive(reel) && reel.shots.some((s) => s.text.seconds === 0));
   const missing = reel.shots.filter((s) => s.sketch.status !== "ready").length;
   const cost = (shots: number) => (perSketch === null ? null : perSketch * shots);
   const start = (body: { shotId?: string; only?: "missing"; note?: string }) =>
@@ -53,7 +54,7 @@ export function ReelBoard({ reel, number, clientId, batchId, perSketch }: {
         setChanged((c) => ({ ...c, [shotId]: res.changed }));
         setRedraws((n) => ({ ...n, [shotId]: (n[shotId] ?? 0) + 1 }));
       },
-      onError: (e) => toast.error(refusal(e)),
+      onError: (e) => toast.error(refusalMessage(e)),
     });
   /** The shot whose note is being worked into its words right now. */
   const changing = draw.isPending && draw.variables?.note ? draw.variables.shotId : undefined;
@@ -66,6 +67,8 @@ export function ReelBoard({ reel, number, clientId, batchId, perSketch }: {
         open={open}
         onToggle={() => setOpen((o) => !o)}
         busy={busy}
+        making={making}
+        makeHref={makePath(clientSlug, batchId, reel.id)}
         boardCost={cost(reel.shots.length)}
         mayGenerate={mayGenerate}
         mayRemove={mayRemove}
@@ -112,6 +115,10 @@ export function ReelBoard({ reel, number, clientId, batchId, perSketch }: {
             <li key={shot.id}><ShotSketch shot={shot} number={shot.position + 1} busy={busy} perSketch={perSketch} mayGenerate={mayGenerate} /></li>
           ))}
         </ol>
+      )}
+
+      {reel.status === "ready" && !making && (
+        <MakeItRow reel={reel} clientId={clientId} batchId={batchId} avatars={avatars} mayGenerate={mayGenerate} />
       )}
     </section>
   );

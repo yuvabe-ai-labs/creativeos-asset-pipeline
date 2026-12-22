@@ -1,14 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { reel, shot } from "@/lib/reels/__tests__/fixtures";
-import type { Reel } from "@/lib/reels/schema";
+import type { Reel, ReelClip } from "@/lib/reels/schema";
 
 const can = vi.hoisted(() => ({ generate: true, delete: true }));
 vi.mock("@/hooks/queries/ai-models", () => ({ useAiCatalog: () => ({ isPending: false, data: undefined }) }));
 vi.mock("@/hooks/queries/reels", () => {
   const mutation = () => ({ mutate: vi.fn(), isPending: false });
-  return { useSaveShotText: mutation, useDrawReel: mutation, useRemoveReel: mutation };
+  const models = [{ id: "seedance:seedance-2-5", label: "Seedance 2.5", limits: { min: 4, max: 20 }, shapes: ["9:16", "16:9"] }];
+  return {
+    useSaveShotText: mutation, useDrawReel: mutation, useRemoveReel: mutation, useMakeClip: mutation, useCreateReelAvatar: mutation,
+    useClipModels: () => models, useClipCredits: () => 90, useAvatarCredits: () => 6,
+  };
 });
+vi.mock("@/hooks/queries/products", () => ({ useUploadProductPicture: () => ({ mutate: vi.fn(), isPending: false }) }));
 vi.mock("@/components/permissions/use-can", () => ({ useCan: (action: "generate" | "delete") => can[action] }));
 
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -18,7 +23,7 @@ const ready = (n: number) => shot(n, { sketch: { status: "ready", url: `https://
 const six = [1, 2, 3, 4, 5, 6].map(ready);
 const board = (over: Partial<Reel> = {}) => reel({ shots: six, credits: 72, ...over });
 const render = (r: Reel, perSketch: number | null = 12) =>
-  renderToStaticMarkup(<TooltipProvider><ReelBoard reel={r} number={2} clientId="c1" batchId="b1" perSketch={perSketch} /></TooltipProvider>);
+  renderToStaticMarkup(<TooltipProvider><ReelBoard reel={r} number={2} clientId="c1" clientSlug="derm" batchId="b1" perSketch={perSketch} avatars={[]} /></TooltipProvider>);
 const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 const header = (markup: string) => markup.match(/<header[\s\S]*?<\/header>/)?.[0] ?? "";
 const buttons = (markup: string) => markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? [];
@@ -79,7 +84,23 @@ describe("ReelBoard", () => {
     expect(buttonWith(markup, "Redraw board")).toContain('disabled=""');
     expect(buttons(markup).find((b) => b.includes('aria-label="Remove this reel"'))).toContain('disabled=""');
   });
+  it("a ready board ends with the Make it row; a board still drawn or that needs a fix has none", () => {
+    expect(render(board())).toContain('aria-label="Make this reel"');
+    expect(text(render(board()))).toMatch(/Make it\s*·?\s*90\s*credits/);
+    for (const status of ["writing", "drawing", "failed"] as const) expect(render(board({ status }))).not.toContain('aria-label="Make this reel"');
+  });
+  it("while its clip is made: the header has only Making the clip, the row is gone and the words can't be changed", () => {
+    const making: ReelClip = { id: "run-1", status: "making", error: null, modelId: "seedance:seedance-2-5", shape: "9:16", seconds: 18,
+      videoUrl: null, avatar: null, skipped: [], version: null, createdAt: "2026-12-22T10:00:00.000Z" };
+    const markup = render(board({ clips: [making] }));
+    const head = header(markup);
+    expect(buttons(head)).toHaveLength(0);
+    expect(head).toMatch(/<a[^>]*href="\/clients\/derm\/scripts\/template\/reels\/b1\/make#reel-55555555-5555-4555-8555-555555555555"[^>]*>Making the clip<\/a>/);
+    expect(markup).not.toContain('aria-label="Make this reel"');
+    expect(markup).not.toContain('title="Click to edit"');
+    expect(buttons(markup).filter((b) => b.includes("Redraw") && !b.includes('disabled=""'))).toEqual([]);
+  });
   it("uses only the design system's controls", () => {
-    for (const tag of render(board()).match(/<(?:button|textarea|input|select)\b[^>]*>/g) ?? []) expect(tag).toMatch(/data-slot="|title="Click to edit"/); // EditableField is the shared click-to-edit
+    for (const tag of render(board()).match(/<(?:button|textarea|input|select)\b[^>]*>/g) ?? []) expect(tag).toMatch(/data-slot="|title="Click to edit"|aria-hidden="true"/); // EditableField is the shared click-to-edit; a Checkbox carries its own hidden input
   });
 });

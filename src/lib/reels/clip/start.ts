@@ -1,7 +1,6 @@
 import "server-only";
 import { tasks } from "@trigger.dev/sdk";
 import { getAiCatalog } from "@/lib/ai-models/catalog";
-import { isSeedanceFaceModel } from "@/lib/avatars/generation";
 import type { Avatar } from "@/lib/avatars/schema";
 import { creditLimitError } from "@/lib/billing/credit-limit-error";
 import { getAvatar } from "@/lib/db/avatars";
@@ -11,7 +10,7 @@ import { getReelForRun } from "@/lib/db/reels";
 import { isProductPictureUrl } from "@/lib/storage";
 import { CLIP_BUSY, CLIP_FAILED } from "../constants";
 import type { ClipAvatar, ClipRecord, MakeClipBody } from "../schema";
-import { avatarFits, SEEDANCE_NO_PHOTO } from "./models";
+import { avatarFits, SEEDANCE_NO_PHOTO, madeWithSeedream } from "./models";
 import { clipPrice } from "./price";
 import { clipPrompt } from "./prompt";
 import { ClipRefused } from "./refused";
@@ -38,7 +37,7 @@ function resolveAvatar(
     const source = found.front.source;
     return {
       avatar: { kind: "avatar", avatarId: found.id, url: found.front.url },
-      madeWithSeedream: source.kind === "generated" && isSeedanceFaceModel(source.modelId),
+      madeWithSeedream: madeWithSeedream(source),
     };
   }
   if (!pictures.includes(sent.url) && !isProductPictureUrl(sent.url, clientId)) throw new ClipRefused(CLIP_CANT_USE, 400);
