@@ -16,6 +16,19 @@ export const avatarKeys = {
     [...avatarKeys.all(clientId), "voice-preview", avatarId] as const,
 };
 
+/** Put an avatar the server just returned into its cached detail, so every reader of that avatar
+ *  (the canvas's faces, a script's people) shows the change without a refetch; lists are refreshed. */
+export function useStoreAvatar(clientId: string) {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (avatar: Avatar) => {
+      queryClient.setQueryData(avatarKeys.detail(clientId, avatar.id), avatar);
+      void queryClient.invalidateQueries({ queryKey: avatarKeys.list(clientId) });
+    },
+    [queryClient, clientId],
+  );
+}
+
 /** D436 — avatars the cache already holds, by id, without fetching: a reader that mounts once per
  *  node (performance rule 1) sees what the canvas's Avatar nodes loaded, and updates with them. */
 export function useCachedAvatars(clientId: string, avatarIds: readonly string[]): Map<string, Avatar> {

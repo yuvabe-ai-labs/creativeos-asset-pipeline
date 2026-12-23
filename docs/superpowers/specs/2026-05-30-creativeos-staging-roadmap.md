@@ -11043,6 +11043,20 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Rejected.** Holding people in place to keep faces readable: it froze the take. A separate "Voices:" line per prompt: the voice already goes in at the first time the person speaks. Times on a single-line shot: "starts within the first second" was tuned for it and works.
 
 **Originated →** operator QA and a prompt review of Reel 11 (The Only Fix, dev), 2026-12-23.
+
+### D693 — A script's people sit in one row; a prompt line's pickers read as one sentence *(recorded 2026-12-23; refines D298, D686, D689)*
+
+**Decision.**
+- **People on the script.** Each person connected to the script is a pill in one row under the title: face, name, what they are in the script only when it adds something ("Lead", or a cast name that differs from the avatar's), and their voice. The row wraps only when there are many. Remove shows on hover or focus. With nobody yet, the explaining sentence stays; once people are in, it is the "Add an avatar" chip's title.
+- **The voice is picked on the pill.** It is the Visualise cast card's own picker (`CastSlotVoice`, `compact`), so both places offer the same voices. The saved avatar goes straight into its cached detail (`useStoreAvatar`), so every face of that avatar on the canvas shows the new voice.
+- **Lines in the Multishot prompt.** The pickers are written as one sentence above the words: "ROHAN → to Kuber · on camera · playful tease". Each part is still the same Select with the same options, drawn as inline text with the editable-text dotted underline (`SelectTrigger hideIcon`). A line takes two rows instead of three. An off-screen line's words are in italics.
+- The Multishot prompt keeps its three-column layout, the same as every node's focus view. The Multishot node and the script's shots are unchanged.
+
+**Why.** On a 1366 × 768 laptop the script's three full-width strips took about 290 px before the script began, and a prompt line took three rows (name, words, a row of dashed pickers), so three lines filled the plan column. The operator chose these two from a prototype of three options each, asking for something close to the current screens.
+
+**Rejected.** Redesigning the script, the Multishot node and the prompt page together (one line component everywhere, a timeline, or chat bubbles): the operator wanted the current screens kept and the focus views consistent. Side-by-side cards and faces in the title row for people; a hover-to-open details row and a small table for lines.
+
+**Originated →** operator review at laptop size, 2026-12-23; prototype in OneDrive `CreativeOS/MultiCharacterDialogue/sources/dialogue-ux-v3-2026-12-23-people-and-lines.html`.
 ### D652 — A Multishot shot can carry a chosen camera move, added to its beat by code in the same words for every model *(recorded 2026-12-16; refines D24, D263, D458, D615)*
 
 **Decision.** Each shot in the Multishot Prompt node's breakup view has a Camera chip. It opens the Motion Prompt node's own picker (`CameraSelect`) and shows the chosen move as a pill with a clear button. The choice is stored on the beat (`MultishotBeat.camera`, a `VIDEO_CONTROLS` camera value), never in its text.

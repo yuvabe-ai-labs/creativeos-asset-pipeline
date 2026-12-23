@@ -69,24 +69,24 @@ export function ScriptPresenterBlock({ scriptId, onOpenGallery }: { scriptId: st
   const cast = useScriptCast(scriptId);
   const canEdit = useCanvasEditable();
 
+  const help = cast.people.length === 0
+    ? "Optional. The people whose faces and voices this script's stills and videos use."
+    : "On-camera shots from this script use each person's face and voice when they're made into stills and videos.";
+
+  // D693 — the people sit in one row of pills, wrapping only when there are many. With nobody yet,
+  // the sentence explains the block; once people are in, it moves into the add chip's title.
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {cast.people.map((p) => (
         <ScriptPersonStrip key={p.avatarNodeId} scriptId={scriptId} person={p} cast={cast} />
       ))}
-      <div className="flex flex-wrap items-center gap-3">
-        {canEdit && (
-          <Button variant="ghost" onClick={onOpenGallery} className={ADD_CHIP}>
-            <Plus className="size-3" strokeWidth={1.5} />
-            Add an avatar
-          </Button>
-        )}
-        <span className="text-xs text-muted-foreground">
-          {cast.people.length === 0
-            ? "Optional. The people whose faces and voices this script's stills and videos use."
-            : "On-camera shots from this script use each person's face and voice when they're made into stills and videos."}
-        </span>
-      </div>
+      {canEdit && (
+        <Button variant="ghost" onClick={onOpenGallery} className={ADD_CHIP} title={cast.people.length > 0 ? help : undefined}>
+          <Plus className="size-3" strokeWidth={1.5} />
+          Add an avatar
+        </Button>
+      )}
+      {(cast.people.length === 0 || !canEdit) && <span className="text-xs text-muted-foreground">{help}</span>}
     </div>
   );
 }
