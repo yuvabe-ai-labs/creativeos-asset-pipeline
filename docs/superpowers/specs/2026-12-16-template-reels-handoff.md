@@ -5,28 +5,27 @@ Short reels at scale: a product becomes up to 3 reels of about 20 s, from a temp
 ## To start a new conversation
 
 > Read `.claude/worktrees/template-reels/docs/superpowers/specs/2026-12-16-template-reels-handoff.md`
-> and continue from "Slice 4: where it stands". Slice 4 (Make it) is built and committed locally;
-> nothing is pushed. Ask me first whether I have applied migration `0128`, and what I decided
-> about pushing and merging. Then read "Slice 4, as built" and its click-through list.
+> and continue from "Slice 4: where it stands". Slices 3 and 4 are on `origin/staging` and
+> migration `0128` is applied. Ask me how the staging click-through went, and for my answers to
+> the calls under "Slice 4, as built".
 
-## Slice 4: where it stands (2026-12-22, after the build)
+## Slice 4: where it stands (2026-12-23, after the merge)
 
-**Slice 4 is built, reviewed task by task, and committed locally. Nothing is pushed.** Branch
-`feat/template-reels`, worktree `.claude/worktrees/template-reels`. Slice 3 and slice 4 are local
-only, on top of `1f46d7f5` (what `origin/staging` and `origin/feat/template-reels` hold). Slice 4's
-commits are `8a37e4a9..HEAD` (12 commits). **Ask before every push or merge.** Next ADR **D703**.
-Next migration **0129**. It has not been clicked through: video only finishes on staging.
+**Slices 3 and 4 are pushed and merged into `origin/staging`** (Cyril's yes, 2026-12-23). Branch
+`feat/template-reels`, worktree `.claude/worktrees/template-reels`. Cyril applied `0128` on
+2026-12-23. **Ask before every further push or merge.** Next migration **0129**. It has not been
+clicked through: video only finishes on staging.
+
+**The decisions were renumbered at the merge.** `origin/staging` had taken D687–D695 for the
+multi-character dialogue work, so this branch's D687–D702 became **D696–D711** (each up by nine),
+everywhere but the comments of the applied migrations `0127` and `0128`, which still say D691,
+D692 and D702. Next ADR **D712** (check `origin/staging` first).
 
 **Owed, all Cyril's decisions:**
 
-- **Apply `0128_reel_clip_versions.sql` before this branch runs anywhere, local included.** From
-  the first task on, the reels pages read `node_versions.reel_id` and the function
-  `template_reel_latest_video`, so they error on a database without it. It changes two tables the
-  canvas uses (`node_versions`, `generations`): apply it at a quiet moment and run its verify
-  queries (steps in `docs/auth-production-migration.md`).
-- **Push `feat/template-reels` and merge it into `staging`.** Slices 3 and 4 both ride on it. The
-  staging Trigger project gets `template-reel-ideas` and `template-reel-board` only then;
-  `video-generate` is already deployed and is not changed.
+- **A Trigger.dev deploy for staging**, if merging does not do it: the staging Trigger project
+  needs `template-reel-ideas` and `template-reel-board`. `video-generate` is already deployed and
+  is not changed.
 - **The click-through on staging**, listed under "Slice 4, as built".
 - **Confirm or correct the calls** under "Slice 4, as built", above all the new Create avatar sentence.
 - **The final whole-branch review** is done; its result and what is still open are under "Final
@@ -295,10 +294,10 @@ check of the same settings before this reaches `main`; the plan workspace
 | 2 · Add product | **Built**, reviewed. Migration `0125` (written as `0120`, renamed on the merge with staging) **applied to staging** (Cyril, 2026-12-22); Skin must be switched on in Admin › Templates. 1b changed its details rows (see 1b). On staging; Cyril saved a product locally |
 | 1b · Slice 1 rework (2026-12-18) | **Built**, reviewed task by task (17 commits on the branch, `b097fc2c` to `97ef99ec`). Concept page is a shot sheet read from a video, with a pin link or an upload (D670, D675, D677 to D680). Category page has one details list with angle ticks and rules (D671, D674). Migration `0124_reel_templates_shot_sheet.sql` **not applied**: it deletes every concept and switches every category off. A whole-branch review ran on 2026-12-20; its two must-fix findings are fixed. Not clicked through yet |
 | Product page link on Add product (2026-12-22) | **Built**, one whole-branch review, its six important findings fixed. **On staging** at `1f46d7f5`; migration `0126` applied (Cyril). Add product no longer reads the brand KB (D681–D685); unticked page pictures are not kept once the product is stored (D686). Used by Cyril on staging; the full click-through list is not reported back |
-| 3 · Concept, ideas, rough boards, the Reels list | **Built** 2026-12-22 (D696–D703), one whole-branch review, its five important findings fixed. **Local only** at `6133f03e`, not pushed. Migration `0127` applied to staging (Cyril). Run locally by Cyril: ideas, boards, redraw with a note. See "Slice 3, as built" |
-| 4 · Make it: the clip, Send for client review, Make it again, clip versions | **Built** 2026-12-22 (D704–D711), nine tasks, each reviewed; whole-branch review running. **Local only**, not pushed. Migration `0128` **not applied**: apply it before the branch runs anywhere. Send for client review is not in this slice (D709). Not clicked through. See "Slice 4, as built" |
+| 3 · Concept, ideas, rough boards, the Reels list | **Built** 2026-12-22 (D696–D703), one whole-branch review, its five important findings fixed. **On staging** since 2026-12-23. Migration `0127` applied to staging (Cyril). Run locally by Cyril: ideas, boards, redraw with a note. See "Slice 3, as built" |
+| 4 · Make it: the clip, Send for client review, Make it again, clip versions | **Built** 2026-12-22 (D704–D711), nine tasks, each reviewed; whole-branch review done and its findings fixed. **On staging** since 2026-12-23; migration `0128` applied (Cyril). Send for client review is not in this slice (D709). Not clicked through. See "Slice 4, as built" |
 
-Branch `feat/template-reels` in `.claude/worktrees/template-reels`. Pushed, and on `staging`, at `1f46d7f5`; slice 3 is 18 local commits beyond that (`6133f03e`), not pushed. **Ask before every push.** `.env.example` is changed and uncommitted in the worktree on purpose: never commit it, and add files by path, never `git commit -a`.
+Branch `feat/template-reels` in `.claude/worktrees/template-reels`. Pushed, and merged into `staging`, on 2026-12-23 with slices 3 and 4. **Ask before every further push.** `.env.example` is changed and uncommitted in the worktree on purpose: never commit it, and add files by path, never `git commit -a`.
 
 ## Read these
 
