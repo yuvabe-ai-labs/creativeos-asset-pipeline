@@ -18,14 +18,17 @@ import type { GenerationRow } from "@/lib/db/types";
 import { avatarImageParams, estimateAvatarImageCostUsd } from "@/lib/avatars/generation";
 import { creditLimitError } from "@/lib/billing/credit-limit-error";
 
-/** D291, D338 — who a generation belongs to: an avatar (Studio images) or a script (panels). */
-export type GenerationOwner = { avatarId: string } | { scriptId: string };
+/** D291, D338, D700 — who a generation belongs to: an avatar (Studio images), a script (panels) or a
+ *  reel made from a template (rough sketches). An avatar made for a reel is
+ *  charged to both, so the reel's "credits so far" counts it. */
+export type GenerationOwner = { avatarId: string; reelId?: string } | { scriptId: string } | { reelId: string };
 
 export type BilledImageArgs = {
   owner: GenerationOwner;
   orgId: string;
   clientId: string;
-  userId: string;
+  /** Null for work started by someone whose account is gone (a reel drawn again in the background). */
+  userId: string | null;
   userEmail: string | null;
   modelId: string;
   aspect: string;
@@ -65,7 +68,7 @@ export async function runBilledImageGeneration(
     ...args.owner,
     orgId: args.orgId,
     clientId: args.clientId,
-    userId: args.userId,
+    userId: args.userId ?? undefined,
     userEmail: args.userEmail,
     type: "image",
     modelUsed: args.modelId,

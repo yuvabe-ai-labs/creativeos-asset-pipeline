@@ -12,14 +12,30 @@ import { ScriptCard } from "./script-card";
 import { ScriptUnwrittenCard } from "./script-unwritten-card";
 import { NewScriptButton } from "./new-script-button";
 import { FromTemplateButton } from "@/components/template-reels/from-template-button";
+import { BrandReels } from "@/components/template-reels/reels-list/brand-reels";
+import { CountTabTrigger } from "@/components/shared/count-tab-trigger";
+import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
+import type { ReelRow } from "@/lib/reels/schema";
 
 type Filter = "all" | ScriptStage;
+export type LibraryTab = "scripts" | "reels";
+
+/** Keeps the tab in the address (`?tab=reels`) without a navigation, so a reload or a shared link opens it. */
+function rememberTab(tab: LibraryTab) {
+  const url = new URL(window.location.href);
+  if (tab === "reels") url.searchParams.set("tab", "reels");
+  else url.searchParams.delete("tab");
+  window.history.replaceState(null, "", url);
+}
 
 // Spec 1 §3, with spec 2's New script and the scripts the copilot has not written yet, and spec 4's
 // client-feedback count on each card.
-export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwritten, feedback, deleteBlocks, scriptingCredits = 0, locked = false, templates = false }: {
+export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwritten, feedback, deleteBlocks, scriptingCredits = 0, locked = false, templates = false, reels = [], initialTab = "scripts" }: {
   /** D653 — credits spent on scripting across all this client's scripts (the brand total). */
   scriptingCredits?: number;
+  /** The brand's reels from a template, for the Reels tab (shown only when `templates`). */
+  reels?: ReelRow[];
+  initialTab?: LibraryTab;
   /** Copilot journey spec §5.3 — new scripts wait for market research approval; a paste does not. */
   locked?: boolean;
   /** Whether a template category is switched on: From a template shows only then. It does not wait
@@ -35,6 +51,7 @@ export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwr
   deleteBlocks?: Record<string, ScriptDeleteBlock>;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [tab, setTab] = useState<LibraryTab>(templates ? initialTab : "scripts");
   const shown = filter === "all" ? scripts : scripts.filter((s) => s.stage === filter);
   // A script with no draft yet is at Generate.
   const shownUnwritten = filter === "all" || filter === "generate" ? unwritten : [];
@@ -72,7 +89,19 @@ export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwr
         </div>
       </header>
 
-      {scripts.length === 0 && unwritten.length === 0 ? (
+      {templates && (
+        <Tabs value={tab} onValueChange={(v) => { setTab(v as LibraryTab); rememberTab(v as LibraryTab); }}>
+          <TabsList variant="line" className="h-auto w-full justify-start gap-6 border-b p-0">
+            <CountTabTrigger value="scripts" label="Scripts" count={scripts.length + unwritten.length} />
+            <CountTabTrigger value="reels" label="Reels" count={reels.length} />
+          </TabsList>
+          <TabsContent value="reels" className="pt-6">
+            <BrandReels clientId={clientId} clientSlug={clientSlug} initial={reels} />
+          </TabsContent>
+        </Tabs>
+      )}
+
+      {tab === "reels" ? null : scripts.length === 0 && unwritten.length === 0 ? (
         <EmptyState
           title="No scripts yet"
           body="Scripts are written with the copilot, then visualised and sent to the client for sign-off."

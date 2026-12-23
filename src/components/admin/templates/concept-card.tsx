@@ -25,9 +25,15 @@ export function ConceptCard({ concept }: { concept: TemplateConcept }) {
           <span className="font-semibold">{concept.name}</span>
           {!concept.active && <Badge variant="outline">Off</Badge>}
         </span>
-        <span className="text-[0.8125rem] text-foreground/80">{concept.idea}</span>
+        {/* Which products it is offered for: the first thing to read after its name. */}
+        <span className="mb-1 flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-semibold text-foreground">Suits</span>
+          {(concept.productTypes.length ? concept.productTypes : ["All types"]).map((type) => (
+            <Badge key={type}>{type}</Badge>
+          ))}
+        </span>
+        <span className="text-[0.8125rem] text-muted-foreground">{concept.idea}</span>
         <span className="text-xs text-muted-foreground">{conceptSummary(concept)}</span>
-        <span className="text-xs text-muted-foreground">Suits: {concept.productTypes.length ? concept.productTypes.join(", ") : "all types"}</span>
         <Button
           variant="outline"
           size="sm"

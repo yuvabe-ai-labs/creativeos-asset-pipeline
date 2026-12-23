@@ -2596,6 +2596,70 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 ---
 
+## Migration 0128 — a reel's clips are versions (D711, 2026-12-22)
+
+`supabase/migrations/0128_reel_clip_versions.sql`. Paste into the Supabase SQL editor → Run, after 0127. No new table. `node_versions` gains `reel_id` (to `template_reels`, cascade), `node_id` may now be null, and a check says a version has exactly one of the two; an index on `(reel_id, created_at)`. `set_node_version_org_id` also finds the agency through the reel. `generations` gains a unique index that allows one video being made per reel, and the service-role function `template_reel_latest_video(uuid[])` reads each reel's newest video run. No policy changes: the browser never reads a reel's version. No existing row changes. Re-running it changes nothing.
+
+**Apply before the code deploys:** a reel's board reads its clips and its video runs, so the Reels list and the board fail with an error without it.
+
+**Verify:**
+
+```sql
+-- expect 0
+select count(*) from node_versions where node_id is null and reel_id is null;
+-- expect 1 row: the check names node_id and reel_id
+select pg_get_constraintdef(oid) from pg_constraint where conname = 'node_versions_one_owner';
+-- expect 1 row: node_id is_nullable YES
+select column_name, is_nullable from information_schema.columns where table_name = 'node_versions' and column_name = 'node_id';
+-- expect 2 rows
+select indexname from pg_indexes where indexname in ('node_versions_reel_idx', 'generations_one_reel_video_running') order by indexname;
+-- expect 1 row, prosecdef true
+select proname, prosecdef from pg_proc where proname = 'template_reel_latest_video';
+-- expect false, false, true
+select has_function_privilege('anon', 'template_reel_latest_video(uuid[])', 'execute'),
+       has_function_privilege('authenticated', 'template_reel_latest_video(uuid[])', 'execute'),
+       has_function_privilege('service_role', 'template_reel_latest_video(uuid[])', 'execute');
+```
+
+**Rollback:** with the earlier code deployed first: `drop function if exists template_reel_latest_video(uuid[]); drop index if exists generations_one_reel_video_running; drop index if exists node_versions_reel_idx; alter table node_versions drop constraint if exists node_versions_one_owner; update generations set version_id = null where version_id in (select id from node_versions where reel_id is not null); delete from node_versions where reel_id is not null; alter table node_versions drop column if exists reel_id; alter table node_versions alter column node_id set not null;` then restore 0030's `set_node_version_org_id` (the body that finds the agency through `nodes`, `canvases` and `clients` only). Deleting the reels' versions loses every finished clip; `generations.version_id` has no on-delete action, which is why those values are set to null first.
+
+---
+
+## Migration 0127 — a reel made from a template and its shots (D700, D701, 2026-12-22)
+
+`supabase/migrations/0127_template_reels.sql`. Paste into the Supabase SQL editor → Run, after 0126. Adds two tables, `template_reels` and `template_reel_shots`, both service role only, and lets a credit charge belong to a reel: `generations` gains `reel_id` with an index, and `generations_owner_check` is re-made to accept it. Adds one function, `template_reel_credits(uuid[])`, service role only, which sums what each reel has been charged. No existing row changes. Re-running it changes nothing.
+
+**Apply before the code deploys:** the Scripts page and the home page read `template_reels` for their Reels tab, so both fail with an error without it.
+
+**Also needed:** a Trigger.dev deploy, for the new `template-reel-ideas` and `template-reel-board` tasks. Without them Write ideas and Next fail with a sentence.
+
+**Verify:**
+
+```sql
+-- expect 2 rows
+select tablename from pg_tables where tablename in ('template_reels', 'template_reel_shots') order by tablename;
+-- expect 2 rows, both true
+select relname, relrowsecurity from pg_class where relname in ('template_reels', 'template_reel_shots') order by relname;
+-- expect 0 rows (no policies: service role only)
+select policyname from pg_policies where tablename in ('template_reels', 'template_reel_shots');
+-- expect 1 row: reel_id uuid
+select column_name, data_type from information_schema.columns where table_name = 'generations' and column_name = 'reel_id';
+-- expect the check to name reel_id
+select pg_get_constraintdef(oid) from pg_constraint where conname = 'generations_owner_check';
+-- expect 1 row: run_token uuid
+select column_name, data_type from information_schema.columns where table_name = 'template_reels' and column_name = 'run_token';
+-- expect 1 row, prosecdef true
+select proname, prosecdef from pg_proc where proname = 'template_reel_credits';
+-- expect false, false, true
+select has_function_privilege('anon', 'template_reel_credits(uuid[])', 'execute'),
+       has_function_privilege('authenticated', 'template_reel_credits(uuid[])', 'execute'),
+       has_function_privilege('service_role', 'template_reel_credits(uuid[])', 'execute');
+```
+
+**Rollback:** with the earlier code deployed first: `drop function if exists template_reel_credits(uuid[]); alter table generations drop constraint if exists generations_owner_check; alter table generations add constraint generations_owner_check check (node_id is not null or avatar_id is not null or script_id is not null or record_only); drop index if exists generations_reel_id_idx; alter table generations drop column if exists reel_id; drop table if exists template_reel_shots; drop table if exists template_reels;`. Dropping `reel_id` loses which reel each sketch's charge belonged to; the charges themselves stay in `credit_transactions`. If any generation is owned only by a reel, delete or re-own those rows before the old check is added back.
+
+---
+
 ## Migration 0126 — a product's page link (D681–D685, 2026-12-22)
 
 `supabase/migrations/0126_product_page_link.sql`. Paste into the Supabase SQL editor → Run, after 0125 (and 0124). Adds `page_url` and `page_job_id` to `client_products`, with an index on `page_job_id`. Rebuilds Skin's details: Can't claim goes, and Who, Moment of use and Visible on camera may be suggested when they are not found. No other category changes. No table is added. Re-running it changes nothing: Skin is rebuilt only while it still has Can't claim, so a tick changed in Admin afterwards is kept.

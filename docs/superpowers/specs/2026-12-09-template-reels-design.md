@@ -91,17 +91,21 @@ another way in: **From a template**. It is a guided sequence, not a conversation
 2  Concept      concepts for this product, shown as example clips; pick one
    Ideas        the concept told from different angles (who, concern, moment of use)
                 with this product's details; an optional typed story; tick up to 3
-3  Assets       per idea: avatar · location (two angles) · product, each
-                saved / upload / generate → you check them
-4  Rough boards one quick storyboard per idea, shot text and voiceover under each panel;
-                edit, redraw, drop an idea, or go back for other ideas
-5  Make it      per board; the app makes the reel's clip, about 20 s
+3  Rough boards one quick storyboard per idea, shot text and voiceover under each panel;
+                edit, redraw, remove a reel, or go back for other ideas
+4  Make it      per board; the app makes the reel's clip, about 20 s
                 then: Send for client review, or Make it again (redraw the board or a shot first)
 ```
 
+**Four steps since 2026-12-22 (D696).** There was an Assets step between ideas and the rough
+boards (an avatar, a location in two angles, the product). Cyril took it out for now: after ideas
+the person goes straight to the rough boards, the place is one line of text on each idea, and the
+person on screen is only described in words until Make it. §6 is kept below, marked removed.
+Where later sections say "step 4" for the rough board or "step 5" for Make it, read 3 and 4.
+
 **The Reels list: many reels at once (D664).** Every ticked idea becomes a reel in a list straight
-away and is saved there. A person does the quick part (product, ideas, check the assets), presses
-Draw rough boards, and can leave or start the next product while the app works.
+away and is saved there. A person does the quick part (product, ideas), presses Next, and can
+leave or start the next product while the app draws the rough boards.
 
 The list is shown in two places, and is one component in both:
 - **Inside a brand**, as a Reels tab next to Scripts on the Scripts page: this brand's reels, with who
@@ -113,8 +117,7 @@ Reels are grouped by who they wait for, and the ones that need a person come fir
 
 | Group | State | Opening it |
 |---|---|---|
-| Needs you | Check the assets | Step 3 |
-| Needs you | Check the board | Step 4 |
+| Needs you | Check the board | Step 3 |
 | Needs you | Needs a fix: something failed, or credits ran out | Says what went wrong, with Try again |
 | The app is working | Drawing the board · Making the clip | What it is doing now |
 | Done | Clip made | The clip, with Send for client review and Make it again |
@@ -211,9 +214,10 @@ Night routine · 20 s · person · voice                    (drafted from its vi
   OUTRO   product as last picture   hard cut · locked off, low angle · one highlight
 ```
 
-**Add a concept (D675).** Beside the concepts is Add a concept. The person adds a video or a
-Pinterest pin link, the app reads it as in §9, they check the draft, and the new concept is added
-and picked, without leaving the page.
+**No Add a concept here, for now (D697, 2026-12-22).** D675 put an Add a concept beside the
+concepts, so a team member could add one without leaving the page. Cyril took it out for now:
+concepts are added only in Admin › Templates (§9), by a super admin. When no concept suits the
+product, the page says so and offers nothing to press.
 
 The person sees only the concepts that suit this product (a night cream sees routine and texture
 concepts, not sunscreen-on-the-beach ones). Each concept says which product types it suits.
@@ -267,10 +271,16 @@ moment ("she does it with the baby asleep on her shoulder"). The app builds an i
 line typed, on the same concept, and that idea shows the story under it. With the box empty, ideas
 come from the angle alone. Stories are typed each time.
 
-An idea's angle carries forward: its moment of use suggests the location, its "who" suggests the
-avatar, its concern shapes the script.
+Each idea names the one place its reel happens in, as a line of text, fitting its moment of use
+(the spike did the same). Its "who" says what kind of person is on screen, and its concern shapes
+the script.
 
-## 6. Step 3 — the assets
+## 6. The assets — removed for now (D696, 2026-12-22)
+
+**Not part of the flow.** Cyril took this step out on 2026-12-22. Nothing below is built or
+planned. It is kept as written in case the step comes back; the two mockups are kept on the
+canvas under "Removed for now · Assets". Choosing the person on screen moves to Make it (§8),
+where the video model decides what that person has to be.
 
 For each ticked idea, the app sets up the reel's three assets before drawing anything, so every
 panel is built from the same pieces. The idea's values decide what is suggested first (a "travel
@@ -312,17 +322,21 @@ is kept for history; where the two differ, the step-by-step canvas is the curren
 
 ## 7. Step 4 — the rough board
 
-For each ticked idea, the app writes the script in one go from the product's details, the idea's
-shots and the assets: about 20 s, the brand's voice and can't-claim rules. The script adds to each
-shot its seconds, its sound, the spoken line and who says it. It then draws a quick storyboard from
-it with the three assets as references. Up to three boards are drawn, each its own script.
+For each ticked idea, the app writes the script in one go from the product's details and the
+idea's shots: about 20 s. The script adds to each shot its seconds, its sound, the spoken line and
+who says it. It then draws a quick storyboard from it, with the product's pictures as references;
+since D696 there is no picked avatar or location, so the person and the place are drawn from the
+words in each shot. Up to three boards are drawn, each its own script. (What the script may say,
+and whether it reads the brand's voice, is open: see the slice 3 questions in the handoff.)
 
 **Each shot shows its sketch with its full details beside it (D673):** seconds, what happens,
 framing, movement, product in frame, how it begins, camera, light, sound and the spoken line. Any
 of it is changed by clicking the text, including what came from the concept (how it begins, camera,
 light), which changes for that reel only. What is written here is what the clip is made from. The
-person can also redraw one shot or the whole board, drop an idea, or go back to step 2 for other
-ideas or another concept, losing little. Each board has its own Make it, so one can go ahead while
+person can also redraw one shot or the whole board, or go back to step 2 for other ideas or
+another concept, losing little. A reel can be removed from its board, by a trash icon in the
+board's header (Cyril, 2026-12-22): a reel that is not made is not removed by itself, it stays in
+the Reels list until someone removes it. Each board has its own Make it, so one can go ahead while
 another is still being worked on.
 
 The rough board is cheap and fast; full quality comes only after approval.
@@ -333,7 +347,8 @@ it exists, it is fast, and it reads as a draft, so nobody judges it as the final
 ## 8. Step 5 — Make it
 
 **Make it makes the reel (D665).** Pressing Make it on a rough board starts one thing: the app makes
-that reel's clip from the board's shots with the avatar, the location and the product. It is one
+that reel's clip from the board's shots and the product's pictures, with the person on screen
+chosen here (D696, D698). It is one
 generation of about 20 s, or two (say 12 s + 8 s) joined where the story jumps in time. When the clip
 is made the reel is done. It sits under Done in the Reels list, where it can be watched.
 
@@ -358,6 +373,26 @@ it spends. Pressing it is the only approval a template reel gets; nothing asks t
 It is paid work and runs in the background, each reel on its own. It respects the credit cap the way
 Generate all does: when the cap is reached, nothing new starts and what is running finishes. A clip
 that fails shows under Needs you in the Reels list with what went wrong and Try again.
+
+**Choosing the video model (D699).** The person chooses the model on screen; the app never picks
+one silently. It is chosen at Make it, for each reel on its own, beside the cost (Cyril,
+2026-12-22). Which models are offered is for slice 4's spec. Every model offered makes a reel of about 20 s, so
+the script and the rough board do not change with the choice.
+
+**The person on screen (D698).** For a concept with a person on screen, Make it is where the
+avatar is set, by the video model's rule. With Seedance, which refuses a photo of a real person,
+the only action is Create avatar: it is made with Seedream. With any other model the person
+uploads a photo or chooses a picture of a person from the product's own pictures, and the model
+uses it as it is. What Create avatar makes the avatar from is for slice 4's spec.
+
+**How it looks (mock, board 3a).** Under every board, open or closed, is one Make it row, laid
+out like a shot row: the avatar where a shot's sketch is, with its actions on it, and beside it
+the video model and the Make it button with its cost. The row carries no explaining text: one
+short line appears only when the model has something the person can't see (Seedance can't use a
+real person's photo; a model that needs two generations is charged twice). With a model that takes a photo, the
+product's own pictures are shown in that row straight away, to pick one from, beside Upload;
+there is no button to open them and nothing opens over the page. On the mock, choosing a different model clears the avatar (my call: a photo that suits one
+model may be refused by another).
 
 A 20 s reel fits one generation on Seedance 2.5, which the app already uses (up to 30 s). Gemini Omni 1.2
 and Kling 3.0 Omni stop at 15 s, so on those a reel has to be two joined generations.

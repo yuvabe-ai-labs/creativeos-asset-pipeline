@@ -374,6 +374,19 @@ export function pathForScriptPanel(args: { clientId: string; scriptId: string; s
   return `clients/${args.clientId}/scripts/${args.scriptId}/panels/${shot}/${name}`;
 }
 
+/** D700 — a rough sketch of one shot of a reel made from a template. Every draw gets its own name,
+ *  so a redraw never overwrites the picture the board is still showing. */
+export function pathForReelSketch(args: { clientId: string; reelId: string; shotId: string; ext: string }): string {
+  const name = buildStoredName(undefined, { slug: "sketch", ext: args.ext });
+  return `clients/${args.clientId}/reels/${args.reelId}/sketches/${args.shotId}/${name}`;
+}
+
+/** D711 — a reel's finished clip, named by the run that made it: a repeated delivery of the same
+ *  run writes the same file again rather than a second one. */
+export function pathForReelClip(args: { clientId: string; reelId: string; generationId: string; ext: string }): string {
+  return `clients/${args.clientId}/reels/${args.reelId}/clips/${args.generationId}.${args.ext}`;
+}
+
 // ── Reel templates (D658) ──────────────────────────────────────────────
 // A concept's example video. The first platform-level paths: a template belongs to no client,
 // so these do not sit under `clients/`.

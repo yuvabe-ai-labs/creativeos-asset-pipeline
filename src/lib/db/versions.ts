@@ -1,12 +1,14 @@
 import "server-only";
 import { createServerSupabase } from "@/lib/supabase/server";
-import type { NodeVersionRow } from "./types";
+import type { NodeVersionRow, ReelVersionRow } from "./types";
 
 // The version log (append-only) + the active-pointer move. Shared by every
 // node type's writeVersion/setActive step.
 
 export async function insertVersion(input: {
-  nodeId: string;
+  // Exactly one owner: a canvas node, or a reel (a finished clip, migration 0128, D711).
+  nodeId?: string;
+  reelId?: string;
   inputsUsed?: Record<string, unknown>;
   paramsUsed?: Record<string, unknown>;
   modelUsed?: string | null;
@@ -19,11 +21,14 @@ export async function insertVersion(input: {
   // literal "duplicate"), kept only so pre-migration rows still read (R11.4).
   operatorUserId?: string | null;
 }): Promise<NodeVersionRow> {
+  if (!input.nodeId === !input.reelId) throw new Error("A version must belong to a node or to a reel, not both and not neither.");
   const supabase = createServerSupabase();
   const { data, error } = await supabase
     .from("node_versions")
     .insert({
-      node_id: input.nodeId,
+      node_id: input.nodeId ?? null,
+      // Only when set: every canvas version keeps working on a database without migration 0128.
+      ...(input.reelId ? { reel_id: input.reelId } : {}),
       inputs_used: input.inputsUsed ?? {},
       params_used: input.paramsUsed ?? {},
       model_used: input.modelUsed ?? null,
@@ -150,6 +155,19 @@ export async function listVersions(nodeId: string): Promise<NodeVersionRow[]> {
     .order("created_at", { ascending: false });
   if (error) throw error;
   return (data ?? []) as NodeVersionRow[];
+}
+
+/** The finished clips of these reels, oldest first, in one query (D711). A clip that failed is not a version. */
+export async function listReelVersions(reelIds: string[]): Promise<ReelVersionRow[]> {
+  if (reelIds.length === 0) return [];
+  const { data, error } = await createServerSupabase()
+    .from("node_versions")
+    .select("id, reel_id, inputs_used, params_used, model_used, output, created_at")
+    .in("reel_id", reelIds)
+    .is("error", null)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as ReelVersionRow[];
 }
 
 // Fetch a single version row by id — used by the image-edit route to resolve the base

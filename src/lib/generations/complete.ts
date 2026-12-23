@@ -16,6 +16,7 @@ import { readVideoEdit, plainVideoEditFailure } from "@/lib/video-edit/record";
 import { readVoiceChange } from "@/lib/voice-change/source";
 import { isVoicePreviewGeneration } from "@/lib/avatars/voice-preview";
 import { completeAvatarVoicePreview } from "@/lib/avatars/complete-voice-preview";
+import { completeReelClip } from "@/lib/reels/clip/complete";
 import { imageChargeUsd } from "@/lib/ai-models/image-price";
 import { IMAGE_GENERATION_FAILED_MESSAGE, plainImageFailure } from "@/lib/image-gen/failure-copy";
 import type { ImageGenerationSucceeded } from "@/lib/image-gen/run-task";
@@ -186,6 +187,11 @@ export async function completeGeneration(
   // settlement. The Studio's images (D291) finish inside their own request and never arrive
   // here, so anything else is dropped the same defensive way as the org-mismatch backstop below.
   if (!generation.node_id) {
+    // D711 — a reel's video: its sketches finish inside their own run, so here it is always a clip.
+    if (generation.reel_id && generation.type === "video") {
+      await completeReelClip(generation, input, { failAndRefund });
+      return;
+    }
     if (isVoicePreviewGeneration(generation)) {
       await completeAvatarVoicePreview(generation, input);
       return;
@@ -362,6 +368,19 @@ export async function completeGeneration(
   await setActiveVersion(nodeId, version.id);
 
   // 4. Compute cost and mark succeeded
+  await settleFinishedVideo({ generation, input, storedVideoUrl, versionId: version.id });
+}
+
+/** Prices a finished plain video (a canvas video, a voice change or a reel's clip), settles its
+ *  reservation and marks its run succeeded. Called once its file is stored and its version written. */
+export async function settleFinishedVideo(args: {
+  generation: GenerationRow;
+  input: VideoGenerationSucceeded;
+  storedVideoUrl: string;
+  versionId?: string;
+}): Promise<void> {
+  const { generation, input, storedVideoUrl, versionId } = args;
+  const voiceChange = generation.type === "voice" ? readVoiceChange(generation.inputs_snapshot?.voiceChange) : null;
   const audioEnabled = isVideoAudioEnabled(generation.params_snapshot?.audio);
   const resolution = asResolutionString(generation.params_snapshot?.resolution);
 
@@ -420,7 +439,7 @@ export async function completeGeneration(
   });
   await succeedGeneration({
     generationId: input.generationId,
-    versionId: version.id,
+    versionId,
     costUsd: cost?.usd,
     creditsCharged: actualCredits,
     // tokens_used holds token usage only; Kling reports units, which live on the bill.

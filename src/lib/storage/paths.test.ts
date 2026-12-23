@@ -22,6 +22,7 @@ import {
   pathForAvatarImage,
   pathForAvatarGenerated,
   pathForScriptPanel,
+  pathForReelClip,
   pathForDubbing,
   canvasCopilotPrefix,
   pathForCanvasCopilotImage,
@@ -322,5 +323,11 @@ describe("product pictures", () => {
     expect(isProductPicturePath("clients/c1/products/../../x.jpg", "c1")).toBe(false);
     expect(isProductPicturePath(`clients/c1/scripts/${ID}.jpg`, "c1")).toBe(false);
     expect(isProductPicturePath(`clients/c1/products/${ID}.gif`, "c1")).toBe(false);
+  });
+});
+
+describe("pathForReelClip", () => {
+  it("keeps a reel's clips under the reel in the client's folder, named by the run that made them", () => {
+    expect(pathForReelClip({ clientId: "c1", reelId: "r1", generationId: "g1", ext: "mp4" })).toBe("clients/c1/reels/r1/clips/g1.mp4");
   });
 });

@@ -11178,3 +11178,189 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Rejected.** Filtering notes in code by wording: the writer would phrase around it, and a real problem could be dropped.
 
 **Originated →** operator feedback on a Multishot prompt, 2026-12-23.
+
+
+### D696 — The assets step is out of the template flow, for now *(recorded 2026-12-22; removes the assets step of the design spec, §6)*
+
+**Decision.** Making a reel from a template has four steps: Product, Concept and ideas, Rough boards, Make it. After ideas the person goes straight to the rough boards. Nothing asks for an avatar or a location before the board is drawn: the place is one line of text on each idea, and the person on screen is described in words in each shot. The rough boards and their sketches stay. Who the person on screen is gets chosen at Make it, where the video model is chosen.
+
+**Why.** Cyril, 2026-12-22: "can I skip the assets step", then "yes take it out". The concept-to-reel spike made its clips from the script's words, a person and the product's pictures; it used no location pictures and drew no sketches, so the assets step was never tried. Which model makes the clip decides what the person on screen has to be, and that belongs to Make it.
+
+**Rejected.** Keeping the step with only an avatar (still a screen to check for every reel). Dropping the sketches too, as the spike did (Cyril kept them).
+
+**Accepted cost.** The same face and room are not held across a board's panels or across a product's reels, and saved avatars and locations are not reused. Design spec §6 and the two assets mockups are kept, marked removed for now.
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D697 — No Add a concept on the reel page, for now *(recorded 2026-12-22; changes D675)*
+
+**Decision.** The Concept and ideas screen has no Add a concept. Concepts are added only in Admin › Templates, by a super admin. When no concept suits a product, the page says so and offers nothing to press.
+
+**Why.** Cyril, 2026-12-22: "don't add the provision to add a concept here, we can bring it later." The admin page already does the whole job; a second way in is more to build and to keep the same.
+
+**Rejected.** A drawer on the reel page (D675, as the spike had it). A link from the reel page to the admin page (it takes the person out of what they were doing).
+
+**Changes.** D675's "a team member can add a concept while making a reel" is not built. Its other half, a video from a link becoming the concept's cover clip, stands.
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D698 — The person on screen is set at Make it, by the video model's rule *(recorded 2026-12-22; refines D696)*
+
+**Decision.** Taking the assets step out (D696) does not take the avatar out. At Make it, for a concept with a person on screen, what the person can do depends on the video model chosen for that reel:
+
+- **Seedance:** create an avatar, and nothing else. Seedance refuses a photo of a real person, so the avatar is made with Seedream and that is what Seedance is given. No upload.
+- **Any other model:** upload a photo, or choose a picture of a person from the product's own pictures. The model uses the photo as it is.
+
+**Why.** Cyril, 2026-12-22: "the flow should still allow uploading a custom avatar if the generation model is not Seedance, and the provision to detect and generate an avatar if Seedance is selected using Seedream"; then, on the mock: "for Seedance it will be only create", "for others it will be upload or choose from product images". It is the rule the concept-to-reel spike ran on (findings §5), which also offered the product page's pictures.
+
+**Rejected.** Upload for Seedance, with the photo remade by Seedream (drawn for a moment on the mock; Cyril: only create).
+
+**Open, for slice 4's spec.** What Create avatar makes the avatar from (the idea's "who" in words, or the app's avatar studio); whether one avatar serves all of a product's reels; whether Make it is held until there is an avatar (the spike let the model invent a person from the words); a concept with hands only or nobody on screen.
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D699 — Choosing the video model is a visible part of making a reel *(recorded 2026-12-22; refines D698)*
+
+**Decision.** The person making a reel chooses the video model, on screen, as a clear part of the flow. The app does not pick one silently. The choice is made at Make it, for each reel on its own, beside the cost; the avatar rule (D698) follows from it and is shown in the same place.
+
+**Why.** Cyril, 2026-12-22: "model selection has to be clearly brought in the flow." The model decides what the person on screen must be, how many generations a 20 s reel takes, and what it costs.
+
+**Rejected.** Choosing once before ideas, for all of a product's reels (the person commits before seeing a board, and changing it means starting over).
+
+**Open, for slice 4's spec.** Which models are offered and which is the default; what the choice shows beyond the cost and whether it is one generation or two. Every model offered must make a reel of about 20 s (D663), so the script and the rough board do not depend on the choice; only the prompt sent to the model does.
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D700 — Rough-board sketches are charged, and their model is fixed *(recorded 2026-12-22; refines D699)*
+
+**Decision.** Everything a template reel generates is charged, the rough-board sketches included: drawing a board, redrawing one shot and redrawing a whole board all cost credits. The model that draws the sketches is fixed by the app and is not shown as a choice. The only model the person chooses is the video model, and only for the final clip (D699).
+
+**Why.** Cyril, 2026-12-22: "everything is charged", "the model is set for boards", "the model selection is only for the final gen". A sketch is paid generation like any other; a model choice for a draft would add a decision that changes nothing the person cares about.
+
+**Rejected.** Free sketches with only Make it charged (the drawing still costs money, and three boards per product add up). A model choice on the board (a second choice with no visible difference to the person).
+
+**Open, for the slice 3 spec.** Whether every button that draws shows its cost before it runs (proposed: yes, as Make it does).
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D701 — Slice 3 of template reels: ideas on request, a reel from Next, boards drawn in the background *(recorded 2026-12-22)*
+
+**Decision.** Ideas are written when the person asks and kept only when ticked. A reel starts to exist when Next is pressed, one per ticked idea, and stays until someone removes it. The reels started together open as one page of up to three boards. Boards are drawn in the background, each reel on its own, and every button that draws shows its cost first; without credits for all the boards, Next is refused. Ideas and scripts read the concept, the product's details, its "may say" lines and the category's rules, never the brand KB, and use Suggested answers as they are. Starting and redrawing need Generate; removing needs what deleting a script needs, and a reel can't be removed while it is being written or drawn. Slice 3 stops at the rough board; Make it is slice 4.
+
+**Why.** Cyril, 2026-12-22, "yes to all" on the slice 3 questions. One client can hold several brands' products, so the brand KB can't be trusted about one product (D681). A person should see a cost before anything is spent.
+
+**Rejected.** Ideas written ahead and stored (most never read; stale when details change). A template reel stored as an ordinary script with the Visualise storyboard (it has shot details a script lacks, and would sit in the Scripts list as something it is not). One page per reel (splits what was chosen together). Starting some boards when credits don't cover all. Removing a reel mid-draw and stopping the drawing (Cyril, 2026-12-22: the trash is disabled until it finishes; simpler, and no charge is left in flight).
+
+**Added by the whole-branch review, 2026-12-22.** A reel is drawn by one run at a time: every start writes a new token on the reel and a run draws only while it holds the current one, so a run that starts late can never charge a second time. Next is refused for ideas that already have a reel. A board's words can't be changed until its script is in. An idea naming a rule the category doesn't have is dropped. Rejected: trusting the 15-minute stuck limit alone (a queued run can outlive it).
+
+**Open.** Five smaller questions Cyril gave no pick for are built as the spec's "my calls": a concept whose shots don't fit 20 s, what a script may say, a product with few answers, the brand's voice, going back for other ideas.
+
+**Originated →** `2026-12-22-template-reels-ideas-boards-design.md`.
+
+### D702 — A template reel shows its cost all along the journey *(recorded 2026-12-22; refines D700)*
+
+**Decision.** From picking a concept to the made clip, the flow shows a cost line in one fixed place: what these reels have cost so far, and what the next press will cost. It updates at each step (ticking ideas, boards drawn, each redraw, and later the avatar and the clip). Each reel also shows what it has cost, on its board and in the Reels list. Spent means really charged, after refunds.
+
+**Why.** Cyril, 2026-12-22: "costing needs to be shown all along the journey, which updates on each step." Everything in this flow is charged (D700), a person starts up to three reels at once, and a cost seen only on a button is forgotten by the next screen.
+
+**Rejected.** Cost only on the buttons that spend (shows the next charge, never the total). A cost summary only at the end (too late to change course).
+
+**Open.** Whether writing ideas and scripts is ever charged to the person (built as not charged, so it adds nothing to the line). Slice 4 adds the avatar and the clip to the same line.
+
+**Originated →** `2026-12-22-template-reels-ideas-boards-design.md`.
+
+### D703 — Redraw a shot with a note, and a product needs its idea details *(recorded 2026-12-22; refines D701)*
+
+**Decision.** Beside a shot's Redraw there is one optional box, "What should change?". With a note, the app first rewrites only the words of that shot the note touches, saves them, marks them on the board, and then redraws the shot from the new words; with no note Redraw works as before. The rewrite keeps the shot's label, job and seconds, and follows the category's rules and "what a reel may say". A note that can't be followed changes nothing, draws nothing, charges nothing, and says why. The cost is the sketch's alone. Separately, a product is not added or saved until every detail that changes between ideas has at least one answer.
+
+**Why.** Cyril, 2026-12-22, on a first board: a concept made from a cream video had a face wash pumped onto the face. He asked for a note that is "broken into the parts needed" and then redrawn, "one button, optional note". Changing the words (not only the picture) means the made clip follows the fix. On the product: "whatever is needed for idea generation should be made mandatory, else I'll have to keep going back and forth".
+
+**Rejected.** A note kept on the shot and used only for the sketch (the clip would not follow it). A second button for redraw-with-a-note. A step to approve the rewrite before drawing (one press per action). Rewriting in the background task (a refusal would arrive after the reel was already taken and shown as drawing).
+
+**Open.** Cyril did not answer what a note that can't be followed should do; it is built as above. No note on Redraw board. A face wash still inherits a cream concept's action when ideas are written; that is not addressed here.
+
+**Originated →** `2026-12-22-template-reels-ideas-boards-design.md`.
+
+### D704 — A template reel's clip is made by Seedance 2.5, HappyWan or HappyWan Prime, in one generation *(recorded 2026-12-22; refines D699)*
+
+**Decision.** The video models offered at Make it are Seedance 2.5, HappyWan and HappyWan Prime, the same list for every reel. Each makes about 20 s in one generation, so a clip is never joined from parts and never charged twice. The clip is upright (9:16) unless the person picks wide (16:9) in the Make it row, for each reel on its own.
+
+**Why.** Cyril, 2026-12-22: "keep Seedance and HappyWan and Wan Prime for now", and "upright by default, it also can be 16:9". Models that make the whole clip in one go remove joining, the "charged twice" line, and the question of refunds for a clip that fails part-way.
+
+**Rejected.** Gemini Omni 1.2, Kling 3.0 and Kling 3.0 Omni (they stop at 15 s, so a reel would be two joined generations). Kling 4.0 (it can make 20 s; left out for now, untried for this).
+
+**Open.** The spike made real clips with Seedance and one with HappyWan; HappyWan Prime is untried, and the three were never compared side by side. Whether HappyWan and HappyWan Prime take wide is checked in the plan.
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D705 — A clip is made from the shots' words, the product's pictures and the avatar, never the sketches *(recorded 2026-12-22; refines D673)*
+
+**Decision.** The clip is made from each shot's words with its own start and end second, the product's pictures as references, and the avatar when there is one. The rough sketches are only for a person to see the shots, and the board says so. Each model gets the script in its own form (how a shot is timed, how a picture is named); the script and the board do not change with the model. The model is asked only for natural sound and the spoken lines, never for music or on-screen text. With Seedance the person chooses which of the product's pictures are sent: all are ticked, and they untick the ones that show a person.
+
+**Why.** Cyril, 2026-12-22: "the storyboards are not for generation, they are just to visualize", and "every model has its own format of prompting so that should be taken care of". The spike's clips were made this way. Seedance refuses a picture of a real person, the app does not check which pictures show one, and without the ticks such a clip would fail, be refunded and fail again.
+
+**Rejected.** Sending the sketches as pictures (a rough sketch would pull the clip toward its look or its mistakes). Finding the pictures that show a person automatically (Cyril: "you don't need to detect"). Sending every picture to Seedance and relying on the failure message alone.
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D706 — The avatar at Make it is one of the brand's avatars, a product picture or an upload, with no consent tick *(recorded 2026-12-22; refines D698)*
+
+**Decision.** With Seedance, Create avatar makes one of the brand's avatars with Seedream from the reel's "Who": one picture, charged, kept in the brand's avatars. With HappyWan and HappyWan Prime the row shows the product's pictures to pick one from, and Upload; a product picture or an upload is used for that reel only. With every model the row also offers the brand's existing avatars (with Seedance, only those made with Seedream). Nothing is set for the person. No consent tick is asked for in this flow. One avatar per reel; one set on a reel is offered on the page's other reels. Changing the model keeps an avatar the new model can use.
+
+**Why.** Cyril, 2026-12-22: "no consent needed", "it can offer the existing", and "if it's Seedance use a create flow, refer the mockups". Using the brand's avatars keeps one kind of avatar in the app.
+
+**Rejected.** An avatar only the reel knows about. Setting a product picture as the avatar automatically (it needs the app to find the picture that shows a person). The mock's "changing the model clears the avatar" (it loses an avatar the new model could use).
+
+**Open.** Builder's calls, not confirmed by Cyril: one picture with no choosing, no sheet and no voice; the avatar is named after the reel's "Who"; picking another choice replaces an avatar that is set; a concept with nobody on screen, or hands only, has no avatar part; the row opens on Seedance 2.5. Whose voice speaks the lines is left to the model.
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D707 — A finished template reel is what the video model returns *(recorded 2026-12-22)*
+
+**Decision.** For the first version a finished clip is exactly what the video model returns: the shots, natural sound and the spoken lines. No captions, no on-screen text, no music, no logo. A concept whose sound is music has natural sound only.
+
+**Why.** Cyril, 2026-12-22: "yes that's fine". The spike found models refuse clips when asked for music and should not be asked for text, and the app has nothing that adds music or a logo to a video.
+
+**Rejected.** Captions, music or a logo added in this piece (each is a piece of work of its own).
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D708 — No Stop, a failed clip is refunded whole, and Make it again charges a whole clip *(recorded 2026-12-22; refines D666, D667)*
+
+**Decision.** A clip is made whole or fails whole. A failed clip costs nothing and offers Try again with the same model and avatar. There is no Stop. Make it again charges a whole clip, and the earlier clip stays the latest until the new one is made. While a clip is being made its board can't be changed or removed. A reel being made is under In progress in the Reels list, a made reel under Done, a failed one under Needs you. Make it is off, with the reason, when the board's seconds don't fit the chosen model.
+
+**Why.** Played back to Cyril on 2026-12-22 and not corrected. The provider charges when a clip is started, so stopping would save nothing.
+
+**Rejected.** A Stop button (drawn on the earlier board 4a). Replacing the earlier clip when Make it again is pressed (a failure would leave the reel with none).
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D709 — Client review of a template reel is one link per reel, and is built later *(recorded 2026-12-22; refines D666)*
+
+**Decision.** Send for client review is not part of slice 4. When it is built, each reel has its own link. Until then a made reel has only Make it again, and a clip is watched in the app.
+
+**Why.** Cyril, 2026-12-22: "yes one link per reel", then "forget the review for now, that will be built later".
+
+**Open.** D667 says a reel's link shows the latest clip; D496 gives every version of a canvas video its own link and rejected a link that always shows the latest. The two can't both hold on one shared review page. Settled when review is designed.
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D710 — A template reel owns its clips directly, on the canvas's generation and version framework *(recorded 2026-12-22; refines D665)*
+
+**Decision.** A clip's charge is a generation owned by its reel, as a sketch's is, made by the same paid video path as a canvas video. Its versions show in the app's one version list. For storing them, the plan first tries giving the canvas's versions a second kind of owner, the reel, each version belonging to exactly one node or one reel; if the canvas's hooks on that table can't be shown to leave reel versions alone, a reel keeps its versions in a list of its own with the same fields.
+
+**Why.** Cyril asked on 2026-12-22 whether this can use the same generation and version framework as the canvas. One place where video is charged and refunded, and one look for versions.
+
+**Rejected.** A hidden canvas and video node behind every reel (contradicts D665; hidden canvases would show in lists and counts). A separate paid path for reels (charging and refunds would exist twice and drift apart).
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D711 — A reel's clips are versions in the canvas's versions table, with the reel as a second owner *(recorded 2026-12-22; refines D710)*
+
+**Decision.** A finished clip is a row of `node_versions` owned by its reel instead of a canvas node; each version belongs to exactly one node or one reel. A clip being made, or one that failed, is the reel's video row in `generations`, as a running or failed canvas video is, so a clip has no status of its own. "One clip being made per reel" is a unique index on the reel's running video generation. A reel's versions and video runs are read on the server only.
+
+**Why.** Cyril chose it on 2026-12-22, when asked between this, a table of its own, and a hidden canvas. One version store, and one way a video is made, charged, failed and swept. Checked in the code first: the trigger that fills a version's agency (0030) can find it through the reel; the trigger that marks a canvas changed (0008) does nothing without a node; the approval queue (0031, 0032) starts from `nodes.active_version_id`, so a version without a node never appears in it; the browser's read rule (0065) goes through the node, so the browser never reads a reel's version; every action and route that takes a version id resolves or compares its node.
+
+**Rejected.** A table of its own for clips (a second clip state and a second stuck-clip rule beside the canvas's). A hidden canvas per reel (reverses D665; hidden canvases would have to be kept out of every list, count, lock and autosave).
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`; plan `2026-12-22-template-reels-4-make-it.md`, Task 1.

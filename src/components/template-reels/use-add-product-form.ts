@@ -5,7 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import type { StatusLine } from "@/lib/journey/thread/schema";
 import { addClaim, addValue as addAnswer, removeClaim, removeValue as removeAnswer, setFixed as setFixedAnswer } from "@/lib/products/answers";
-import { READ_FAILED, templatePath } from "@/lib/products/constants";
+import { READ_FAILED } from "@/lib/products/constants";
+import { ideasPath } from "@/lib/reels/constants";
 import {
   addressAfterSave, addressWith, applyReading, emptyProductForm, formFromProduct, isReadingLive, mayStartReading, readingLandsAtOnce, readingLines, readingStarting, pendingStartFor,
   toProductForm, unsupportedLine, type PendingStart, type ProductFormState,
@@ -156,7 +157,7 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
         onSuccess: ({ id }) => {
           done();
           toast.success(`Added to ${clientName}'s products.`);
-          router.replace(templatePath(clientSlug, id));
+          router.replace(ideasPath(clientSlug, id)); // step 2: its concept and ideas
         },
         onError: (e) => toast.error(e.message),
       });
@@ -173,7 +174,9 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
   return {
     form, page,
     category: categories.find((c) => c.id === form.categoryId) ?? null,
-    uploads: pictures.uploads, isNew, lines, live, starting, failed, unsupported,
+    uploads: pictures.uploads, isNew, lines,
+    /** Step 2 for a saved product; null until it is added. */
+    nextPath: product ? ideasPath(clientSlug, product.id) : null, live, starting, failed, unsupported,
     /** Whether the form differs from what was last saved (Save changes). */
     changed: !same(form, saved),
     /** Answers not yet saved or read in (leaving would lose them). */

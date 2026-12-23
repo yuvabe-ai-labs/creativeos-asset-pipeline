@@ -1,12 +1,13 @@
 import "server-only";
 import { createServerSupabase } from "@/lib/supabase/server";
-import type { GenerationRow, RecordOnlyType } from "./types";
+import type { GenerationRow, RecordOnlyType, ReelVideoRun } from "./types";
 import type { ProviderBill } from "@/lib/ai-models/types";
 import { getReservationAmounts } from "./credit-transactions";
 import type { GenerationRow as ImpersonationGenerationRow } from "@/lib/auth/impersonation-audit-view";
 import { isUuid } from "@/lib/avatars/utils";
 import { AVATAR_VOICE_PREVIEW_SLOT } from "@/lib/avatars/constants";
 import { IMAGE_RUN_MAX_AGE_MS } from "@/lib/image-gen/constants";
+import { CLIP_STOPPED, CLIP_STUCK_MS } from "@/lib/reels/constants";
 
 // Real settled credits per version, keyed by version_id — for the node focus views' usage
 // popovers, which used to recompute an estimate client-side from paramsUsed.tokensUsed. That
@@ -40,6 +41,8 @@ export async function insertGeneration(input: {
   avatarId?: string;
   // or a script, for a storyboard panel (D338)
   scriptId?: string;
+  // or a reel made from a template, for a rough sketch (D700)
+  reelId?: string;
   orgId: string;
   clientId?: string;
   userId?: string;
@@ -51,8 +54,8 @@ export async function insertGeneration(input: {
   /** D557 — the price row the run is reserved and charged with. */
   modelPriceId?: string;
 }): Promise<GenerationRow> {
-  if (!input.nodeId && !input.avatarId && !input.scriptId) {
-    throw new Error("A generation must belong to a node or an avatar, or a script.");
+  if (!input.nodeId && !input.avatarId && !input.scriptId && !input.reelId) {
+    throw new Error("A generation must belong to a node or an avatar, a script or a reel.");
   }
   const supabase = createServerSupabase();
   const { data, error } = await supabase
@@ -62,6 +65,8 @@ export async function insertGeneration(input: {
       avatar_id: input.avatarId ?? null,
       // Only when set: every other generation keeps working on a database without migration 0053.
       ...(input.scriptId ? { script_id: input.scriptId } : {}),
+      // Only when set: every other generation keeps working on a database without migration 0127.
+      ...(input.reelId ? { reel_id: input.reelId } : {}),
       org_id: input.orgId,
       client_id: input.clientId ?? null,
       user_id: input.userId ?? null,
@@ -479,4 +484,39 @@ export async function insertRecordOnlyGeneration(input: {
     updated_at: new Date().toISOString(),
   });
   if (error) throw new Error(`insertRecordOnlyGeneration: ${error.message}`);
+}
+
+// ── Reel-owned video runs (D711) ──────────────────────────────────────────────
+
+/** Each reel's newest video run (one row per reel, through the SQL function of migration 0128, so the row limit never cuts it). A failed read throws. */
+export async function latestReelVideoRuns(reelIds: string[]): Promise<Map<string, ReelVideoRun>> {
+  const runs = new Map<string, ReelVideoRun>();
+  if (reelIds.length === 0) return runs;
+  const { data, error } = await createServerSupabase().rpc("template_reel_latest_video", { p_reel_ids: reelIds });
+  if (error) throw error;
+  for (const row of (data ?? []) as ReelVideoRun[]) runs.set(row.reel_id, row);
+  return runs;
+}
+
+/** True when the insert failed on `generations_one_reel_video_running`: a clip is already being made for the reel. */
+export function isReelVideoBusy(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const { code, message, details } = error as { code?: unknown; message?: unknown; details?: unknown };
+  return code === "23505" && [message, details].some((t) => typeof t === "string" && t.includes("generations_one_reel_video_running"));
+}
+
+/** A reel's video run still `running` past CLIP_STUCK_MS is failed (the caller refunds it): one write decides. Its id and agency, or null when there is none. */
+export async function failStaleReelVideo(reelId: string, nowMs: number = Date.now()): Promise<{ generationId: string; orgId: string } | null> {
+  const cutoff = new Date(nowMs - CLIP_STUCK_MS).toISOString();
+  const { data, error } = await createServerSupabase()
+    .from("generations")
+    .update({ status: "failed", error: CLIP_STOPPED, updated_at: new Date(nowMs).toISOString() })
+    .eq("reel_id", reelId)
+    .eq("type", "video")
+    .eq("status", "running")
+    .lt("created_at", cutoff)
+    .select("id, org_id");
+  if (error) throw error;
+  const row = ((data ?? []) as Array<{ id: string; org_id: string }>)[0];
+  return row ? { generationId: row.id, orgId: row.org_id } : null;
 }

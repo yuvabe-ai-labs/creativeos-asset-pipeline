@@ -5,7 +5,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createServerSupabase: () => ({ from: mockFrom }),
 }));
 
-import { setActiveVersion, listPictureInstructions } from "./versions";
+import { setActiveVersion, listPictureInstructions, insertVersion, listReelVersions } from "./versions";
 
 type Write = { table: string; values: Record<string, unknown>; eqCol: string; eqVal: string };
 
@@ -114,6 +114,58 @@ describe("listPictureInstructions (D620)", () => {
   it("asks nothing when there are no pictures", async () => {
     stub();
     expect((await listPictureInstructions([])).size).toBe(0);
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
+});
+
+describe("a reel's versions (D711)", () => {
+  function stubInsert() {
+    const insert = vi.fn(() => ({ select: () => ({ single: async () => ({ data: { id: "v1" }, error: null }) }) }));
+    mockFrom.mockReturnValue({ insert });
+    return insert;
+  }
+
+  it("writes reel_id and a null node_id for a version a reel owns", async () => {
+    const insert = stubInsert();
+    await insertVersion({ reelId: "r1", output: "https://x/clip.mp4" });
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ node_id: null, reel_id: "r1" }));
+  });
+
+  it("sends no reel_id for a canvas version, so it works before migration 0128", async () => {
+    const insert = stubInsert();
+    await insertVersion({ nodeId: "n1" });
+    const row = (insert.mock.calls[0] as unknown[])[0];
+    expect(row).toMatchObject({ node_id: "n1" });
+    expect(row).not.toHaveProperty("reel_id");
+  });
+
+  it("throws before any insert for both owners or neither", async () => {
+    const insert = stubInsert();
+    await expect(insertVersion({ nodeId: "n1", reelId: "r1" })).rejects.toThrow(/node or to a reel/);
+    await expect(insertVersion({})).rejects.toThrow(/node or to a reel/);
+    expect(mockFrom).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("reads the clips of every reel in one query, oldest first, leaving out a failed one", async () => {
+    const calls: Record<string, unknown[]> = {};
+    const q = {
+      select: (cols: string) => { calls.select = [cols]; return q; },
+      in: (col: string, ids: string[]) => { calls.in = [col, ids]; return q; },
+      is: (col: string, v: unknown) => { calls.is = [col, v]; return q; },
+      order: async (col: string, o: unknown) => { calls.order = [col, o]; return { data: [{ id: "v1", reel_id: "r1" }], error: null }; },
+    };
+    mockFrom.mockReturnValue(q);
+    await expect(listReelVersions(["r1", "r2"])).resolves.toEqual([{ id: "v1", reel_id: "r1" }]);
+    expect(mockFrom).toHaveBeenCalledTimes(1);
+    expect(calls.in).toEqual(["reel_id", ["r1", "r2"]]);
+    expect(calls.is).toEqual(["error", null]);
+    expect(calls.order).toEqual(["created_at", { ascending: true }]);
+    expect(String(calls.select[0])).not.toContain("generated_output");
+  });
+
+  it("asks nothing for no reels", async () => {
+    await expect(listReelVersions([])).resolves.toEqual([]);
     expect(mockFrom).not.toHaveBeenCalled();
   });
 });

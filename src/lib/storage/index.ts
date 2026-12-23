@@ -33,6 +33,8 @@ import {
   pathForAvatarImage,
   pathForAvatarGenerated,
   pathForScriptPanel,
+  pathForReelSketch,
+  pathForReelClip,
   pathForScriptAsset,
   pathForScriptHouseStyle,
   pathForAvatarVoicePreview,
@@ -629,6 +631,30 @@ export async function uploadScriptPanel(args: {
   contentType: string;
 }): Promise<UploadResult> {
   const path = pathForScriptPanel({ clientId: args.clientId, scriptId: args.scriptId, shotId: args.shotId, ext: args.ext });
+  return _upload(path, args.body, args.contentType);
+}
+
+/** D700 — stores one rough sketch of a template reel's shot. */
+export async function uploadReelSketch(args: {
+  clientId: string;
+  reelId: string;
+  shotId: string;
+  ext: string;
+  body: Buffer | ArrayBuffer | Uint8Array;
+  contentType: string;
+}): Promise<UploadResult> {
+  return _upload(pathForReelSketch(args), args.body, args.contentType);
+}
+
+/** D711 — a reel's finished clip, downloaded from the provider when its run completes. */
+export async function uploadReelClip(args: {
+  clientId: string;
+  reelId: string;
+  generationId: string;
+  body: Buffer;
+  contentType: string;
+}): Promise<UploadResult> {
+  const path = pathForReelClip({ ...args, ext: extForContentType(args.contentType) });
   return _upload(path, args.body, args.contentType);
 }
 

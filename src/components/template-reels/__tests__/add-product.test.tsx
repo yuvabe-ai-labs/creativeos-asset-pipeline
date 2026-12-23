@@ -51,6 +51,10 @@ const filled: ProductFormState = {
   page: null,
 };
 
+const one = (value: string) => ({ values: [{ value, source: "pictures" as const }], removed: [] });
+/** Every detail ideas are built from has an answer. */
+const ready: ProductFormState = { ...filled, details: { ...filled.details, variable: { ...filled.details.variable, moment_of_use: one("Morning"), who: one("Dry skin") } } };
+
 const props = { clientId: "c1", clientSlug: "acme", clientName: "Acme", categories: [skinCategory], hasProducts: false, product: null as ClientProduct | null };
 const render = (over: Partial<typeof props> = {}) => renderToStaticMarkup(<AddProduct {...props} {...over} />);
 
@@ -119,7 +123,7 @@ describe("AddProduct", () => {
     expect(html).toContain("Brand KB");
     expect(html).toContain("Not found");
     expect(html).toContain("Type it in");
-    expect(html).toContain("For the reels · add as many as fit");
+    expect(html).toContain("For the reels · at least one of each");
     expect(html).toContain("Dry skin");
     expect(html).toContain("Add product");
     expect(html).toContain("Adds it to Acme&#x27;s products, so every reel of it can use it.");
@@ -273,5 +277,28 @@ describe("AddProduct", () => {
     expect(html).toMatch(/Made in small batches\s*<span[^>]*>You</);
     expect(html).toContain('aria-label="Add what a reel may say"');
     expect(html.match(/>You</g)).toHaveLength(1);
+  });
+  it("a product can't be added until every detail ideas are built from has an answer, and says which", () => {
+    vi.mocked(useAddProductForm).mockReturnValue(api({ form: filled, category: skinCategory, isNew: true }));
+    const html = render();
+    expect(buttonWith(html, "Add product")).toMatch(DISABLED);
+    expect(visibleText(html)).toContain("Add at least one answer to Moment of use and Who.");
+    vi.mocked(useAddProductForm).mockReturnValue(api({ form: ready, category: skinCategory, isNew: true }));
+    const done = render();
+    expect(buttonWith(done, "Add product")).not.toMatch(DISABLED);
+    expect(visibleText(done)).not.toContain("Add at least one answer");
+  });
+  it("a saved product still missing one does not go on to ideas", () => {
+    vi.mocked(useAddProductForm).mockReturnValue(api({ form: filled, category: skinCategory, isNew: false, nextPath: "/clients/acme/scripts/template/products/p1/ideas" }));
+    const html = render();
+    expect(html).not.toContain("Next: concept and ideas");
+    expect(visibleText(html)).toContain("Add at least one answer to Moment of use and Who.");
+  });
+  it("a saved product goes on to its concept and ideas; a new one has no next step until it is added", () => {
+    vi.mocked(useAddProductForm).mockReturnValue(api({ form: ready, category: skinCategory, isNew: false, nextPath: "/clients/acme/scripts/template/products/p1/ideas" }));
+    const html = render();
+    expect(html).toMatch(/<a[^>]*href="\/clients\/acme\/scripts\/template\/products\/p1\/ideas"[^>]*>Next: concept and ideas</);
+    vi.mocked(useAddProductForm).mockReturnValue(api({ form: filled, category: skinCategory, isNew: true, nextPath: null }));
+    expect(render()).not.toContain("Next: concept and ideas");
   });
 });

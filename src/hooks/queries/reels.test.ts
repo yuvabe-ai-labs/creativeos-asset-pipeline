@@ -1,0 +1,71 @@
+import { describe, it, expect } from "vitest";
+import { reel, shot } from "@/lib/reels/__tests__/fixtures";
+import { HAPPY_WAN_MODEL_ID, HAPPY_WAN_PRIME_MODEL_ID, SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
+import type { VideoModels } from "@/lib/ai-models/model-lists";
+import type { ReelClip } from "@/lib/reels/schema";
+import { clipModelsFrom, reelsPollMs, REELS_POLL_MS, withShotText } from "./reels";
+
+describe("reelsPollMs", () => {
+  it("looks again only while a reel is being written or drawn", () => {
+    expect(reelsPollMs(undefined)).toBe(false);
+    expect(reelsPollMs([reel({ status: "ready" }), reel({ status: "failed" })])).toBe(false);
+    expect(reelsPollMs([reel({ status: "ready" }), reel({ status: "drawing" })])).toBe(REELS_POLL_MS);
+    expect(reelsPollMs([reel({ status: "writing" })])).toBe(REELS_POLL_MS);
+  });
+});
+
+describe("reelsPollMs with clips", () => {
+  const clip = (status: ReelClip["status"]) => ({ id: "c", status } as ReelClip);
+  it("looks again while a clip is being made, on a board or a list row", () => {
+    expect(reelsPollMs([reel({ status: "ready", clips: [clip("making")] })])).toBe(REELS_POLL_MS);
+    expect(reelsPollMs([reel({ status: "ready", clips: [clip("ready"), clip("failed")] })])).toBe(false);
+    expect(reelsPollMs([{ status: "ready", clip: "making" }])).toBe(REELS_POLL_MS);
+    expect(reelsPollMs([{ status: "ready", clip: "ready" }, { status: "ready", clip: null }])).toBe(false);
+  });
+});
+
+describe("clipModelsFrom", () => {
+  const spec = (id: string, ratioName: string, options: string[], duration?: { min: number; max: number }) => ({
+    id, label: `Label ${id}`, maxDurationSeconds: 15,
+    params: [
+      { name: ratioName, constraints: { type: "select", options } },
+      ...(duration ? [{ name: "duration", constraints: { type: "slider", ...duration } }] : []),
+    ],
+  });
+  const models = { all: [
+    spec("other:model", "ratio", ["9:16"]),
+    spec(HAPPY_WAN_PRIME_MODEL_ID, "aspect_ratio", ["16:9", "1:1"], { min: 3, max: 10 }),
+    spec(SEEDANCE_MODEL_ID, "ratio", ["16:9", "9:16", "adaptive"], { min: 4, max: 15 }),
+  ] } as unknown as VideoModels;
+
+  it("keeps the three clip models, in clip order, with their seconds and shapes", () => {
+    const out = clipModelsFrom(models);
+    expect(out.map((m) => m.id)).toEqual([SEEDANCE_MODEL_ID, HAPPY_WAN_PRIME_MODEL_ID]);
+    expect(out[0]).toMatchObject({ label: `Label ${SEEDANCE_MODEL_ID}`, limits: { min: 4, max: 15 }, shapes: ["9:16", "16:9"] });
+    expect(out[1].limits).toEqual({ min: 3, max: 10 });
+    expect(out[1].shapes).toEqual(["16:9"]);
+  });
+  it("falls back to one to the longest clip when the row has no slider", () => {
+    const out = clipModelsFrom({ all: [spec(HAPPY_WAN_MODEL_ID, "aspect_ratio", ["9:16"])] } as unknown as VideoModels);
+    expect(out[0].limits).toEqual({ min: 1, max: 15 });
+  });
+});
+
+describe("withShotText", () => {
+  const a = reel({ id: "a", shots: [shot(1), shot(2)] });
+  const b = reel({ id: "b", shots: [shot(1)] });
+
+  it("changes one word of one shot of one reel, and nothing else", () => {
+    const next = withShotText([a, b], { reelId: "a", shotId: "shot-2", key: "line", value: "New line" });
+    expect(next[0].shots[1].text.line).toBe("New line");
+    expect(next[0].shots[0]).toBe(a.shots[0]);
+    expect(next[1]).toBe(b);
+    expect(a.shots[1].text.line).toBe("Line 2");
+  });
+  it("gives the same page back when nothing changes or the shot is not there", () => {
+    const page = [a, b];
+    expect(withShotText(page, { reelId: "a", shotId: "shot-2", key: "line", value: "Line 2" })).toBe(page);
+    expect(withShotText(page, { reelId: "b", shotId: "shot-2", key: "line", value: "x" })).toBe(page);
+    expect(withShotText(page, { reelId: "z", shotId: "shot-1", key: "seconds", value: 4 })).toBe(page);
+  });
+});
