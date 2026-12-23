@@ -74,7 +74,7 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 // @30 (D686): LINES replaces VOICEOVER: lines are placed by id in each beat's speech, with who they
 //     are said to, on or off camera, and who listens; the writer never writes them or picks a speaker.
 // @31 (D691): a line's "to" is the one the script gives it.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@33";
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@34";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -127,7 +127,7 @@ order is followed only by writing it into every beat it touches:
   through concrete choices of camera move, framing, lens, light and pace, never only by repeating
   its word.
 - An order you cannot carry out (it contradicts a shot, or needs a picture that is not attached):
-  follow as much of it as you can, and say what you could not in your notes.`;
+  follow as much of it as you can, and note it only if the operator must change something.`;
 
 /**
  * D442 — the operator's "Rules for every shot", and the end of the writer's look block. Its light,
@@ -390,11 +390,15 @@ same thing. Never leave a beat without a mention only because there are several 
 /** Omni's copy. */
 export const REFERENCE_IDENTIFICATION_BLOCK = referenceIdentificationBlock("timecode");
 
-/** D615 — the writer says what it could not decide, instead of guessing silently. */
+/** D615 — the writer says what it could not decide, instead of guessing silently. D694 — only what
+ *  the operator must act on; never a report of a rule it followed or a conflict it settled. */
 export const MULTISHOT_NOTES = `YOUR NOTES
-Return short notes for the operator, one line each, only for what they must check: a shot you could
-not tie to one product or person, a shot whose text does not fit its length or a length limit, an
-input you could not follow and why. Return no notes when there is nothing to check.`;
+A note is for something the operator must fix before generating, because the take would be wrong
+without it: a shot you could not tie to one product or person, a shot whose words do not fit its
+length or a length limit, an order you could not carry out at all (a picture it needs is not
+attached). One short line each, saying what to change.
+Never note what you did by the rules: something kept out of view, a conflict you settled by the order
+above, a choice you made, or what went well. Most plans need no notes; then return none.`;
 
 /**
  * D615 — the hype words the writer must not ADD. The single-shot prompts keep the bare list; here a
@@ -523,7 +527,7 @@ export const MULTISHOT_PLAN_SCHEMA = {
     notes: {
       type: "array",
       description:
-        "Fill this LAST. Short notes for the operator, one line each, only for what they must check (see YOUR NOTES). Empty when there is nothing to check.",
+        "Fill this LAST. Short notes for the operator, one line each, only for what they must fix before generating (see YOUR NOTES). Never a report of a rule followed. Usually empty.",
       items: { type: "string" },
     },
   },

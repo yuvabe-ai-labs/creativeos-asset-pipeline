@@ -11057,6 +11057,16 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Rejected.** Redesigning the script, the Multishot node and the prompt page together (one line component everywhere, a timeline, or chat bubbles): the operator wanted the current screens kept and the focus views consistent. Side-by-side cards and faces in the title row for people; a hover-to-open details row and a small table for lines.
 
 **Originated →** operator review at laptop size, 2026-12-23; prototype in OneDrive `CreativeOS/MultiCharacterDialogue/sources/dialogue-ux-v3-2026-12-23-people-and-lines.html`.
+
+### D694 — The prompt writer's notes are only what the operator must fix *(recorded 2026-12-23; refines D615)*
+
+**Decision.** A writer note is for something the operator must change before generating, because the take would be wrong without it: a shot not tied to one product or person, words that do not fit a shot's length or a model's limit, an order that could not be carried out at all (a picture it needs is not attached). Each says what to change. The writer never notes what it did by the rules: something kept out of view, a conflict settled by the order of authority, a choice it made. Most plans have no notes. One shared rule (`MULTISHOT_NOTES`), so every writer follows it. Prompt ids: generate@34, kling@32, seedance@30, the fal writers @7.
+
+**Why.** The writer filled "Notes from the writer" with reports of rules it had followed ("the product's lettering is kept out of view to follow the no-logos note"). The operator could do nothing with them, and they buried the notes that matter.
+
+**Rejected.** Filtering notes in code by wording: the writer would phrase around it, and a real problem could be dropped.
+
+**Originated →** operator feedback on a Multishot prompt, 2026-12-23.
 ### D652 — A Multishot shot can carry a chosen camera move, added to its beat by code in the same words for every model *(recorded 2026-12-16; refines D24, D263, D458, D615)*
 
 **Decision.** Each shot in the Multishot Prompt node's breakup view has a Camera chip. It opens the Motion Prompt node's own picker (`CameraSelect`) and shows the chosen move as a pill with a clear button. The choice is stored on the beat (`MultishotBeat.camera`, a `VIDEO_CONTROLS` camera value), never in its text.

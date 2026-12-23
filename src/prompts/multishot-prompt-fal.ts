@@ -23,9 +23,9 @@ import { MULTISHOT_AUTHORING_MODEL } from "./video-prompt-generate";
 //     own CAMERA rule says so too).
 // @3 (D686): lines placed by id in each beat's speech (LINES), via the shared core.
 // @4 (D691): a line's "to" is the one the script gives it, via the shared core.
-export const MULTISHOT_KLING_4_PROMPT_ID = "multishot-prompt-kling-4@6";
-export const MULTISHOT_HAPPY_WAN_PROMPT_ID = "multishot-prompt-happy-wan@6";
-export const MULTISHOT_H3_PROMPT_ID = "multishot-prompt-h3@6";
+export const MULTISHOT_KLING_4_PROMPT_ID = "multishot-prompt-kling-4@7";
+export const MULTISHOT_HAPPY_WAN_PROMPT_ID = "multishot-prompt-happy-wan@7";
+export const MULTISHOT_H3_PROMPT_ID = "multishot-prompt-h3@7";
 
 const SAY_IT_POSITIVELY = `SAY IT POSITIVELY
 Write what should be seen, not what should not: "she is shown in profile while on the phone", not

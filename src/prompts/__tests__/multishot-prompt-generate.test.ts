@@ -257,7 +257,7 @@ describe("one order of authority (D615)", () => {
     expect(system).toMatch(/never only by repeating\s+its word/);
     expect(system).toMatch(/the direction asking for them is enough/);
     expect(system).toMatch(/unless the direction asks for them in the video/);
-    expect(system).toMatch(/say what you could not in your notes/);
+    expect(system).toMatch(/note it only if the operator must change something/);
   });
 
   // D262 — the brand context is never a source of setting.
@@ -452,7 +452,7 @@ describe("references (D281, D319, D441, D491, D615)", () => {
 describe("the writer's notes (D615)", () => {
   it.each(writers)("%s: returns notes only for what the operator must check", (_, system) => {
     expect(system).toMatch(/YOUR NOTES/);
-    expect(system).toMatch(/Return no notes when there is nothing to check/);
+    expect(system).toMatch(/Most plans need no notes; then return none/);
   });
 });
 
@@ -486,10 +486,17 @@ describe("each model's own rules (D615)", () => {
     expect(system).not.toMatch(/other (two )?models|vendor's own|own guide|guide states|the API|request carries|paid for/i);
   });
 
+  // D694 — a note is something to fix, never a report of a rule the writer followed.
+  it.each(writers)("%s: notes only what the operator must fix", (_, system) => {
+    expect(system).toContain("A note is for something the operator must fix before generating");
+    expect(system).toMatch(/Never note what you did by the rules: something kept out of view/);
+    expect(system).not.toContain("an\ninput you could not follow and why");
+  });
+
   it("bumps every prompt id", () => {
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@33");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@31");
-    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@29");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@34");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@32");
+    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@30");
   });
 });
 
@@ -503,7 +510,7 @@ describe("D619 mentions", () => {
       expect(s).toContain("never linked to the name of a person in the shot");
     }
     expect(referenceIdentificationBlock("timecode")).toContain("never a pronoun");
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@33");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@34");
   });
 
   it("holds each mention to the attached handles, after the text", () => {
