@@ -108,6 +108,18 @@ describe("refineInstruction", () => {
     expect(out).toMatch(/only the text for that shot/i);
   });
 
+  // D652 — a camera reaches the writer in the shot list, never as a plan field to copy back.
+  it("sends the beats' text without their cameras", () => {
+    const out = refineInstruction({
+      scope: "cut",
+      cutId: "c1",
+      note: "",
+      plan: { beats: [{ cutId: "c1", text: "Keys.", camera: "static" } as { cutId: string; text: string }] },
+    });
+    expect(out).toContain("Keys.");
+    expect(out).not.toContain("static");
+  });
+
   // A one-off steer and a permanent brief are different things. Folding the note into the standing
   // instruction would make "try it darker" part of the shot's definition on every later generate.
   it("puts the note in its own block, only when there is one", () => {
@@ -245,7 +257,7 @@ describe("one order of authority (D615)", () => {
     expect(system).toMatch(/never only by repeating\s+its word/);
     expect(system).toMatch(/the direction asking for them is enough/);
     expect(system).toMatch(/unless the direction asks for them in the video/);
-    expect(system).toMatch(/say what you could not in your notes/);
+    expect(system).toMatch(/note it only if the operator must change something/);
   });
 
   // D262 — the brand context is never a source of setting.
@@ -366,13 +378,26 @@ describe("voiceover (D615)", () => {
     expect(system).toMatch(/Never write, quote or paraphrase them/);
     expect(system).toMatch(/spoken on screen by a named person/);
     expect(system).toMatch(/A narrator line: nobody on screen speaks/);
+    // D687 — and placed lines: never their words, a narrator line never on camera.
+    expect(system).toMatch(/Never\s+write, quote or paraphrase a line's words/);
+    expect(system).toMatch(/A narrator line is always false/);
   });
 
   // D617 — Madras Sarees: the script gave Alisha a line, the shot had the aunties talk to her and the
   // operator wanted no one looking at the camera; the speaker rule turned her to the lens anyway.
   it.each(writers)("%s: a speaker looks where the direction or shot text says", (_, system) => {
-    expect(system).toMatch(/They face the camera unless the direction or the\s+shot text says where they look/);
+    expect(system).toMatch(/they face the camera unless the direction or the shot text says where they look/);
+    expect(system).toMatch(/the\s+camera only when it is said to "camera", unless the direction or the shot text says where they\s+look/);
     expect(system).not.toMatch(/keep their face visible\s+and toward the camera/);
+  });
+
+  // D693 — a speaker with their back to the camera, and a listener turning on every line.
+  it.each(writers)("%s: lets people move naturally, never a speaker's back to the camera, one reaction a listener", (_, system) => {
+    expect(system).toMatch(/Never a speaker with their back to the camera/);
+    expect(system).toMatch(/let them move as people do in that moment/);
+    expect(system).not.toMatch(/Nobody leaves their place/);
+    expect(system).toMatch(/A person reacts at most once in a\s+shot/);
+    expect(system).not.toMatch(/mouth closed/);
   });
 });
 
@@ -427,7 +452,7 @@ describe("references (D281, D319, D441, D491, D615)", () => {
 describe("the writer's notes (D615)", () => {
   it.each(writers)("%s: returns notes only for what the operator must check", (_, system) => {
     expect(system).toMatch(/YOUR NOTES/);
-    expect(system).toMatch(/Return no notes when there is nothing to check/);
+    expect(system).toMatch(/Most plans need no notes; then return none/);
   });
 });
 
@@ -461,10 +486,17 @@ describe("each model's own rules (D615)", () => {
     expect(system).not.toMatch(/other (two )?models|vendor's own|own guide|guide states|the API|request carries|paid for/i);
   });
 
+  // D695 — a note is something to fix, never a report of a rule the writer followed.
+  it.each(writers)("%s: notes only what the operator must fix", (_, system) => {
+    expect(system).toContain("A note is for something the operator must fix before generating");
+    expect(system).toMatch(/Never note what you did by the rules: something kept out of view/);
+    expect(system).not.toContain("an\ninput you could not follow and why");
+  });
+
   it("bumps every prompt id", () => {
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@28");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@25");
-    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@24");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@34");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@32");
+    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@30");
   });
 });
 
@@ -478,7 +510,7 @@ describe("D619 mentions", () => {
       expect(s).toContain("never linked to the name of a person in the shot");
     }
     expect(referenceIdentificationBlock("timecode")).toContain("never a pronoun");
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@28");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@34");
   });
 
   it("holds each mention to the attached handles, after the text", () => {
@@ -540,6 +572,43 @@ describe("D622 connected pictures", () => {
       expect(s).toContain('"Script shot: S2"');
       expect(s).toMatch(/A frame sheet \(a generated picture of several frames\) is listed as "shot" in the beat whose shot it\s+was made for/);
       expect(s).not.toContain("only in a beat\n  whose text asks to follow a storyboard or sequence");
+    }
+  });
+});
+
+describe("D687 speech in the plan schema", () => {
+  type SchemaNode = { required?: string[]; enum?: string[]; maxItems?: number; properties: Record<string, SchemaNode>; items: SchemaNode };
+  const root = (s: unknown) => s as SchemaNode;
+  const item = (s: unknown) => root(s).properties.beats.items;
+
+  it("holds lines, people and listeners to this write's ids and handles, after the mentions", () => {
+    const s = planSchemaForCuts(["c1"], ["ramya", "box"], { lineIds: ["L1", "L2"], people: ["ramya", "ram"] });
+    const speech = item(s).properties.speech;
+    expect(item(s).required).toEqual(["cutId", "text", "mentions", "speech"]);
+    expect(Object.keys(item(s).properties)).toEqual(["cutId", "text", "mentions", "speech"]);
+    expect(speech.items.properties.lineId.enum).toEqual(["L1", "L2"]);
+    expect(speech.items.properties.to.enum).toEqual(["ramya", "ram", "camera", "nobody"]);
+    expect(speech.items.properties.listeners.items.properties.who.enum).toEqual(["ramya", "ram"]);
+    expect(speech.items.required).toEqual(["lineId", "to", "onScreen", "delivery", "gesture", "listeners"]);
+  });
+
+  it("keeps today's schema with no lines, and allows no listeners with nobody in the clip", () => {
+    expect(item(planSchemaForCuts(["c1"], [], undefined)).required).toEqual(["cutId", "text", "mentions"]);
+    expect(item(planSchemaForCuts(["c1"], [], { lineIds: [], people: ["a"] })).properties.speech).toBeUndefined();
+    const narration = planSchemaForCuts(["c1"], [], { lineIds: ["L1"], people: [] });
+    expect(item(narration).properties.speech.items.properties.to.enum).toEqual(["camera", "nobody"]);
+    expect(item(narration).properties.speech.items.properties.listeners.maxItems).toBe(0);
+  });
+
+  it("keeps notes last", () => {
+    expect(root(planSchemaForCuts(["c1"], [], { lineIds: ["L1"], people: [] })).required).toEqual(["references", "beats", "notes"]);
+  });
+
+  it("tells every writer how to place lines", () => {
+    for (const m of [GEMINI_OMNI_MODEL_ID, KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID]) {
+      const s = multishotPromptFor(m).system;
+      expect(s).toContain("LINES\nWhen lines are given");
+      expect(s).not.toContain("VOICEOVER\nWhen a voiceover is given");
     }
   });
 });

@@ -3,6 +3,7 @@ import { listScriptDeleteBlocks, listScripts } from "@/lib/db/scripts";
 import { listUnwrittenScripts } from "@/lib/db/script-generate";
 import { listFeedbackCounts } from "@/lib/db/script-reviews";
 import { listActiveTemplateCategories } from "@/lib/db/templates";
+import { sumScriptingCredits } from "@/lib/db/generations";
 import { scriptsLocked } from "@/lib/journey/stages";
 import { ScriptsLibrary } from "@/components/scripts/scripts-library";
 
@@ -14,9 +15,14 @@ export default async function ScriptsPage({ params }: { params: Promise<{ id: st
   // D681: the Scripts page opens without a brand KB, for now. Writing a script still needs it
   // (the scripts route refuses).
 
-  const [byReel, unwritten, feedback, deleteBlocks, categories] = await Promise.all([
+  const [byReel, unwritten, feedback, deleteBlocks, categories, scriptingCredits] = await Promise.all([
     listScripts(client.id), listUnwrittenScripts(client.id), listFeedbackCounts(client.id), listScriptDeleteBlocks(client.id),
     listActiveTemplateCategories(),
+    // D653 — the brand's scripting spend. A failed read hides the figure; it never fails the page.
+    sumScriptingCredits(client.id).catch((e) => {
+      console.error("[scripting-credits]", e instanceof Error ? e.message : e);
+      return 0;
+    }),
   ]);
   // The library shows the newest script first. listScripts keeps reel order for its other readers
   // (the canvas gallery, the copilot's context).
@@ -24,7 +30,7 @@ export default async function ScriptsPage({ params }: { params: Promise<{ id: st
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-12 pt-4">
-      <ScriptsLibrary clientId={client.id} clientName={client.name} clientSlug={client.slug} scripts={scripts} unwritten={unwritten} feedback={feedback} deleteBlocks={deleteBlocks} locked={scriptsLocked(client)} templates={categories.length > 0} />
+      <ScriptsLibrary clientId={client.id} clientName={client.name} clientSlug={client.slug} scripts={scripts} unwritten={unwritten} feedback={feedback} deleteBlocks={deleteBlocks} scriptingCredits={scriptingCredits} locked={scriptsLocked(client)} templates={categories.length > 0} />
     </main>
   );
 }

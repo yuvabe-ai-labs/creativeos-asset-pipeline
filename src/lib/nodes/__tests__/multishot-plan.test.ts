@@ -7,17 +7,22 @@ import {
   checkPlanLimits,
   planIsDirty,
   setBeatText,
+  setBeatCamera,
+  withCamerasFrom,
+  beatCameras,
   planCoverage,
   storePlanRefs,
   renderPlanRefs,
+  frontForSheet,
   planMissingRefs,
   planCitedRefIds,
+  planLinesStale,
 } from "../multishot-plan";
 import type { MultishotPlan } from "../multishot-plan";
 import type { MultishotCut } from "../multishot-cuts";
 import type { VoLine } from "../reel-script";
 import { multishotCapabilityFor } from "../multishot-models";
-import { GEMINI_OMNI_MODEL_ID, KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
+import { GEMINI_OMNI_MODEL_ID, KLING_OMNI_MODEL_ID, SEEDANCE_MODEL_ID, HAPPY_WAN_MODEL_ID, H3_MAX_MODEL_ID } from "@/lib/ai-models/model-ids";
 
 const OMNI = multishotCapabilityFor(GEMINI_OMNI_MODEL_ID);
 const KLING = multishotCapabilityFor(KLING_OMNI_MODEL_ID);
@@ -877,5 +882,253 @@ describe("renderPlan — sequence voiceover", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toMatch(/whole prompt/);
     expect(checkPlanLimits(perModelPlan, planCuts, KLING).ok).toBe(true);
+  });
+});
+
+// D652 — a shot's camera is a field on its beat, and renderPlan adds the same sentence for every
+// model, placed where that model reads camera.
+describe("chosen cameras", () => {
+  const STATIC = "Camera: a locked-off static frame with no camera movement.";
+  const withStatic = (): MultishotPlan => {
+    const parsed = parsePlan(raw(), cuts);
+    if (!parsed.ok) throw new Error(parsed.reason);
+    return setBeatCamera(parsed.plan, "c2", "static");
+  };
+
+  it("parsePlan keeps a known camera and drops Auto or an unknown one", () => {
+    const result = parsePlan(
+      raw({
+        beats: [
+          { cutId: "c1", text: "a", camera: "auto" },
+          { cutId: "c2", text: "b", camera: "orbit" },
+          { cutId: "c3", text: "c", camera: "dolly-zoom" },
+        ],
+      }),
+      cuts,
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.plan.beats.map((b) => b.camera)).toEqual([undefined, "orbit", undefined]);
+  });
+
+  it("survives a one-shot refine of another shot and of its own shot", () => {
+    for (const target of ["c1", "c2"]) {
+      const merged = mergeRefinedPlan(withStatic(), "cut", { text: "New." }, target, cuts);
+      expect(merged.ok).toBe(true);
+      if (merged.ok) expect(merged.plan.beats[1].camera).toBe("static");
+    }
+  });
+
+  it("leads the beat on Omni, Kling, HappyWan and H3, and follows it on Seedance", () => {
+    const plan = withStatic();
+    expect(renderPlan(plan, cuts, OMNI)).toContain(`[2-4s] ${STATIC} A cab door swings open.`);
+    expect(renderPlan(plan, cuts, KLING)).toContain(`shot 2, 2, ${STATIC} A cab door swings open.;`);
+    expect(renderPlan(plan, cuts, multishotCapabilityFor(HAPPY_WAN_MODEL_ID))).toContain(
+      `Shot 2 [2–4 s] ${STATIC} A cab door swings open.`,
+    );
+    expect(renderPlan(plan, cuts, multishotCapabilityFor(H3_MAX_MODEL_ID))).toContain(
+      `[Shot 2] At 00:02.000, ${STATIC} A cab door swings open.`,
+    );
+    expect(renderPlan(plan, cuts, SEEDANCE)).toContain(`2-4s: A cab door swings open. ${STATIC}`);
+  });
+
+  it("adds nothing to a shot with no camera", () => {
+    const plan = withStatic();
+    expect(renderPlan(plan, cuts, OMNI)).toContain("[0-2s] Tight on a hand lifting keys.\n");
+    expect(renderPlan(plan, cuts, OMNI).match(/Camera:/g)).toHaveLength(1);
+  });
+
+  it("counts the camera sentence against a shot's character budget", () => {
+    const plan = withStatic();
+    // The longest shot 2 that fits on its own…
+    let n = 1;
+    while (checkPlanLimits(setBeatCamera(setBeatText(plan, "c2", "x".repeat(n + 1)), "c2", null), cuts, KLING).ok) n++;
+    const fits = setBeatText(plan, "c2", "x".repeat(n));
+    expect(checkPlanLimits(setBeatCamera(fits, "c2", null), cuts, KLING).ok).toBe(true);
+    // …does not fit once its camera is sent with it.
+    const result = checkPlanLimits(fits, cuts, KLING);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toMatch(/^Shot 2 /);
+  });
+
+  it("is an unsaved edit, and clearing it returns the saved plan", () => {
+    const saved = parsePlan(raw(), cuts);
+    if (!saved.ok) throw new Error(saved.reason);
+    expect(planIsDirty(saved.plan, withStatic())).toBe(true);
+    expect(planIsDirty(saved.plan, setBeatCamera(withStatic(), "c2", null))).toBe(false);
+  });
+
+  it("setBeatCamera keeps the other beats by reference and ignores an unknown shot", () => {
+    const plan = withStatic();
+    const next = setBeatCamera(plan, "c1", "pan");
+    expect(next.beats[0].camera).toBe("pan");
+    expect(next.beats[1]).toBe(plan.beats[1]);
+    expect(next.beats[2]).toBe(plan.beats[2]);
+    expect(setBeatCamera(plan, "c9", "pan")).toBe(plan);
+    expect(setBeatCamera(plan, "c2", "auto").beats[1].camera).toBeUndefined();
+  });
+
+  it("withCamerasFrom puts the operator's cameras back on a whole rewrite", () => {
+    const fresh = parsePlan(raw({ beats: [
+      { cutId: "c1", text: "One." },
+      { cutId: "c2", text: "Two." },
+      { cutId: "c3", text: "Three." },
+    ] }), cuts);
+    if (!fresh.ok) throw new Error(fresh.reason);
+    const back = withCamerasFrom(fresh.plan, withStatic());
+    expect(back.beats.map((b) => b.camera)).toEqual([undefined, "static", undefined]);
+    expect(back.beats[1].text).toBe("Two.");
+    expect(withCamerasFrom(fresh.plan, null)).toBe(fresh.plan);
+    expect(beatCameras(withStatic())).toEqual({ c2: "static" });
+  });
+});
+
+// D656 — the camera is picked in the text's `@` menu; `cameraAt` only says where its chip sits.
+describe("the camera chip's place (cameraAt)", () => {
+  const withChip = (at: number | null): MultishotPlan => {
+    const parsed = parsePlan(raw(), cuts);
+    if (!parsed.ok) throw new Error(parsed.reason);
+    return setBeatCamera(parsed.plan, "c2", "push-in", at);
+  };
+
+  it("is kept with a camera and dropped without one", () => {
+    expect(withChip(7).beats[1]).toMatchObject({ camera: "push-in", cameraAt: 7 });
+    expect(withChip(null).beats[1].cameraAt).toBeUndefined();
+    expect(withChip(-1).beats[1].cameraAt).toBeUndefined();
+    expect(setBeatCamera(withChip(7), "c2", null, 7).beats[1].cameraAt).toBeUndefined();
+  });
+
+  it("survives parsePlan, so a refine of the rules or of another shot keeps the chip in place", () => {
+    const reparsed = parsePlan(withChip(7), cuts);
+    expect(reparsed.ok).toBe(true);
+    if (reparsed.ok) expect(reparsed.plan.beats[1]).toMatchObject({ camera: "push-in", cameraAt: 7 });
+    const merged = mergeRefinedPlan(withChip(7), "cut", { text: "New." }, "c1", cuts);
+    expect(merged.ok).toBe(true);
+    if (merged.ok) expect(merged.plan.beats[1].cameraAt).toBe(7);
+  });
+
+  it("changes nothing that is sent: the prompt is the same wherever the chip sits", () => {
+    for (const cap of [OMNI, KLING, SEEDANCE]) {
+      expect(renderPlan(withChip(7), cuts, cap)).toBe(renderPlan(withChip(null), cuts, cap));
+    }
+  });
+
+  it("moving the chip is an edit to save", () => {
+    expect(planIsDirty(withChip(0), withChip(7))).toBe(true);
+    expect(planIsDirty(withChip(null), withChip(0))).toBe(false);
+  });
+});
+
+describe("speech on the plan (D687)", () => {
+  const two: MultishotCut[] = [{ id: "c1", text: "", seconds: 4 }, { id: "c2", text: "", seconds: 4 }];
+  const speech = [{ lineId: "L1", to: "ram", onScreen: true, delivery: "warm", gesture: "", listeners: [{ who: "ram", does: "smiles, mouth closed" }], runsInto: null }];
+  const lines = [{ id: "L1", castId: "ramya", speaker: "Ramya", narrator: false, text: "Hi!", delivery: "", language: "" }];
+  const people = [{ castId: "ramya", handle: "ramya", name: "Ramya", refId: "n1", look: "pink kurta", voice: "woman, 30s" }];
+  const raw = {
+    version: 1, look: "", lines, people,
+    beats: [{ cutId: "c1", text: "Ramya waves.", speech, people: ["ramya", "ram"] }, { cutId: "c2", text: "Close-up.", people: null }],
+  };
+  const parsed = () => {
+    const r = parsePlan(raw, two);
+    if (!r.ok) throw new Error(r.reason);
+    return r.plan;
+  };
+
+  it("keeps speech, on-screen people, lines and people through parsePlan", () => {
+    const p = parsed();
+    expect(p.beats[0].speech).toEqual(speech);
+    expect(p.beats[0].people).toEqual(["ramya", "ram"]);
+    expect(p.beats[1].people).toBeNull();
+    expect(p.beats[1].speech).toBeUndefined();
+    expect(p.lines).toEqual(lines);
+    expect(p.people).toEqual(people);
+  });
+
+  it("drops malformed speech entries and listeners", () => {
+    const r = parsePlan({ ...raw, beats: [{ cutId: "c1", text: "x", speech: [{ to: "ram" }, { lineId: "L1", listeners: [{ does: "x" }, { who: "ram" }] }] }, { cutId: "c2", text: "y" }] }, two);
+    expect(r.ok && r.plan.beats[0].speech).toEqual([{ lineId: "L1", to: "nobody", onScreen: false, delivery: "", gesture: "", listeners: [{ who: "ram", does: "" }], runsInto: null }]);
+  });
+
+  it("keeps every shot's speech when one shot's text is rewritten", () => {
+    const merged = mergeRefinedPlan(parsed(), "cut", { text: "Ramya waves twice." }, "c1", two);
+    expect(merged.ok && merged.plan.beats[0]).toMatchObject({ text: "Ramya waves twice.", speech, people: ["ramya", "ram"] });
+    expect(merged.ok && merged.plan.lines).toEqual(lines);
+  });
+
+  it("keeps a shot's speech when its camera is set or cleared", () => {
+    const withCam = setBeatCamera(parsed(), "c1", "static");
+    expect(withCam.beats[0]).toMatchObject({ camera: "static", speech, people: ["ramya", "ram"] });
+    const cleared = setBeatCamera(withCam, "c1", null);
+    expect(cleared.beats[0].camera).toBeUndefined();
+    expect(cleared.beats[0].speech).toEqual(speech);
+  });
+
+  it("says a plan is stale when the script's lines changed", () => {
+    const p = parsed();
+    expect(planLinesStale(p, [{ text: "Hi!", speaker: "Ramya" }])).toBe(false);
+    expect(planLinesStale(p, [{ text: " Hi! ", speaker: "Ramya" }, { text: " ", speaker: "x" }])).toBe(false);
+    expect(planLinesStale(p, [{ text: "Hello!", speaker: "Ramya" }])).toBe(true);
+    expect(planLinesStale(p, [])).toBe(true);
+    expect(planLinesStale({ ...p, lines: undefined }, [{ text: "x", speaker: "narrator" }])).toBe(false);
+  });
+
+  it("says a plan is stale when a line's speaker changed, on plans that recorded who said it", () => {
+    const p = parsed();
+    const said = { ...p, lines: p.lines!.map((l) => ({ ...l, saidBy: "Ramya" })) };
+    expect(planLinesStale(said, [{ text: "Hi!", speaker: "Ramya" }])).toBe(false);
+    expect(planLinesStale(said, [{ text: "Hi!", speaker: "Ram" }])).toBe(true);
+    expect(planLinesStale(p, [{ text: "Hi!", speaker: "Ram" }])).toBe(false);
+  });
+});
+
+describe("rendering a plan with lines (D687)", () => {
+  const two: MultishotCut[] = [{ id: "c1", text: "", seconds: 4 }, { id: "c2", text: "", seconds: 4 }];
+  const plan: MultishotPlan = {
+    version: 1, look: "",
+    lines: [
+      { id: "L1", castId: null, speaker: "narrator", narrator: true, text: "Sale today.", delivery: "", language: "" },
+      { id: "L2", castId: "ramya", speaker: "Ramya", narrator: false, text: "Come in!", delivery: "", language: "" },
+    ],
+    people: [{ castId: "ramya", handle: "ramya", name: "Ramya", refId: "n1", look: "pink kurta", voice: "woman, 30s" }],
+    beats: [
+      { cutId: "c1", text: "A shop front.", people: [], speech: [{ lineId: "L1", to: "nobody", onScreen: false, delivery: "", gesture: "", listeners: [], runsInto: null }] },
+      { cutId: "c2", text: "Ramya waves.", people: ["ramya"], speech: [{ lineId: "L2", to: "camera", onScreen: true, delivery: "", gesture: "", listeners: [], runsInto: null }] },
+    ],
+  };
+
+  it("says each line in its shot, with no block above the shots", () => {
+    const out = renderPlan(plan, two, OMNI, ["n1"], [{ text: "Sale today.", speaker: "narrator" }]);
+    expect(out).not.toContain("Spoken over the whole sequence");
+    expect(out.split("\n")[0]).toBe('[0-4s] A shop front. Voiceover, off-screen: "Sale today." Nobody on screen speaks.');
+    expect(out.split("\n")[1]).toMatch(/^\[4-8s\] Ramya waves\. Ramya \(.+, pink kurta; voice: woman, 30s\) says on camera straight to the camera: "Come in!" Only Ramya's lips move\.$/);
+    expect(out).not.toContain("@[");
+  });
+
+  it("names the voice reference instead of the voice when one is sent", () => {
+    const out = renderPlan(plan, two, SEEDANCE, ["n1"], undefined, { voiceRefs: { ramya: 1 } });
+    expect(out).toContain("in the voice of @Audio 1");
+    expect(out).not.toContain("voice: woman");
+  });
+
+  it("cites the person in the speech, and counts the speech against the shot's budget", () => {
+    expect([...planCitedRefIds(plan, OMNI, ["n1"])]).toEqual(["n1"]);
+    expect(planMissingRefs(plan, OMNI, []).map((r) => r.id)).toEqual(["n1"]);
+    const long = { ...plan, lines: [{ ...plan.lines![0], text: "x ".repeat(300) }] };
+    expect(checkPlanLimits(long, two, KLING, ["n1"]).ok).toBe(false);
+  });
+
+  it("puts semicolons in Kling's speech out of the way", () => {
+    const semi = { ...plan, lines: [{ ...plan.lines![0], text: "Sale; today." }, plan.lines![1]] };
+    expect(renderPlan(semi, two, KLING, ["n1"])).toContain('"Sale, today."');
+  });
+});
+
+describe("frontForSheet (D692)", () => {
+  it("names a person by their front picture where the writer cited the sheet", () => {
+    expect(frontForSheet("Kuber's @[Kuber profile sheet](n1:sheet) forehead shines", ["n1", "n1:sheet"]))
+      .toBe("Kuber's @[Kuber](n1) forehead shines");
+  });
+  it("leaves a sheet whose front is not sent, and other chips, alone", () => {
+    expect(frontForSheet("@[Kuber profile sheet](n1:sheet)", ["n1:sheet"])).toBe("@[Kuber profile sheet](n1:sheet)");
+    expect(frontForSheet("@[Pantry](p1)", ["p1"])).toBe("@[Pantry](p1)");
   });
 });

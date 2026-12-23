@@ -22,7 +22,10 @@ for (const envFile of [".env", ".env.local"]) {
 // Staging and production are separate Trigger.dev projects (free-tier accounts don't
 // support multiple environments within one project) — read the ref from whichever
 // .env is currently active (npm run env:staging / env:prod), not hardcoded.
-const projectId = "proj_oowdgamapcwpnltwkxde"
+// TRIGGER_LOCAL_PROJECT_REF: set it only in your own local .env to run `trigger dev` on your own
+// Trigger.dev account, so another person's dev worker on the shared account cannot take your runs.
+// Pair it with that project's dev key in TRIGGER_SECRET_KEY. Deploys never set it.
+const projectId = process.env.TRIGGER_LOCAL_PROJECT_REF || "proj_oowdgamapcwpnltwkxde"
 if (!projectId) {
   throw new Error(
     "Missing TRIGGER_PROJECT_ID — run npm run env:staging or npm run env:prod first.",

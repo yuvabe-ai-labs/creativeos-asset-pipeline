@@ -19,6 +19,8 @@ vi.mock("@/services/file-node.service", () => ({ fileNodeService: {} }));
 vi.mock("@/components/canvas/gallery-drawer/gallery-image-title", () => ({ galleryImageTitle: () => "t" }));
 vi.mock("@/components/canvas/gallery-drawer/gallery-drawer", () => ({ GALLERY_DRAG_MIME: "application/x-gallery" }));
 vi.mock("@/components/canvas/client-id-context", () => ({ useClientId: () => "c1" }));
+vi.mock("@/components/canvas/canvas-id-context", () => ({ useCanvasId: () => "cv1" }));
+vi.mock("@/hooks/queries/script-people", () => ({ useRefreshScriptPeople: () => async () => {} }));
 vi.mock("@/services/scripts.service", () => ({ scriptsService: {} }));
 vi.mock("@/lib/scripts/add-to-canvas", () => ({ addScriptToCanvas }));
 vi.mock("@/lib/nodes/parse-script-node", () => ({ parseScriptNode: vi.fn() }));

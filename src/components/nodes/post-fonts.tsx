@@ -1,13 +1,18 @@
 // NOT unit-tested — next/font/google calls only work through Next's build pipeline
 // (see Task 9's note in the plan). Verified by `next build` + manual render check.
 import {
-  Playfair_Display, Poppins, Merriweather, Bebas_Neue, Libre_Baskerville,
+  Poppins, Merriweather, Bebas_Neue, Libre_Baskerville,
   Noto_Sans_Tamil, Noto_Serif_Tamil,
 } from "next/font/google";
 import localFont from "next/font/local";
 import type { FontKey } from "@/lib/post/fonts";
 
-const playfairDisplay = Playfair_Display({ subsets: ["latin"], weight: ["400", "600", "700"] });
+// Playfair Display is vendored for the same reason as Inter below: Google began serving it from
+// /l/font?kit=… links too, and the dev build failed. One variable file covers 400–700 (latin, OFL).
+const playfairDisplay = localFont({
+  src: [{ path: "../../fonts/post/PlayfairDisplay-latin-variable.woff2", weight: "400 700", style: "normal" }],
+  display: "swap",
+});
 const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 // Inter is vendored: Google now serves it from /l/font?kit=…&skey=… URLs, which Turbopack's
 // next/font/google can't resolve ("queries have exactly one entry"), so the build fails.

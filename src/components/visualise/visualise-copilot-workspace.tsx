@@ -7,6 +7,7 @@ import type { GenerateState } from "@/lib/scripts/copilot/schema";
 import { VisualiseBoardProvider } from "./visualise-board-context";
 import { VisualiseCopilot } from "./visualise-copilot";
 import { ScriptFollowProvider } from "./script-follow-context";
+import { ShareResultProvider } from "@/components/script-review/team/share-result";
 import { ScriptBuiltFrom } from "@/components/scripts/script-built-from";
 
 /** Piece 5.1 (D524) — Visualise and In review: the script's copilot beside the storyboard, both
@@ -22,6 +23,7 @@ export function VisualiseCopilotWorkspace({ client, initialState, initialBoard, 
   return (
     <VisualiseBoardProvider clientId={client.id} initial={initialBoard}>
       <ScriptFollowProvider>
+      <ShareResultProvider>
       <div className="grid items-start gap-6 lg:grid-cols-[auto_minmax(0,1fr)]">
         <VisualiseCopilot client={client} initialState={initialState} initialReview={initialReview} />
         <div className="flex min-w-0 flex-col gap-4">
@@ -30,6 +32,7 @@ export function VisualiseCopilotWorkspace({ client, initialState, initialBoard, 
           <TeamReviewBoard clientId={client.id} initial={initialBoard} initialReview={initialReview} />
         </div>
       </div>
+      </ShareResultProvider>
       </ScriptFollowProvider>
     </VisualiseBoardProvider>
   );

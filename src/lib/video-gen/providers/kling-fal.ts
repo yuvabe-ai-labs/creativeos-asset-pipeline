@@ -4,7 +4,7 @@ import { isSequenceVoParagraph, withShortSequenceVoPrefix } from "@/lib/nodes/mu
 import type { VideoGenResult } from "../types";
 import { isVideoAudioEnabled } from "../cost";
 import { avoidClause } from "./avoid-clause";
-import { NO_ON_SCREEN_TEXT_LINE, SPEECH_TIMING, hasSpokenLine, shortSoundLine } from "../compose-omni-prompt";
+import { NO_ON_SCREEN_TEXT_LINE, hasSpokenLine, shortSoundLine, speechTiming } from "../compose-omni-prompt";
 import { runFalJob } from "./fal-queue";
 
 /**
@@ -127,7 +127,7 @@ function buildShotList(prompt: string, split: KlingShotSplit): Array<{ prompt: s
   // A voiceover's short introduction already says when it starts and ends; the timing sentence is
   // only added for on-camera lines with no voiceover, which have no such introduction.
   const voiceover = split.voiceover ? withShortSequenceVoPrefix(split.voiceover) : undefined;
-  const timing = !voiceover && hasSpokenLine(prompt) ? SPEECH_TIMING : undefined;
+  const timing = !voiceover && hasSpokenLine(prompt) ? speechTiming(prompt) : undefined;
   const shotText = (i: number, withRoles: boolean) =>
     [
       rules,

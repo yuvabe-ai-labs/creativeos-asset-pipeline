@@ -5,14 +5,15 @@ import { useCanvasStore } from "@/components/canvas/canvas-store-provider";
 import { canvasAssetRows } from "@/lib/scripts/asset-canvas";
 import { useClientId } from "@/components/canvas/client-id-context";
 import { useCachedAvatars } from "@/hooks/queries/avatars";
-import { useShotPresenter } from "@/hooks/use-shot-presenter";
+import { useShotPeople } from "@/hooks/use-shot-people";
+import { peopleInShot } from "@/lib/avatars/people";
 import { avatarSheetId } from "@/lib/video-gen/select-references";
 import type { UpstreamNode } from "@/components/nodes/connected-inputs-card";
 
 /**
  * A prompt node's connected inputs as the @-mention box and the reference list show them: the
- * wired inputs, plus the script's avatar while it is in this shot — its front, then its profile
- * sheet (D308). The avatar is wired to the script, not to the prompt node, so it is never in the
+ * wired inputs, plus each of the script's avatars in this shot (D687) — its front, then its profile
+ * sheet (D308). An avatar is wired to the script, not to the prompt node, so it is never in the
  * node's own upstream; on the server it IS one of the prompt node's images (getPromptUpstream adds
  * the same rows in the same order), so a mention resolves to that image and numbering agrees. The
  * rail's connected list keeps using the plain upstream.
@@ -52,23 +53,24 @@ export function useMentionUpstream(promptNodeId: string, upstream: UpstreamNode[
     const seen = new Set(rows.map((r) => r.id));
     return [...rows, ...assets.viaShot.filter((r) => !seen.has(r.id) && !!seen.add(r.id))];
   }, [expanded, assets]);
-  const presenter = useShotPresenter(promptNodeId);
-  const avatarNodeId = presenter?.inShot ? presenter.avatarNodeId : null;
-  const name = presenter?.avatar.name.trim() || "Avatar";
-  const frontUrl = presenter?.avatar.front?.url;
-  const sheetUrl = presenter?.avatar.sheet && !presenter.avatar.sheetStale ? presenter.avatar.sheet.url : undefined;
+  // D687 — every person in the shot, lead first, in the order withPeopleRows adds them.
+  const { people } = useShotPeople(promptNodeId);
+  const personRows = useMemo(() => peopleInShot(people).flatMap((p) => {
+    if (!p.avatar.front) return [];
+    const name = p.avatar.name.trim() || "Avatar";
+    const rows: UpstreamNode[] = [{ id: p.avatarNodeId, label: name, type: "avatar", fileUrl: p.avatar.front.url, fileKind: "image" }];
+    if (p.avatar.sheet && !p.avatar.sheetStale) {
+      rows.push({ id: avatarSheetId(p.avatarNodeId), label: `${name} sheet`, type: "avatar", fileUrl: p.avatar.sheet.url, fileKind: "image" });
+    }
+    return [{ avatarNodeId: p.avatarNodeId, rows }];
+  }), [people]);
 
   return useMemo(() => {
-    // D453 — storyboard panels last, after the presenter (getPromptUpstream's order).
-    const panelsLast = (rows: UpstreamNode[]) => {
-      const seen = new Set(rows.map((r) => r.id));
-      return [...rows, ...assets.panels.filter((p) => !seen.has(p.id))];
-    };
-    if (!avatarNodeId || !frontUrl || withAssets.some((u) => u.id === avatarNodeId)) return panelsLast(withAssets);
-    const rows: UpstreamNode[] = [{ id: avatarNodeId, label: name, type: "avatar", fileUrl: frontUrl, fileKind: "image" }];
-    if (sheetUrl) {
-      rows.push({ id: avatarSheetId(avatarNodeId), label: `${name} sheet`, type: "avatar", fileUrl: sheetUrl, fileKind: "image" });
-    }
-    return panelsLast([...withAssets, ...rows]);
-  }, [withAssets, assets, avatarNodeId, name, frontUrl, sheetUrl]);
+    // A person already wired in is in their place; D453 — storyboard panels last, after the people
+    // (getPromptUpstream's order).
+    const wiredIds = new Set(withAssets.map((r) => r.id));
+    const rows = [...withAssets, ...personRows.filter((p) => !wiredIds.has(p.avatarNodeId)).flatMap((p) => p.rows)];
+    const seen = new Set(rows.map((r) => r.id));
+    return [...rows, ...assets.panels.filter((p) => !seen.has(p.id))];
+  }, [withAssets, assets, personRows]);
 }

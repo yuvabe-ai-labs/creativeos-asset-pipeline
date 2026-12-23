@@ -2,12 +2,34 @@
 
 import { useEffect, useRef, useCallback, useState } from "react";
 import { createPortal } from "react-dom";
-import { ImageIcon, Paperclip, Pencil, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import type { UpstreamNode } from "./connected-inputs-card";
 import { isGeneratedImageType } from "@/lib/nodes/image-node-types";
 import { mentionChipLookup } from "@/lib/nodes/mention-chip-lookup";
+import { clampCameraAt, queryWantsCamera, shiftCameraAt } from "@/lib/nodes/camera-chip";
+import {
+  chipText,
+  readEditorState,
+  restoreCaretAt,
+  populateEditor,
+  measureCaretViewport,
+  menuPlacement,
+  readCameraChip,
+  isCameraChip,
+  caretAfter,
+  MENU_MAX_HEIGHT,
+  PANEL_MAX_HEIGHT,
+  type CameraChip,
+  type CaretRect,
+} from "./mention-editor-dom";
+import {
+  MentionMenu,
+  nodeTypeLabel,
+  visibleMenuItems,
+  type MenuAction,
+  type MenuPanelState,
+  type MentionMenuItem,
+} from "./mention-menu";
 
 // ── Segment model ─────────────────────────────────────────────────────────────
 
@@ -15,7 +37,6 @@ import {
   mentionDialect,
   serializeSegments as serializeWith,
   type Segment,
-  type MentionSegment,
   type TokenDialect,
 } from "@/lib/nodes/prompt-token-dialect";
 
@@ -31,12 +52,18 @@ export const serializeSegments = (segments: Segment[]): string =>
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-type DropdownItem = {
-  id: string;
-  label: string;
-  type: string;
-  fileUrl?: string;
-  fileKind?: string;
+type DropdownItem = MentionMenuItem;
+
+/**
+ * D656 — a shot's camera move, for the Multishot Prompt's shot fields only. `value` and `at` are the
+ * shot's own `camera` and `cameraAt`; the editor draws the move as a chip at `at` and reports each
+ * pick, move or removal through `onChange`. The chip is never part of the text.
+ */
+export type EditorCameraTool = {
+  value: string | undefined;
+  at: number | undefined;
+  /** `null` clears the shot's camera. */
+  onChange: (camera: string | null, at: number | null) => void;
 };
 
 export type MentionInstructionEditorProps = {
@@ -58,26 +85,15 @@ export type MentionInstructionEditorProps = {
    * has to be Omni's `<IMAGE_REF_N>` — same editor, same chips, different source syntax.
    */
   dialect?: TokenDialect;
+  /**
+   * D656 — the camera tool, for a Multishot shot only: `@` offers "Camera movement" after
+   * the images, and the chosen move shows as a chip where `@` was typed. Saving and the prompt are
+   * unchanged (the shot's `camera` field, placed per model by `withCamera`). Omit everywhere else.
+   */
+  camera?: EditorCameraTool;
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function nodeTypeLabel(type: string): string {
-  if (type === "image-gen") return "Image";
-  if (type === "composite") return "Composite";
-  if (type === "file") return "File";
-  if (type === "draw") return "Sketch";
-  if (type === "avatar") return "Avatar";
-  return type;
-}
-
-function NodeIcon({ type }: { type: string }) {
-  if (isGeneratedImageType(type)) return <ImageIcon className="size-3 shrink-0" />;
-  if (type === "file") return <Paperclip className="size-3 shrink-0" />;
-  if (type === "draw") return <Pencil className="size-3 shrink-0" />;
-  if (type === "avatar") return <UserRound className="size-3 shrink-0" />;
-  return null;
-}
 
 function getAtQuery(text: string, caretPos: number): string | null {
   const slice = text.slice(Math.max(0, caretPos - 40), caretPos);
@@ -88,215 +104,39 @@ function getAtQuery(text: string, caretPos: number): string | null {
   return afterAt;
 }
 
-// ── DOM helpers ───────────────────────────────────────────────────────────────
+type MenuState = {
+  open: boolean;
+  pos: CaretRect | null;
+  /** What was typed after `@`, or in the menu's search box. */
+  query: string;
+  /**
+   * The `@…` span in the text that a pick replaces, measured while the caret was there: the search
+   * box takes the focus, so a pick made after typing in it can no longer read the caret.
+   */
+  at: number;
+  end: number;
+  filtered: DropdownItem[];
+  /** The tool rows (camera) the query matches, in display order. */
+  actions: MenuAction[];
+  /** "Show all N images" was pressed. */
+  expanded: boolean;
+  activeIndex: number;
+  /** D656 — a tool's panel, when it is open in place of the list. */
+  panel: MenuPanelState | null;
+};
 
-/** The source text a rendered chip stands for — read back off the DOM through the dialect. */
-function chipToken(node: HTMLElement, dialect: TokenDialect): string {
-  return dialect.tokenOf({
-    kind: "mention",
-    label: node.dataset.mentionLabel ?? "",
-    id: node.dataset.mentionId ?? "",
-  });
-}
-
-function readEditorState(
-  el: HTMLElement,
-  dialect: TokenDialect,
-): { text: string; caretOffset: number } {
-  const sel = window.getSelection();
-  let caretOffset = 0;
-  let foundCaret = false;
-  let text = "";
-
-  const childNodes = Array.from(el.childNodes);
-  for (const node of childNodes) {
-    // Check caret position before processing this node
-    if (sel && sel.rangeCount > 0 && !foundCaret) {
-      const range = sel.getRangeAt(0);
-      if (node === range.startContainer) {
-        caretOffset = text.length + range.startOffset;
-        foundCaret = true;
-      } else if (node.contains && node.contains(range.startContainer)) {
-        caretOffset = text.length;
-        foundCaret = true;
-      }
-    }
-
-    if (node.nodeType === Node.TEXT_NODE) {
-      text += node.textContent ?? "";
-    } else if (node instanceof HTMLElement && node.dataset.mentionId) {
-      const token = chipToken(node, dialect);
-      // Check if caret is positioned after this chip (startOffset = nodeIndex + 1 in parent)
-      if (sel && sel.rangeCount > 0 && !foundCaret) {
-        const range = sel.getRangeAt(0);
-        if (range.startContainer === el) {
-          const nodeIndex = childNodes.indexOf(node as ChildNode);
-          if (range.startOffset === nodeIndex + 1) {
-            caretOffset = text.length + token.length;
-            foundCaret = true;
-          }
-        }
-      }
-      text += token;
-    }
-  }
-
-  if (!foundCaret) caretOffset = text.length;
-  return { text, caretOffset };
-}
-
-function restoreCaretAt(el: HTMLElement, targetOffset: number, dialect: TokenDialect) {
-  let remaining = targetOffset;
-  for (const node of Array.from(el.childNodes)) {
-    if (node.nodeType === Node.TEXT_NODE) {
-      const len = node.textContent?.length ?? 0;
-      if (remaining <= len) {
-        const range = document.createRange();
-        range.setStart(node, remaining);
-        range.collapse(true);
-        const sel = window.getSelection();
-        sel?.removeAllRanges();
-        sel?.addRange(range);
-        return;
-      }
-      remaining -= len;
-    } else if (node instanceof HTMLElement && node.dataset.mentionId) {
-      const tokenLen = chipToken(node, dialect).length;
-      if (remaining < tokenLen) {
-        const range = document.createRange();
-        const nodeIndex = Array.from(el.childNodes).indexOf(node as ChildNode);
-        range.setStart(el, nodeIndex + 1);
-        range.collapse(true);
-        const sel = window.getSelection();
-        sel?.removeAllRanges();
-        sel?.addRange(range);
-        return;
-      }
-      remaining -= tokenLen;
-    }
-  }
-  // Fallback: end of editor
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  range.collapse(false);
-  window.getSelection()?.removeAllRanges();
-  window.getSelection()?.addRange(range);
-}
-
-function buildChip(
-  segment: MentionSegment,
-  upstreamMap: Map<string, UpstreamNode>,
-  dialect: TokenDialect,
-): HTMLElement {
-  const upstream = upstreamMap.get(segment.id);
-  const displayName = dialect.chipLabel(segment, upstream?.label);
-  const typeKey = upstream?.type ?? "";
-  // An id no upstream answers to: a deleted node, or a token the model invented past the end of
-  // the roster. Marked rather than dropped — it will bind to nothing at generation time.
-  const orphan = !upstream;
-
-  const chip = document.createElement("span");
-  chip.contentEditable = "false";
-  chip.dataset.mentionId = segment.id;
-  chip.dataset.mentionLabel = segment.label;
-  chip.title = orphan
-    ? `${segment.label} — no attached reference at this position`
-    : `${segment.label} — ${upstream.label}`;
-  chip.className = orphan
-    ? "inline-flex items-center gap-1 align-middle mx-0.5 px-1.5 py-0.5 rounded text-xs font-medium bg-destructive/10 text-destructive select-none cursor-default"
-    : "inline-flex items-center gap-1 align-middle mx-0.5 px-1.5 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary select-none cursor-default hover:bg-primary/20 transition-colors";
-
-  // An Image Gen still carries no fileKind on this shape — its output IS the image — so it would
-  // otherwise fall through to the generic icon and lose its thumbnail.
-  if (upstream?.fileUrl && (upstream.fileKind === "image" || isGeneratedImageType(upstream.type))) {
-    const img = document.createElement("img");
-    img.src = upstream.fileUrl;
-    img.alt = "";
-    img.className = "size-3.5 rounded object-cover shrink-0";
-    chip.appendChild(img);
-  } else {
-    const iconSpan = document.createElement("span");
-    iconSpan.className = "size-3 flex items-center justify-center shrink-0";
-    if (isGeneratedImageType(typeKey) || segment.label.startsWith("Image:")) {
-      iconSpan.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>`;
-    } else if (typeKey === "file" || segment.label.startsWith("File:")) {
-      iconSpan.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>`;
-    } else {
-      iconSpan.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`;
-    }
-    chip.appendChild(iconSpan);
-  }
-
-  const labelSpan = document.createElement("span");
-  labelSpan.textContent = displayName;
-  chip.appendChild(labelSpan);
-
-  return chip;
-}
-
-function populateEditor(
-  el: HTMLElement,
-  value: string,
-  upstreamMap: Map<string, UpstreamNode>,
-  dialect: TokenDialect,
-) {
-  const segments = dialect.parse(value);
-  el.innerHTML = "";
-  for (const seg of segments) {
-    if (seg.kind === "text") {
-      el.appendChild(document.createTextNode(seg.text));
-    } else {
-      el.appendChild(buildChip(seg, upstreamMap, dialect));
-    }
-  }
-  // Always ensure trailing text node so caret can sit at end
-  if (el.lastChild?.nodeType !== Node.TEXT_NODE) {
-    el.appendChild(document.createTextNode(""));
-  }
-}
-
-type CaretRect = { top: number; bottom: number; left: number };
-
-/**
- * Where the caret is on screen. A collapsed range at the start of a line (or right after a chip)
- * often measures as an empty rect, and `@` then opened nothing; the editor's own box is the
- * fallback, so the menu always has somewhere to sit.
- */
-function measureCaretViewport(editor: HTMLElement | null): CaretRect | null {
-  const sel = window.getSelection();
-  if (sel && sel.rangeCount > 0) {
-    const range = sel.getRangeAt(0).cloneRange();
-    range.collapse(true);
-    const rect = range.getBoundingClientRect?.();
-    if (rect && (rect.width || rect.height)) return { top: rect.top, bottom: rect.bottom, left: rect.left };
-  }
-  if (!editor) return null;
-  const box = editor.getBoundingClientRect();
-  return { top: box.top, bottom: box.top + 20, left: box.left + 12 };
-}
-
-const MENU_MARGIN = 8;
-const MENU_GAP = 4;
-const MENU_MAX_HEIGHT = 320;
-const MENU_WIDTH = 320; // max-w-xs
-
-/**
- * Opens on the side of the caret with more room and caps its height to that room, so a long list
- * scrolls inside the menu instead of running off the top of the screen (which used to force the
- * operator to zoom the browser out to reach the first items).
- */
-function menuPlacement(caret: CaretRect): React.CSSProperties {
-  const vh = window.innerHeight;
-  const vw = window.innerWidth;
-  const above = caret.top - MENU_GAP - MENU_MARGIN;
-  const below = vh - caret.bottom - MENU_GAP - MENU_MARGIN;
-  const placeBelow = below >= above || below >= MENU_MAX_HEIGHT;
-  const left = Math.max(MENU_MARGIN, Math.min(caret.left, vw - MENU_WIDTH - MENU_MARGIN));
-  const maxHeight = Math.max(120, Math.min(MENU_MAX_HEIGHT, placeBelow ? below : above));
-  return placeBelow
-    ? { position: "fixed", top: caret.bottom + MENU_GAP, left, maxHeight, zIndex: 9999 }
-    : { position: "fixed", bottom: vh - caret.top + MENU_GAP, left, maxHeight, zIndex: 9999 };
-}
+const CLOSED: MenuState = {
+  open: false,
+  pos: null,
+  query: "",
+  at: 0,
+  end: 0,
+  filtered: [],
+  actions: [],
+  expanded: false,
+  activeIndex: 0,
+  panel: null,
+};
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -309,6 +149,7 @@ export function MentionInstructionEditor({
   disabled = false,
   mentionables,
   dialect = DEFAULT_DIALECT,
+  camera,
 }: MentionInstructionEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -316,13 +157,17 @@ export function MentionInstructionEditor({
   const lastEmittedRef = useRef<string>(value);
   const activeIndexRef = useRef(0);
   const upstreamMapRef = useRef<Map<string, UpstreamNode>>(new Map());
+  // D656 — whether this field has the camera tool, and the shot's camera, read through a ref by the
+  // memoised handlers below, like `eligible`. `cameraValue`/`cameraAt` drive the sync effect.
+  const cameraOn = !!camera;
+  const cameraValue = camera?.value;
+  const cameraAt = camera?.at;
+  const cameraRef = useRef(camera);
+  useEffect(() => {
+    cameraRef.current = camera;
+  });
 
-  const [dropdownState, setDropdownState] = useState<{
-    open: boolean;
-    pos: CaretRect | null;
-    filtered: DropdownItem[];
-    activeIndex: number;
-  }>({ open: false, pos: null, filtered: [], activeIndex: 0 });
+  const [menu, setMenu] = useState<MenuState>(CLOSED);
 
   // Keep the chip lookup in sync. `mentionables` go in too, or a chip pointing at one would find
   // no entry and render as an orphan — the red "this points at nothing" treatment, on a mention
@@ -330,6 +175,21 @@ export function MentionInstructionEditor({
   useEffect(() => {
     upstreamMapRef.current = mentionChipLookup(upstream, mentionables);
   }, [upstream, mentionables]);
+
+  // The inputs a chip can point at arrive after the field is drawn (the script's people load a
+  // moment later): draw the chips again when that set changes, or they stay marked as pointing at
+  // nothing. Keyed on the ids, since `upstream` is rebuilt every render. Not while typing in it.
+  const lookupKey = [...upstream.map((u) => u.id), ...(mentionables ?? []).map((m) => m.id)].join("\n");
+  const drawnKeyRef = useRef(lookupKey);
+  useEffect(() => {
+    if (drawnKeyRef.current === lookupKey) return;
+    drawnKeyRef.current = lookupKey;
+    const el = editorRef.current;
+    if (!el || document.activeElement === el) return;
+    upstreamMapRef.current = mentionChipLookup(upstream, mentionables);
+    populateEditor(el, value, upstreamMapRef.current, dialect, cameraFromProps());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the ids
+  }, [lookupKey]);
 
   // What `@` offers. Defaults to the connected image-ish upstreams; `mentionables` replaces that
   // wholesale for a field that points at something else entirely — a refine note points at parts
@@ -353,11 +213,31 @@ export function MentionInstructionEditor({
     eligibleRef.current = eligible;
   });
 
+  /** The shot's camera as the props hold it, for drawing. */
+  function cameraFromProps(): { value?: string; at?: number } | null {
+    return camera?.value ? { value: camera.value, at: camera.at } : null;
+  }
+
+  /**
+   * D656 — report the chip on the page to the shot when it differs from what the shot holds: picked,
+   * moved by typing before it, or removed. A chip at the start and "no position" are the same place.
+   */
+  function emitCamera(chip: CameraChip | null, text: string) {
+    const tool = cameraRef.current;
+    if (!tool) return;
+    if (!chip) {
+      if (tool.value) tool.onChange(null, null);
+      return;
+    }
+    if (chip.value === tool.value && chip.at === clampCameraAt(text, tool.at)) return;
+    tool.onChange(chip.value, chip.at);
+  }
+
   // Initial population
   useEffect(() => {
     const el = editorRef.current;
     if (!el) return;
-    populateEditor(el, value, upstreamMapRef.current, dialect);
+    populateEditor(el, value, upstreamMapRef.current, dialect, cameraFromProps());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -368,47 +248,246 @@ export function MentionInstructionEditor({
     if (value === lastEmittedRef.current) return;
     lastEmittedRef.current = value;
     const { caretOffset } = readEditorState(el, dialect);
-    populateEditor(el, value, upstreamMapRef.current, dialect);
+    populateEditor(el, value, upstreamMapRef.current, dialect, cameraFromProps());
     restoreCaretAt(el, caretOffset, dialect);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, dialect]);
 
-  function closeDropdown() {
-    setDropdownState((s) => ({ ...s, open: false }));
+  // D656 — the shot's camera changed from outside the field (a rewrite put it back, a save was
+  // undone): redraw the chip where the shot says. A change this field made itself already matches.
+  useEffect(() => {
+    const el = editorRef.current;
+    if (!el || !cameraOn) return;
+    const shown = readCameraChip(el, dialect);
+    const same = cameraValue
+      ? shown?.value === cameraValue && shown.at === clampCameraAt(value, cameraAt)
+      : !shown;
+    if (same) return;
+    const hadFocus = document.activeElement === el;
+    const { caretOffset } = readEditorState(el, dialect);
+    populateEditor(
+      el,
+      value,
+      upstreamMapRef.current,
+      dialect,
+      cameraValue ? { value: cameraValue, at: cameraAt } : null,
+    );
+    if (hadFocus) restoreCaretAt(el, caretOffset, dialect);
+  }, [cameraOn, cameraValue, cameraAt, value, dialect]);
+
+  /** The rows the list shows, in keyboard order: the visible images, then the tool rows. */
+  function visibleOf(s: MenuState): DropdownItem[] {
+    return cameraOn ? visibleMenuItems(s.filtered, s.expanded, s.query) : s.filtered;
   }
 
-  function openDropdown(query: string, pos: CaretRect) {
+  function closeDropdown() {
+    setMenu(CLOSED);
+  }
+
+  /** What a query matches: images by name, and the camera row by its words (D656). */
+  function matchesOf(query: string) {
     const filtered = eligibleRef.current.filter((item) =>
       item.label.toLowerCase().includes(query.toLowerCase()),
     );
-    if (filtered.length === 0) { closeDropdown(); return; }
+    const actions: MenuAction[] = [];
+    if (cameraRef.current && queryWantsCamera(query)) actions.push("camera");
+    return { filtered, actions };
+  }
+
+  function openDropdown(query: string, pos: CaretRect, at: number, end: number) {
+    const { filtered, actions } = matchesOf(query);
+    if (filtered.length === 0 && actions.length === 0) { closeDropdown(); return; }
     activeIndexRef.current = 0;
-    setDropdownState({ open: true, pos, filtered, activeIndex: 0 });
+    setMenu((s) => ({
+      ...CLOSED,
+      open: true,
+      pos,
+      query,
+      at,
+      end,
+      filtered,
+      actions,
+      expanded: s.open && s.expanded,
+    }));
+  }
+
+  /** Typing in the menu's search box filters the list; the text is left as it is until a pick. */
+  function searchMenu(query: string) {
+    const { filtered, actions } = matchesOf(query);
+    activeIndexRef.current = 0;
+    setMenu((s) => ({ ...s, query, filtered, actions, activeIndex: 0 }));
+  }
+
+  /** The `@…` span a pick replaces, or null once the text no longer has it there. */
+  function pickSpan(text: string): { at: number; end: number } | null {
+    return text.slice(menu.at, menu.end).startsWith("@") ? { at: menu.at, end: menu.end } : null;
+  }
+
+  /** Puts the caret back in the text where it was, after a panel had the focus. */
+  function refocusAt(offset: number) {
+    requestAnimationFrame(() => {
+      const el = editorRef.current;
+      if (!el) return;
+      el.focus();
+      restoreCaretAt(el, offset, dialect);
+    });
+  }
+
+  /**
+   * Replaces `text[from, to)` with `insert`, the one way every pick writes into the field. The
+   * camera chip moves with the text after the edit, or becomes `nextCamera` when one is given
+   * (`null` removes it). The text and the camera are each reported only when they change.
+   */
+  function applyEdit(
+    text: string,
+    from: number,
+    to: number,
+    insert: string,
+    nextCamera: CameraChip | null | undefined,
+    caret: "end" | "chip",
+  ) {
+    const el = editorRef.current;
+    if (!el) return;
+    const newValue = text.slice(0, from) + insert + text.slice(to);
+    const current = readCameraChip(el, dialect);
+    const chip =
+      nextCamera !== undefined
+        ? nextCamera
+        : current && { ...current, at: shiftCameraAt(current.at, from, to, insert.length) };
+    if (newValue !== text) {
+      lastEmittedRef.current = newValue;
+      onChange(newValue);
+    }
+    emitCamera(chip, newValue);
+    populateEditor(el, newValue, upstreamMapRef.current, dialect, chip);
+    requestAnimationFrame(() => {
+      const rafEl = editorRef.current;
+      if (!rafEl) return;
+      rafEl.focus();
+      const chipNode = rafEl.querySelector("[data-camera]");
+      if (caret === "chip" && chipNode) caretAfter(chipNode);
+      else restoreCaretAt(rafEl, from + insert.length, dialect);
+    });
   }
 
   function insertMention(item: DropdownItem) {
     const el = editorRef.current;
     if (!el) return;
-    const { text, caretOffset } = readEditorState(el, dialect);
-    const slice = text.slice(Math.max(0, caretOffset - 40), caretOffset);
-    const atIdx = slice.lastIndexOf("@");
-    if (atIdx === -1) return;
-    const absoluteAt = Math.max(0, caretOffset - 40) + atIdx;
+    const { text } = readEditorState(el, dialect);
+    const span = pickSpan(text);
+    if (!span) { closeDropdown(); return; }
     // Null when this dialect cannot express the chosen upstream — an image that is not among the
     // attached references has no <IMAGE_REF_N> to be. Leave the typed "@" alone rather than
     // inserting a token that binds to nothing.
     const token = dialect.tokenForId(item.id, item.label);
     if (token === null) { closeDropdown(); return; }
-    const newValue = text.slice(0, absoluteAt) + token + " " + text.slice(caretOffset);
     closeDropdown();
-    lastEmittedRef.current = newValue;
-    onChange(newValue);
-    requestAnimationFrame(() => {
-      const rafEl = editorRef.current;
-      if (!rafEl) return;
-      populateEditor(rafEl, newValue, upstreamMapRef.current, dialect);
-      restoreCaretAt(rafEl, absoluteAt + token.length + 1, dialect);
-      rafEl.focus();
+    applyEdit(text, span.at, span.end, token + " ", undefined, "end");
+  }
+
+  /** D656 — a tool row was picked: its panel writes into the `@…` span the menu measured. */
+  function openActionPanel(kind: MenuAction) {
+    const el = editorRef.current;
+    if (!el) return;
+    const span = pickSpan(readEditorState(el, dialect).text);
+    if (!span) { closeDropdown(); return; }
+    const initial = cameraRef.current?.value ?? "";
+    setMenu((s) => ({ ...s, open: true, panel: { kind, ...span, initial, replacing: false } }));
+  }
+
+  /** Clicking the camera chip (D656) reopens its panel to change it. */
+  function openChipPanel(chip: HTMLElement) {
+    const el = editorRef.current;
+    if (!el) return;
+    const r = chip.getBoundingClientRect();
+    const pos = { top: r.top, bottom: r.bottom, left: r.left };
+    if (!isCameraChip(chip)) return;
+    const at = readCameraChip(el, dialect)?.at ?? 0;
+    setMenu({
+      ...CLOSED,
+      open: true,
+      pos,
+      panel: { kind: "camera", at, end: at, initial: chip.dataset.camera ?? "", replacing: true },
     });
+  }
+
+  /**
+   * D656 — the shot's camera move, picked in the grid. From `@`: the typed `@…` is taken out of the
+   * text and the chip goes where it was (a shot has one move, so a chip elsewhere moves here). From
+   * the chip: the move changes and the chip stays. The text never holds the move.
+   */
+  function pickCamera(value: string) {
+    const el = editorRef.current;
+    const panel = menu.panel;
+    if (!el || !panel) return;
+    const { text } = readEditorState(el, dialect);
+    closeDropdown();
+    if (panel.replacing) {
+      const at = readCameraChip(el, dialect)?.at ?? panel.at;
+      applyEdit(text, at, at, "", { value, at }, "chip");
+      return;
+    }
+    if (!text.slice(panel.at, panel.end).startsWith("@")) { refocusAt(panel.end); return; }
+    applyEdit(text, panel.at, panel.end, "", { value, at: panel.at }, "chip");
+  }
+
+  /** D656 — "Remove" in the chip's panel: the shot's camera is cleared, as Auto was on the pill. */
+  function removeCamera() {
+    const el = editorRef.current;
+    const panel = menu.panel;
+    if (!el || !panel) return;
+    const { text } = readEditorState(el, dialect);
+    closeDropdown();
+    applyEdit(text, panel.at, panel.at, "", null, "end");
+  }
+
+  function closePanel() {
+    const panel = menu.panel;
+    closeDropdown();
+    if (panel) refocusAt(panel.end);
+  }
+
+  function backToList() {
+    const panel = menu.panel;
+    setMenu((s) => ({ ...s, panel: null }));
+    if (panel) refocusAt(panel.end);
+  }
+
+  /**
+   * The open list's keys, from the text or the search box: arrows move the highlight, Enter picks,
+   * Escape closes. True when the key was the menu's.
+   */
+  function menuKey(e: React.KeyboardEvent): boolean {
+    const visible = visibleOf(menu);
+    const rows = visible.length + menu.actions.length;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      const next = Math.max(0, Math.min(activeIndexRef.current + step, rows - 1));
+      activeIndexRef.current = next;
+      setMenu((s) => ({ ...s, activeIndex: next }));
+      return true;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const item = visible[activeIndexRef.current];
+      const action = menu.actions[activeIndexRef.current - visible.length];
+      if (item) insertMention(item);
+      else if (action) openActionPanel(action);
+      return true;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeDropdown();
+      return true;
+    }
+    return false;
+  }
+
+  /** Keys in the search box: the list's keys, and Escape puts the caret back after the `@`. */
+  function searchKey(e: React.KeyboardEvent<HTMLInputElement>) {
+    const end = menu.end;
+    if (menuKey(e) && e.key === "Escape") refocusAt(end);
   }
 
   const handleInput = useCallback(() => {
@@ -418,10 +497,12 @@ export function MentionInstructionEditor({
     const { text, caretOffset } = readEditorState(el, dialect);
     lastEmittedRef.current = text;
     onChange(text);
+    // D656 — typing before the camera chip moves it; deleting it clears the shot's camera.
+    emitCamera(readCameraChip(el, dialect), text);
     const q = getAtQuery(text, caretOffset);
     if (q !== null) {
       const pos = measureCaretViewport(el);
-      if (pos) openDropdown(q, pos);
+      if (pos) openDropdown(q, pos, caretOffset - q.length - 1, caretOffset);
     } else {
       closeDropdown();
     }
@@ -430,33 +511,14 @@ export function MentionInstructionEditor({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (dropdownState.open) {
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          const next = Math.min(activeIndexRef.current + 1, dropdownState.filtered.length - 1);
-          activeIndexRef.current = next;
-          setDropdownState((s) => ({ ...s, activeIndex: next }));
-          return;
-        }
-        if (e.key === "ArrowUp") {
-          e.preventDefault();
-          const next = Math.max(activeIndexRef.current - 1, 0);
-          activeIndexRef.current = next;
-          setDropdownState((s) => ({ ...s, activeIndex: next }));
-          return;
-        }
-        if (e.key === "Enter") {
-          e.preventDefault();
-          const item = dropdownState.filtered[activeIndexRef.current];
-          if (item) insertMention(item);
-          return;
-        }
+      if (menu.open && menu.panel) {
         if (e.key === "Escape") {
           e.preventDefault();
-          closeDropdown();
-          return;
+          closePanel();
         }
+        return;
       }
+      if (menu.open && menuKey(e)) return;
 
       // Atomic backspace over a chip
       if (e.key === "Backspace") {
@@ -467,19 +529,17 @@ export function MentionInstructionEditor({
         const range = sel.getRangeAt(0);
         if (!range.collapsed) return;
         const { startContainer, startOffset } = range;
+        const isChip = (n: Node | null | undefined): n is HTMLElement =>
+          n instanceof HTMLElement && (chipText(n, dialect) !== null || isCameraChip(n));
 
         let chipToRemove: HTMLElement | null = null;
 
         if (startContainer === el) {
           const prevSib = el.childNodes[startOffset - 1];
-          if (prevSib instanceof HTMLElement && prevSib.dataset.mentionId) {
-            chipToRemove = prevSib;
-          }
+          if (isChip(prevSib)) chipToRemove = prevSib;
         } else if (startContainer.nodeType === Node.TEXT_NODE && startOffset === 0) {
           const prevSib = startContainer.previousSibling;
-          if (prevSib instanceof HTMLElement && prevSib.dataset.mentionId) {
-            chipToRemove = prevSib;
-          }
+          if (isChip(prevSib)) chipToRemove = prevSib;
         }
 
         if (chipToRemove) {
@@ -488,16 +548,17 @@ export function MentionInstructionEditor({
           const { text } = readEditorState(el, dialect);
           lastEmittedRef.current = text;
           onChange(text);
+          emitCamera(readCameraChip(el, dialect), text);
           return;
         }
       }
 
-      if (e.key === "Enter" && !dropdownState.open) {
+      if (e.key === "Enter" && !menu.open) {
         e.preventDefault();
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dropdownState, onChange],
+    [menu, onChange],
   );
 
   const handlePaste = useCallback((e: React.ClipboardEvent<HTMLDivElement>) => {
@@ -521,23 +582,31 @@ export function MentionInstructionEditor({
 
   // Arrow keys move the highlight; keep it visible once the list scrolls.
   useEffect(() => {
-    if (!dropdownState.open) return;
-    const item = dropdownRef.current?.children[dropdownState.activeIndex];
+    if (!menu.open || menu.panel) return;
+    const item = dropdownRef.current?.querySelector('[data-active="true"]');
     if (item instanceof HTMLElement) item.scrollIntoView?.({ block: "nearest" });
-  }, [dropdownState.open, dropdownState.activeIndex]);
+  }, [menu.open, menu.panel, menu.activeIndex]);
 
+  // A click outside closes the menu. With a panel open, a click back in the text closes it too (a
+  // click on another chip then opens the panel on that one).
+  // Read from the event's path, not `contains(target)`: rows act on mousedown, so by the time this
+  // runs, "Camera movement" or "Show all" has already re-rendered the menu and its row is gone from the
+  // page. `contains` then said "outside" and closed the panel the same click opened. The path is
+  // fixed when the press starts, so a row removed mid-press still counts as inside the menu.
+  const panelOpen = !!menu.panel;
   useEffect(() => {
-    if (!dropdownState.open) return;
+    if (!menu.open) return;
     function onMouseDown(e: MouseEvent) {
-      if (
-        dropdownRef.current?.contains(e.target as Node) ||
-        editorRef.current?.contains(e.target as Node)
-      ) return;
+      const path = e.composedPath();
+      if (dropdownRef.current && path.includes(dropdownRef.current)) return;
+      if (!panelOpen && editorRef.current && path.includes(editorRef.current)) return;
       closeDropdown();
     }
     document.addEventListener("mousedown", onMouseDown);
     return () => document.removeEventListener("mousedown", onMouseDown);
-  }, [dropdownState.open]);
+  }, [menu.open, panelOpen]);
+
+  const searchHint = cameraOn ? "Search images, camera" : "Search images";
 
   return (
     // Flex column so a `min-h-*` passed via className stretches the bordered
@@ -555,6 +624,11 @@ export function MentionInstructionEditor({
         onInput={handleInput}
         onKeyDown={handleKeyDown}
         onPaste={handlePaste}
+        onClick={(e) => {
+          if (disabled || !cameraOn) return;
+          const chip = (e.target as HTMLElement).closest?.("[data-camera]");
+          if (chip instanceof HTMLElement && editorRef.current?.contains(chip)) openChipPanel(chip);
+        }}
         onCompositionStart={() => { isComposingRef.current = true; }}
         onCompositionEnd={() => { isComposingRef.current = false; handleInput(); }}
         className={cn(
@@ -563,7 +637,7 @@ export function MentionInstructionEditor({
         )}
       />
 
-      {!value && (
+      {!value && !cameraValue && (
         <span
           className="absolute inset-0 px-3 py-2 text-sm text-muted-foreground/60 pointer-events-none select-none"
           aria-hidden
@@ -572,45 +646,29 @@ export function MentionInstructionEditor({
         </span>
       )}
 
-      {dropdownState.open && dropdownState.pos && typeof document !== "undefined" &&
+      {menu.open && menu.pos && typeof document !== "undefined" &&
         createPortal(
-          <div
-            ref={dropdownRef}
-            style={menuPlacement(dropdownState.pos)}
-            className="min-w-50 max-w-xs overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover shadow-lg"
-          >
-            {dropdownState.filtered.map((item, i) => (
-              <Button
-                key={item.id}
-                type="button"
-                variant="ghost"
-                onMouseDown={(e) => { e.preventDefault(); insertMention(item); }}
-                className={cn(
-                  "flex h-auto w-full items-center justify-start gap-2 rounded-none border-0 px-3 py-2 text-xs font-normal whitespace-normal text-left transition-colors hover:bg-transparent dark:hover:bg-transparent",
-                  i === dropdownState.activeIndex
-                    ? "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary dark:hover:bg-primary/10"
-                    : "hover:bg-muted hover:text-foreground text-foreground dark:hover:bg-muted",
-                )}
-              >
-                {item.fileUrl && item.fileKind === "image" ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.fileUrl} alt="" className="size-6 rounded object-cover shrink-0 border border-border" />
-                ) : (
-                  <span className="size-6 flex items-center justify-center shrink-0 text-primary">
-                    <NodeIcon type={item.type} />
-                  </span>
-                )}
-                <div className="min-w-0">
-                  <span className="block truncate font-medium leading-tight">
-                    {item.label.replace(/^[^:]+:\s*/, "")}
-                  </span>
-                  <span className="block text-[10px] opacity-50 leading-tight">
-                    {nodeTypeLabel(item.type)}
-                  </span>
-                </div>
-              </Button>
-            ))}
-          </div>,
+          <MentionMenu
+            menuRef={dropdownRef}
+            style={menuPlacement(menu.pos, menu.panel ? PANEL_MAX_HEIGHT : MENU_MAX_HEIGHT)}
+            sectioned={cameraOn}
+            searchHint={searchHint}
+            query={menu.query}
+            items={menu.filtered}
+            expanded={menu.expanded}
+            actions={menu.actions}
+            activeIndex={menu.activeIndex}
+            onPick={insertMention}
+            onSearch={searchMenu}
+            onSearchKey={searchKey}
+            onExpand={() => setMenu((s) => ({ ...s, expanded: true }))}
+            onOpenAction={openActionPanel}
+            panel={menu.panel}
+            onPickCamera={pickCamera}
+            onRemoveCamera={removeCamera}
+            onBackToList={backToList}
+            onClose={closePanel}
+          />,
           document.body,
         )}
     </div>

@@ -3,15 +3,17 @@ import { makeAvatar } from "./fixtures";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/nodes", () => ({ getUpstreamOutputs: vi.fn() }));
-vi.mock("@/lib/db/presenter", () => ({ getNodeClientAndData: vi.fn(), getScriptPresenterSource: vi.fn() }));
+vi.mock("@/lib/db/presenter", () => ({ getNodeClientAndData: vi.fn(), getScriptAvatarSources: vi.fn() }));
+vi.mock("@/lib/db/script-people", () => ({ getScriptNodePeople: vi.fn() }));
 vi.mock("@/lib/db/avatars", () => ({ getAvatar: vi.fn() }));
 vi.mock("../voice-reference", () => ({ prepareNamedVoiceReference: vi.fn() }));
 
 import { getUpstreamOutputs } from "@/lib/db/nodes";
-import { getNodeClientAndData, getScriptPresenterSource } from "@/lib/db/presenter";
+import { getNodeClientAndData, getScriptAvatarSources } from "@/lib/db/presenter";
+import { getScriptNodePeople } from "@/lib/db/script-people";
 import { getAvatar } from "@/lib/db/avatars";
 import { prepareNamedVoiceReference } from "../voice-reference";
-import { getImageGenUpstream, getPromptUpstream, loadPresenterForPromptNode, presenterVoiceForSeedance, withAvatarImages, withPromptInputs } from "../presenter-server";
+import { getImageGenUpstream, getPromptUpstream, loadShotPeople, presenterVoiceForSeedance, withAvatarImages, withPromptInputs } from "../presenter-server";
 import { GENERATED, makeImage } from "./fixtures";
 
 const riyaLine = { text: "Hi", speaker: "Riya", delivery: "", language: "en" };
@@ -25,13 +27,14 @@ const avatar = makeAvatar({ name: "Riya" });
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(getNodeClientAndData).mockResolvedValue({ clientId: "c1", data: {} });
-  vi.mocked(getScriptPresenterSource).mockResolvedValue({ avatarNodeId: "avatar-node-1", avatarId: "a1" });
+  vi.mocked(getScriptAvatarSources).mockResolvedValue([{ avatarNodeId: "avatar-node-1", avatarId: "a1" }]);
+  vi.mocked(getScriptNodePeople).mockResolvedValue(null);
   vi.mocked(getAvatar).mockResolvedValue(avatar);
 });
 
 describe("getPromptUpstream with script products and locations (D450)", () => {
   it("reads the Product and Location nodes wired into the prompt node's shot, after its own inputs", async () => {
-    vi.mocked(getScriptPresenterSource).mockResolvedValue(null);
+    vi.mocked(getScriptAvatarSources).mockResolvedValue([]);
     vi.mocked(getUpstreamOutputs).mockImplementation(async (id: string) => (id === "prompt-1"
       ? [shotRow([narratorLine])]
       : [
@@ -47,7 +50,7 @@ describe("getPromptUpstream with script products and locations (D450)", () => {
 
 describe("getPromptUpstream with the clip's storyboard panel (D452)", () => {
   it("reads the shot's panel after its product and location pictures", async () => {
-    vi.mocked(getScriptPresenterSource).mockResolvedValue(null);
+    vi.mocked(getScriptAvatarSources).mockResolvedValue([]);
     vi.mocked(getUpstreamOutputs).mockImplementation(async (id: string) => (id === "prompt-1"
       ? [shotRow([narratorLine])]
       : [
@@ -113,23 +116,81 @@ describe("getPromptUpstream", () => {
   it("does nothing — and asks the database nothing — without a seeded Shot or Multishot", async () => {
     vi.mocked(getUpstreamOutputs).mockResolvedValue([{ nodeId: "f", type: "file", data: {}, activeOutput: null, versionId: null }] as never);
     expect(await getPromptUpstream("prompt-1")).toHaveLength(1);
-    expect(getScriptPresenterSource).not.toHaveBeenCalled();
+    expect(getScriptAvatarSources).not.toHaveBeenCalled();
   });
 
   it("does nothing when the script has no presenter, or the avatar is gone", async () => {
     vi.mocked(getUpstreamOutputs).mockResolvedValue([shotRow([riyaLine])] as never);
-    vi.mocked(getScriptPresenterSource).mockResolvedValueOnce(null);
+    vi.mocked(getScriptAvatarSources).mockResolvedValueOnce([]);
     expect(await getPromptUpstream("prompt-1")).toHaveLength(1);
     vi.mocked(getAvatar).mockResolvedValueOnce(null);
     expect(await getPromptUpstream("prompt-1")).toHaveLength(1);
   });
 });
 
-describe("loadPresenterForPromptNode", () => {
+describe("loadShotPeople", () => {
   it("still uses an archived avatar — what already uses one keeps working", async () => {
     vi.mocked(getAvatar).mockResolvedValue(makeAvatar({ archivedAt: "2026-10-01T00:00:00.000Z" }));
-    const presenter = await loadPresenterForPromptNode("prompt-1", [shotRow([riyaLine])] as never);
-    expect(presenter?.inShot).toBe(true);
+    const people = await loadShotPeople("prompt-1", [shotRow([riyaLine])] as never);
+    expect(people[0]?.inShot).toBe(true);
+    expect(people[0]?.avatar.archivedAt).toBe("2026-10-01T00:00:00.000Z");
+  });
+});
+
+describe("several people from one script (D687)", () => {
+  const ram = makeAvatar({ id: "a-ram", name: "Ram" });
+  const ramya = makeAvatar({ id: "a-ramya", name: "Ramya" });
+  const multishot = {
+    nodeId: "ms-1", type: "multishot", activeOutput: null, versionId: null,
+    data: { seededFrom: { scriptNodeId: "script-1", shotIndexes: [0, 1] }, cuts: [{}, {}] },
+  };
+  const cast = [
+    { id: "ramya", name: "Ramya", avatarId: "a-ramya", isLead: true },
+    { id: "ram", name: "Ram", avatarId: "a-ram", isLead: false },
+  ];
+  beforeEach(() => {
+    vi.mocked(getScriptAvatarSources).mockResolvedValue([
+      { avatarNodeId: "n-ram", avatarId: "a-ram" },
+      { avatarNodeId: "n-ramya", avatarId: "a-ramya" },
+    ]);
+    vi.mocked(getAvatar).mockImplementation(async (_c: string, id: string) => (id === "a-ram" ? ram : ramya) as never);
+    // Only the prompt node has the Multishot upstream; the Multishot itself has no inputs.
+    vi.mocked(getUpstreamOutputs).mockImplementation(async (id: string) => (id === "prompt-1" ? [multishot] : []) as never);
+  });
+
+  it("sends everyone the script puts on screen, lead first", async () => {
+    vi.mocked(getScriptNodePeople).mockResolvedValue({
+      cast,
+      shots: [
+        { label: "S5", onScreen: ["ramya", "ram"], speaker: "ram", text: "" },
+        { label: "S6", onScreen: ["ram"], speaker: "ram", text: "" },
+      ],
+    });
+    const ups = await getPromptUpstream("prompt-1");
+    expect(ups.filter((u) => u.data.presenter === true).map((u) => u.nodeId)).toEqual(["n-ramya", "n-ram"]);
+  });
+
+  it("leaves out someone the script keeps out of every shot", async () => {
+    vi.mocked(getScriptNodePeople).mockResolvedValue({
+      cast,
+      shots: [{ label: "S5", onScreen: ["ram"], speaker: "ram", text: "" }, { label: "S6", onScreen: [], speaker: "ram", text: "" }],
+    });
+    const ups = await getPromptUpstream("prompt-1");
+    expect(ups.filter((u) => u.data.presenter === true).map((u) => u.nodeId)).toEqual(["n-ram"]);
+  });
+
+  it("gives Seedance a voice only when exactly one person is in the shot", async () => {
+    vi.mocked(getScriptNodePeople).mockResolvedValue({
+      cast,
+      shots: [{ label: "S5", onScreen: ["ramya", "ram"], speaker: "ram", text: "" }, { label: "S6", onScreen: [], speaker: null, text: "" }],
+    });
+    expect(await presenterVoiceForSeedance("prompt-1", [multishot] as never)).toBeNull();
+  });
+
+  it("treats a failed script read as unsure: the newest avatar, in the shot", async () => {
+    vi.mocked(getScriptNodePeople).mockRejectedValue(new Error("down"));
+    const people = await loadShotPeople("prompt-1", [multishot] as never);
+    expect(people.filter((p) => p.status === "used" && p.inShot).map((p) => p.avatarNodeId)).toEqual(["n-ram"]);
   });
 });
 
@@ -225,7 +286,7 @@ describe("getImageGenUpstream (D436, D440)", () => {
   const fileNode = { nodeId: "f1", type: "file", activeOutput: null, versionId: null, data: { fileKind: "image", fileUrl: "https://x/f.png" } };
 
   it("reads a wired Avatar as its front, then its fresh sheet, in its place", async () => {
-    vi.mocked(getScriptPresenterSource).mockResolvedValue(null);
+    vi.mocked(getScriptAvatarSources).mockResolvedValue([]);
     vi.mocked(getUpstreamOutputs).mockResolvedValue([avatarNode("av-1"), fileNode] as never);
     const ups = await getImageGenUpstream("ig-1");
     expect(ups.map((u) => u.nodeId)).toEqual(["av-1", "av-1:sheet", "f1"]);
@@ -234,7 +295,7 @@ describe("getImageGenUpstream (D436, D440)", () => {
   });
 
   it("drops an avatar that is gone or has no front", async () => {
-    vi.mocked(getScriptPresenterSource).mockResolvedValue(null);
+    vi.mocked(getScriptAvatarSources).mockResolvedValue([]);
     vi.mocked(getUpstreamOutputs).mockResolvedValue([avatarNode("av-1"), fileNode] as never);
     vi.mocked(getAvatar).mockResolvedValue(null);
     expect((await getImageGenUpstream("ig-1")).map((u) => u.nodeId)).toEqual(["f1"]);
@@ -243,7 +304,7 @@ describe("getImageGenUpstream (D436, D440)", () => {
   });
 
   it("adds an avatar wired into its Prompt after its own inputs", async () => {
-    vi.mocked(getScriptPresenterSource).mockResolvedValue(null);
+    vi.mocked(getScriptAvatarSources).mockResolvedValue([]);
     vi.mocked(getUpstreamOutputs).mockImplementation(async (id: string) => (id === "p1"
       ? [avatarNode("av-2")]
       : [{ nodeId: "p1", type: "prompt", activeOutput: "A mug", versionId: "pv1", data: {} }, fileNode]) as never);

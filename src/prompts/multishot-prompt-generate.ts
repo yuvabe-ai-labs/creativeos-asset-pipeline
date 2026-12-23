@@ -70,7 +70,11 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 // @27 (D636): from the food eval: hand steps without entering or withdrawing unless asked, the shot
 //     text's order kept, and no dropping a food step from a speaking beat.
 // @28 (D637): what the shot picture already shows is the starting state, never added as a step.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@28";
+// @29 (D652): a shot whose camera the operator chose gets no camera from the writer (code adds it).
+// @30 (D687): LINES replaces VOICEOVER: lines are placed by id in each beat's speech, with who they
+//     are said to, on or off camera, and who listens; the writer never writes them or picks a speaker.
+// @31 (D692): a line's "to" is the one the script gives it.
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@34";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -123,7 +127,7 @@ order is followed only by writing it into every beat it touches:
   through concrete choices of camera move, framing, lens, light and pace, never only by repeating
   its word.
 - An order you cannot carry out (it contradicts a shot, or needs a picture that is not attached):
-  follow as much of it as you can, and say what you could not in your notes.`;
+  follow as much of it as you can, and note it only if the operator must change something.`;
 
 /**
  * D442 — the operator's "Rules for every shot", and the end of the writer's look block. Its light,
@@ -206,6 +210,8 @@ Add only what a shot leaves open and the video model needs:
 - A camera and framing when the shot gives none: a steady frame or one slow, simple move. Vary shot
   size between neighbouring beats so each cut reads as a cut. Write handheld only when an input
   asks for it. A camera note in the production notes belongs only to the shot it describes.
+  When the operator has chosen a shot's camera, it is added to that beat for you: write no camera
+  move, framing change or zoom in that beat, and no other camera for it.
 - Contact with the ground in a few words where something could float ("feet on the floor", "the
   bottle on the counter").
 - The names of referenced products and people (see REFERENCES).
@@ -240,15 +246,37 @@ LEAVE OUT
  * marked on-screen (a named speaker) or narrator. The old shared rule spoke of lines on a shot, which
  * no shot carries any more. Multishot's own; the single-shot prompts keep VO_PERFORMANCE_RULES.
  */
-export const MULTISHOT_VOICEOVER = `VOICEOVER
-When a voiceover is given, it plays over the whole sequence, and its exact words are added to the
-prompt after you write. Never write, quote or paraphrase them, and never describe a voice.
-- A line spoken on screen by a named person: in the beats that person is in, keep their face visible,
-  nothing covering the mouth, no fast head turns. They face the camera unless the direction or the
-  shot text says where they look (at another person, at the product, "no one looks at the camera");
-  then they look there.
-- A narrator line: nobody on screen speaks, mouths words or addresses the camera.
-With no voiceover, nobody speaks to camera unless the shot text says so.`;
+export const MULTISHOT_LINES = `LINES
+When lines are given, place each one in the shot where it is said, in that beat's speech. Never
+write, quote or paraphrase a line's words in a beat's text, and never describe a voice: code adds
+the words and the voice after you write.
+- lineId: every line exactly once, in the order given. A line too long for its shot goes in the shot
+  where it starts.
+- to: who it is said to: a person's handle, "camera" when it is said to the viewer, "nobody" for a
+  narrator line or a thought. When the line says who it is said to ("to @kuber", "to camera"), use that.
+- onScreen: true only when the speaker is seen saying it in that shot, so the speaker must be on
+  screen there. A narrator line is always false, and so is a line from someone not on screen in that shot.
+- delivery: a few words on how it is said ("cuts in, friendly"), from the line's own delivery and the moment.
+- gesture: one gesture tied to a word of the line ("open palm on 'apt'"), or "".
+- listeners: each other person on screen in that shot while the line is said, with one small
+  reaction ("smiles at Ram", "nods"), or "" when they only listen. A person reacts at most once in a
+  shot. Never the speaker.
+Two people never speak at once: one line ends before the next starts.
+A beat's text is action only. In a shot with an on-camera line, say where each person starts, and
+let them move as people do in that moment: they shift, gesture, step closer, turn to whoever is
+talking, and walk in or out when the shot says so. Never a speaker with their back to the camera; a
+mirror or screen the shot relies on is in the frame. While someone speaks, their face can be read from
+the camera, nothing covering the mouth. A speaker looks at who the line is said to,
+the camera only when it is said to "camera", unless the direction or the shot text says where they
+look (at the product, "no one looks at the camera"); then they look there. Nobody turns to the camera
+unless the shot says so. In a shot where every line is heard off-screen, nobody on screen talks,
+mouths words or addresses the camera.
+A voiceover given without line ids plays over the whole sequence, and its exact words are added after
+you write. Never write, quote or paraphrase them. In such a voiceover,
+a line spoken on screen by a named person: the face rules above hold, and
+they face the camera unless the direction or the shot text says where they look.
+A narrator line: nobody on screen speaks, mouths words or addresses the camera.
+With no lines and no voiceover, nobody speaks to camera unless the shot text says so.`;
 
 /**
  * How to READ the attached reference images and write each role. Per D233 the writer never writes a token;
@@ -362,11 +390,15 @@ same thing. Never leave a beat without a mention only because there are several 
 /** Omni's copy. */
 export const REFERENCE_IDENTIFICATION_BLOCK = referenceIdentificationBlock("timecode");
 
-/** D615 — the writer says what it could not decide, instead of guessing silently. */
+/** D615 — the writer says what it could not decide, instead of guessing silently. D695 — only what
+ *  the operator must act on; never a report of a rule it followed or a conflict it settled. */
 export const MULTISHOT_NOTES = `YOUR NOTES
-Return short notes for the operator, one line each, only for what they must check: a shot you could
-not tie to one product or person, a shot whose text does not fit its length or a length limit, an
-input you could not follow and why. Return no notes when there is nothing to check.`;
+A note is for something the operator must fix before generating, because the take would be wrong
+without it: a shot you could not tie to one product or person, a shot whose words do not fit its
+length or a length limit, an order you could not carry out at all (a picture it needs is not
+attached). One short line each, saying what to change.
+Never note what you did by the rules: something kept out of view, a conflict you settled by the order
+above, a choice you made, or what went well. Most plans need no notes; then return none.`;
 
 /**
  * D615 — the hype words the writer must not ADD. The single-shot prompts keep the bare list; here a
@@ -385,7 +417,7 @@ export function multishotCore(modelRules: string, format: "timecode" | "triple")
     MULTISHOT_SHOT_TEXT_CONTRACT,
     modelRules,
     MULTISHOT_SHARED_CRAFT,
-    MULTISHOT_VOICEOVER,
+    MULTISHOT_LINES,
     referenceIdentificationBlock(format),
     MULTISHOT_NOTES,
     MULTISHOT_AVOID,
@@ -495,7 +527,7 @@ export const MULTISHOT_PLAN_SCHEMA = {
     notes: {
       type: "array",
       description:
-        "Fill this LAST. Short notes for the operator, one line each, only for what they must check (see YOUR NOTES). Empty when there is nothing to check.",
+        "Fill this LAST. Short notes for the operator, one line each, only for what they must fix before generating (see YOUR NOTES). Never a report of a rule followed. Usually empty.",
       items: { type: "string" },
     },
   },
@@ -521,6 +553,41 @@ function mentionsSchema(handles: string[]): Record<string, unknown> {
         ref: { type: "string", enum: handles, description: "The handle shown with the picture." },
         role: { type: "string", enum: [...MENTION_ROLES], description: "thing, moment or shot (see MENTIONS)." },
         phrase: { type: "string", description: "Copied exactly from this beat's text. For a thing: its name or noun. For a moment: the words describing that moment, at most 12. For a shot: \"\"." },
+      },
+    },
+  };
+}
+
+/** D687 — this write's line ids and the handles of the people in the clip. */
+export type SpeechChoices = { lineIds: string[]; people: string[] };
+
+/** D687 — one beat's speech, held to this write's line ids and the clip's people (see LINES). */
+function speechSchema(speech: SpeechChoices): Record<string, unknown> {
+  const listener = {
+    type: "object",
+    additionalProperties: false,
+    required: ["who", "does"],
+    properties: {
+      who: { type: "string", enum: speech.people.length > 0 ? speech.people : [""], description: "The listener's handle." },
+      does: { type: "string", description: "One small reaction (\"smiles at Ram\", \"nods\"), or \"\" when they only listen." },
+    },
+  };
+  return {
+    type: "array",
+    description: "Fill AFTER the mentions. The lines said in this shot, in the order they are said (see LINES).",
+    items: {
+      type: "object",
+      additionalProperties: false,
+      required: ["lineId", "to", "onScreen", "delivery", "gesture", "listeners"],
+      properties: {
+        lineId: { type: "string", enum: speech.lineIds },
+        to: { type: "string", enum: [...speech.people, "camera", "nobody"], description: "Who it is said to." },
+        onScreen: { type: "boolean", description: "True only when the speaker is seen saying it in this shot." },
+        delivery: { type: "string", description: "A few words on how it is said." },
+        gesture: { type: "string", description: "One gesture tied to a word of the line, or \"\"." },
+        listeners: speech.people.length > 0
+          ? { type: "array", items: listener }
+          : { type: "array", maxItems: 0, description: "Nobody is in the clip: always empty.", items: listener },
       },
     },
   };
@@ -554,10 +621,16 @@ function mentionsSchema(handles: string[]): Record<string, unknown> {
  * Cut counts are small (Kling caps at 6, Seedance's 30s ladder at ~30), comfortably inside strict
  * mode's enum limits.
  */
-export function planSchemaForCuts(cutIds: string[], handles: string[]): Record<string, unknown> {
+export function planSchemaForCuts(
+  cutIds: string[],
+  handles: string[],
+  speech?: SpeechChoices,
+): Record<string, unknown> {
   const beats = MULTISHOT_PLAN_SCHEMA.properties.beats;
   const item = beats.items;
   const cutId = cutIds.length === 0 ? item.properties.cutId : { ...item.properties.cutId, enum: cutIds };
+  // D687 — speech only when this write has lines: a write without them keeps the schema it had.
+  const spoken = speech && speech.lineIds.length > 0;
   return {
     ...MULTISHOT_PLAN_SCHEMA,
     properties: {
@@ -566,11 +639,12 @@ export function planSchemaForCuts(cutIds: string[], handles: string[]): Record<s
         ...beats,
         items: {
           ...item,
-          required: ["cutId", "text", "mentions"],
+          required: spoken ? ["cutId", "text", "mentions", "speech"] : ["cutId", "text", "mentions"],
           properties: {
             cutId,
             text: item.properties.text,
             mentions: mentionsSchema(handles),
+            ...(spoken ? { speech: speechSchema(speech) } : {}),
           },
         },
       },
@@ -625,7 +699,8 @@ export function refineInstruction(args: {
   const { scope, cutId, note } = args;
   // D442 — only the beats travel: the rules are the operator's and reach the writer in their own
   // block of the user turn, so they are never something it is asked to copy back.
-  const plan = { beats: args.plan.beats };
+  // D652 — text only: a shot's camera reaches the writer in the shot list, not as a field to copy.
+  const plan = { beats: args.plan.beats.map((b) => ({ cutId: b.cutId, text: b.text })) };
 
   if (scope === "all") {
     const trimmed = note.trim();

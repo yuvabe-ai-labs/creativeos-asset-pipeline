@@ -144,7 +144,7 @@ ${settleAnswers("the first things your draft leaves empty, reading the script fr
 
 const edit = `The person asked for a change to the script or its notes. Return the smallest list of operations that does exactly what they asked and nothing else: every shot, line and field an operation does not name stays exactly as it is. Address shots and people by the ids in the script.
 Operations (fields an operation does not use are null):
-- set_field: path and value, for one field. Paths: header.<title|format|region|postDate|theme|aspect|targetLength|production|reelNumber>, context.<purpose|settingAndCamera|disclaimers|howItsMade>, context.watchOuts.<index>, cast.<id>.<name|description|manner>, scriptType ("Founder-led", or "" when it is none), shots.<id>.<beat|visual|vo|onScreenText|lengthSeconds>, notes.brief.
+- set_field: path and value, for one field. Paths: header.<title|format|region|postDate|theme|aspect|targetLength|production|reelNumber>, context.<purpose|settingAndCamera|disclaimers|howItsMade>, context.watchOuts.<index>, cast.<id>.<name|description|manner|look|voice>, scriptType ("Founder-led", or "" when it is none), shots.<id>.<beat|visual|vo|onScreenText|lengthSeconds>, notes.brief.
 - update_shot: shotId and shot, to rewrite one shot. Every shot you write carries its voSpeaker: ${voSpeakerRule}
 - insert_shot: afterShotId (null for the very start) and shot.
 - remove_shot: shotId.

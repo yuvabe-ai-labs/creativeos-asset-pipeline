@@ -8,7 +8,7 @@ import type { GenerateState, ScriptNotes } from "./schema";
 
 const HEADER_TEXT = ["title", "format", "region", "postDate", "theme", "aspect", "targetLength", "production"] as const;
 const CONTEXT_TEXT = ["purpose", "settingAndCamera", "disclaimers", "howItsMade"] as const;
-const CAST_TEXT = ["name", "description", "manner"] as const;
+const CAST_TEXT = ["name", "description", "manner", "look", "voice"] as const;
 const SHOT_TEXT = ["beat", "visual", "vo", "onScreenText", "lengthSeconds"] as const;
 type HeaderText = (typeof HEADER_TEXT)[number];
 type ContextText = (typeof CONTEXT_TEXT)[number];

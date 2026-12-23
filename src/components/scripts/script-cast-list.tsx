@@ -47,6 +47,18 @@ export function ScriptCastList({
                     <ScriptText path={`cast.${c.id}.manner`} value={c.manner ?? ""} placeholder="How they sit, move and speak…" />
                   </p>
                 )}
+                {(c.look || edit) && (
+                  <p className="text-sm text-muted-foreground">
+                    <span className="text-foreground">In a shot: </span>
+                    <ScriptText path={`cast.${c.id}.look`} value={c.look ?? ""} placeholder="What tells them apart: hair, clothes, glasses…" />
+                  </p>
+                )}
+                {(c.voice || edit) && (
+                  <p className="text-sm text-muted-foreground">
+                    <span className="text-foreground">Voice: </span>
+                    <ScriptText path={`cast.${c.id}.voice`} value={c.voice ?? ""} placeholder="How they sound: age, accent, background…" />
+                  </p>
+                )}
                 {edit?.castControl ? edit.castControl(c) : !c.avatarId && <span className="text-xs text-muted-foreground">No avatar yet</span>}
               </div>
               {extra ? <div className="basis-full">{extra}</div> : null}

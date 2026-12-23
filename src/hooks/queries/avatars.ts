@@ -1,6 +1,7 @@
 "use client";
 
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
+import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { avatarsService } from "@/services/avatars.service";
 import { isNotFound } from "@/services/read-json";
 import type { Avatar, VoicePreview } from "@/lib/avatars/schema";
@@ -14,6 +15,19 @@ export const avatarKeys = {
   voicePreview: (clientId: string, avatarId: string) =>
     [...avatarKeys.all(clientId), "voice-preview", avatarId] as const,
 };
+
+/** Put an avatar the server just returned into its cached detail, so every reader of that avatar
+ *  (the canvas's faces, a script's people) shows the change without a refetch; lists are refreshed. */
+export function useStoreAvatar(clientId: string) {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (avatar: Avatar) => {
+      queryClient.setQueryData(avatarKeys.detail(clientId, avatar.id), avatar);
+      void queryClient.invalidateQueries({ queryKey: avatarKeys.list(clientId) });
+    },
+    [queryClient, clientId],
+  );
+}
 
 /** D436 — avatars the cache already holds, by id, without fetching: a reader that mounts once per
  *  node (performance rule 1) sees what the canvas's Avatar nodes loaded, and updates with them. */
@@ -31,6 +45,30 @@ export function useCachedAvatars(clientId: string, avatarIds: readonly string[])
   return new Map(
     results.flatMap((r, i) => (r.data ? [[avatarIds[i], r.data] as const] : [])),
   );
+}
+
+/** D687 — several avatars by id, each its own cached detail (the same key and rules as `useAvatar`),
+ *  so a canvas makes one request per distinct avatar, never one per node. Missing ones are left out.
+ *  Pass a stable `ids` array: the Map is rebuilt only when it or a result changes. */
+export function useAvatarsById(clientId: string, ids: readonly string[]): Map<string, Avatar> {
+  const queryClient = useQueryClient();
+  const combine = useCallback(
+    (results: UseQueryResult<Avatar>[]) =>
+      new Map(results.flatMap((r, i) => (r.data ? [[ids[i], r.data] as const] : []))),
+    [ids],
+  );
+  return useQueries({
+    queries: ids.map((avatarId) => ({
+      queryKey: avatarKeys.detail(clientId, avatarId),
+      queryFn: () => avatarsService.get(clientId, avatarId),
+      enabled: Boolean(clientId && avatarId),
+      initialData: () =>
+        queryClient.getQueryData<Avatar[]>(avatarKeys.list(clientId))?.find((a) => a.id === avatarId),
+      initialDataUpdatedAt: () => queryClient.getQueryState(avatarKeys.list(clientId))?.dataUpdatedAt,
+      retry: (failures: number, error: unknown) => !isNotFound(error) && failures < 1,
+    })),
+    combine,
+  });
 }
 
 /** The client's avatars, drafts included. The list is edited in the Avatar Studio, a different
