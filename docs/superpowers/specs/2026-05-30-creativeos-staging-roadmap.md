@@ -11364,3 +11364,13 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Rejected.** A table of its own for clips (a second clip state and a second stuck-clip rule beside the canvas's). A hidden canvas per reel (reverses D665; hidden canvases would have to be kept out of every list, count, lock and autosave).
 
 **Originated →** `2026-12-22-template-reels-make-it-design.md`; plan `2026-12-22-template-reels-4-make-it.md`, Task 1.
+
+### D712 — An avatar created from a reel is counted in the reel's credits only *(recorded 2026-12-23; refines D706, and D654 "Avatar credits are a brand total")*
+
+**Decision.** The run that makes an avatar from a template reel's Make it row shows in that reel's "credits so far" and nowhere else. It is left out of the brand's avatar total on the Avatars page and out of the avatar's own figure in its studio. The avatar itself is still kept in the brand's avatars. Later runs on that avatar (an edit, a profile sheet, a voice preview) are the avatar's, and count there as before.
+
+**Why.** Cyril chose it on 2026-12-23. This run is the only one with two owners (the avatar and the reel), and the Avatars total (D654), which arrived on staging while slice 4 was local, counted it a second time on screen. It was charged once; a person adding the two totals would have read it as two charges. Both avatar figures follow the same rule so the brand total stays the sum of its avatars.
+
+**Rejected.** Showing it in both places (reads as charged twice). Counting it under avatars only (the reel's cost line would then miss part of what making that reel cost).
+
+**Originated →** the merge of `feat/template-reels` into staging, 2026-12-23.

@@ -482,10 +482,13 @@ Files, by place:
 
 ### Calls made while building, that the spec did not pin (for Cyril to confirm or correct)
 
-- **Create avatar has a new sentence the spec does not have; confirm or reword it:** "The avatar's
+- **Create avatar's new sentence is kept as written (Cyril, 2026-12-23):** "The avatar's
   picture was made and charged, but could not be set. Open it in Avatars to use it." It shows when
   the paid picture was made but saving it on the avatar failed; the avatar is kept. A credit-limit
   refusal shows its own message, not "could not make the avatar".
+- **An avatar created from a reel is counted in the reel's credits only (Cyril, 2026-12-23, D712).**
+  Its run is left out of the Avatars page's brand total and out of the avatar's own figure. Built
+  after the merge; see "Slice 4: where it stands" for whether it is pushed.
 - **A clip whose run is still running after 70 minutes reads as failed**, with "This clip stopped.
   Nothing was charged. Try again." This covers a run that died before it reserved anything, which
   the stuck-video sweep can't see; without it the reel would stay locked. (The provider's own limit
