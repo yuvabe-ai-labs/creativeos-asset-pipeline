@@ -74,7 +74,7 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 // @30 (D686): LINES replaces VOICEOVER: lines are placed by id in each beat's speech, with who they
 //     are said to, on or off camera, and who listens; the writer never writes them or picks a speaker.
 // @31 (D691): a line's "to" is the one the script gives it.
-export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@31";
+export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@32";
 
 /**
  * D615 — the multishot writer's shared core, used whole by every model's writer (Omni, Kling,
@@ -258,17 +258,22 @@ the words and the voice after you write.
   screen there. A narrator line is always false, and so is a line from someone not on screen in that shot.
 - delivery: a few words on how it is said ("cuts in, friendly"), from the line's own delivery and the moment.
 - gesture: one gesture tied to a word of the line ("open palm on 'apt'"), or "".
-- listeners: each other person on screen in that shot while the line is said, with what they do
-  ("turns to Ram, mouth closed"). Never the speaker.
+- listeners: each other person on screen in that shot while the line is said, with one small
+  reaction ("smiles at Ram", "nods"), or "" when they only listen. A person reacts at most once in a
+  shot. Never the speaker, never a turn of the head for every line.
 Two people never speak at once: one line ends before the next starts.
-A beat's text is action only. In a shot where a line is said on camera, keep the speaker's face
-visible, nothing covering the mouth, no fast head turns. They look at who the line is said to, the
-camera only when it is said to "camera", unless the direction or the shot text says where they look
-(at the product, "no one looks at the camera"); then they look there. In a shot where every line is
-heard off-screen, nobody on screen talks, mouths words or addresses the camera.
+A beat's text is action only. In a shot with an on-camera line, say once where each person stands,
+and place everyone so their face is open to the camera (front or three-quarter), never a speaker with
+their back to it; a mirror or screen the shot relies on is in the frame. Keep the speaker's face
+visible, nothing covering the mouth, no fast head turns. A speaker looks at who the line is said to,
+at the camera only when it is said to "camera", unless the direction or the shot text says where they
+look (at the product, "no one looks at the camera"); then they look there. Nobody leaves their place
+or turns to the camera unless the shot says so. In a shot where every line is heard off-screen,
+nobody on screen talks, mouths words or addresses the camera.
 A voiceover given without line ids plays over the whole sequence, and its exact words are added after
-you write. Never write, quote or paraphrase them. A line spoken on screen by a named person: the face
-rules above hold, and they face the camera unless the direction or the shot text says where they look.
+you write. Never write, quote or paraphrase them. In such a voiceover,
+a line spoken on screen by a named person: the face rules above hold, and
+they face the camera unless the direction or the shot text says where they look.
 A narrator line: nobody on screen speaks, mouths words or addresses the camera.
 With no lines and no voiceover, nobody speaks to camera unless the shot text says so.`;
 
@@ -559,7 +564,7 @@ function speechSchema(speech: SpeechChoices): Record<string, unknown> {
     required: ["who", "does"],
     properties: {
       who: { type: "string", enum: speech.people.length > 0 ? speech.people : [""], description: "The listener's handle." },
-      does: { type: "string", description: "What they do while the line is said: \"turns to Ram, mouth closed\"." },
+      does: { type: "string", description: "One small reaction (\"smiles at Ram\", \"nods\"), or \"\" when they only listen." },
     },
   };
   return {

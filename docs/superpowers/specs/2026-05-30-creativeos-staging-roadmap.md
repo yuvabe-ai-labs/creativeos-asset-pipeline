@@ -11028,6 +11028,21 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Rejected.** Adding `to` to the script parse: a model would read again what code can read exactly from the saved script, and canvases already made would need a new parse. Cropping every GPT image to the asked aspect: changes every image node, not only panels.
 
 **Originated →** operator QA on Reel 10 (The Only Fix, dev), 2026-12-23.
+### D692 — A shot with several lines says when each is said; listeners react once, without "mouth closed" *(recorded 2026-12-23; refines D686, D687, D691)*
+
+**Decision.**
+- **Timing.** A shot with two or more lines gives each line its time inside the shot ("3–5.5 s into the shot: …"), sized at 3 words a second plus half a second, from 0.5 s (1 s in a silent shot), with up to 2 s left at the end. A shot with an on-camera line then ends with "no more words; they react without speaking". The sound rule for such a prompt says each line is said once, at its time (`TIMED_SPEECH_TIMING`), instead of "speaking starts within the first second". A shot with one line is unchanged.
+- **Listeners.** One sentence a shot: "While one person speaks, the others are quiet and react naturally (a glance, a smile, a nod)." "Only X's lips move" stays. A listener's reaction is said at most once a shot, and only when it is an action; a look, a turn or a closed mouth is dropped. Anyone in the shot the lines do not name is named once with their picture ("Also in the shot: …").
+- **Staging.** The writer says once where each person stands, places everyone open to the camera, never a speaker with their back to it, and frames any mirror the shot relies on. A listener gets at most one small reaction a shot. The "face the camera" default holds only for a voiceover sent without line ids. HappyWan's writer: a beat with on-camera lines has the exchange as its action; nobody leaves their place.
+- **Quoted lines.** Code takes any line the writer quoted out of a beat's text (`withoutQuotedLines`); other quotes stay.
+- **Voices.** A voice is how someone sounds; mood and manner words are dropped from it (`voiceWithoutMood`), and the portrait prompt no longer asks for tone.
+- Prompt ids: generate@32, kling@30, seedance@28, the fal writers @5, cast-portrait@3.
+
+**Why.** A frame-by-frame review of Reel 11 (three people): "mouth closed" six times in one shot came out as frozen smiles, and a listener's turn on every line as the group turning at once. With no times, Omni said its lines in the first seconds, then had the last one said twice, the first time by the wrong person. A speaker stood with his back to the camera, facing a mirror that was not in frame. HappyWan turned a person twice and lined everyone up facing the lens.
+
+**Rejected.** A separate "Voices:" line per prompt: the voice already goes in at the first time the person speaks. Times on a single-line shot: "starts within the first second" was tuned for it and works.
+
+**Originated →** operator QA and a prompt review of Reel 11 (The Only Fix, dev), 2026-12-23.
 ### D652 — A Multishot shot can carry a chosen camera move, added to its beat by code in the same words for every model *(recorded 2026-12-16; refines D24, D263, D458, D615)*
 
 **Decision.** Each shot in the Multishot Prompt node's breakup view has a Camera chip. It opens the Motion Prompt node's own picker (`CameraSelect`) and shows the chosen move as a pill with a clear button. The choice is stored on the beat (`MultishotBeat.camera`, a `VIDEO_CONTROLS` camera value), never in its text.

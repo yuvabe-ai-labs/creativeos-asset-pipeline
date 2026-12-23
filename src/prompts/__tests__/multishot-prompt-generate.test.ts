@@ -387,8 +387,15 @@ describe("voiceover (D615)", () => {
   // operator wanted no one looking at the camera; the speaker rule turned her to the lens anyway.
   it.each(writers)("%s: a speaker looks where the direction or shot text says", (_, system) => {
     expect(system).toMatch(/they face the camera unless the direction or the shot text says where they look/);
-    expect(system).toMatch(/the\s+camera only when it is said to "camera", unless the direction or the shot text says where they look/);
+    expect(system).toMatch(/the\s+camera only when it is said to "camera", unless the direction or the shot text says where they\s+look/);
     expect(system).not.toMatch(/keep their face visible\s+and toward the camera/);
+  });
+
+  // D692 — a speaker with their back to the camera, and a listener turning on every line.
+  it.each(writers)("%s: places everyone open to the camera and keeps listeners to one reaction", (_, system) => {
+    expect(system).toMatch(/never a speaker with\s+their back to it/);
+    expect(system).toMatch(/A person reacts at most once in a\s+shot/);
+    expect(system).not.toMatch(/mouth closed/);
   });
 });
 
@@ -478,9 +485,9 @@ describe("each model's own rules (D615)", () => {
   });
 
   it("bumps every prompt id", () => {
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@31");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@29");
-    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@27");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@32");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@30");
+    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@28");
   });
 });
 
@@ -494,7 +501,7 @@ describe("D619 mentions", () => {
       expect(s).toContain("never linked to the name of a person in the shot");
     }
     expect(referenceIdentificationBlock("timecode")).toContain("never a pronoun");
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@31");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@32");
   });
 
   it("holds each mention to the attached handles, after the text", () => {

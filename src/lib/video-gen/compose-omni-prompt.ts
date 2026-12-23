@@ -1,5 +1,5 @@
 import { avoidClause } from "./providers/avoid-clause";
-import { isSilentShotPrompt } from "@/lib/dialogue/render";
+import { hasTimedLines, isSilentShotPrompt } from "@/lib/dialogue/render";
 import type { OmniInputPlan } from "./plan-omni-input";
 
 /**
@@ -43,8 +43,12 @@ export const SPEECH_TIMING = "Speaking starts within the first second and every 
 /** D687 — a silent shot keeps its first second quiet, so its timing says only when lines end. */
 export const SILENT_SPEECH_TIMING = "Every line is finished before the clip ends; no line is cut off.";
 
+/** D692 — lines given their own times in a shot: each is said once, in its time. */
+export const TIMED_SPEECH_TIMING = "Each line is said once, at its given time, and finished before the clip ends; no line is cut off or repeated.";
+
 /** The timing sentence for this prompt's lines. */
 export function speechTiming(prompt: string): string {
+  if (hasTimedLines(prompt)) return TIMED_SPEECH_TIMING;
   return isSilentShotPrompt(prompt) ? SILENT_SPEECH_TIMING : SPEECH_TIMING;
 }
 

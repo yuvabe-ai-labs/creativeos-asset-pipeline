@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { shotSpeech, isSilentShotPrompt, SILENT_SHOT_OPENING } from "../render";
+import { shotSpeech, isSilentShotPrompt, SILENT_SHOT_OPENING, lineSlots, hasTimedLines, withoutQuotedLines } from "../render";
 import type { PlacedLine, StoredLine, StoredPerson } from "../types";
 
 const people: StoredPerson[] = [
@@ -15,15 +15,33 @@ const entry = (lineId: string, over: Partial<PlacedLine> = {}): PlacedLine =>
   ({ lineId, to: "nobody", onScreen: true, delivery: "", gesture: "", listeners: [], runsInto: null, ...over });
 
 describe("shotSpeech (D686, D687)", () => {
-  it("writes an on-camera line in the tested form, with picture, look, voice, listener and closed mouths", () => {
+  it("writes an on-camera line in the tested form, with picture, look, voice, and one sentence for the listeners", () => {
     const text = shotSpeech({
-      beat: { cutId: "c1", people: ["ramya", "ram"], speech: [entry("L1", { to: "ram", delivery: "warm and quick", gesture: "open palm on 'apt'", listeners: [{ who: "ram", does: "turns to her" }] })] },
+      beat: { cutId: "c1", people: ["ramya", "ram"], speech: [entry("L1", { to: "ram", delivery: "warm and quick", gesture: "open palm on 'apt'", listeners: [{ who: "ram", does: "smiles, mouth closed" }] })] },
       prevBeat: null, lines, people,
     });
     expect(text).toBe(
       "Ramya (@[Ramya](n1), the woman in the pink kurta; voice: woman, 30s, Tamil accent) says on camera to Ram (@[Ram](n2), the man in the navy t-shirt), warm and quick: \"This one is apt!\" " +
-      "Only Ramya's lips move. Ramya's gesture: open palm on 'apt'. Ram listens: turns to her, mouth closed.",
+      "Only Ramya's lips move. Ramya's gesture: open palm on 'apt'. Ram smiles. " +
+      "While one person speaks, the others are quiet and react naturally (a glance, a smile, a nod).",
     );
+  });
+
+  // D692 — a closed mouth and a head turn on every line played as frozen smiles and a group turn.
+  it("never says a closed mouth or a turn for a listener, and gives each listener one reaction a shot", () => {
+    const text = shotSpeech({
+      beat: { cutId: "c1", people: ["ramya", "ram"], speech: [
+        entry("L1", { to: "ram", listeners: [{ who: "ram", does: "turns toward Ramya" }] }),
+        entry("L3", { to: "ramya", listeners: [{ who: "ramya", does: "laughs" }] }),
+        entry("L1", { to: "ram", listeners: [{ who: "ram", does: "grins" }, { who: "ram", does: "shrugs" }] }),
+      ] },
+      prevBeat: null, lines, people,
+    });
+    expect(text).not.toMatch(/mouth closed|listens|turns toward/);
+    expect(text).toContain("Ramya laughs.");
+    expect(text.match(/Ram grins\./g)).toHaveLength(1);
+    expect(text).not.toContain("shrugs");
+    expect(text.match(/react naturally/g)).toHaveLength(1);
   });
 
   it("runs a capitalised delivery on in lower case, and drops a voice's closing full stop", () => {
@@ -46,9 +64,10 @@ describe("shotSpeech (D686, D687)", () => {
     expect(text).toBe("Ramya (@[Ramya](n1), the woman in the pink kurta) says on camera straight to the camera, in the voice of @Audio 1: \"This one is apt!\" Only Ramya's lips move.");
   });
 
-  it("closes the mouth of everyone else on screen who is not listed as a listener", () => {
+  it("still names, with their picture, everyone else on screen the lines do not name", () => {
     const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya", "ram"], speech: [entry("L1", { to: "camera" })] }, prevBeat: null, lines, people });
-    expect(text).toContain("Ram (@[Ram](n2), the man in the navy t-shirt) stays silent, mouth closed.");
+    expect(text).toContain("Also in the shot: Ram (@[Ram](n2), the man in the navy t-shirt).");
+    expect(text).not.toContain("mouth closed");
   });
 
   it("sends a line heard over a shot with people in it as a silent shot, with no name or reference on the voice", () => {
@@ -105,11 +124,68 @@ describe("shotSpeech, short form (D687)", () => {
   it("names the person spoken to with their picture only", () => {
     const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya", "ram"], speech: [entry("L1", { to: "ram", listeners: [{ who: "ram", does: "nods" }] })] }, prevBeat: null, lines, people, short: true });
     expect(text).toContain("says on camera to Ram (@[Ram](n2)):");
-    expect(text).toContain("Ram listens: nods, mouth closed.");
+    expect(text).not.toContain("nods");
     expect(text).not.toContain("navy t-shirt");
   });
-  it("closes everyone else's mouth in one sentence", () => {
+  it("keeps everyone else quiet in one sentence", () => {
     const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya", "ram"], speech: [entry("L1", { to: "camera" })] }, prevBeat: null, lines, people, short: true });
-    expect(text.endsWith("Only Ramya's lips move. Everyone else stays silent, mouth closed.")).toBe(true);
+    expect(text.endsWith("Only Ramya's lips move. Also in the shot: Ram (@[Ram](n2)). While one speaks, the others stay quiet and react naturally.")).toBe(true);
+  });
+});
+
+// D692 — with no times, a model crowded the lines at the start, said the last one again to fill the
+// clip, or ended on a frozen grin.
+describe("when each line is said (D692)", () => {
+  it("gives each line a slot sized to its words, in order, inside the shot", () => {
+    const { slots, rest } = lineSlots(["Bro, you're shinier than the mirror.", "That's not sweat. That's my face by noon.", "Then stop washing it with soap."], 12);
+    expect(slots).toHaveLength(3);
+    for (const [i, [a, b]] of slots.entries()) {
+      expect(b).toBeGreaterThan(a);
+      if (i > 0) expect(a).toBeGreaterThanOrEqual(slots[i - 1][1]);
+    }
+    expect(slots[0][0]).toBe(0.5);
+    expect(slots.at(-1)![1]).toBeLessThanOrEqual(12);
+    expect(rest).toBeGreaterThanOrEqual(1.5);
+  });
+
+  it("squeezes the slots into a short shot", () => {
+    const { slots } = lineSlots(["one two three four five six seven eight nine ten", "one two three four five six seven eight nine ten"], 4);
+    expect(slots.at(-1)![1]).toBeLessThanOrEqual(4);
+  });
+
+  it("times a shot of two or more lines and ends it without words", () => {
+    const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya", "ram"], speech: [entry("L1", { to: "ram" }), entry("L3", { to: "ramya" })] }, prevBeat: null, lines, people, seconds: 8 });
+    expect(text).toMatch(/^0\.5–\d+(\.5)? s into the shot: Ramya/);
+    expect(text).toMatch(/ s into the shot: Ram \(/);
+    expect(text).toMatch(/–8 s into the shot: no more words; they react without speaking/);
+    expect(hasTimedLines(text)).toBe(true);
+  });
+
+  it("leaves a shot of one line untimed", () => {
+    const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya"], speech: [entry("L1", { to: "camera" })] }, prevBeat: null, lines, people, seconds: 8 });
+    expect(hasTimedLines(text)).toBe(false);
+  });
+
+  it("starts a silent shot's timed lines after the first second, with no ending for people who never spoke", () => {
+    const text = shotSpeech({ beat: { cutId: "c1", people: ["ram"], speech: [entry("L2", { onScreen: false }), entry("L3", { onScreen: false })] }, prevBeat: null, lines, people, seconds: 8 });
+    expect(text).toContain("1–");
+    expect(text).not.toContain("no more words");
+  });
+});
+
+describe("voices say how someone sounds, not their mood (D692)", () => {
+  it("drops the mood from a stored voice", () => {
+    const moody = people.map((p) => (p.castId === "ramya" ? { ...p, voice: "woman, 30s, Tamil accent, calm and assured" } : p));
+    const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya"], speech: [entry("L1", { to: "camera", delivery: "playful" })] }, prevBeat: null, lines, people: moody });
+    expect(text).toContain("voice: woman, 30s, Tamil accent)");
+    expect(text).not.toContain("calm");
+  });
+});
+
+describe("a beat never quotes a line itself (D692)", () => {
+  it("takes out a quoted line and keeps the action and any other quote", () => {
+    expect(withoutQuotedLines("Rohan turns to Shloka and asks “Okay, where's mine?” She points at the sign reading \"SALE\".", ["Okay, where is mine?", "Okay, where's mine?"]))
+      .toBe("Rohan turns to Shloka. She points at the sign reading \"SALE\".");
+    expect(withoutQuotedLines("Kuber lifts the tube: \"The Only Fix.\"", ["The Only Fix."])).toBe("Kuber lifts the tube.");
   });
 });
