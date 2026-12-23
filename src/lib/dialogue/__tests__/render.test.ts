@@ -23,7 +23,7 @@ describe("shotSpeech (D686, D687)", () => {
     expect(text).toBe(
       "Ramya (@[Ramya](n1), the woman in the pink kurta; voice: woman, 30s, Tamil accent) says on camera to Ram (@[Ram](n2), the man in the navy t-shirt), warm and quick: \"This one is apt!\" " +
       "Only Ramya's lips move. Ramya's gesture: open palm on 'apt'. Ram smiles. " +
-      "While one person speaks, the others are quiet and react naturally (a glance, a smile, a nod).",
+      "Everyone moves naturally throughout, shifting, gesturing and turning to whoever is talking; while one person speaks, the others are quiet and react (a glance, a smile, a nod).",
     );
   });
 
@@ -41,7 +41,7 @@ describe("shotSpeech (D686, D687)", () => {
     expect(text).toContain("Ramya laughs.");
     expect(text.match(/Ram grins\./g)).toHaveLength(1);
     expect(text).not.toContain("shrugs");
-    expect(text.match(/react naturally/g)).toHaveLength(1);
+    expect(text.match(/moves naturally/g)).toHaveLength(1);
   });
 
   it("runs a capitalised delivery on in lower case, and drops a voice's closing full stop", () => {
@@ -129,7 +129,7 @@ describe("shotSpeech, short form (D687)", () => {
   });
   it("keeps everyone else quiet in one sentence", () => {
     const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya", "ram"], speech: [entry("L1", { to: "camera" })] }, prevBeat: null, lines, people, short: true });
-    expect(text.endsWith("Only Ramya's lips move. Also in the shot: Ram (@[Ram](n2)). While one speaks, the others stay quiet and react naturally.")).toBe(true);
+    expect(text.endsWith("Only Ramya's lips move. Also in the shot: Ram (@[Ram](n2)). Everyone moves naturally; while one speaks, the others stay quiet and react.")).toBe(true);
   });
 });
 
@@ -157,7 +157,7 @@ describe("when each line is said (D692)", () => {
     const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya", "ram"], speech: [entry("L1", { to: "ram" }), entry("L3", { to: "ramya" })] }, prevBeat: null, lines, people, seconds: 8 });
     expect(text).toMatch(/^0\.5–\d+(\.5)? s into the shot: Ramya/);
     expect(text).toMatch(/ s into the shot: Ram \(/);
-    expect(text).toMatch(/–8 s into the shot: no more words; they react without speaking/);
+    expect(text).toMatch(/–8 s into the shot: no more words; they carry on naturally without speaking/);
     expect(hasTimedLines(text)).toBe(true);
   });
 

@@ -272,10 +272,10 @@ describe("the fal models in Multishot (D639)", async () => {
   });
 
   it("each has its own writer, and a plan is shared only with a model that reads it unchanged", () => {
-    expect(multishotPromptFor(KLING_4_MODEL_ID).id).toBe("multishot-prompt-kling-4@5");
-    expect(multishotPromptFor(HAPPY_WAN_MODEL_ID).id).toBe("multishot-prompt-happy-wan@5");
-    expect(multishotPromptFor(HAPPY_WAN_PRIME_MODEL_ID).id).toBe("multishot-prompt-happy-wan@5");
-    expect(multishotPromptFor(H3_MAX_MODEL_ID).id).toBe("multishot-prompt-h3@5");
+    expect(multishotPromptFor(KLING_4_MODEL_ID).id).toBe("multishot-prompt-kling-4@6");
+    expect(multishotPromptFor(HAPPY_WAN_MODEL_ID).id).toBe("multishot-prompt-happy-wan@6");
+    expect(multishotPromptFor(HAPPY_WAN_PRIME_MODEL_ID).id).toBe("multishot-prompt-happy-wan@6");
+    expect(multishotPromptFor(H3_MAX_MODEL_ID).id).toBe("multishot-prompt-h3@6");
     expect(multishotPromptFor(H3_MAX_MODEL_ID).system).toMatch(/Begin every beat after the first with "the camera cuts to"/);
     expect(multishotModelsSharingPlan(HAPPY_WAN_MODEL_ID)).toEqual([HAPPY_WAN_MODEL_ID, HAPPY_WAN_PRIME_MODEL_ID]);
     expect(multishotModelsSharingPlan(H3_MAX_MODEL_ID)).toEqual([H3_MAX_MODEL_ID]);

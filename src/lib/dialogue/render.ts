@@ -224,13 +224,15 @@ export function shotSpeech(args: {
       return p && !named.has(p.castId) ? [short ? brief(p) : cite(p, false)] : [];
     });
     if (unnamed.length > 0) parts.push(`Also in the shot: ${unnamed.join(", ")}.`);
+    // D692 — movement is the default: everyone moves as people do while talking. Only the mouths are
+    // held to the lines.
     parts.push(short
-      ? "While one speaks, the others stay quiet and react naturally."
-      : "While one person speaks, the others are quiet and react naturally (a glance, a smile, a nod).");
+      ? "Everyone moves naturally; while one speaks, the others stay quiet and react."
+      : "Everyone moves naturally throughout, shifting, gesturing and turning to whoever is talking; while one person speaks, the others are quiet and react (a glance, a smile, a nod).");
   }
   if (timed && onCamera && timed.rest >= 1 && args.seconds) {
     const end = timed.slots.at(-1)![1];
-    parts.push(`${secs(end)}–${secs(args.seconds)} s into the shot: no more words; they react without speaking (a laugh, a shrug).`);
+    parts.push(`${secs(end)}–${secs(args.seconds)} s into the shot: no more words; they carry on naturally without speaking (a laugh, a shrug, a step away).`);
   }
   return parts.join(" ");
 }

@@ -23,9 +23,9 @@ import { MULTISHOT_AUTHORING_MODEL } from "./video-prompt-generate";
 //     own CAMERA rule says so too).
 // @3 (D686): lines placed by id in each beat's speech (LINES), via the shared core.
 // @4 (D691): a line's "to" is the one the script gives it, via the shared core.
-export const MULTISHOT_KLING_4_PROMPT_ID = "multishot-prompt-kling-4@5";
-export const MULTISHOT_HAPPY_WAN_PROMPT_ID = "multishot-prompt-happy-wan@5";
-export const MULTISHOT_H3_PROMPT_ID = "multishot-prompt-h3@5";
+export const MULTISHOT_KLING_4_PROMPT_ID = "multishot-prompt-kling-4@6";
+export const MULTISHOT_HAPPY_WAN_PROMPT_ID = "multishot-prompt-happy-wan@6";
+export const MULTISHOT_H3_PROMPT_ID = "multishot-prompt-h3@6";
 
 const SAY_IT_POSITIVELY = `SAY IT POSITIVELY
 Write what should be seen, not what should not: "she is shown in profile while on the phone", not
@@ -51,8 +51,8 @@ HappyWan has no first frame: it builds every shot from the references and your w
 what the main person or object does in that shot, names the pictures in place ("the woman in
 @Image 1 lifts the jar from @Image 2"), and says where it happens when the shot moves somewhere new.
 One action per beat; the shots are the cuts. A beat with lines said on camera: the exchange is the
-action. Say where each person stands and give each at most one small action; nobody leaves their
-place or turns to the camera unless the shot says so.
+action. Say where each person starts and how they move through it, as people do while talking; nobody
+turns to the camera unless the shot says so.
 
 SOUND
 Never write dialogue, the voiceover, music or sound: the sound rules are added to the request.`;

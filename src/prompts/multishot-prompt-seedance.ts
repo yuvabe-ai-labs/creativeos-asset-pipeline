@@ -48,7 +48,7 @@ import { MULTISHOT_AUTHORING_MODEL } from "./video-prompt-generate";
 // @25 (D652): no camera in a beat whose camera the operator chose, via the shared core.
 // @26 (D686): lines placed by id in each beat's speech (LINES), via the shared core.
 // @27 (D691): a line's "to" is the one the script gives it, via the shared core.
-export const MULTISHOT_SEEDANCE_PROMPT_ID = "multishot-prompt-seedance@28";
+export const MULTISHOT_SEEDANCE_PROMPT_ID = "multishot-prompt-seedance@29";
 
 /** Seedance's own rules: no per-beat limit, the order it reads a beat in, and its sound marks. */
 const SEEDANCE_RULES = `LENGTH

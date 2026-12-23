@@ -392,8 +392,10 @@ describe("voiceover (D615)", () => {
   });
 
   // D692 — a speaker with their back to the camera, and a listener turning on every line.
-  it.each(writers)("%s: places everyone open to the camera and keeps listeners to one reaction", (_, system) => {
-    expect(system).toMatch(/never a speaker with\s+their back to it/);
+  it.each(writers)("%s: lets people move naturally, never a speaker's back to the camera, one reaction a listener", (_, system) => {
+    expect(system).toMatch(/Never a speaker with their back to the camera/);
+    expect(system).toMatch(/let them move as people do in that moment/);
+    expect(system).not.toMatch(/Nobody leaves their place/);
     expect(system).toMatch(/A person reacts at most once in a\s+shot/);
     expect(system).not.toMatch(/mouth closed/);
   });
@@ -485,9 +487,9 @@ describe("each model's own rules (D615)", () => {
   });
 
   it("bumps every prompt id", () => {
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@32");
-    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@30");
-    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@28");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@33");
+    expect(MULTISHOT_KLING_PROMPT_ID).toBe("multishot-prompt-kling@31");
+    expect(multishotPromptFor(SEEDANCE_MODEL_ID).id).toBe("multishot-prompt-seedance@29");
   });
 });
 
@@ -501,7 +503,7 @@ describe("D619 mentions", () => {
       expect(s).toContain("never linked to the name of a person in the shot");
     }
     expect(referenceIdentificationBlock("timecode")).toContain("never a pronoun");
-    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@32");
+    expect(MULTISHOT_PROMPT_ID).toBe("multishot-prompt-generate@33");
   });
 
   it("holds each mention to the attached handles, after the text", () => {
