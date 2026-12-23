@@ -47,7 +47,7 @@ export function useCachedAvatars(clientId: string, avatarIds: readonly string[])
   );
 }
 
-/** D686 — several avatars by id, each its own cached detail (the same key and rules as `useAvatar`),
+/** D687 — several avatars by id, each its own cached detail (the same key and rules as `useAvatar`),
  *  so a canvas makes one request per distinct avatar, never one per node. Missing ones are left out.
  *  Pass a stable `ids` array: the Map is rebuilt only when it or a result changes. */
 export function useAvatarsById(clientId: string, ids: readonly string[]): Map<string, Avatar> {

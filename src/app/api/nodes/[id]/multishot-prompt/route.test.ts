@@ -78,7 +78,7 @@ vi.mock("@/lib/api/prompt-run", () => ({
   CreditLimitError: class extends Error {},
 }));
 
-// D687 — the speakers' look and voice, as the script or the portrait call would give them.
+// D688 — the speakers' look and voice, as the script or the portrait call would give them.
 vi.mock("@/lib/dialogue/portraits", () => ({
   castPortraits: vi.fn(async () => new Map([["ananya", { look: "red saree", voice: "woman, 30s, Tamil accent" }]])),
 }));
@@ -765,8 +765,8 @@ describe("D619 mentions", () => {
   });
 });
 
-// D686 — from a saved script, the writer places the lines by id; code checks, fixes and stores them.
-describe("POST multishot-prompt — lines in their shots (D686)", () => {
+// D687 — from a saved script, the writer places the lines by id; code checks, fixes and stores them.
+describe("POST multishot-prompt — lines in their shots (D687)", () => {
   const ananya = {
     avatarNodeId: "a1", avatarId: "av-1", name: "Ananya", castId: "ananya", castName: "Ananya", isLead: true,
     status: "used" as const, inShot: true, chosen: false, why: { kind: "onScreen" as const, labels: ["S1"] },

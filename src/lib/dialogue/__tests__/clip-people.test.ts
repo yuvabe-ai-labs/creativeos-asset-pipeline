@@ -7,7 +7,7 @@ const person = (castId: string | null, avatarNodeId: string, name: string, over:
   inShot: true, chosen: false, why: { kind: "onScreen", labels: [] } as never, ...over,
 });
 
-describe("clipPeople (D686)", () => {
+describe("clipPeople (D687)", () => {
   it("is the cast members in the shot, with the handle their front picture has", () => {
     const out = clipPeople({
       people: [

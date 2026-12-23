@@ -238,7 +238,7 @@ describe("presenterUpstreamRows (D308)", () => {
   });
 });
 
-describe("seededShots (D686)", () => {
+describe("seededShots (D687)", () => {
   it("reads a Multishot's script, shot indexes and cut count", () => {
     expect(seededShots([{ nodeId: "m", type: "multishot", data: { seededFrom: { scriptNodeId: "s", shotIndexes: [4, 5] }, cuts: [{}, {}, {}] } }]))
       .toEqual({ scriptNodeId: "s", shotIndexes: [4, 5], positions: 3 });

@@ -5,8 +5,10 @@ import { ThreadStatusLines } from "@/components/journey/thread-status-lines";
 import { EditableField } from "@/components/nodes/editable-field";
 import { Button } from "@/components/ui/button";
 import { detailsForFields } from "@/lib/products/answers";
+import { cleanProductLink } from "@/lib/products/page/link";
 import { mayStartReading } from "@/lib/products/read/view";
 import { cn } from "@/lib/utils";
+import { ProductClaims } from "./product-claims";
 import { ProductDetailRows } from "./product-detail-rows";
 import { ProductReelRows } from "./product-reel-rows";
 import type { useAddProductForm } from "./use-add-product-form";
@@ -16,12 +18,18 @@ const LABEL = "text-xs font-semibold uppercase tracking-[0.12em] text-muted-fore
 const PILL = "rounded-full px-3 py-1 text-[0.8125rem] font-semibold";
 const GHOST_WIDTHS = ["w-[62%]", "w-[40%]", "w-[55%]", "w-[48%]", "w-[70%]"];
 
+/** A page address's site, for showing: "www.shop.example". */
+function siteOf(link: string): string | null {
+  const url = cleanProductLink(link);
+  return url ? new URL(url).hostname : null;
+}
+
 /** The right of Add a product: what Fill in details is doing, then the details to check. Before a
  *  reading it says what Fill in details does; a product of a kind not yet supported gets no form. */
 export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeof useAddProductForm>; clientName: string }) {
   const { form, category, lines, live, failed, unsupported } = api;
   const uploading = api.uploads.some((u) => !u.problem);
-  const cannotRead = !mayStartReading({ starting: api.starting, live, pictures: form.pictures.length, uploading });
+  const cannotRead = !mayStartReading({ starting: api.starting, live, pictures: form.pictures.length, uploading, pageLive: api.page.live });
   const hasForm = Boolean(form.categoryId);
   const cannotSave = api.saving || live || uploading || !form.name.trim() || !form.productType || form.pictures.length === 0
     || (!api.isNew && !api.changed);
@@ -30,9 +38,11 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
   const count = form.pictures.length;
   const pictureCount = count === 1 ? "1 picture" : `${count} pictures`;
   const sources = [
-    { name: count === 0 ? "No pictures yet" : pictureCount, note: count === 0 ? "Add some first" : "Uploaded" },
-    { name: `${clientName}'s brand KB`, note: "Claims, tone" },
+    form.page ? { name: siteOf(form.page.url) ?? "The product page", note: "Read" } : { name: "No product page", note: "Not added" },
+    { name: count === 0 ? "No pictures yet" : pictureCount, note: count === 0 ? "Add some first" : form.page ? "Chosen" : "Uploaded" },
   ];
+  /** Said by Fill in details while a link is typed that Get pictures has not read. */
+  const needsGet = api.page.needsGet && <p className="text-[0.8125rem] font-medium text-warning-text">Press Get pictures to use this page.</p>;
   const waiting = !hasForm && lines.length === 0 && !unsupported;
 
   return (
@@ -88,10 +98,13 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
             <p className="max-w-md text-[0.8125rem] text-muted-foreground">
               Add more pictures first if you have them: the box and back label hold the ingredients and claims.
             </p>
-            <Button disabled={cannotRead} onClick={api.fill}>
-              <Sparkles strokeWidth={1.5} />
-              Fill in details
-            </Button>
+            <div className="flex flex-col items-end gap-1.5">
+              <Button disabled={cannotRead} onClick={api.fill}>
+                <Sparkles strokeWidth={1.5} />
+                Fill in details
+              </Button>
+              {needsGet}
+            </div>
           </div>
         </>
       )}
@@ -103,7 +116,7 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
               <h2 className="font-display text-xl font-semibold">
                 <EditableField value={form.name} placeholder="Name the product" ariaLabel="Product name" onCommit={api.setName} />
               </h2>
-              {api.isNew && <p className="px-1.5 text-[0.8125rem] text-muted-foreground">Filled in from {pictureCount} and the brand KB</p>}
+              {api.isNew && <p className="px-1.5 text-[0.8125rem] text-muted-foreground">Filled in from {form.page ? `the product page and ${pictureCount}` : pictureCount}</p>}
             </div>
             <span className={PILL + " bg-primary/10 text-primary"}>{form.categoryName} › {form.productType || "Pick the product type"}</span>
           </div>
@@ -117,17 +130,17 @@ export function ProductDetailsPanel({ api, clientName }: { api: ReturnType<typeo
               onChange={api.setFixed}
             />
           </div>
-          {variable.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <h3 className={LABEL}>For the reels · add as many as fit</h3>
-              <ProductReelRows rows={variable} onAdd={api.addValue} onRemove={api.removeValue} />
-            </div>
-          )}
+          <div className="flex flex-col gap-1">
+            <h3 className={LABEL}>For the reels · add as many as fit</h3>
+            {variable.length > 0 && <ProductReelRows rows={variable} onAdd={api.addValue} onRemove={api.removeValue} />}
+            <ProductClaims answer={form.details.maySay} onAdd={api.addClaim} onRemove={api.removeClaim} />
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <p className="max-w-md text-[0.8125rem] text-muted-foreground">
               {api.isNew ? <>Adds it to {clientName}&apos;s products, so every reel of it can use it.</> : null}
             </p>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {needsGet}
               <Button variant="outline" disabled={cannotRead} onClick={api.fill}>Fill in details again</Button>
               <Button disabled={cannotSave} onClick={api.submit}>
                 {api.isNew ? (api.saving ? "Adding…" : "Add product") : api.saving ? "Saving…" : "Save changes"}

@@ -1,8 +1,6 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import * as z from "zod";
 import { loadClientPage } from "@/lib/permissions/page";
-import { redirectUnlessKbReady } from "@/lib/clients/kb-gate";
-import { scriptsLocked } from "@/lib/journey/stages";
 import { getTemplateCategoryOnly, listActiveTemplateCategories } from "@/lib/db/templates";
 import { productCategoryToLoad } from "@/lib/products/read/view";
 import { getClientProduct } from "@/lib/db/products";
@@ -16,8 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function ProductPage({ params }: { params: Promise<{ id: string; productId: string }> }) {
   const { id, productId } = await params; // `id` is the client slug
   const { client } = await loadClientPage(id, "view");
-  redirectUnlessKbReady(client);
-  if (scriptsLocked(client)) redirect(`/clients/${client.slug}/scripts`);
+  // D681: no brand KB and no market research is needed here, for now.
   if (!z.uuid().safeParse(productId).success) notFound();
 
   // Only this client's product: another brand's id finds nothing.

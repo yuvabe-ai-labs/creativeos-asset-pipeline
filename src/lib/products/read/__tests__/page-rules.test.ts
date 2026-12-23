@@ -1,18 +1,20 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { skinCategory } from "../../__tests__/fixtures";
 import { emptyDetails } from "../../answers";
-import { addressAfterSave, mayStartReading, pendingStartFor, productCategoryToLoad, readingStarting, toProductForm, type PendingStart, type ProductFormState } from "../view";
+import { addressAfterSave, addressWith, mayStartReading, pendingStartFor, productCategoryToLoad, readingStarting, toProductForm, type PendingStart, type ProductFormState } from "../view";
 
 const state: ProductFormState = {
   categoryId: "skin", categoryName: "Skin", name: "Glow Serum", productType: "Serum",
-  pictures: [{ url: "https://storage.example/a.jpg" }], details: emptyDetails(),
+  pictures: [{ url: "https://storage.example/a.jpg" }], details: emptyDetails(), page: null,
 };
 
 describe("toProductForm", () => {
   it("sends only what is stored: never the category's name", () => {
     const body = toProductForm(state);
     expect(body).not.toHaveProperty("categoryName");
-    expect(Object.keys(body).sort()).toEqual(["categoryId", "details", "name", "pictures", "productType"]);
+    expect(Object.keys(body).sort()).toEqual(["categoryId", "details", "name", "page", "pictures", "productType"]);
     expect(body.name).toBe("Glow Serum");
   });
 });
@@ -48,7 +50,7 @@ describe("readingStarting", () => {
 });
 
 describe("mayStartReading", () => {
-  const ok = { starting: false, live: false, pictures: 1, uploading: false };
+  const ok = { starting: false, live: false, pictures: 1, uploading: false, pageLive: false };
   it("allows a reading with a picture in and nothing else going on", () => {
     expect(mayStartReading(ok)).toBe(true);
   });
@@ -59,6 +61,7 @@ describe("mayStartReading", () => {
   it("waits for a picture, and for every upload to finish", () => {
     expect(mayStartReading({ ...ok, pictures: 0 })).toBe(false);
     expect(mayStartReading({ ...ok, uploading: true })).toBe(false);
+    expect(mayStartReading({ ...ok, pageLive: true })).toBe(false); // the page is still being read: its words are not ready
   });
 });
 
@@ -79,5 +82,39 @@ describe("addressAfterSave", () => {
   });
   it("ends no start in progress wrongly: the address going to none ends a pending start, as any move does", () => {
     expect(pendingStartFor({ job: "job-2", from: "job-1" }, null)).toBeNull();
+  });
+});
+
+describe("addressWith", () => {
+  it("keeps the reading and the page read side by side, and drops what is not there", () => {
+    expect(addressWith("/p", { job: "J", page: "P" })).toBe("/p?job=J&page=P");
+    expect(addressWith("/p", { job: null, page: "P" })).toBe("/p?page=P");
+    expect(addressWith("/p", { job: "J" })).toBe("/p?job=J");
+    expect(addressWith("/p", {})).toBe("/p");
+  });
+  it("after a save drops both, and is null when there is neither", () => {
+    expect(addressAfterSave("/p", null, "P")).toBe("/p");
+    expect(addressAfterSave("/p", "J", "P")).toBe("/p");
+    expect(addressAfterSave("/p", null, null)).toBeNull();
+  });
+});
+
+// D681: From a template is its own way in, with no brand KB and no market research behind it, for now.
+describe("the pages that open without a brand KB", () => {
+  const source = (path: string) => readFileSync(join(process.cwd(), "src/app/clients/[id]", path), "utf8");
+  const OPEN = ["scripts/(library)/page.tsx", "scripts/template/page.tsx", "scripts/template/products/[productId]/page.tsx"];
+  const CHECKED = ["scripts/[scriptId]/page.tsx", "avatars/(library)/page.tsx", "avatars/new/page.tsx", "avatars/[avatarId]/page.tsx", "(canvases)/page.tsx"];
+
+  it("the Scripts page and both Add product pages never send anyone to the brand KB", () => {
+    for (const path of OPEN) expect(source(path), path).not.toContain("redirectUnlessKbReady");
+  });
+  it("the Add product pages do not wait for market research either", () => {
+    for (const path of OPEN.slice(1)) expect(source(path), path).not.toContain("scriptsLocked");
+  });
+  it("a script's own page, the avatars and the canvases still need the brand KB", () => {
+    for (const path of CHECKED) expect(source(path), path).toContain("redirectUnlessKbReady(client");
+  });
+  it("writing a new script still needs the brand KB", () => {
+    expect(readFileSync(join(process.cwd(), "src/app/api/clients/[id]/scripts/route.ts"), "utf8")).toContain("if (!isKbReady(client)) return apiError(KB_NOT_READY_MESSAGE, 409)");
   });
 });

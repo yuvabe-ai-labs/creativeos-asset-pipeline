@@ -34,9 +34,9 @@ export type MultishotBeat = {
    * start of the shot. Kept only with a `camera`.
    */
   cameraAt?: number;
-  /** D686 — the lines said in this shot, as the writer placed them and code checked them. */
+  /** D687 — the lines said in this shot, as the writer placed them and code checked them. */
   speech?: PlacedLine[];
-  /** D686 — who the script puts on screen in this shot, by cast id; null when it does not say. */
+  /** D687 — who the script puts on screen in this shot, by cast id; null when it does not say. */
   people?: string[] | null;
 };
 
@@ -83,12 +83,12 @@ export type MultishotPlan = {
    */
   targetModel?: string;
   /**
-   * D686 — what each line id meant when the plan was written: its speaker and exact words, as code
+   * D687 — what each line id meant when the plan was written: its speaker and exact words, as code
    * filled them in. A plan with lines renders each shot's speech in that shot and no voiceover block
-   * above the shots. Absent on plans written before D686, which render as they always did.
+   * above the shots. Absent on plans written before D687, which render as they always did.
    */
   lines?: StoredLine[];
-  /** D686 — the people of this clip when the plan was written: handle, picture, look and voice. */
+  /** D687 — the people of this clip when the plan was written: handle, picture, look and voice. */
   people?: StoredPerson[];
 };
 
@@ -120,7 +120,7 @@ export function asWriterNotes(raw: unknown): string[] {
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
 
-/** D686 — a beat's stored speech, narrowed: entries without a line id are dropped. */
+/** D687 — a beat's stored speech, narrowed: entries without a line id are dropped. */
 function asPlacedLines(raw: unknown): PlacedLine[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const out = raw.flatMap((x): PlacedLine[] => {
@@ -137,7 +137,7 @@ function asPlacedLines(raw: unknown): PlacedLine[] | undefined {
   return out.length > 0 ? out : undefined;
 }
 
-/** D686 — a beat's on-screen cast ids: a list, null ("the script does not say") or absent. */
+/** D687 — a beat's on-screen cast ids: a list, null ("the script does not say") or absent. */
 function asOnScreen(raw: unknown): string[] | null | undefined {
   if (raw === null) return null;
   return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : undefined;
@@ -210,7 +210,7 @@ export function parsePlan(raw: unknown, cuts: MultishotCut[]): PlanParseResult {
       const at = asCameraAt((beat as MultishotBeat)?.cameraAt);
       if (at !== undefined) cameraAtById.set(cutId, at);
     }
-    // D686 — copied for the same reason: every refine round-trips through here.
+    // D687 — copied for the same reason: every refine round-trips through here.
     const speech = asPlacedLines((beat as MultishotBeat)?.speech);
     if (speech) speechById.set(cutId, speech);
     const onScreen = asOnScreen((beat as MultishotBeat)?.people);
@@ -259,7 +259,7 @@ export function parsePlan(raw: unknown, cuts: MultishotCut[]): PlanParseResult {
       ...(refRoles ? { refRoles } : {}),
       // D615 — the writer's notes ride every refine round-trip like the roles above.
       ...(writerNotes.length > 0 ? { writerNotes } : {}),
-      // D686 — the lines and people the speech was written against.
+      // D687 — the lines and people the speech was written against.
       ...(lines ? { lines } : {}),
       ...(people ? { people } : {}),
       ...(typeof candidate.targetModel === "string"
@@ -332,17 +332,17 @@ function withSequenceVoiceover(
   return `${sequenceVoPrefix(totalSeconds)}${text}\n\n${ladder}`;
 }
 
-/** D687 — how a request numbers the speakers' voices: cast id → its @Audio number (Seedance). */
+/** D688 — how a request numbers the speakers' voices: cast id → its @Audio number (Seedance). */
 export type RenderSpeechOptions = {
   voiceRefs?: Record<string, number>;
   /** A model with a per-shot character limit gets the short forms (set by renderPlan from the cap). */
   short?: boolean;
-  /** The shots' lengths, so a shot of two or more lines says when each is said (D692). */
+  /** The shots' lengths, so a shot of two or more lines says when each is said (D693). */
   cuts?: MultishotCut[];
 };
 
 /**
- * D686 — a plan with lines, each shot's speech joined to its beat as sent, and `lines` taken off so
+ * D687 — a plan with lines, each shot's speech joined to its beat as sent, and `lines` taken off so
  * it is never joined twice. Speech carries stored picture chips, so everything after this (numbering,
  * cited and missing pictures, budgets) treats it like the beat's own words. A plan without lines is
  * returned as it is.
@@ -393,7 +393,7 @@ export function renderPlan(
   sequenceVoiceover?: VoLine[],
   opts?: RenderSpeechOptions,
 ): string {
-  // D686 — a plan with lines says each line in its own shot, so no block runs above the shots.
+  // D687 — a plan with lines says each line in its own shot, so no block runs above the shots.
   if (plan.lines?.length) sequenceVoiceover = undefined;
   plan = renderPlanRefs(withSpokenBeats(plan, { ...opts, short: cap.maxCutChars !== null, cuts }), cap, refIds);
   // D652 — each beat as sent: the operator's camera sentence placed for this model's format.
@@ -533,7 +533,7 @@ export function storePlanRefs(
 
 /** Stored ids → positions over `refIds`, keeping the plan's shape (for the writer and renderPlan). */
 /**
- * D691 — a person named in a shot's words is named by their front picture. The writer sometimes picks
+ * D692 — a person named in a shot's words is named by their front picture. The writer sometimes picks
  * the profile sheet instead, so one person is cited two ways in one prompt. The sheet is still sent.
  */
 export function frontForSheet(text: string, refIds: string[]): string {
@@ -562,7 +562,7 @@ export function planMissingRefs(
 ): RefEntry[] {
   const dialect = dialectForCapability(cap, refIds);
   const out: RefEntry[] = [];
-  // D686 — a person cited only in a shot's speech is cited all the same.
+  // D687 — a person cited only in a shot's speech is cited all the same.
   plan = withSpokenBeats(plan);
   for (const text of [plan.look, ...plan.beats.map((b) => b.text)]) {
     for (const m of renderRefs(text, dialect).missing) {
@@ -583,7 +583,7 @@ export function planCitedRefIds(
   refIds: string[],
 ): Set<string> {
   const dialect = dialectForCapability(cap, refIds);
-  // D686 — a person cited only in a shot's speech is sent all the same.
+  // D687 — a person cited only in a shot's speech is sent all the same.
   plan = withSpokenBeats(plan);
   return new Set(
     [plan.look, ...plan.beats.map((b) => b.text)].flatMap((t) => citedRefIds(t, dialect)),
@@ -609,7 +609,7 @@ export function checkPlanLimits(
   sequenceVoiceover?: VoLine[],
   opts?: RenderSpeechOptions,
 ): LadderCheck {
-  // D686 — each shot's speech is sent inside it, so it counts against that shot's budget.
+  // D687 — each shot's speech is sent inside it, so it counts against that shot's budget.
   if (plan.lines?.length) sequenceVoiceover = undefined;
   plan = withSpokenBeats(plan, { ...opts, short: cap.maxCutChars !== null, cuts });
   // Measured on what is SENT (BUG-010): a stored `@[Label](id)` is far longer than the `@image_1`
@@ -720,7 +720,7 @@ export function planIsDirty(
   if (!saved) return true;
   if (saved.look !== draft.look) return true;
   if (saved.beats.length !== draft.beats.length) return true;
-  // D689 — a line's words or speaker changed on the prompt node, and the timing notes that follow.
+  // D690 — a line's words or speaker changed on the prompt node, and the timing notes that follow.
   if (JSON.stringify(saved.lines ?? []) !== JSON.stringify(draft.lines ?? [])) return true;
   if (JSON.stringify(saved.writerNotes ?? []) !== JSON.stringify(draft.writerNotes ?? [])) return true;
   return saved.beats.some(
@@ -731,7 +731,7 @@ export function planIsDirty(
       (b.camera ?? "") !== (draft.beats[i].camera ?? "") ||
       // D656 — and so is moving its chip in the text.
       (b.cameraAt ?? 0) !== (draft.beats[i].cameraAt ?? 0) ||
-      // D686 §8 — and a line's choices or shot, changed with its pickers.
+      // D687 §8 — and a line's choices or shot, changed with its pickers.
       JSON.stringify(b.speech ?? []) !== JSON.stringify(draft.beats[i].speech ?? []),
   );
 }
@@ -786,7 +786,7 @@ export function setBeatCamera(
     ...plan,
     beats: plan.beats.map((b) => {
       if (b.cutId !== cutId) return b;
-      // Everything but the camera is kept (D686: a shot's speech and on-screen people too).
+      // Everything but the camera is kept (D687: a shot's speech and on-screen people too).
       const { camera: _camera, cameraAt: _at, ...rest } = b;
       if (!isMultishotCamera(camera)) return rest;
       return cameraAt === undefined ? { ...rest, camera } : { ...rest, camera, cameraAt };
@@ -816,13 +816,13 @@ export function beatCameras(plan: MultishotPlan | null): Record<string, string> 
   );
 }
 
-/** D686 — shown on the prompt node and returned by the video request when the lines changed. */
+/** D687 — shown on the prompt node and returned by the video request when the lines changed. */
 export const PLAN_LINES_STALE_MESSAGE = "The lines changed in the script. Write the prompt again.";
 
 /**
- * D686 — the plan was written for other words than the sequence has now. A plan without lines
- * (written before D686, or for a sequence with none) is never stale: it renders as before. A line
- * changed on the prompt node (`edited`) is this prompt's own and is not compared (D689).
+ * D687 — the plan was written for other words than the sequence has now. A plan without lines
+ * (written before D687, or for a sequence with none) is never stale: it renders as before. A line
+ * changed on the prompt node (`edited`) is this prompt's own and is not compared (D690).
  */
 export function planLinesStale(plan: MultishotPlan, current: VoLine[] | undefined): boolean {
   if (!plan.lines?.length) return false;
@@ -830,7 +830,7 @@ export function planLinesStale(plan: MultishotPlan, current: VoLine[] | undefine
   const saidBy = (l: VoLine) => (l.speaker ?? "").trim() || "narrator";
   return now.length !== plan.lines.length || plan.lines.some((l, i) => !l.edited && (
     l.text !== now[i].text.trim() ||
-    // D687 — a changed speaker too, on plans that recorded who each line was said by.
+    // D688 — a changed speaker too, on plans that recorded who each line was said by.
     (l.saidBy !== undefined && l.saidBy !== saidBy(now[i]))));
 }
 

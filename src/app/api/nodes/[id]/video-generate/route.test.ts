@@ -653,8 +653,8 @@ describe("POST video-generate — credit settings live now (D571)", () => {
   });
 });
 
-// D686, D687 — a plan with lines: refused when the script's lines changed; a silent shot's avoid words.
-describe("POST video-generate — lines in their shots (D686, D687)", () => {
+// D687, D688 — a plan with lines: refused when the script's lines changed; a silent shot's avoid words.
+describe("POST video-generate — lines in their shots (D687, D688)", () => {
   const spoken = (text: string): MultishotPlan => ({
     ...PLAN,
     lines: [{ id: "L1", castId: null, speaker: "narrator", narrator: true, text, delivery: "", language: "" }],

@@ -71,9 +71,9 @@ import { REF_ROLES } from "@/lib/nodes/ref-roles";
 //     text's order kept, and no dropping a food step from a speaking beat.
 // @28 (D637): what the shot picture already shows is the starting state, never added as a step.
 // @29 (D652): a shot whose camera the operator chose gets no camera from the writer (code adds it).
-// @30 (D686): LINES replaces VOICEOVER: lines are placed by id in each beat's speech, with who they
+// @30 (D687): LINES replaces VOICEOVER: lines are placed by id in each beat's speech, with who they
 //     are said to, on or off camera, and who listens; the writer never writes them or picks a speaker.
-// @31 (D691): a line's "to" is the one the script gives it.
+// @31 (D692): a line's "to" is the one the script gives it.
 export const MULTISHOT_PROMPT_ID = "multishot-prompt-generate@34";
 
 /**
@@ -390,7 +390,7 @@ same thing. Never leave a beat without a mention only because there are several 
 /** Omni's copy. */
 export const REFERENCE_IDENTIFICATION_BLOCK = referenceIdentificationBlock("timecode");
 
-/** D615 — the writer says what it could not decide, instead of guessing silently. D694 — only what
+/** D615 — the writer says what it could not decide, instead of guessing silently. D695 — only what
  *  the operator must act on; never a report of a rule it followed or a conflict it settled. */
 export const MULTISHOT_NOTES = `YOUR NOTES
 A note is for something the operator must fix before generating, because the take would be wrong
@@ -558,10 +558,10 @@ function mentionsSchema(handles: string[]): Record<string, unknown> {
   };
 }
 
-/** D686 — this write's line ids and the handles of the people in the clip. */
+/** D687 — this write's line ids and the handles of the people in the clip. */
 export type SpeechChoices = { lineIds: string[]; people: string[] };
 
-/** D686 — one beat's speech, held to this write's line ids and the clip's people (see LINES). */
+/** D687 — one beat's speech, held to this write's line ids and the clip's people (see LINES). */
 function speechSchema(speech: SpeechChoices): Record<string, unknown> {
   const listener = {
     type: "object",
@@ -629,7 +629,7 @@ export function planSchemaForCuts(
   const beats = MULTISHOT_PLAN_SCHEMA.properties.beats;
   const item = beats.items;
   const cutId = cutIds.length === 0 ? item.properties.cutId : { ...item.properties.cutId, enum: cutIds };
-  // D686 — speech only when this write has lines: a write without them keeps the schema it had.
+  // D687 — speech only when this write has lines: a write without them keeps the schema it had.
   const spoken = speech && speech.lineIds.length > 0;
   return {
     ...MULTISHOT_PLAN_SCHEMA,

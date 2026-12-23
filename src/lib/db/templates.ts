@@ -13,7 +13,7 @@ const CONCEPTS = "template_concepts";
 type Row = Record<string, unknown>;
 
 /** A new category asks one thing until its list is written (a category can't be saved with none). */
-const STARTER_FIELD: ScaffoldField = { key: "what_it_is", name: "What it is", hint: "One line: the product", changes: false };
+const STARTER_FIELD: ScaffoldField = { key: "what_it_is", name: "What it is", hint: "One line: the product", changes: false, suggest: false };
 
 export type TemplateCategorySummary = TemplateCategory & { conceptCount: number; clipCount: number };
 

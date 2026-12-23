@@ -571,7 +571,7 @@ export function VideoGenFocusView({
     [upstreamQuery.data],
   );
   const promptNode: UpstreamPromptNode | null = upstreamQuery.data?.promptNode ?? null;
-  // D299, D686 — the script's people in this shot. Model limits apply to all of them; the presenter
+  // D299, D687 — the script's people in this shot. Model limits apply to all of them; the presenter
   // notes and default voice only when one person is in the shot.
   const { people: shotPeople } = useShotPeople(promptNode?.id);
   const inShotAvatars = useMemo(() => peopleInShot(shotPeople).map((p) => p.avatar), [shotPeople]);
@@ -1487,7 +1487,7 @@ export function VideoGenFocusView({
       // Against the model chosen, not the plan's: a 14s Omni 1.2 plan switched to 1.1 must say so.
       ? checkLadder(upstreamMultishotCuts, multishotCapabilityFor(multishotTargetModel ?? effectiveMultishotModel))
       : null;
-  // D299 — models a face in the shot rules out (any of them, D686); a node already on one can't
+  // D299 — models a face in the shot rules out (any of them, D687); a node already on one can't
   // generate with it.
   const presenterUnavailable: Record<string, string> | undefined = inShotAvatars.length > 0
     ? Object.assign({}, ...inShotAvatars.map((a) => unavailableModelsFor(videos, a)))

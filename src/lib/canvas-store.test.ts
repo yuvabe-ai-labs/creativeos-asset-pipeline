@@ -132,14 +132,14 @@ describe("onConnect", () => {
     expect(UUID_RE.test(edges[0].id)).toBe(true);
   });
 
-  // D686 — a script keeps one avatar per cast member: connecting another never removes one.
+  // D687 — a script keeps one avatar per cast member: connecting another never removes one.
   const castStore = () => createCanvasStore([
     { id: "s", type: "script", position: { x: 0, y: 0 }, data: {} },
     { id: "v1", type: "avatar", position: { x: 0, y: 0 }, data: { avatarId: "a1" } },
     { id: "v2", type: "avatar", position: { x: 0, y: 0 }, data: { avatarId: "a2" } },
   ] as AppNode[], [{ id: "e1", source: "v1", target: "s" } as Edge]);
 
-  it("keeps every avatar connected to a script (D686)", () => {
+  it("keeps every avatar connected to a script (D687)", () => {
     const store = castStore();
     vi.mocked(toast).mockClear();
     store.getState().onConnect({ source: "v2", target: "s", sourceHandle: null, targetHandle: null });

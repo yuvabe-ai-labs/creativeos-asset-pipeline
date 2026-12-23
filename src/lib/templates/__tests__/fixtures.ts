@@ -1,18 +1,17 @@
 // Shared by the template tests: the seeded Skin category and one concept (migration 0119, reworked).
 import type { ScaffoldField, TemplateCategory, TemplateConcept } from "../schema";
 
-const f = (key: string, name: string, hint: string, changes = false): ScaffoldField => ({ key, name, hint, changes });
+const f = (key: string, name: string, hint: string, changes = false, suggest = false): ScaffoldField => ({ key, name, hint, changes, suggest });
 
 export const skinFields: ScaffoldField[] = [
   f("what_it_is", "What it is", "One line: the product and its strength"),
   f("product_type", "Product type", "One of the category's product types"),
   f("key_ingredient", "Key ingredient", "The actives named on the pack"),
-  f("cant_claim", "Can't claim", "Words and claims to avoid for this product"),
   f("where_to_buy", "Where to buy", "The shop named in the outro"),
   f("concern", "Concern", "Each skin concern it answers", true),
-  f("moment_of_use", "Moment of use", "When and where it is used, as a scene", true),
-  f("visible_on_camera", "Visible on camera", "What a 2–3 s shot can show"),
-  f("who", "Who", "Kinds of person within the brand's audience", true),
+  f("moment_of_use", "Moment of use", "When and where it is used, as a scene", true, true),
+  f("visible_on_camera", "Visible on camera", "What a 2–3 s shot can show", false, true),
+  f("who", "Who", "Kinds of person within the brand's audience", true, true),
 ];
 
 export const oneFixed: ScaffoldField = skinFields[0];

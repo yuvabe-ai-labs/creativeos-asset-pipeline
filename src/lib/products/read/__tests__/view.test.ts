@@ -3,14 +3,15 @@ import { READ_FAILED } from "../../constants";
 import { detailsFromRead, emptyDetails } from "../../answers";
 import type { ClientProduct, ProductRead } from "../../schema";
 import type { ReadStatus } from "../types";
+import { readSteps } from "../../constants";
 import { applyReading, emptyProductForm, formFromProduct, isReadingLive, pictureProblem, readingLandsAtOnce, readingLines, unsupportedLine } from "../view";
 
 type Supported = Extract<ProductRead, { supported: true }>;
-const status = (over: Partial<ReadStatus>): ReadStatus => ({ status: "running", phase: null, error: null, read: null, pictures: [], ...over });
+const status = (over: Partial<ReadStatus>): ReadStatus => ({ status: "running", phase: null, error: null, read: null, pictures: [], hasPage: false, ...over });
 const read: Supported = {
   supported: true, categoryId: "skin", name: "Glow Serum", productType: "Serum",
   fixed: { claim: { value: "Brightens", source: "pictures" } },
-  variable: { concerns: [{ value: "Dull skin", source: "brand_kb" }] },
+  variable: { concerns: [{ value: "Dull skin", source: "page" }] }, maySay: [],
 };
 const CAT = { id: "skin", name: "Skin" };
 const typed = { ...emptyProductForm(), name: "Typed", pictures: [{ url: "https://x/a.jpg" }] };
@@ -18,7 +19,11 @@ const typed = { ...emptyProductForm(), name: "Typed", pictures: [{ url: "https:/
 describe("readingLines", () => {
   it("shows finished steps and the one that is running", () => {
     expect(readingLines(status({ phase: "Working out the category…" }), false)).toEqual([
-      { text: "Looked at the pictures", state: "done" }, { text: "Read the brand KB", state: "done" }, { text: "Working out the category…", state: "running" }]);
+      { text: "Looked at the pictures", state: "done" }, { text: "Working out the category…", state: "running" }]);
+    expect(readingLines(status({ phase: "Working out the category…", hasPage: true }), false).map((l) => l.text))
+      .toEqual(["Looked at the pictures", "Read the product page", "Working out the category…"]);
+    expect(readSteps(false).map((s) => s.now)).toEqual(["Looking at the pictures…", "Working out the category…", "Filling in the details…"]);
+    expect(readSteps(true).map((s) => s.now)).toEqual(["Looking at the pictures…", "Reading the product page…", "Working out the category…", "Filling in the details…"]);
     expect(readingLines(undefined, true)).toEqual([{ text: "Starting…", state: "running" }]);
     expect(readingLines(status({ phase: "Looking at the pictures…" }), true)).toEqual([{ text: "Starting…", state: "running" }]);
   });
@@ -57,18 +62,18 @@ describe("pictureProblem", () => {
 
 describe("the form", () => {
   it("starts empty", () => {
-    expect(emptyProductForm()).toEqual({ categoryId: "", categoryName: "", name: "", productType: "", pictures: [], details: emptyDetails() });
+    expect(emptyProductForm()).toEqual({ categoryId: "", categoryName: "", name: "", productType: "", pictures: [], details: emptyDetails(), page: null });
   });
   it("is made from a saved product with its category's name", () => {
-    const p: ClientProduct = { id: "p1", clientId: "c1", categoryId: "skin", name: "Glow", productType: "Serum", pictures: [{ url: "u" }], details: emptyDetails() };
-    expect(formFromProduct(p, "Skin")).toEqual({ categoryId: "skin", categoryName: "Skin", name: "Glow", productType: "Serum", pictures: [{ url: "u" }], details: emptyDetails() });
+    const p: ClientProduct = { id: "p1", clientId: "c1", categoryId: "skin", name: "Glow", productType: "Serum", pictures: [{ url: "u" }], details: emptyDetails(), page: null };
+    expect(formFromProduct(p, "Skin")).toEqual({ categoryId: "skin", categoryName: "Skin", name: "Glow", productType: "Serum", pictures: [{ url: "u" }], details: emptyDetails(), page: null });
   });
 });
 
 describe("applyReading", () => {
   it("a first reading sets the name, category, product type and details", () => {
     const next = applyReading(typed, read, CAT);
-    expect(next).toEqual({ categoryId: "skin", categoryName: "Skin", name: "Glow Serum", productType: "Serum", pictures: typed.pictures, details: detailsFromRead(read) });
+    expect(next).toEqual({ categoryId: "skin", categoryName: "Skin", name: "Glow Serum", productType: "Serum", pictures: typed.pictures, details: detailsFromRead(read), page: null });
   });
   it("a later reading keeps a name or product type the person changed, and merges the details", () => {
     const form = { ...typed, categoryId: "skin", categoryName: "Skin", name: "My name", productType: "Cream", details: { ...emptyDetails(), own: { name: true, productType: false } } };

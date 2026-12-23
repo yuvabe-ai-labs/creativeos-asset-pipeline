@@ -3,7 +3,7 @@ import { scriptAddressees, scriptLineLabels } from "../said-to";
 
 const vo = "Rohan (to Kuber): Bro, your face is shining. Kuber (to Rohan): It's two o'clock. Shloka (to camera): The Only Fix. Meena (voice, off-screen): Every border by hand.";
 
-describe("scriptLineLabels (D691)", () => {
+describe("scriptLineLabels (D692)", () => {
   it("reads each label's speaker, who it is said to, off-screen and words", () => {
     expect(scriptLineLabels(vo)).toEqual([
       { speaker: "Rohan", to: "Kuber", offScreen: false, words: "Bro, your face is shining." },
@@ -18,7 +18,7 @@ describe("scriptLineLabels (D691)", () => {
   });
 });
 
-describe("scriptAddressees (D691)", () => {
+describe("scriptAddressees (D692)", () => {
   const cast = [{ id: "rohan", name: "Rohan" }, { id: "kuber", name: "Kuber", aliases: ["Kuber (blazer)"] }, { id: "shloka", name: "Shloka" }];
   it("joins labels to lines by their words, in order, to a cast id or the camera", () => {
     const lines = [{ id: "L1", text: "Bro, your face is shining." }, { id: "L2", text: "It's two o'clock." }, { id: "L3", text: "The Only Fix." }, { id: "L4", text: "Every border by hand." }];

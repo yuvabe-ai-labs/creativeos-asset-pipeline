@@ -12,7 +12,7 @@ import type { UpstreamNode } from "@/components/nodes/connected-inputs-card";
 
 /**
  * A prompt node's connected inputs as the @-mention box and the reference list show them: the
- * wired inputs, plus each of the script's avatars in this shot (D686) — its front, then its profile
+ * wired inputs, plus each of the script's avatars in this shot (D687) — its front, then its profile
  * sheet (D308). An avatar is wired to the script, not to the prompt node, so it is never in the
  * node's own upstream; on the server it IS one of the prompt node's images (getPromptUpstream adds
  * the same rows in the same order), so a mention resolves to that image and numbering agrees. The
@@ -53,7 +53,7 @@ export function useMentionUpstream(promptNodeId: string, upstream: UpstreamNode[
     const seen = new Set(rows.map((r) => r.id));
     return [...rows, ...assets.viaShot.filter((r) => !seen.has(r.id) && !!seen.add(r.id))];
   }, [expanded, assets]);
-  // D686 — every person in the shot, lead first, in the order withPeopleRows adds them.
+  // D687 — every person in the shot, lead first, in the order withPeopleRows adds them.
   const { people } = useShotPeople(promptNodeId);
   const personRows = useMemo(() => peopleInShot(people).flatMap((p) => {
     if (!p.avatar.front) return [];

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { cleanPortraitText, hasFiller } from "../portrait-text";
 
-describe("cleanPortraitText (D691)", () => {
+describe("cleanPortraitText (D692)", () => {
   it("drops parts that only say something is unknown, and the closing full stop", () => {
     expect(cleanPortraitText("Male, about 27; accent and background unspecified. Loud, teasing tone.")).toBe("Male, about 27; loud, teasing tone");
     expect(cleanPortraitText("Curly dark hair, round glasses, blue striped shirt.")).toBe("Curly dark hair, round glasses, blue striped shirt");

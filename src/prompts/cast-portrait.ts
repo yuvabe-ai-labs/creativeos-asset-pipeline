@@ -1,7 +1,7 @@
-// D687 — a person's look and voice in words, once per cast member, for the video prompt: the look
+// D688 — a person's look and voice in words, once per cast member, for the video prompt: the look
 // tells two people apart in one shot; the voice is said on models that take no voice reference.
-// @2 (D691): the avatar's own notes and the reel's region are read too; nothing is ever "unspecified".
-// @3 (D692): the voice is how they sound, never a mood or a manner, which is each line's delivery.
+// @2 (D692): the avatar's own notes and the reel's region are read too; nothing is ever "unspecified".
+// @3 (D693): the voice is how they sound, never a mood or a manner, which is each line's delivery.
 export const CAST_PORTRAIT_PROMPT_ID = "cast-portrait@3";
 
 export const CAST_PORTRAIT_SYSTEM = `You describe one person for a video prompt, from their picture, the script's words about them and their voice settings.

@@ -7,7 +7,7 @@ vi.mock("@/lib/db/script-visualise", () => ({ fillCastPortraits: vi.fn() }));
 import { parsePortrait, castPortraits, voiceLabelsOf } from "../portraits";
 import { makeAvatar } from "@/lib/avatars/__tests__/fixtures";
 
-describe("parsePortrait (D687)", () => {
+describe("parsePortrait (D688)", () => {
   it("keeps a look and a voice, trimmed", () => {
     expect(parsePortrait({ look: " long black hair, pink kurta ", voice: "woman, 40s, Tamil accent" }))
       .toEqual({ look: "long black hair, pink kurta", voice: "woman, 40s, Tamil accent" });
@@ -27,7 +27,7 @@ describe("voiceLabelsOf", () => {
   });
 });
 
-describe("castPortraits (D687)", () => {
+describe("castPortraits (D688)", () => {
   const ramya = makeAvatar({ id: "a-ramya", name: "Ramya" });
 
   it("uses what the script has and writes only what is missing, saving it once", async () => {
@@ -75,7 +75,7 @@ describe("castPortraits (D687)", () => {
   });
 });
 
-describe("castPortraits writes again over filler words (D691)", () => {
+describe("castPortraits writes again over filler words (D692)", () => {
   it("a stored voice that says the accent is unspecified is written again, with the region and the avatar's notes", async () => {
     const write = vi.fn(async () => ({ look: "navy t-shirt", voice: "Male, late 20s, Indian English, easygoing" }));
     const out = await castPortraits({

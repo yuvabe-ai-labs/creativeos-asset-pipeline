@@ -55,7 +55,7 @@ describe("buildSeedanceBody — reference_audio", () => {
   });
 });
 
-describe("buildSeedanceBody — several speakers' voices (D687)", () => {
+describe("buildSeedanceBody — several speakers' voices (D688)", () => {
   it("sends every voice, in order, after the images", () => {
     const content = contentOf(input({ referenceUrls: ["face.png"], referenceAudioUrls: ["a.mp3", "b.mp3"] }));
     const roles = content.map((c) => c.role);

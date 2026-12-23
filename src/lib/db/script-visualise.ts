@@ -36,7 +36,7 @@ export async function listScriptsUsingAvatar(clientId: string, avatarId: string)
 type Failure = { ok: false; error: string; status: number };
 type DocChange = { ok: true; doc: unknown } | Failure;
 
-/** D687 — fill each named cast member's empty look and voice. Never overwrites a value, at any stage,
+/** D688 — fill each named cast member's empty look and voice. Never overwrites a value, at any stage,
  *  and leaves `updated_at` as it was: it is not an edit anyone made. Conditioned on `updated_at`, so a
  *  script changed meanwhile is left alone (the next prompt write asks again). */
 export async function fillCastPortraits(
@@ -52,7 +52,7 @@ export async function fillCastPortraits(
   if (!stored) return;
   const row = stored as { doc: { cast?: Array<Record<string, unknown>> } | null; updated_at: string };
   if (!row.doc || !Array.isArray(row.doc.cast)) return;
-  // D691 — a stored value that only says something is unknown is replaced, never kept.
+  // D692 — a stored value that only says something is unknown is replaced, never kept.
   const filled = (have: unknown, want: string) => (typeof have === "string" && have.trim() && !hasFiller(have) ? have : want);
   let changed = false;
   const cast = row.doc.cast.map((c) => {

@@ -17,10 +17,10 @@ export type BeatLineChange =
 const HEARD_ON = "on";
 const HEARD_OFF = "off";
 
-// D686 §8 — a shot's lines in the plan, each with pickers: who it is said to, on camera or heard
+// D687 §8 — a shot's lines in the plan, each with pickers: who it is said to, on camera or heard
 // off-screen, how, and which shot. Changing one rewrites the plan in code; the prompt is built again
-// from it, with no model call. D689 — the words and who says them can be changed here too; that
-// changes this prompt only, and the Multishot node keeps its own lines. D693 — the pickers read as
+// from it, with no model call. D690 — the words and who says them can be changed here too; that
+// changes this prompt only, and the Multishot node keeps its own lines. D694 — the pickers read as
 // one sentence above the words ("ROHAN → to Kuber · on camera · playful tease"), each part still a
 // picker, so a line takes two rows instead of three.
 export function MultishotBeatLines({

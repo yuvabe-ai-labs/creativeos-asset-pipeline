@@ -21,8 +21,8 @@ import { MULTISHOT_AUTHORING_MODEL } from "./video-prompt-generate";
 
 // @2 (D652): no camera in a beat whose camera the operator chose, via the shared core (and H3's
 //     own CAMERA rule says so too).
-// @3 (D686): lines placed by id in each beat's speech (LINES), via the shared core.
-// @4 (D691): a line's "to" is the one the script gives it, via the shared core.
+// @3 (D687): lines placed by id in each beat's speech (LINES), via the shared core.
+// @4 (D692): a line's "to" is the one the script gives it, via the shared core.
 export const MULTISHOT_KLING_4_PROMPT_ID = "multishot-prompt-kling-4@7";
 export const MULTISHOT_HAPPY_WAN_PROMPT_ID = "multishot-prompt-happy-wan@7";
 export const MULTISHOT_H3_PROMPT_ID = "multishot-prompt-h3@7";

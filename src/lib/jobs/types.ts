@@ -14,8 +14,10 @@ export type JobKind =
   | "template-concept-draft"
   /** Admin › Templates (spec §4): one concept video fetched from a pin, or an upload, stored and measured. No client. */
   | "template-clip-pull"
-  /** Add product (D669): a product's pictures and the brand KB read into its details. Belongs to the brand. */
-  | "product-read";
+  /** Add product (D669, D681): a product's page and pictures read into its details. Belongs to the brand. */
+  | "product-read"
+  /** Add product (D685): one product page read into its words and pictures. Belongs to the brand. */
+  | "product-page-read";
 
 export const JOB_STATUSES = ["queued", "running", "succeeded", "failed"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];

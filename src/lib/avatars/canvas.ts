@@ -2,7 +2,7 @@ import type { Edge, XYPosition } from "@xyflow/react";
 import type { AppNode } from "@/lib/canvas-nodes";
 import type { AvatarVoice } from "./schema";
 
-// D298, D686 — avatars on the canvas: the gallery's drag payload, and the avatars of a script.
+// D298, D687 — avatars on the canvas: the gallery's drag payload, and the avatars of a script.
 // Pure, so the store, the Script node and the routes of part 2 all read the same answer.
 
 /** The gallery's avatar drag payload type — separate from the image payload, so an image drop
@@ -67,7 +67,7 @@ export function parseAvatarDragPayload(raw: string): { avatarId: string } | null
   }
 }
 
-/** D686 — every avatar connected to the script, newest edge first. A script has one avatar per cast
+/** D687 — every avatar connected to the script, newest edge first. A script has one avatar per cast
  *  member; which avatar is whom is decided by `resolveShotPeople`, not here. */
 export function scriptAvatarNodes(scriptId: string, nodes: readonly AppNode[], edges: readonly Edge[]): Array<{ avatarNodeId: string; avatarId: string }> {
   const byId = new Map(nodes.filter((n) => n.type === "avatar").map((n) => [n.id, n]));

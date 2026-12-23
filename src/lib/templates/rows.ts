@@ -12,7 +12,7 @@ const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 
 // An old row has `kind` instead of `changes`: "variable" is the tick.
-const toField = (r: Row): ScaffoldField => ({ key: str(r.key), name: str(r.name), hint: str(r.hint), changes: r.changes === true || (r.changes === undefined && r.kind === "variable") });
+const toField = (r: Row): ScaffoldField => ({ key: str(r.key), name: str(r.name), hint: str(r.hint), changes: r.changes === true || (r.changes === undefined && r.kind === "variable"), suggest: r.suggest === true });
 const toBeat = (r: Row): ConceptBeat => ({
   label: (BEAT_LABELS as readonly string[]).includes(str(r.label)) ? (r.label as BeatLabel) : "BODY",
   at: typeof r.at === "number" ? r.at : null,

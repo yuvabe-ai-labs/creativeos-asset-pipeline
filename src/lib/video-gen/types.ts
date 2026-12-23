@@ -37,7 +37,7 @@ export type VideoGenInput = {
    */
   referenceAudioUrl?: string;
   /**
-   * D687 — one voice per speaker, in the order the prompt numbers them (@Audio 1, 2…). Seedance only;
+   * D688 — one voice per speaker, in the order the prompt numbers them (@Audio 1, 2…). Seedance only;
    * sent after `referenceAudioUrl` when both are given (only one is, in practice).
    */
   referenceAudioUrls?: string[];

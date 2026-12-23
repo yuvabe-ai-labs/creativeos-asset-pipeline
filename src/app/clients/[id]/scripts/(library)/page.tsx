@@ -5,7 +5,6 @@ import { listFeedbackCounts } from "@/lib/db/script-reviews";
 import { listActiveTemplateCategories } from "@/lib/db/templates";
 import { sumScriptingCredits } from "@/lib/db/generations";
 import { scriptsLocked } from "@/lib/journey/stages";
-import { redirectUnlessKbReady } from "@/lib/clients/kb-gate";
 import { ScriptsLibrary } from "@/components/scripts/scripts-library";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +12,8 @@ export const dynamic = "force-dynamic";
 export default async function ScriptsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params; // `id` is the client slug
   const { client } = await loadClientPage(id, "view");
-  // D503: no scripts or avatars until the Brand KB is set up, the same rule as the canvases page.
-  redirectUnlessKbReady(client);
+  // D681: the Scripts page opens without a brand KB, for now. Writing a script still needs it
+  // (the scripts route refuses).
 
   const [byReel, unwritten, feedback, deleteBlocks, categories, scriptingCredits] = await Promise.all([
     listScripts(client.id), listUnwrittenScripts(client.id), listFeedbackCounts(client.id), listScriptDeleteBlocks(client.id),

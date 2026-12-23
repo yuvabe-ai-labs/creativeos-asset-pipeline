@@ -303,7 +303,7 @@ export function MultishotPromptFocusView({
 
   // BUG-010 — cited images no longer connected. Shown below the plan; Video Gen refuses them.
   const missingRefs = useMemo(
-    // D691 — not while the people are still loading: their pictures are not in `refIds` yet.
+    // D692 — not while the people are still loading: their pictures are not in `refIds` yet.
     () => (planDraft && !peopleLoading ? planMissingRefs(planDraft, cap, refIds) : []),
     [planDraft, cap, refIds, peopleLoading],
   );
@@ -340,7 +340,7 @@ export function MultishotPromptFocusView({
     });
   }, [planDraft, cuts]);
 
-  // D686 §8 — each shot's placed lines with what their pickers offer; none on a plan without lines.
+  // D687 §8 — each shot's placed lines with what their pickers offer; none on a plan without lines.
   const lineRows = useMemo(() => beatLineRows(planDraft), [planDraft]);
 
   // D279 — which cuts this plan does not write. The same function the video-generate route
@@ -665,13 +665,13 @@ export function MultishotPromptFocusView({
 
   // D652 — same updater form as updateBeat, for the same reason. D656 — `at` is where the shot's
   // camera chip sits in its text (display only); the move itself is saved and sent as before.
-  // D686 §8 — a line's pickers change the plan in code; the prompt is built again from it.
+  // D687 §8 — a line's pickers change the plan in code; the prompt is built again from it.
   function updateLine(change: BeatLineChange) {
     setPlanDraft((prev) => {
       if (!prev) return prev;
       const seconds = new Map(cuts.map((c) => [c.id, c.seconds]));
       if (change.kind === "move") return retimeNotes(moveLine(prev, change.lineId, change.cutId), seconds);
-      // D689 — this prompt's own words and speaker; the Multishot node's lines stay as they are.
+      // D690 — this prompt's own words and speaker; the Multishot node's lines stay as they are.
       if (change.kind === "words") return retimeNotes(setLineWords(prev, change.lineId, change.text), seconds);
       if (change.kind === "speaker") return setLineSpeaker(prev, change.lineId, change.speaker);
       return setLineChoice(prev, change.lineId, { to: change.to, onScreen: change.onScreen, delivery: change.delivery });

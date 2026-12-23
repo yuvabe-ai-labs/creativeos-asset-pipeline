@@ -1,4 +1,4 @@
-// D686 §7, §13; D687 — each shot's lines in fixed words, the same every time, in the forms that tested
+// D687 §7, §13; D688 — each shot's lines in fixed words, the same every time, in the forms that tested
 // right (21–22 Dec 2026). Pictures are cited as stored chips (`@[Name](refId)`), which renderPlan
 // numbers for the model with every other citation. Pure and browser-safe: the focus view shows it.
 import type { PlacedLine, StoredLine, StoredPerson } from "./types";
@@ -8,7 +8,7 @@ import { cleanPortraitText, voiceWithoutMood } from "./portrait-text";
 export const SILENT_SHOT_OPENING = "This is a silent shot:";
 /** The same, in a model's short per-shot form (Kling: 512 characters a shot). */
 export const SHORT_SILENT_SHOT_OPENING = "Silent shot:";
-/** D687 — what a silent shot must not show, for the model's negative field or an "Avoid:" line. */
+/** D688 — what a silent shot must not show, for the model's negative field or an "Avoid:" line. */
 export const SILENT_SHOT_AVOID = "talking, speaking, lip sync, mouthing words, moving lips, open mouth, visible teeth, jaw movement";
 export const isSilentShotPrompt = (prompt: string) => /\b(?:This is a silent shot|Silent shot):/.test(prompt);
 /** What opens a timed line ("3–5.5 s into the shot: "): request code finds it to leave out the
@@ -23,7 +23,7 @@ const half = (n: number) => Math.round(n * 2) / 2;
 const secs = (n: number) => String(half(n));
 
 /**
- * D692 — when each line is said in a shot of `seconds`: one slot per line, sized to its words and
+ * D693 — when each line is said in a shot of `seconds`: one slot per line, sized to its words and
  * spread over the shot, starting at `from` (after the first second in a silent shot). Squeezed to fit
  * when the words run long. The time after the last slot is returned as `rest`.
  */
@@ -51,7 +51,7 @@ export function lineSlots(texts: string[], seconds: number, from = 0.5): { slots
 const words = (t: string) => t.toLowerCase().replace(/[’']/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /**
- * D692 — a beat's own text with any line it quotes taken out. The writer is told never to quote a
+ * D693 — a beat's own text with any line it quotes taken out. The writer is told never to quote a
  * line, and code adds every line itself; a quoted copy had the line twice in the prompt. A quote that
  * is not one of the lines (a word on a sign) is kept.
  */
@@ -70,7 +70,7 @@ export function withoutQuotedLines(text: string, lineTexts: string[]): string {
     .trim();
 }
 
-/** A listener's reaction worth saying: a real action, not a look or a closed mouth (D692). */
+/** A listener's reaction worth saying: a real action, not a look or a closed mouth (D693). */
 function reaction(does: string): string {
   const parts = does.split(/,\s*/).map((p) => p.trim()).filter((p) =>
     p && !/\b(?:mouth|lips|jaw)\b/i.test(p) && !/^(?:listens|turns|looks|watches|faces|stays|keeps|waits)\b/i.test(p));
@@ -90,7 +90,7 @@ const inLanguage = (l: StoredLine) => {
 };
 
 /**
- * One shot's speech. `voiceRefs` maps a cast id to its audio reference's number on Seedance (D687):
+ * One shot's speech. `voiceRefs` maps a cast id to its audio reference's number on Seedance (D688):
  * a speaker with one is said "in the voice of @Audio N"; every other speaker's voice is described.
  */
 export function shotSpeech(args: {
@@ -101,13 +101,13 @@ export function shotSpeech(args: {
   voiceRefs?: Record<string, number>;
   /** For a model with a per-shot character limit: the same rules in fewer words. */
   short?: boolean;
-  /** The shot's length. With it, a shot of two or more lines says when each is said (D692). */
+  /** The shot's length. With it, a shot of two or more lines says when each is said (D693). */
   seconds?: number;
 }): string {
   const { beat, lines, short = false } = args;
-  // D691 — looks and voices as words that sit inside a sentence, with nothing "unspecified" in them,
+  // D692 — looks and voices as words that sit inside a sentence, with nothing "unspecified" in them,
   // also for a plan saved before they were cleaned.
-  // D692 — a voice says how someone sounds, never their mood: that is the line's delivery.
+  // D693 — a voice says how someone sounds, never their mood: that is the line's delivery.
   const people = args.people.map((p) => ({ ...p, look: cleanPortraitText(p.look), voice: voiceWithoutMood(cleanPortraitText(p.voice)) }));
   const voiceRefs = args.voiceRefs ?? {};
   const speech = beat.speech ?? [];
@@ -156,7 +156,7 @@ export function shotSpeech(args: {
       "The first second has no voice.");
   }
 
-  // D692 — when each line is said, in a shot of two or more lines, and how the shot ends. Without it
+  // D693 — when each line is said, in a shot of two or more lines, and how the shot ends. Without it
   // a model crowded the lines at the start, then said the last one again to fill the time.
   const said = speech.flatMap((s) => {
     const l = lines.find((x) => x.id === s.lineId);
@@ -183,7 +183,7 @@ export function shotSpeech(args: {
         : to ? ` to ${short && !named.has(to.castId) ? brief(to) : cite(to, false)}` : "";
       const who = cite(speaker, true);
       const ref = voiceRefs[speaker.castId] ? `, in the voice of @Audio ${voiceRefs[speaker.castId]}` : "";
-      // D692 — a listener gets at most one small reaction in the shot, and only a real action: a
+      // D693 — a listener gets at most one small reaction in the shot, and only a real action: a
       // closed mouth or a turn on every line played as frozen smiles and the whole group turning at once.
       const reactions = short ? [] : s.listeners.flatMap((x) => {
         const p = byHandle(x.who);
@@ -224,7 +224,7 @@ export function shotSpeech(args: {
       return p && !named.has(p.castId) ? [short ? brief(p) : cite(p, false)] : [];
     });
     if (unnamed.length > 0) parts.push(`Also in the shot: ${unnamed.join(", ")}.`);
-    // D692 — movement is the default: everyone moves as people do while talking. Only the mouths are
+    // D693 — movement is the default: everyone moves as people do while talking. Only the mouths are
     // held to the lines.
     parts.push(short
       ? "Everyone moves naturally; while one speaks, the others stay quiet and react."

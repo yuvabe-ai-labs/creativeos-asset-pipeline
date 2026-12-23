@@ -1,4 +1,4 @@
-# Lines in their shots, plan 3: changing a placed line (D686 §8–§10, D688)
+# Lines in their shots, plan 3: changing a placed line (D687 §8–§10, D689)
 
 **Goal:** the operator changes where and how a line is said without a new write: who it is said to,
 on camera or heard off-screen, how it is said, and which shot. Two people who look the same, and a
@@ -55,7 +55,7 @@ Built on plan 2 (same branch, `feat/multi-character-dialogue`).
 - Writer notes: two people whose looks read the same (`sameLookNotes`); a speaker the cast does not
   have is picked on the Multishot node.
 
-## Left out, and why (D688)
+## Left out, and why (D689)
 
 - **The voiceover card stays on the Multishot node.** The lines are read from there for every write,
   and it is where a speaker is picked; moving it means moving where the lines live.

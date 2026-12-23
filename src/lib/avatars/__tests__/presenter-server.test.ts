@@ -137,7 +137,7 @@ describe("loadShotPeople", () => {
   });
 });
 
-describe("several people from one script (D686)", () => {
+describe("several people from one script (D687)", () => {
   const ram = makeAvatar({ id: "a-ram", name: "Ram" });
   const ramya = makeAvatar({ id: "a-ramya", name: "Ramya" });
   const multishot = {

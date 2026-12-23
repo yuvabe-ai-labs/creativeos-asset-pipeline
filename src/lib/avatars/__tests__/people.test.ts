@@ -17,7 +17,7 @@ const shots: ShotOnScreen[] = [
 const ram: ScriptAvatar = { avatarNodeId: "n-ram", avatarId: "a-ram", name: "Ram" };
 const ramya: ScriptAvatar = { avatarNodeId: "n-ramya", avatarId: "a-ramya", name: "Ramya" };
 
-describe("resolveShotPeople (D686)", () => {
+describe("resolveShotPeople (D687)", () => {
   it("gives each script avatar its cast member and default, lead first", () => {
     const out = resolveShotPeople({ avatars: [ram, ramya], people, shots, promptData: {} });
     expect(out.map((p) => [p.avatarNodeId, p.castId, p.isLead, p.status, p.inShot])).toEqual([

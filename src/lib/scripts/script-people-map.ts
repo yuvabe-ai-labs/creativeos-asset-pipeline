@@ -1,4 +1,4 @@
-// D686 — who the saved script puts in each shot, by cast id, keyed to the CANVAS Script node's shot
+// D687 — who the saved script puts in each shot, by cast id, keyed to the CANVAS Script node's shot
 // index (the index a Shot's or Multishot's `seededFrom.shotIndexes` holds). Pure: the canvas-wide
 // read (browser) and the per-node read (server) both build it here, so they cannot disagree.
 import { shotLabel } from "@/lib/scripts/storyboard";
@@ -44,7 +44,7 @@ export function shotsForNode(map: ScriptPeopleMap | null, seeded: { shotIndexes:
   });
 }
 
-/** D686 — the saved script a Script node came from: its own `scriptId`, or for an older node the one
+/** D687 — the saved script a Script node came from: its own `scriptId`, or for an older node the one
  *  frozen in its assets or storyboard. The server reads the same three places (`db/script-people`). */
 export function savedScriptIdOf(data: Record<string, unknown>): string | null {
   const nested = (key: string) => (data[key] as { scriptId?: unknown } | undefined)?.scriptId;

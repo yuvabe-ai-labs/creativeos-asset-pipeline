@@ -80,7 +80,7 @@ export function VoLinesEditor({ lines, onChange, readOnly = false, people, live 
                 people={people}
                 onChange={(speaker, offScreen) => updateLine(i, {
                   speaker, picked: true,
-                  // D687 — a new speaker drops the old cast link; the name links it again.
+                  // D688 — a new speaker drops the old cast link; the name links it again.
                   ...(speaker !== line.speaker ? { castId: undefined } : {}),
                   // D640 — a person's on camera or off-screen is now the operator's; the narrator needs neither.
                   placed: speaker === "narrator" ? undefined : true,

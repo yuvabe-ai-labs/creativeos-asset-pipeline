@@ -67,7 +67,7 @@ export function MultishotPromptNode({ id, data, selected, positionAbsoluteX, pos
   const budget = (multishotSource?.data as MultishotNodeData | undefined)?.totalSeconds;
   // When one avatar is in this shot it speaks the script's on-camera lines: the server renames that
   // speaker for the writer and the request (withPeopleRows), so the preview renames it the same way.
-  // With two or more, names stay as the script has them (D686).
+  // With two or more, names stay as the script has them (D687).
   const { people: shotPeople } = useShotPeople(id);
   const inShot = peopleInShot(shotPeople);
   const avatarName = inShot.length === 1 ? inShot[0].avatar.name : "";

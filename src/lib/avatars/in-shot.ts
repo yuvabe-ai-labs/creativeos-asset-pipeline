@@ -1,4 +1,4 @@
-// D686 — whether a person is in a prompt node's shot by default, from the saved script, by cast id.
+// D687 — whether a person is in a prompt node's shot by default, from the saved script, by cast id.
 // Pure and browser-safe: the People list and the request both call it, so the switch shows what is
 // sent. Off ONLY when certain; anything unsure is on, because a face missing from a shot the person
 // is in gives the wrong person, which is worse than an extra face.

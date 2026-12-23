@@ -10,7 +10,7 @@ import { useShotPeople, type ShotPersonView } from "@/hooks/use-shot-people";
 import { inShotWhyText, type ShotOnScreen } from "@/lib/avatars/in-shot";
 import { lineOffWarning, readPeopleSwitches } from "@/lib/avatars/people";
 
-// D686 — who is in this shot: one row per person the script brings, each with its own switch. The
+// D687 — who is in this shot: one row per person the script brings, each with its own switch. The
 // default comes from the script (inShotWhyText says why); a hand choice is stored per person and
 // "Use the script's" clears it. Replaces the single presenter switch (D299, D438) on every screen.
 export function ShotPeople({ promptNodeId }: { promptNodeId: string }) {

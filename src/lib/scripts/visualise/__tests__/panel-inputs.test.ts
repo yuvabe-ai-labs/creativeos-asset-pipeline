@@ -61,7 +61,7 @@ describe("panelInputs on Reel 01 (D342)", () => {
     expect(s06.waitingFor).toEqual([]);
   });
 
-  it("keeps everyone in a group shot clear of the side edges (D691)", () => {
+  it("keeps everyone in a group shot clear of the side edges (D692)", () => {
     expect(inputs("s06").prompt).toContain(PANEL_GROUP_CLAUSE);
     const solo = doc.shots.find((x) => x.onScreen.length === 1);
     if (solo) expect(inputs(solo.id).prompt).not.toContain(PANEL_GROUP_CLAUSE);

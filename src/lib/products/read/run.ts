@@ -1,25 +1,25 @@
 import "server-only";
-import { getActiveKBVersion } from "@/lib/db/kb";
 import { listActiveTemplateCategories } from "@/lib/db/templates";
 import { generateStructured, type GeminiPart } from "@/lib/image-analysis/gemini";
 import { imageAsJpegBase64 } from "@/lib/image-analysis/read-image";
 import { failJob, getJob, setJobPhase, startJob, succeedJob } from "@/lib/jobs/db";
-import type { TraceableBrandKB } from "@/lib/kb/schema";
-import { renderKbText } from "@/lib/scripts/copilot/prompt-context";
 import {
   buildCategoryUser, buildDetailsUser, PRODUCT_CATEGORY_SYSTEM, PRODUCT_DETAILS_SYSTEM,
   productReadPrompt, rawCategorySchema, rawDetailsSchema,
 } from "@/prompts/product-read";
-import { READ_FAILED, READ_STEPS } from "../constants";
+import { PAGE_TEXT_MAX, READ_FAILED, readSteps } from "../constants";
+import { getProductPageWords } from "../page/status";
 import type { ProductRead } from "../schema";
 import { cleanCategory, cleanProductRead } from "./clean";
 import type { ReadJobInput } from "./types";
 
 // The reading itself, run by the product-read task: two model calls, first which category the
-// product is, then that category's details. The result is stored on the job; nothing is saved as a
-// product here. Both calls record their cost against the brand.
+// product is, then that category's details and what a reel may say. The sources are the product's
+// pictures and, when Get pictures has read one, its page (D681): the brand KB is never read. The
+// result is stored on the job; nothing is saved as a product here. Both calls record their cost
+// against the brand.
 
-const [LOOKING, READING_KB, CATEGORY, DETAILS] = READ_STEPS.map((s) => s.now);
+const [LOOKING, READING_PAGE, CATEGORY, DETAILS] = readSteps(true).map((s) => s.now);
 
 type Deps = { fetchImpl?: typeof fetch; generate?: typeof generateStructured; prepare?: typeof imageAsJpegBase64 };
 
@@ -34,23 +34,26 @@ export async function runProductRead(jobId: string, deps: Deps = {}): Promise<Pr
   try {
     await startJob(jobId, LOOKING);
     const { clientId, pictures } = job.input;
+    const pageJobId = job.input.pageJobId ?? null;
     const recordFor = { orgId: job.org_id, clientId, userId: job.created_by };
 
-    // Independent of one another: the pictures, the brand's KB and the categories that are on.
-    const [prepared, kbText, categories] = await Promise.all([
+    // Independent of one another: the pictures, the page's words and the categories that are on.
+    const [prepared, words, categories] = await Promise.all([
       Promise.all(pictures.map((url) => prepare(url, fetchImpl))),
-      getActiveKBVersion(clientId).then((v) => (v ? renderKbText(v.output as unknown as TraceableBrandKB) : "")),
+      pageJobId ? getProductPageWords(pageJobId, clientId) : null,
       listActiveTemplateCategories(),
     ]);
     const images: GeminiPart[] = prepared.map((data) => ({ inlineData: { mimeType: "image/jpeg", data } }));
-    await setJobPhase(jobId, READING_KB);
+    // A page whose read can no longer be found is not a failure: the pictures are still read.
+    const pageText = words?.trim() ? words.slice(0, PAGE_TEXT_MAX) : null;
+    if (pageText) await setJobPhase(jobId, READING_PAGE);
 
     await setJobPhase(jobId, CATEGORY);
     let chosen: ReturnType<typeof cleanCategory> = null;
     if (categories.length > 0) {
       const raw = await generate({
         model: productReadPrompt.model, system: PRODUCT_CATEGORY_SYSTEM, schema: rawCategorySchema, recordFor,
-        parts: [...images, { text: buildCategoryUser(categories) }],
+        parts: [...images, { text: buildCategoryUser(categories, pageText) }],
       });
       chosen = cleanCategory(raw, categories);
     }
@@ -63,9 +66,9 @@ export async function runProductRead(jobId: string, deps: Deps = {}): Promise<Pr
     await setJobPhase(jobId, DETAILS);
     const rawDetails = await generate({
       model: productReadPrompt.model, system: PRODUCT_DETAILS_SYSTEM, schema: rawDetailsSchema, recordFor,
-      parts: [...images, { text: buildDetailsUser(chosen.category, chosen.productType, kbText) }],
+      parts: [...images, { text: buildDetailsUser(chosen.category, chosen.productType, pageText) }],
     });
-    const read = cleanProductRead(chosen.category, { productType: chosen.productType, name: chosen.name }, rawDetails);
+    const read = cleanProductRead(chosen.category, { productType: chosen.productType, name: chosen.name }, rawDetails, pageText);
     await succeedJob(jobId, read, "Details ready");
     return read;
   } catch (e) {

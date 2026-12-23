@@ -293,14 +293,14 @@ export type ResolvedMultishotInputs = {
   story: MultishotStory;
   /** D286 — the upstream Multishot node's lines spanning every shot. */
   sequenceVoiceover?: VoLine[];
-  /** D686 — the saved script the shots came from, its cast and on-screen lists, and which script
+  /** D687 — the saved script the shots came from, its cast and on-screen lists, and which script
    *  shot each cut is (by position). Null when the Multishot did not come from a saved script. */
   script?: MultishotScript | null;
-  /** D686 — the avatars on the script and whether each is in this clip (plan 1's People list). */
+  /** D687 — the avatars on the script and whether each is in this clip (plan 1's People list). */
   people?: ShotPersonWithAvatar[];
 };
 
-/** D686 — what a Multishot write knows of the saved script behind its shots. */
+/** D687 — what a Multishot write knows of the saved script behind its shots. */
 export type MultishotScript = { scriptId: string; people: ScriptPeople; shotIndexes: number[] };
 
 /**
@@ -366,7 +366,7 @@ export async function loadMultishotStory(
   return (await loadMultishotScript(data, cutIds, script, clientId)).story;
 }
 
-/** D686 — the story, and the saved script it was read from, from the same two reads. */
+/** D687 — the story, and the saved script it was read from, from the same two reads. */
 export async function loadMultishotScript(
   data: Record<string, unknown> | undefined,
   cutIds: string[],
@@ -420,7 +420,7 @@ export function buildMultishotUserTurn(args: {
   story?: MultishotStory;
   /** D652 — the camera move the operator chose per shot (VIDEO_CONTROLS value), by cut id. */
   cameras?: Record<string, string>;
-  /** D686 — the people of the clip and the lines by id, which the writer places shot by shot. With
+  /** D687 — the people of the clip and the lines by id, which the writer places shot by shot. With
    *  lines, they replace the sequence voiceover block. */
   dialogue?: { people: DialoguePerson[]; lines: DialogueLine[] };
 }): string {
@@ -484,7 +484,7 @@ export function buildMultishotUserTurn(args: {
   // wire once, above the ladder.
   const spanning = (args.sequenceVoiceover ?? []).filter((l) => l.text.trim());
   if (args.dialogue && args.dialogue.lines.length > 0) {
-    // D686 — the writer places each line by id; renderPlan puts the words in the shot it chose.
+    // D687 — the writer places each line by id; renderPlan puts the words in the shot it chose.
     const cast = castBlock(args.dialogue.people);
     if (cast) blocks.push(cast);
     blocks.push(linesBlock(args.dialogue.lines, args.dialogue.people));

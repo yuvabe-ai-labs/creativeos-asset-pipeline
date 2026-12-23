@@ -1,25 +1,95 @@
-# Reels from a template: handoff (updated 2026-12-18)
+# Reels from a template: handoff (updated 2026-12-22)
 
 Short reels at scale: a product becomes up to 3 reels of about 20 s, from a template instead of a script.
 
 ## To start a new conversation
 
 > Read `.claude/worktrees/template-reels/docs/superpowers/specs/2026-12-16-template-reels-handoff.md`
-> and continue: slice 1b (the shot-sheet rework) is built. I have applied the migrations, done the
-> click-through and answered its questions (section "Slice 1b, as built"). Now write the design spec
-> for slice 3, show it to me, then the plan, then build it. Then the same for slice 4. One slice at a time.
+> and continue from "Next, in order". Slices 1, 2 and 1b are on staging. The product page link on
+> Add product is built on the branch (see "The product page link, as built"); first check whether I
+> have applied `0126`, pushed it and clicked through it. One piece at a time.
+
+## State on 2026-12-22
+
+**Everything built so far is on staging and works there.** `origin/staging` and
+`origin/feat/template-reels` are both at `35a1faf0`. The three Trigger tasks deploy by themselves on a
+push to `staging` (GitHub workflow "Deploy staging"). Migrations `0119`, `0125` and `0124` are applied
+to the staging database. Cyril added a concept from a pin on staging and it drafted.
+
+What changed on 2026-12-22, after the whole-branch review:
+
+- **Staging was merged in.** This work's decisions moved from D644–D672 to **D652–D680** (+8), and
+  `0120_client_products.sql` became `0125_client_products.sql`, because staging had taken D644–D651
+  and `0120`–`0123`. Commit messages before the merge still carry the old numbers.
+- **The pages follow their boards.** Add a product, the category page, the templates list, the
+  add-category dialog and the three concept pages were restyled from the canvas
+  (https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX). Cyril wants an exact replica of the boards.
+  Kept on purpose where the board differs: the app's shared status lines while a video is read, the
+  app's own segmented switch for On screen and Sound, the × that removes a shot, a concept's own
+  On/Off switch, and the "about 20 s" line. He has not yet said whether those may stay.
+- **Details and rules are not reordered** (Cyril: "don't add stuff not part of the spec"). The
+  buttons are gone from the code, the rework spec and board 2b.
+- **A product picture can be an avif.**
+- **The draft route logs why it refuses a video** (`[api] refused a concept draft`), with the
+  server's bucket beside the video's address.
+
+### What staging taught us
+
+- The staging site is the Vercel project behind `creativeos-yuvabe-stg.vercel.app`. Its
+  **Production** environment is built from the `staging` branch. Its `GCS_BUCKET` there was
+  `creativeos-assets` (production's) while the staging Trigger project saved to
+  `creativeos-assets-staging`, so the app refused every pulled video with "Upload the video again."
+  Cyril fixed the variable on 2026-12-22. Whether that environment's other values (storage key,
+  Supabase, Trigger keys) are staging's was not confirmed here.
+- Vercel's Logs show nothing for a 400 unless the route prints something. When a refusal has two
+  possible causes, the route should log which one.
+- "Upload the video again." is the wrong sentence when the cause is a setting. Not changed.
+
+## Next, in order
+
+0. **The product page link is built, on the branch only** (2026-12-22). Before anything else: Cyril
+   applies `0126`, says yes to the push, sets a working `APIFY_TOKEN`, and clicks through it. All of
+   it is under "The product page link, as built" below. Next ADR **D686**, next migration **0127**.
+1. ~~Read the product page link on Add product~~ **Done, see item 0.** What was known before it was
+   designed, kept for the record:
+   - The Add product spec already shapes it (`2026-12-17-template-reels-add-product-design.md` §8):
+     paste the page, Get pictures, the app shows every picture the page has minus icons, tiny images
+     and repeats, the person prunes, and the page's text becomes one more source for the details,
+     marked "Product page". A site that can't be read says so and the person uploads instead.
+   - The link box is already on the page, switched off (`product-link-placeholder.tsx`).
+   - The spike read a link with Apify's `apify~website-content-crawler` on one page
+     (`spikes/concept-to-reel/product-from-link.mjs`; read it, never copy it): text for the details,
+     the gallery's pictures from the page's HTML, and every answer checked against the page's words.
+   - The app's Apify runner is `runApifyActor` / `readApifyDataset` in `src/lib/asset-import/apify.ts`
+     (deadline, abort, cost recorded against the brand). The brand KB's website import uses a
+     different actor that collects media only and never reads text.
+   - **For Cyril to settle in the spec:** which sites it is tried on first; how many pictures a page
+     may bring in; every picture on the page (the spec) or only the product's own gallery (the spike).
+   - The local Apify token was dead (401) on 2026-12-04; the working one was in the main repo's
+     `.env.staging`. Never call Apify from a test.
+2. **The three "Questions for Cyril"** under "Slice 1b, as built" (limits for converted answers,
+   Replace video from a pin, the pin stream risk). Unanswered.
+3. **Slice 3** (pick a concept, tick ideas, assets, rough boards, the Reels list): design spec →
+   approval → plan → approval → build. Settle first: which video model, and what a product with few
+   answers shows.
+4. **Slice 4**, after the clip-quality question under "Open" is answered.
+
+Also owed: production needs `0119`, `0125` and `0124` and its own check of the same settings before
+this reaches `main`; `superpowers:finishing-a-development-branch` has not been run; the plan
+workspace `.superpowers/sdd/2026-12-18-template-reels-1b-rework/` is kept.
 
 ## Where it stands
 
 | Slice | State |
 |---|---|
-| 1 · Templates admin | **Built**, reviewed. Migration `0119` applied on staging. Its concept page and category page were reworked by 1b. Not clicked through yet |
-| 2 · Add product | **Built**, reviewed. Migration `0125` (written as `0120`, renamed on the merge with staging) **applied to staging** (Cyril, 2026-12-22); Skin must be switched on in Admin › Templates. 1b changed its details rows (see 1b). Not clicked through yet |
+| 1 · Templates admin | **Built**, reviewed. On staging. Its concept page and category page were reworked by 1b. Clicked through by Cyril (2026-12-22) |
+| 2 · Add product | **Built**, reviewed. Migration `0125` (written as `0120`, renamed on the merge with staging) **applied to staging** (Cyril, 2026-12-22); Skin must be switched on in Admin › Templates. 1b changed its details rows (see 1b). On staging; Cyril saved a product locally |
 | 1b · Slice 1 rework (2026-12-18) | **Built**, reviewed task by task (17 commits on the branch, `b097fc2c` to `97ef99ec`). Concept page is a shot sheet read from a video, with a pin link or an upload (D670, D675, D677 to D680). Category page has one details list with angle ticks and rules (D671, D674). Migration `0124_reel_templates_shot_sheet.sql` **not applied**: it deletes every concept and switches every category off. A whole-branch review ran on 2026-12-20; its two must-fix findings are fixed. Not clicked through yet |
+| Product page link on Add product (2026-12-22) | **Built** on the branch, 11 tasks, one whole-branch review. **Not pushed, not on staging.** Migration `0126_product_page_link.sql` **not applied**. Add product no longer reads the brand KB (D681–D685). Not clicked through |
 | 3 · Concept, ideas, assets, rough boards, the Reels list | No design spec, no plan, not built. Now includes ideas by angle, the optional story (D672) and the board with full shot details (D673) |
 | 4 · Make it: the clip, Send for client review, Make it again, clip versions | No design spec, no plan, not built. Hold its spec until the clip-quality test |
 
-Branch `feat/template-reels` in `.claude/worktrees/template-reels`. **Not pushed; ask before pushing.**
+Branch `feat/template-reels` in `.claude/worktrees/template-reels`. Pushed, and on `staging`, at `35a1faf0`. **Ask before every push.**
 
 ## Read these
 
@@ -61,6 +131,8 @@ Branch `feat/template-reels` in `.claude/worktrees/template-reels`. **Not pushed
   is the record.
 
 ## Execution plan from here
+
+**Superseded on 2026-12-22 by "Next, in order" at the top.** Steps 1 to 5 below are done.
 
 Cyril does, in order:
 
@@ -112,6 +184,120 @@ Then, one slice at a time:
 - **Charging credits for every LLM call** (Cyril, 2026-12-17): wanted, app-wide, as a larger plan of
   its own. On the canvas's To do board. Fill in details takes no credits today (cost is recorded).
 - The rest: spec §12 and §13.
+
+## The product page link, as built (2026-12-22)
+
+Spec `2026-12-22-template-reels-product-link-design.md`, plan
+`docs/superpowers/plans/2026-12-22-template-reels-product-link.md`, decisions **D681–D685**.
+
+**What a person gets.** On Add a product: paste the product's page, press Get pictures, watch three
+lines (Opening the page, Reading the page, Bringing in the pictures). Up to 20 of the page's
+pictures appear, the product's own gallery first and already ticked; tick and untick, upload more,
+12 at most. Fill in details then reads the page's words and the chosen pictures, **never the brand
+KB**. Who, Moment of use and Visible on camera may show values marked Suggested when neither the
+page nor the pictures say. A new section, "What a reel may say about it", holds lines found on the
+page or the pack, each from the page checked against the page's own words. Can't claim is gone
+from Skin. The Scripts page, and From a template, open without a brand KB and without market
+research; New script still needs the brand KB.
+
+**How it runs.** Get pictures is a second background job (`product-page-read`,
+`trigger/product-page-read.ts`): Apify's `apify~website-content-crawler` on the one page for its
+words, and a plain request for the page beside it, because only that copy names every gallery
+picture. Each picture is checked (jpg, png, webp or avif, both sides at least 200 px) and copied
+into the app's storage during the read. The read's id is in the address as `?page=`, beside
+`?job=`. A product keeps `page_url` and `page_job_id`; the page's words stay on the job's row and
+never go to the browser. Pictures and pages are only ever fetched from public https addresses.
+
+**After the first staging click-through (2026-12-22, D686):** the page's pictures that are not
+ticked are not kept once the product is added or saved. They leave the page's list and storage; the
+product opens again with only its own pictures, and Get pictures brings the rest back. Next ADR
+**D687**. `0126` is applied to staging and the branch is on `staging`.
+
+### Owed by Cyril before it works on staging
+
+- **Apply `0126_product_page_link.sql`** to the staging database, before the code: every read of a
+  product selects the two new columns. Steps and checks: `docs/auth-production-migration.md`,
+  "Migration 0126".
+- **Say yes to the push.** Nothing is pushed. A push to `staging` deploys the new Trigger task.
+- **A working `APIFY_TOKEN`** where the staging app's Trigger project reads it. The one in this
+  worktree's `.env.local` is dead (401); the one in the main repo's `.env.staging` answered 200 on
+  2026-12-22.
+- **Name 3 to 5 real product pages** to click through.
+
+### Click-through owed (after `0126` and the deploy), on each page
+
+- Paste the link, Get pictures: the three lines move; the gallery arrives first and ticked; 20 at most.
+- Untick one, tick a non-gallery one, upload one: the count is right; a 13th is refused.
+- Fill in details: no "Reading the brand KB" line; Where to buy comes from the page; Who, Moment of
+  use and Visible on camera show values marked Suggested; "What a reel may say about it" is filled;
+  no Can't claim row.
+- Remove a suggestion, press Fill in details again: no new suggestion in that row.
+- Add product, open it again: the link and the pictures are there; Get pictures works again.
+- A page that refuses to be read: one sentence, upload still works.
+- A client with no brand KB: Scripts opens, From a template works, New script says "Set up the
+  Brand KB first." **This one was not tried by hand at all.**
+- In Admin › Templates › Skin: 8 details, a "When not found" column, three ticked.
+
+### Calls made while building, that the spec did not pin (for Cyril to confirm or correct)
+
+- **Pressing Get pictures again on the same link ticks nothing new.** Each read stores fresh
+  copies, so ticking the gallery again would add the same photos twice. The pictures chosen before
+  stay under Your pictures; the fresh grid shows 0 chosen.
+- **A new read replaces the old one's pictures at once.** The old page's unticked pictures go when
+  the new read starts, not when it succeeds. The product keeps the page it had until the new one
+  arrives, so a read that fails costs it nothing (the field then shows the link that failed, with
+  the sentence under it, while Fill in details still uses the last page that was read).
+- **When a page lists the product's own pictures** (two or more, in its product data), only those
+  are ticked. Otherwise the pictures filed beside the main one are. On the Purplle page this was
+  built on, pictures the list leaves out would then arrive unticked: check it in the click-through.
+- **A picture address with no size in it is taken to be the original** and beats its resized copies.
+- **Bringing pictures in stops after 90 seconds** with the ones it has; one picture is waited on
+  for 8 seconds.
+- **A single answer saved from the brand KB goes at the next Fill in details**, found again or not.
+- **"2 %" matches "2%"**, and a link inside the page's words does not break a quote.
+- **A page's first guess does not count as unsaved work.** Leaving right after Get pictures gives
+  no warning; changing a tick afterwards does.
+- **A link that starts with http is accepted**, but only https pictures are fetched, so such a shop
+  gives words and few or no pictures.
+- **A page whose words can't be found when Fill in details runs** is skipped: the pictures are read
+  alone, and the paid reading is not thrown away.
+- **Migration `0126` changes Skin only while Skin still has Can't claim.** A second run never puts
+  a tick back that someone changed in Admin.
+- **Opening a saved product that has a page makes one small request** for its pictures to tick.
+- **Not defended against:** a shop's host that answers with a public address when checked and a
+  private one a moment later (DNS rebinding). See the review notes below.
+- `use-add-product-form.ts` is 213 lines, a little over the 200-line guide.
+
+### Whole-branch review (2026-12-22): fixed, and not fixed
+
+One fresh review of the whole branch. No critical finding. Six important ones, all fixed with a
+test that failed first: a thumbnail beating its original; other products' pictures ticked on shops
+that keep everything in one folder; a saved product showing a new link while using the old page; a
+failed Get pictures dropping the product's link; old brand KB answers surviving Fill in details; no
+time limit on bringing pictures in. Two smaller ones about the quote check were fixed with them.
+
+Not fixed, small:
+
+- A one-word quote ("cream") passes the check for any answer.
+- The picture finder's address pattern is slow on a page built to abuse it (seconds at 400 KB); such
+  a read would time out and fail with the one sentence.
+- Shopify addresses written `//cdn.shopify.com/…` inside scripts are not found in the plain copy;
+  `a.png.webp` is cut to `a.png`.
+- A few unusual IPv6 forms count as public (`64:ff9b::/96`, `2002::/16`, `::7f00:1`); any port is
+  allowed. DNS rebinding: judged low risk (https with certificate checks, and the answer is kept
+  only if it is a picture).
+- Ticking a picture in the same instant an upload lands can lose the upload.
+- Save changes is not held while a page is being read.
+- "Filled in from the product page and N pictures" shows once a page is there, even if Fill in
+  details ran before it. Nothing says "press Fill in details again" after a new page arrives.
+- Chips say only You or Suggested; a line from the pack is not marked Pictures.
+- "Reading the product page…" is written and replaced at once, so it is never seen.
+- Checking a product's page on save loads the whole page read, words included, to read one address.
+- Opening a saved product flashes "Starting…" under the link for a moment.
+- After the same link is read again, the earlier chosen photos show again unticked in the grid.
+- Every read stores fresh copies, and a read whose product is never stored keeps its pictures. A
+  page can't be taken off a product.
+- The two hooks have no test that renders them.
 
 ## Slice 2, as built (2026-12-17)
 
@@ -212,18 +398,14 @@ Then, one slice at a time:
   new job kind), `src/lib/permissions/route-coverage.test.ts` (the two pull routes registered as
   super-admin routes).
 
-### Questions for Cyril
+### Questions for Cyril: answered 2026-12-22
 
-1. A list answer joined into one line is cut at 300 characters, and a one-line answer turned into a
-   list value is cut at 80, when an admin changes a tick and the product is next saved. The spec says
-   "nothing is lost". Built as the plan's call says; no product row exists yet (`0125` is unapplied),
-   so nothing real is at risk today. Should the limits stretch for converted answers?
-2. On a saved concept, Replace video takes a file only; there is no way to replace it from a pin link,
-   and no way to replace the video without a new reading. Wanted?
-3. Accepted risk on the pin's stream path (D680): ffmpeg fetches the stream's playlists a second time itself,
-   and would follow a redirect if a `v1.pinimg.com` address answered with one. Closing it means the app
-   downloading the stream itself. Accept for now, or drop the stream path (a pin whose 720p file has no
-   sound would then be refused)?
+1. **Converted answers lose nothing** (Cyril: yes). When an admin changes a detail's tick, a full
+   list joins into one whole line (up to 982 characters) and a full line becomes one whole list
+   value (up to 300). What a person types is still held to 300 and 80. Built and tested.
+2. **Replace video stays a file only** on a saved concept, until someone asks for more.
+3. **The pin's stream path stays**, with its accepted risk (D680): the address is checked to be
+   Pinterest's own.
 
 ### Small review findings, not fixed
 
@@ -260,4 +442,4 @@ that blocks a merge. What is still not fixed:
   length field shows a raw message; Replace video is briefly clickable as a reading starts.
 - Four tests fail in files this branch never touched: `with-team.test.ts` (2), `model-page.test.tsx`,
   `video-edit/route.test.ts`.
-- origin/staging was merged in on 2026-12-22 (decisions renumbered to D652–D680, client products renamed `0125`). Not pushed.
+- origin/staging was merged in on 2026-12-22 (decisions renumbered to D652–D680, client products renamed `0125`) and pushed.

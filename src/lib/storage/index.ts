@@ -653,6 +653,12 @@ export async function signProductPicture(args: { clientId: string; id: string; e
   return _sign(pathForProductPicture(args), args.contentType);
 }
 
+/** Stores a product picture the server already holds (one brought in from the product's page, D685)
+ *  where a picture the browser uploads goes. Returns its public URL. */
+export async function uploadProductPicture(args: { clientId: string; id: string; ext: string; body: Buffer; contentType: string }): Promise<string> {
+  return (await _upload(pathForProductPicture(args), args.body, args.contentType)).url;
+}
+
 /** True when `url` is the public URL of a picture this app stored for this brand's products. */
 export function isProductPictureUrl(url: string, clientId: string): boolean {
   const path = parsePathFromUrl(url);

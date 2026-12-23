@@ -14,12 +14,12 @@ import type { ShotOnScreen } from "@/lib/avatars/in-shot";
 import type { Avatar } from "@/lib/avatars/schema";
 
 export type ShotPersonView = ShotPerson & { avatar: Avatar };
-/** `loading`: the script's people or an avatar is still being read, so `people` may be short (D691). */
+/** `loading`: the script's people or an avatar is still being read, so `people` may be short (D692). */
 export type ShotPeopleView = { people: ShotPersonView[]; shots: ShotOnScreen[]; loading?: boolean };
 
 const EMPTY: ShotPeopleView = { people: [], shots: [] };
 
-// D686 — the people of a prompt node's shot, read from the canvas and the canvas-wide script people
+// D687 — the people of a prompt node's shot, read from the canvas and the canvas-wide script people
 // query, through the same pure rules the request uses (`resolveShotPeople`), so the People list and
 // the faces show what generation sends. Makes no request of its own beyond each avatar's cached detail.
 export function useShotPeople(promptNodeId: string | null | undefined): ShotPeopleView {

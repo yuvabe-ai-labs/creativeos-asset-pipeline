@@ -28,7 +28,7 @@ export const videoGenerateTask = task({
     referenceUrls: string[];
     /** D299 — the presenter's voice, on Seedance. Other providers ignore it. */
     referenceAudioUrl?: string;
-    /** D687 — each speaker's voice, on Seedance, in the order the prompt numbers them. */
+    /** D688 — each speaker's voice, on Seedance, in the order the prompt numbers them. */
     referenceAudioUrls?: string[];
     /** D483 — edit this stored take instead of generating (Gemini Omni). */
     editVideoUrl?: string;

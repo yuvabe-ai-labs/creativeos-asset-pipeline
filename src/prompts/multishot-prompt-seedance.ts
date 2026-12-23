@@ -46,8 +46,8 @@ import { MULTISHOT_AUTHORING_MODEL } from "./video-prompt-generate";
 // @23 (D636): the food eval's fixes, via the shared core.
 // @24 (D637): the shot picture is the starting state, via the shared core.
 // @25 (D652): no camera in a beat whose camera the operator chose, via the shared core.
-// @26 (D686): lines placed by id in each beat's speech (LINES), via the shared core.
-// @27 (D691): a line's "to" is the one the script gives it, via the shared core.
+// @26 (D687): lines placed by id in each beat's speech (LINES), via the shared core.
+// @27 (D692): a line's "to" is the one the script gives it, via the shared core.
 export const MULTISHOT_SEEDANCE_PROMPT_ID = "multishot-prompt-seedance@30";
 
 /** Seedance's own rules: no per-beat limit, the order it reads a beat in, and its sound marks. */

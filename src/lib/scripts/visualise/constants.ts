@@ -15,7 +15,7 @@ export function isPanelModel(images: ImageModels, modelId: string, ownModelId?: 
   return panelModelIds(images, ownModelId).includes(modelId);
 }
 
-/** D339, amended in testing (8 Oct 2026, user) and by D690 (23 Dec 2026, user): an avatar made in a
+/** D339, amended in testing (8 Oct 2026, user) and by D691 (23 Dec 2026, user): an avatar made in a
  *  cast card uses Nano Banana 3 for its face and its views by default, like the panels (D631);
  *  Advanced changes it. (The Studio keeps its own defaults.) */
 export const VISUALISE_AVATAR_MODEL_ID = "gemini:gemini-nano-banana-3";

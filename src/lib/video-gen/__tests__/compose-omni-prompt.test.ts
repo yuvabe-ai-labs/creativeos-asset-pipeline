@@ -99,7 +99,7 @@ describe("composeOmniPrompt", () => {
   });
 });
 
-describe("the per-shot line forms (D686, D687)", () => {
+describe("the per-shot line forms (D687, D688)", () => {
   const onCamera = 'Ramya (@image_1, the woman in pink; voice: woman, 30s) says on camera to Ram (@image_2), warm: "Hi" Only Ramya\'s lips move.';
   const silent = 'This is a silent shot: nobody in the picture talks. The first second has no voice. Then an unseen voice (woman), not anyone in the picture, reads in Tamil: "Hi"';
 

@@ -1,4 +1,4 @@
-// D686 §6 — the writer's placement of the lines, checked by code. Problems go back once, in the same
+// D687 §6 — the writer's placement of the lines, checked by code. Problems go back once, in the same
 // retry as the mentions (D619); what is still wrong is fixed here, the same way every time, with a
 // note for the operator. A plan is never saved with a line missing, repeated or impossible.
 import type { PlacedLine } from "./types";
@@ -143,7 +143,7 @@ export function fixSpeech(a: SpeechArgs): { beats: SpeechBeat[]; notes: string[]
       }
       const listeners = next.listeners.filter((l) => !whyNotListener(a, line, beat.cutId, l.who));
       const speaker = a.people.find((p) => p.castId === line.castId);
-      // D691 — who the script says the line is said to wins over the writer's choice.
+      // D692 — who the script says the line is said to wins over the writer's choice.
       const scripted = line.to === "camera" ? "camera" : a.people.find((p) => p.castId === line.to && p.castId !== line.castId)?.handle;
       const chosen = next.onScreen && scripted ? scripted : next.to;
       const to = speaker && chosen === speaker.handle ? "nobody" : chosen;

@@ -25,7 +25,7 @@ export const NO_MUSIC = "No background music.";
 // How renderVoiceover (src/lib/nodes/voiceover.ts) writes a line, in its current shape and the
 // one before D472, so a prompt edited by hand or written before still reads right.
 // D629 — "<name>'s voice, off-screen" is a voiceover too: a named speaker kept out of every shot.
-// D686 — and the per-shot forms: "<name> says on camera to <name> (…), warm: "", "an unseen voice (…),
+// D687 — and the per-shot forms: "<name> says on camera to <name> (…), warm: "", "an unseen voice (…),
 // not anyone in the picture, reads: "". Anything but a colon, quote or new line may sit before the colon.
 const NARRATOR_LINE = /(?:\bVoiceover|'s voice|\bnot anyone in the picture)[^:"“\n]*: ["“]/;
 const ON_CAMERA_LINE = /\bsays(?: on camera)?[^:"“\n]*: ["“]/;
@@ -40,10 +40,10 @@ const ON_CAMERA_LINE = /\bsays(?: on camera)?[^:"“\n]*: ["“]/;
 // seven-word voiceover began at 2.7s and was still being spoken when the clip ended (staging,
 // CaratLane Reel 02).
 export const SPEECH_TIMING = "Speaking starts within the first second and every line is finished before the clip ends; no line is cut off.";
-/** D687 — a silent shot keeps its first second quiet, so its timing says only when lines end. */
+/** D688 — a silent shot keeps its first second quiet, so its timing says only when lines end. */
 export const SILENT_SPEECH_TIMING = "Every line is finished before the clip ends; no line is cut off.";
 
-/** D692 — lines given their own times in a shot: each is said once, in its time. */
+/** D693 — lines given their own times in a shot: each is said once, in its time. */
 export const TIMED_SPEECH_TIMING = "Each line is said once, at its given time, and finished before the clip ends; no line is cut off or repeated.";
 
 /** The timing sentence for this prompt's lines. */

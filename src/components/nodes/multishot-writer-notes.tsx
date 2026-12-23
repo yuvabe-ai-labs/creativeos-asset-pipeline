@@ -5,7 +5,7 @@ import { PLAN_LINES_STALE_MESSAGE } from "@/lib/nodes/multishot-plan";
  * D615 — what the plan writer could not decide or had to give up (a shot too short for its moves,
  * a product it could not tell from the references, a beat cut to fit a length limit). Shown above
  * the beats so the operator sees it before generating the video; nothing renders when there are none.
- * D686 — `stale`: the script's lines changed since the plan was written, said first.
+ * D687 — `stale`: the script's lines changed since the plan was written, said first.
  */
 export function MultishotWriterNotes({ notes, stale = false }: { notes: readonly string[] | undefined; stale?: boolean }) {
   const shown = [...(stale ? [PLAN_LINES_STALE_MESSAGE] : []), ...(notes ?? [])];

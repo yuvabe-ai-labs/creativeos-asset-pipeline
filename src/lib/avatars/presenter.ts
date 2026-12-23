@@ -24,7 +24,7 @@ export function seedingScriptId(rows: readonly PresenterRowInput[]): string | nu
   return null;
 }
 
-/** D686 — the script shots the prompt node's Shot or Multishot came from, and how many shots the
+/** D687 — the script shots the prompt node's Shot or Multishot came from, and how many shots the
  *  node has: a Multishot's cut count (cuts added by hand have no script shot), a Shot's indexes. */
 export function seededShots(rows: readonly PresenterRowInput[]): { scriptNodeId: string; shotIndexes: number[]; positions: number } | null {
   for (const row of rows) {

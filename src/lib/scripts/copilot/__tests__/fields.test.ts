@@ -14,7 +14,7 @@ describe("parseFieldPath", () => {
     expect(parseFieldPath("header.reelNumber")).toEqual({ kind: "reelNumber" });
     expect(parseFieldPath("context.watchOuts.2")).toEqual({ kind: "watchOut", index: 2 });
     expect(parseFieldPath("cast.meenakshi.description")).toEqual({ kind: "cast", castId: "meenakshi", field: "description" });
-    // D687 — a cast member's look and voice, for the video prompt.
+    // D688 — a cast member's look and voice, for the video prompt.
     expect(parseFieldPath("cast.meenakshi.look")).toEqual({ kind: "cast", castId: "meenakshi", field: "look" });
     expect(parseFieldPath("cast.meenakshi.voice")).toEqual({ kind: "cast", castId: "meenakshi", field: "voice" });
     expect(parseFieldPath("shots.s03.lengthSeconds")).toEqual({ kind: "shot", shotId: "s03", field: "lengthSeconds" });

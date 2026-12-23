@@ -1,4 +1,4 @@
-// D687 — which speakers' own voices go to Seedance 2.5, and how the prompt binds them. Pure.
+// D688 — which speakers' own voices go to Seedance 2.5, and how the prompt binds them. Pure.
 import type { PlacedLine, StoredLine } from "./types";
 
 /** Seedance 2.5 takes at most 10 audio references, 30 s of audio in all (BytePlus prompt guide). */

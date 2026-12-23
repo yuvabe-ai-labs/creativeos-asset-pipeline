@@ -20,7 +20,7 @@ export type ScriptCast = {
   savedScriptId: string | null;
 };
 
-// D686 — every avatar connected to a Script node, joined to its cast by the same rules prompt nodes
+// D687 — every avatar connected to a Script node, joined to its cast by the same rules prompt nodes
 // use (`resolveShotPeople`, with no shots: the Script node only needs who is whom). No request of
 // its own beyond each avatar's cached detail.
 export function useScriptCast(scriptId: string): ScriptCast {

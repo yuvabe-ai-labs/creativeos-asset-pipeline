@@ -84,13 +84,13 @@ export async function listScriptDeleteBlocks(clientId: string): Promise<Record<s
 export type ScriptPeople = {
   cast: Array<{
     id: string; name: string; isLead: boolean; manner: string;
-    /** D687 — for the dialogue writer: the person in words, their avatar, look and voice ("" / null when none). */
+    /** D688 — for the dialogue writer: the person in words, their avatar, look and voice ("" / null when none). */
     description: string; avatarId: string | null; look: string; voice: string;
   }>;
   onScreen: string[][];
-  /** D691 — each shot's lines as the script writes them, labels and all ("Rohan (to Kuber): …"). */
+  /** D692 — each shot's lines as the script writes them, labels and all ("Rohan (to Kuber): …"). */
   vo?: string[];
-  /** D691 — the reel's region ("Urban India"), "" when not given: an accent's default. */
+  /** D692 — the reel's region ("Urban India"), "" when not given: an accent's default. */
   region?: string;
   scriptType: ScriptType | null;
   /** D634 — how the reel's food is made, and each product's size and look ("" when not given). */

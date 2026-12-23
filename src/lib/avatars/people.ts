@@ -1,4 +1,4 @@
-// D686 — the people of a prompt node's shot: every avatar the script brings, each joined to its cast
+// D687 — the people of a prompt node's shot: every avatar the script brings, each joined to its cast
 // member by avatar id, with the In this shot default and the operator's choice. Pure: the server
 // (getPromptUpstream, the Seedance voice) and the browser (useShotPeople) call it with the same data.
 import { inShotDefault, listLabels, type InShotWhy, type ShotOnScreen } from "./in-shot";
@@ -7,7 +7,7 @@ import type { ScriptPeopleMap } from "@/lib/scripts/script-people-map";
 
 export type ScriptAvatar = { avatarNodeId: string; avatarId: string; name: string };
 /** used: sent when in the shot. duplicate: another avatar of the same cast member is newer.
- *  noCast: the script has no saved cast, so only its newest avatar is used (as before D686).
+ *  noCast: the script has no saved cast, so only its newest avatar is used (as before D687).
  *  notInCast: linked to nobody in the cast while everyone in it already has an avatar, so it can
  *  only be an extra face (an older avatar of someone, left connected). */
 export type PersonStatus = "used" | "duplicate" | "noCast" | "notInCast";
@@ -87,7 +87,7 @@ export function peopleInShot<P extends ShotPerson>(people: P[]): P[] {
   return people.filter((p) => p.status === "used" && p.inShot);
 }
 
-/** D686 — a person switched off who has a line on camera in these shots: the line goes off-screen. */
+/** D687 — a person switched off who has a line on camera in these shots: the line goes off-screen. */
 export function lineOffWarning(person: ShotPerson, shots: ShotOnScreen[]): string | null {
   const castId = person.castId;
   if (person.inShot || !castId) return null;

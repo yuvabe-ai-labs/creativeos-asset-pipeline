@@ -14,7 +14,7 @@ const doc = {
   ],
 };
 
-describe("scriptPeopleMap (D686)", () => {
+describe("scriptPeopleMap (D687)", () => {
   it("keeps valid cast entries and maps canvas shots to script shots by label", () => {
     const map = scriptPeopleMap(["S1", "S2", "S3"], doc)!;
     expect(map.cast).toEqual([
@@ -49,7 +49,7 @@ describe("shotsForNode", () => {
   });
 });
 
-describe("savedScriptIdOf (D686)", () => {
+describe("savedScriptIdOf (D687)", () => {
   it("reads the node's own id first, then an older node's assets or storyboard", () => {
     expect(savedScriptIdOf({ scriptId: "own", assets: { scriptId: "a" } })).toBe("own");
     expect(savedScriptIdOf({ assets: { scriptId: "a" }, storyboard: { scriptId: "b" } })).toBe("a");

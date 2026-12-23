@@ -378,7 +378,7 @@ export const PANEL_FRAMING_CLAUSE =
   "detail when the action is about one (a label, hands, a spoon), medium on one person, wider when two people " +
   "share the moment.";
 
-/** D691 — a shot with two people or more: nobody at the side edges. Some models draw 2:3 for a 9:16
+/** D692 — a shot with two people or more: nobody at the side edges. Some models draw 2:3 for a 9:16
  *  frame, and the video cuts the sides off, so a person at the edge was lost (Reel 10, 23 Dec 2026). */
 export const PANEL_GROUP_CLAUSE =
   "Everyone on screen is fully inside the frame and clear of its left and right edges, so the picture can be " +

@@ -10,7 +10,7 @@ type Row = {
   active: { shots: unknown } | { shots: unknown }[] | null;
 };
 
-/** The saved script a Script node came from: its own `scriptId` (D686), or for an older node the
+/** The saved script a Script node came from: its own `scriptId` (D687), or for an older node the
  *  one frozen in its assets or storyboard. */
 const savedScriptId = (r: Row): string | null => r.script_id || r.assets_script_id || r.storyboard_script_id || null;
 
@@ -55,12 +55,12 @@ async function load(clientId: string, filter: { canvasId: string } | { scriptNod
   return out;
 }
 
-/** D686 — every Script node on the canvas that came from a saved script: its cast and who is on screen. */
+/** D687 — every Script node on the canvas that came from a saved script: its cast and who is on screen. */
 export function listScriptPeopleForCanvas(canvasId: string, clientId: string): Promise<Record<string, ScriptPeopleMap>> {
   return load(clientId, { canvasId });
 }
 
-/** D686 — the same for one Script node, for a request. Null when it did not come from a saved script. */
+/** D687 — the same for one Script node, for a request. Null when it did not come from a saved script. */
 export async function getScriptNodePeople(scriptNodeId: string, clientId: string): Promise<ScriptPeopleMap | null> {
   return (await load(clientId, { scriptNodeId }))[scriptNodeId] ?? null;
 }

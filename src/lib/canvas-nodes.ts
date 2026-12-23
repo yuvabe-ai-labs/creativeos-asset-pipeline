@@ -56,7 +56,7 @@ export type ScriptNodeData = {
    */
   assets?: ScriptCanvasAssets;
   /**
-   * D686 — the saved script this node came from, so the canvas can read who is in each shot. Older
+   * D687 — the saved script this node came from, so the canvas can read who is in each shot. Older
    * nodes have it only inside `assets` or `storyboard`, when they came with either.
    */
   scriptId?: string;

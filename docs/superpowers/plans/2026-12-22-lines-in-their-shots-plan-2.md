@@ -86,7 +86,7 @@ Find the highest decision number in `2026-05-30-creativeos-staging-roadmap.md` �
 and append the next one after it:
 
 ```markdown
-### D<next> — Every speaker's voice in a multi-person clip, and off-screen lines handled when the prompt is written *(recorded 2026-12-22; refines D296, D299, D686)*
+### D<next> — Every speaker's voice in a multi-person clip, and off-screen lines handled when the prompt is written *(recorded 2026-12-22; refines D296, D299, D687)*
 
 **Decision.**
 - **Off-screen lines from a visible speaker** are sent in the silent-shot form when the prompt is built; the writer only marks the line off-screen. The avoid words go to the model's negative field, or an "Avoid:" line where it has none.
@@ -94,7 +94,7 @@ and append the next one after it:
 - **Look and voice per cast member**, written once by the picture-card model from the avatar's front picture, the cast description and the avatar's voice labels, stored on the script's cast and editable on the cast card.
 - **Who a line is said to** is the writer's call on each write. Lines never overlap. A narrator line involves no character.
 
-**Why.** The open questions of D686 (§15 of its spec). Tests on 21–22 Dec 2026: the silent-shot form gave 4 clean takes of 5 across Omni, HappyWan and H3 Max; on-camera lines in the fixed form were right in 6 of 6.
+**Why.** The open questions of D687 (§15 of its spec). Tests on 21–22 Dec 2026: the silent-shot form gave 4 clean takes of 5 across Omni, HappyWan and H3 Max; on-camera lines in the fixed form were right in 6 of 6.
 
 **Rejected.** Making the off-screen voice in the app and adding it in the edit: an extra step on every such shot, when the prompt form already works in most takes. Kling's per-person voice list: not confirmed in its documentation. Leaving voices to the model with no description: the voice changes from shot to shot.
 
@@ -128,7 +128,7 @@ git commit -m "docs(spec): plan 2 decisions: voices per speaker, off-screen line
 In the fields test file:
 
 ```ts
-it("edits a cast member's look and voice (D686 plan 2)", () => {
+it("edits a cast member's look and voice (D687 plan 2)", () => {
   expect(parseFieldPath("cast.ramya.look")).toEqual({ kind: "cast", castId: "ramya", field: "look" });
   expect(parseFieldPath("cast.ramya.voice")).toEqual({ kind: "cast", castId: "ramya", field: "voice" });
 });
@@ -151,10 +151,10 @@ Expected: FAIL (unknown field `look`; cast entry without `description`).
 `schema.ts`, inside `castMemberSchema` after `manner`:
 
 ```ts
-  /** D686 plan 2 — what tells this person apart in a shot ("long black hair, pink kurta"), for the
+  /** D687 plan 2 — what tells this person apart in a shot ("long black hair, pink kurta"), for the
    *  video prompt. Written once by code from the avatar's front picture; editable. */
   look: z.string().trim().max(200).optional(),
-  /** D686 plan 2 — how they sound, in words (gender, age, accent and background), for models that
+  /** D687 plan 2 — how they sound, in words (gender, age, accent and background), for models that
    *  take no voice reference. Written once by code; editable. */
   voice: z.string().trim().max(300).optional(),
 ```
@@ -195,7 +195,7 @@ Expected: PASS, no type errors.
 
 ```bash
 git add src/lib/scripts/schema.ts src/lib/scripts/copilot/fields.ts src/components/scripts/script-cast-list.tsx src/lib/db/scripts.ts src/lib/scripts/copilot/__tests__ src/lib/db/__tests__
-git commit -m "feat(scripts): a look and a voice for each cast member (D686)"
+git commit -m "feat(scripts): a look and a voice for each cast member (D687)"
 ```
 
 ---
@@ -281,7 +281,7 @@ Expected: FAIL (module not found).
 
 ```ts
 // src/prompts/cast-portrait.ts
-// D686 plan 2 — a person's look and voice in words, once per cast member, for the video prompt: the
+// D687 plan 2 — a person's look and voice in words, once per cast member, for the video prompt: the
 // look tells two people apart in one shot; the voice is said on models that take no voice reference.
 export const CAST_PORTRAIT_PROMPT_ID = "cast-portrait@1";
 
@@ -312,7 +312,7 @@ import { CAST_PORTRAIT_SCHEMA, CAST_PORTRAIT_SYSTEM } from "@/prompts/cast-portr
 import { fillCastPortraits } from "@/lib/db/script-visualise";
 import type { Avatar } from "@/lib/avatars/schema";
 
-// D686 plan 2 — each speaking person's look and voice, from the script when it has them, else written
+// D687 plan 2 — each speaking person's look and voice, from the script when it has them, else written
 // once by the picture-card model and saved on the script's cast, so every clip of the reel says the same.
 
 export type Portrait = { look: string; voice: string };
@@ -393,7 +393,7 @@ export async function castPortraits(
 In `src/lib/db/script-visualise.ts`, beside `setCastAvatar`:
 
 ```ts
-/** D686 plan 2 — fill each named cast member's empty look and voice. Never overwrites a value, at any
+/** D687 plan 2 — fill each named cast member's empty look and voice. Never overwrites a value, at any
  *  stage, and leaves `updated_at` as it was: it is not an edit anyone made, and a script someone is
  *  editing at the same moment keeps their change (the write is conditioned on `updated_at`). */
 export async function fillCastPortraits(
@@ -439,7 +439,7 @@ Expected: PASS.
 
 ```bash
 git add src/prompts/cast-portrait.ts src/lib/dialogue src/lib/db/script-visualise.ts
-git commit -m "feat(dialogue): each speaker's look and voice, written once from the avatar (D686)"
+git commit -m "feat(dialogue): each speaker's look and voice, written once from the avatar (D687)"
 ```
 
 ---
@@ -529,14 +529,14 @@ Expected: FAIL (module not found).
 `reel-script.ts`, in `VoLine` after `placed`:
 
 ```ts
-  /** D686 — the cast member who says it, by id, once linked (plan 3 sets it by hand). Without it the
+  /** D687 — the cast member who says it, by id, once linked (plan 3 sets it by hand). Without it the
    *  speaker is joined to the cast by exact name when the prompt is written. */
   castId?: string;
 ```
 
 ```ts
 // src/lib/dialogue/lines.ts
-// D686 plan 2 — a sequence's lines and people as the Multishot writer is given them. Pure: the route
+// D687 plan 2 — a sequence's lines and people as the Multishot writer is given them. Pure: the route
 // and the tests build the same blocks. Lines are numbered L1, L2… in the sequence's order for one write;
 // the plan stores what each id meant, so a saved plan renders the same later.
 import type { VoLine } from "@/lib/nodes/reel-script";
@@ -603,7 +603,7 @@ Expected: PASS.
 
 ```bash
 git add src/lib/nodes/reel-script.ts src/lib/dialogue/lines.ts src/lib/dialogue/__tests__/lines.test.ts
-git commit -m "feat(dialogue): the lines and people a Multishot writer is given, by id (D686)"
+git commit -m "feat(dialogue): the lines and people a Multishot writer is given, by id (D687)"
 ```
 
 ---
@@ -624,7 +624,7 @@ git commit -m "feat(dialogue): the lines and people a Multishot writer is given,
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
-describe("speech in the plan schema (D686)", () => {
+describe("speech in the plan schema (D687)", () => {
   const item = (s: any) => s.properties.beats.items;
   it("holds lines, people and listeners to this write's ids and handles", () => {
     const s = planSchemaForCuts(["c1"], ["ramya", "box"], { lineIds: ["L1", "L2"], people: ["ramya", "ram"] });
@@ -685,14 +685,14 @@ With no lines, nobody speaks unless the shot text says so.`;
 ```
 
 Bump `MULTISHOT_PROMPT_ID` to `@29` with a history line:
-`// @29 (D686): lines are placed by id in each beat's speech; the writer never writes them or picks a speaker.`
+`// @29 (D687): lines are placed by id in each beat's speech; the writer never writes them or picks a speaker.`
 In `multishot-prompt-kling.ts`, `-seedance.ts` and `-fal.ts`, bump any id constant that embeds
 `multishotCore` the same way (`grep -n "_ID = \"" src/prompts/multishot-prompt-*.ts`).
 
 - [ ] **Step 4: Add speech to the per-write schema**
 
 ```ts
-/** D686 — one beat's speech, held to this write's line ids and the clip's people. */
+/** D687 — one beat's speech, held to this write's line ids and the clip's people. */
 function speechSchema(speech?: { lineIds: string[]; people: string[] }): Record<string, unknown> {
   const listener = {
     type: "object", additionalProperties: false, required: ["who", "does"],
@@ -745,7 +745,7 @@ Expected: PASS. Update any test that pinned the old `MULTISHOT_VOICEOVER` text o
 
 ```bash
 git add src/prompts
-git commit -m "feat(writer): the Multishot writer places lines by id in each beat (D686)"
+git commit -m "feat(writer): the Multishot writer places lines by id in each beat (D687)"
 ```
 
 ---
@@ -769,7 +769,7 @@ git commit -m "feat(writer): the Multishot writer places lines by id in each bea
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
-describe("speech on the plan (D686)", () => {
+describe("speech on the plan (D687)", () => {
   const cuts = [{ id: "c1", text: "", seconds: 4 }, { id: "c2", text: "", seconds: 4 }] as never;
   const speech = [{ lineId: "L1", to: "ram", onScreen: true, delivery: "warm", gesture: "", listeners: [{ who: "ram", does: "smiles, mouth closed" }], runsInto: null }];
   const lines = [{ id: "L1", castId: "ramya", speaker: "Ramya", narrator: false, text: "Hi!", delivery: "", language: "" }];
@@ -817,9 +817,9 @@ export type MultishotBeat = {
   text: string;
   camera?: string;
   cameraAt?: number;
-  /** D686 — the lines said in this shot, as the writer placed them and code checked them. */
+  /** D687 — the lines said in this shot, as the writer placed them and code checked them. */
   speech?: PlacedLine[];
-  /** D686 — who the script puts on screen in this shot, by cast id, when it says (null when not). */
+  /** D687 — who the script puts on screen in this shot, by cast id, when it says (null when not). */
   people?: string[] | null;
 };
 ```
@@ -827,9 +827,9 @@ export type MultishotBeat = {
 and on `MultishotPlan`:
 
 ```ts
-  /** D686 — what each line id meant when the plan was written: speaker and words, as code filled them in. */
+  /** D687 — what each line id meant when the plan was written: speaker and words, as code filled them in. */
   lines?: StoredLine[];
-  /** D686 — the people of this clip when the plan was written: handle, picture, look and voice. */
+  /** D687 — the people of this clip when the plan was written: handle, picture, look and voice. */
   people?: StoredPerson[];
 ```
 
@@ -890,8 +890,8 @@ Add:
 ```ts
 export const PLAN_LINES_STALE_MESSAGE = "The lines changed in the script. Write the prompt again.";
 
-/** D686 — the plan was written for other words than the sequence has now. A plan without lines
- *  (written before D686) is never stale: it renders with the sequence block as before. */
+/** D687 — the plan was written for other words than the sequence has now. A plan without lines
+ *  (written before D687) is never stale: it renders with the sequence block as before. */
 export function planLinesStale(plan: MultishotPlan, current: VoLine[] | undefined): boolean {
   if (!plan.lines?.length) return false;
   const now = (current ?? []).map((l) => l.text.trim()).filter(Boolean);
@@ -908,7 +908,7 @@ Expected: PASS.
 
 ```bash
 git add src/lib/nodes/multishot-plan.ts src/lib/nodes/__tests__/multishot-plan.test.ts
-git commit -m "feat(multishot): a plan keeps its lines, its people and each shot's speech (D686)"
+git commit -m "feat(multishot): a plan keeps its lines, its people and each shot's speech (D687)"
 ```
 
 ---
@@ -1014,7 +1014,7 @@ Expected: FAIL (module not found).
 
 ```ts
 // src/lib/dialogue/check.ts
-// D686 §6 — the writer's placement of the lines, checked by code. Problems go back once (the route's
+// D687 §6 — the writer's placement of the lines, checked by code. Problems go back once (the route's
 // retry, as D619 does for mentions); what is still wrong is fixed here, the same way every time, with
 // a note for the operator. A plan is never saved with a line missing, repeated or impossible.
 import type { PlacedLine } from "@/lib/nodes/multishot-plan";
@@ -1151,7 +1151,7 @@ Expected: PASS.
 
 ```bash
 git add src/lib/dialogue/check.ts src/lib/dialogue/__tests__/check.test.ts
-git commit -m "feat(dialogue): check the writer's placement of lines and fix what is left (D686)"
+git commit -m "feat(dialogue): check the writer's placement of lines and fix what is left (D687)"
 ```
 
 ---
@@ -1235,7 +1235,7 @@ describe("shotSpeech", () => {
 In `multishot-plan.test.ts`:
 
 ```ts
-it("renders a plan with lines shot by shot, with no block above the shots (D686)", () => {
+it("renders a plan with lines shot by shot, with no block above the shots (D687)", () => {
   const cap = multishotCapabilityFor(undefined);
   const plan = {
     version: 1, look: "", targetModel: cap.id,
@@ -1250,7 +1250,7 @@ it("renders a plan with lines shot by shot, with no block above the shots (D686)
 In `compose-omni-prompt.test.ts`:
 
 ```ts
-it("hears the new line forms (D686)", () => {
+it("hears the new line forms (D687)", () => {
   expect(hasSpokenLine('Ramya (x) says on camera to Ram (y), warm: "Hi"')).toBe(true);
   expect(soundDesignClause('Ramya (x) says on camera to Ram (y): "Hi"')).toContain("each said on camera by the person named");
   expect(soundDesignClause('an unseen voice (woman), not anyone in the picture, reads: "Hi"')).toContain("spoken off-screen");
@@ -1266,7 +1266,7 @@ Expected: FAIL.
 
 ```ts
 // src/lib/dialogue/render.ts
-// D686 §7, §13 — each shot's lines in fixed words, the same every time, in the forms that tested right.
+// D687 §7, §13 — each shot's lines in fixed words, the same every time, in the forms that tested right.
 // Pictures are cited as stored chips (`@[Name](refId)`), which `renderPlanRefs` numbers per model.
 import type { MultishotBeat, PlacedLine, StoredLine, StoredPerson } from "@/lib/nodes/multishot-plan";
 
@@ -1369,7 +1369,7 @@ In `multishot-plan.ts`, import `shotSpeech` and add `opts?: { voiceRefs?: Record
 `renderPlan`'s sixth parameter. Right after `plan = renderPlanRefs(plan, cap, refIds);`:
 
 ```ts
-  // D686 — a plan with lines carries each shot's speech in that shot, and no block above the shots.
+  // D687 — a plan with lines carries each shot's speech in that shot, and no block above the shots.
   const spoken = Boolean(plan.lines?.length);
   if (spoken) sequenceVoiceover = undefined;
   const speechFor = (cutId: string) => {
@@ -1430,7 +1430,7 @@ Expected: PASS.
 
 ```bash
 git add src/lib/dialogue/render.ts src/lib/dialogue/__tests__/render.test.ts src/lib/nodes/multishot-plan.ts src/lib/nodes/__tests__/multishot-plan.test.ts src/lib/video-gen/compose-omni-prompt.ts src/lib/video-gen/__tests__/compose-omni-prompt.test.ts
-git commit -m "feat(multishot): each shot's lines in the prompt, in the tested forms (D686)"
+git commit -m "feat(multishot): each shot's lines in the prompt, in the tested forms (D687)"
 ```
 
 ---
@@ -1502,7 +1502,7 @@ Expected: FAIL.
 
 ```ts
 // src/lib/dialogue/clip-people.ts
-// D686 — the people a Multishot writer may name: cast members in the shot (plan 1's People list),
+// D687 — the people a Multishot writer may name: cast members in the shot (plan 1's People list),
 // each with the handle its front picture has in the roster, its look and its voice.
 import type { ShotPersonWithAvatar } from "@/lib/avatars/presenter-server";
 import type { RosterEntry } from "@/lib/nodes/mentions/roster";
@@ -1535,7 +1535,7 @@ Where the spanning voiceover block is pushed (`resolve-inputs.ts:447-453`):
 
 ```ts
   if (args.dialogue && args.dialogue.lines.length > 0) {
-    // D686 — the writer places the lines by id; their words reach the video model through renderPlan.
+    // D687 — the writer places the lines by id; their words reach the video model through renderPlan.
     const cast = castBlock(args.dialogue.people);
     if (cast) blocks.push(cast);
     blocks.push(linesBlock(args.dialogue.lines, args.dialogue.people));
@@ -1550,7 +1550,7 @@ In `multishot-prompt/route.ts`, after `resolved` and before building `user`, for
 (`scope === "all"`) with lines:
 
 ```ts
-    // D686 — who is in this clip and what each line is, read once, in parallel with the roster.
+    // D687 — who is in this clip and what each line is, read once, in parallel with the roster.
     const seeded = seededShots(resolved.upstream);
     const [roster, shotPeople, scriptPeople, nodePeople] = await Promise.all([
       rosterFor(resolved.upstream, recordFor),
@@ -1648,7 +1648,7 @@ Expected: PASS.
 
 ```bash
 git add src/lib/dialogue src/lib/nodes/resolve-inputs.ts "src/app/api/nodes/[id]/multishot-prompt"
-git commit -m "feat(writer): a Multishot write places every line, checked and fixed by code (D686)"
+git commit -m "feat(writer): a Multishot write places every line, checked and fixed by code (D687)"
 ```
 
 ---
@@ -1677,7 +1677,7 @@ git commit -m "feat(writer): a Multishot write places every line, checked and fi
 Seedance:
 
 ```ts
-it("sends every voice reference, after the images (D686)", () => {
+it("sends every voice reference, after the images (D687)", () => {
   const body = buildSeedanceBody({ prompt: "p", params: {}, referenceUrls: ["https://x/1.png"], referenceAudioUrls: ["https://x/a.mp3", "https://x/b.mp3"] } as never, 9);
   const audio = (body.content as any[]).filter((c) => c.type === "audio_url").map((c) => c.audio_url.url);
   expect(audio).toEqual(["https://x/a.mp3", "https://x/b.mp3"]);
@@ -1687,7 +1687,7 @@ it("sends every voice reference, after the images (D686)", () => {
 `presenter-server.test.ts` (with the file's mocks from plan 1):
 
 ```ts
-describe("speakerVoicesForSeedance (D686)", () => {
+describe("speakerVoicesForSeedance (D687)", () => {
   const plan = (speech: object[], people: string[] | null = ["ramya", "ram"]) => ({
     version: 1, look: "",
     lines: [
@@ -1734,7 +1734,7 @@ Expected: FAIL.
 `types.ts`, beside `referenceAudioUrl`:
 
 ```ts
-  /** D686 — one voice per speaker, in the order the prompt numbers them (@Audio 1, 2…). Seedance only. */
+  /** D687 — one voice per speaker, in the order the prompt numbers them (@Audio 1, 2…). Seedance only. */
   referenceAudioUrls?: string[];
 ```
 
@@ -1764,7 +1764,7 @@ export async function voiceReferenceFor(avatar: Avatar): Promise<{ url: string; 
 
 const SEEDANCE_AUDIO_SECONDS = 30;
 
-/** D686 — on Seedance, each speaker's own voice, numbered by their first line said on camera or over
+/** D687 — on Seedance, each speaker's own voice, numbered by their first line said on camera or over
  *  a shot with nobody in it. A line in a silent shot never gets one (it would tie the voice to someone
  *  on screen). At most 10, and 30 s of audio in all; the rest are described in words. */
 export async function speakerVoicesForSeedance(
@@ -1821,7 +1821,7 @@ passed on to `renderPlan(..., resolved.sequenceVoiceover, opts)`.
 `video-generate/route.ts`, replacing the presenter voice block (`336-348`):
 
 ```ts
-    // D299, D686 — on Seedance, the speakers' voices as audio references. A plan with lines gets one
+    // D299, D687 — on Seedance, the speakers' voices as audio references. A plan with lines gets one
     // per speaker; an older plan keeps the single presenter's voice.
     const plan = resolved.cuts ? (promptNode.activeOutput as MultishotPlan) : null;
     const speakers = config.provider === "seedance" && plan?.lines?.length
@@ -1833,7 +1833,7 @@ passed on to `renderPlan(..., resolved.sequenceVoiceover, opts)`.
     if (speakers) prompt = renderResolvedPrompt(resolved, selection.sent, singleTake, { voiceRefs: speakers.voiceRefs });
     const voiceText = speakers?.text ?? presenterVoice?.text ?? "";
     let requestPrompt = voiceText ? `${prompt}\n\n${voiceText}` : prompt;
-    // D686 — a silent shot's avoid words: the model's own field where it has one, else said in the prompt.
+    // D687 — a silent shot's avoid words: the model's own field where it has one, else said in the prompt.
     if (isSilentShotPrompt(requestPrompt)) {
       if ("negative_prompt" in resolvedParams) {
         const have = String(resolvedParams.negative_prompt ?? "").trim();
@@ -1866,7 +1866,7 @@ Expected: PASS.
 
 ```bash
 git add src/lib/video-gen src/lib/avatars "src/app/api/nodes/[id]/video-generate" src/components/nodes/multishot-prompt-focus-view.tsx
-git commit -m "feat(video): each speaker's voice on Seedance, silent shots' avoid words, stale lines refused (D686)"
+git commit -m "feat(video): each speaker's voice on Seedance, silent shots' avoid words, stale lines refused (D687)"
 ```
 
 ---
@@ -1908,7 +1908,7 @@ Expected: no new errors.
 
 ```bash
 git add docs/superpowers/specs
-git commit -m "docs(spec): plan 2 as built, with results on real shots (D686)"
+git commit -m "docs(spec): plan 2 as built, with results on real shots (D687)"
 ```
 
 ---

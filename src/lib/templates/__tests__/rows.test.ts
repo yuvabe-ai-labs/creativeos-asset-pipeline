@@ -20,6 +20,8 @@ describe("template rows", () => {
     expect(toCategory({ ...row, fields: [{ key: "who", name: "Who", hint: "", changes: true }] }).fields[0].changes).toBe(true);
     expect(toCategory({ ...row, fields: [{ key: "who", name: "Who", hint: "", kind: "variable" }] }).fields[0].changes).toBe(true);
     expect(toCategory({ ...row, fields: [{ key: "x", name: "X", hint: "" }] }).fields[0].changes).toBe(false);
+    expect(toCategory({ ...row, fields: [{ key: "x", name: "X", hint: "" }] }).fields[0].suggest).toBe(false);
+    expect(toCategory({ ...row, fields: [{ key: "who", name: "Who", hint: "", changes: true, suggest: true }] }).fields[0].suggest).toBe(true);
   });
   it("reads rules, a shot-sheet beat and a source; anything misshapen becomes empty", () => {
     expect(toCategory({ ...row, rules: ["a", 3] }).rules).toEqual(["a"]);

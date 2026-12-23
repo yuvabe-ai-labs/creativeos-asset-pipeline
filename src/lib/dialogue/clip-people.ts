@@ -1,4 +1,4 @@
-// D686 — the people a Multishot writer may name and who the script puts on screen in each cut. Pure.
+// D687 — the people a Multishot writer may name and who the script puts on screen in each cut. Pure.
 import type { ShotPerson } from "@/lib/avatars/people";
 import type { RosterEntry } from "@/lib/nodes/mentions/roster";
 import type { ScriptPeople } from "@/lib/db/scripts";

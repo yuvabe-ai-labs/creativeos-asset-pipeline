@@ -3,7 +3,7 @@
 import { useShotPeople } from "@/hooks/use-shot-people";
 import { peopleInShot } from "@/lib/avatars/people";
 
-// D299, D686 — on a prompt card, a small face for each person in this shot, so the canvas shows who
+// D299, D687 — on a prompt card, a small face for each person in this shot, so the canvas shows who
 // each shot carries without opening it.
 export function PresenterFace({ promptNodeId }: { promptNodeId: string }) {
   const { people } = useShotPeople(promptNodeId);

@@ -1,4 +1,4 @@
-// D686 — a sequence's lines and people as the Multishot writer is given them. Pure: the route and
+// D687 — a sequence's lines and people as the Multishot writer is given them. Pure: the route and
 // the tests build the same blocks. Lines are numbered L1, L2… in the sequence's order for one write;
 // the plan stores what each id meant, so a saved plan renders the same later.
 import type { VoLine } from "@/lib/nodes/reel-script";
@@ -31,14 +31,14 @@ export type DialogueLine = {
   language: string;
   /** The seconds its words take to say (0.4 s a word), without the start and finish a shot adds once. */
   seconds: number;
-  /** D691 — who the script says it is said to: a cast id or "camera". Absent when it does not say. */
+  /** D692 — who the script says it is said to: a cast id or "camera". Absent when it does not say. */
   to?: string;
 };
 
 /** A cast member as the lines are joined to it; `aliases` are other names it goes by (its avatar's). */
 export type LineCastMember = { id: string; name: string; aliases?: string[] };
 
-/** D686 — the seconds a line's words take, to a tenth. The shot adds its start and finish once
+/** D687 — the seconds a line's words take, to a tenth. The shot adds its start and finish once
  *  (LINE_LEAD_SECONDS, check.ts), so lines said one after another are not each given it. */
 export function lineSeconds(text: string): number {
   return Math.round(spokenWords(text) * SECONDS_PER_WORD * 10) / 10;
@@ -93,7 +93,7 @@ export function linesBlock(lines: DialogueLine[], people: DialoguePerson[]): str
     const p = people.find((x) => x.castId === l.castId);
     return p ? `@${p.handle}` : `${l.speaker}, not in this clip's pictures`;
   };
-  // D691 — who the script says it is said to, so the writer keeps it (code holds it to this after).
+  // D692 — who the script says it is said to, so the writer keeps it (code holds it to this after).
   const saidTo = (l: DialogueLine) => {
     if (!l.to || l.narrator) return "";
     if (l.to === "camera") return " · to camera";
@@ -104,7 +104,7 @@ export function linesBlock(lines: DialogueLine[], people: DialoguePerson[]): str
     lines.map((l) => `  ${l.id} · ${who(l)}${saidTo(l)} · "${l.text}"${l.delivery ? ` (${l.delivery})` : ""} · about ${l.seconds} s`).join("\n");
 }
 
-/** D686 §10 — people whose looks read the same, which the model may blend into one. One note a pair. */
+/** D687 §10 — people whose looks read the same, which the model may blend into one. One note a pair. */
 export function sameLookNotes(people: DialoguePerson[]): string[] {
   const notes: string[] = [];
   people.forEach((a, i) => {

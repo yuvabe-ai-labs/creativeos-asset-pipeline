@@ -1,4 +1,4 @@
-// D691 — what the script itself says about each line, read from its labels ("Rohan (to Kuber):",
+// D692 — what the script itself says about each line, read from its labels ("Rohan (to Kuber):",
 // "Shloka (to camera):", "Meena (voice, off-screen):"), so the canvas keeps it. Pure.
 import type { DialogueLine, LineCastMember } from "./lines";
 

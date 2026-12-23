@@ -6,7 +6,7 @@ const mockFrom = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom }) }));
 vi.mock("server-only", () => ({}));
 
-import { clientHasProducts, listClientProducts, getClientProduct, addClientProduct, saveClientProduct, ProductNameTakenError } from "./products";
+import { clientHasProducts, listPicturesOfPage, listClientProducts, getClientProduct, addClientProduct, saveClientProduct, ProductNameTakenError } from "./products";
 
 type Call = [method: string, ...args: unknown[]];
 function chain(result: { data?: unknown; error?: unknown }) {
@@ -21,7 +21,7 @@ function chain(result: { data?: unknown; error?: unknown }) {
 }
 const queue = (...chains: ReturnType<typeof chain>[]) => chains.forEach((x) => mockFrom.mockReturnValueOnce(x.c));
 
-const form = { categoryId: skinCategory.id, name: "Kojic", productType: "Night cream", pictures: [{ url: "https://s/a.jpg" }], details: emptyDetails() };
+const form = { categoryId: skinCategory.id, name: "Kojic", productType: "Night cream", pictures: [{ url: "https://s/a.jpg" }], details: emptyDetails(), page: null };
 const full = { id: "p1", client_id: "client-1", category_id: skinCategory.id, name: "Kojic", product_type: "Night cream", pictures: [{ url: "u" }], details: {} };
 
 beforeEach(() => mockFrom.mockReset());
@@ -74,6 +74,30 @@ describe("product db access", () => {
     expect(typeof update.updated_at).toBe("string");
     expect(q.calls).toContainEqual(["eq", "client_id", "client-1"]);
     expect(q.calls).toContainEqual(["eq", "id", "p1"]);
+  });
+  it("writes the product's page with it, and two nulls when it has none", async () => {
+    const page = { url: "https://shop.example/p/1", jobId: "7b0f7f0e-3c1a-4f7e-9d55-0c2d9a1b2c3d" };
+    const added = chain({ data: { id: "new-id" } });
+    const saved = chain({ data: { id: "p1" } });
+    const cleared = chain({ data: { id: "p1" } });
+    queue(added, saved, cleared);
+    await addClientProduct({ orgId: "org-1", clientId: "client-1", userId: "user-1", form: { ...form, page } });
+    await saveClientProduct({ clientId: "client-1", productId: "p1", userId: "user-1", form: { ...form, page } });
+    await saveClientProduct({ clientId: "client-1", productId: "p1", userId: "user-1", form: { ...form, page: null } });
+    expect(added.arg("insert")).toMatchObject({ page_url: page.url, page_job_id: page.jobId });
+    expect(saved.arg("update")).toMatchObject({ page_url: page.url, page_job_id: page.jobId });
+    expect(cleared.arg("update")).toMatchObject({ page_url: null, page_job_id: null });
+  });
+  it("lists every picture of this brand's products that came with one page read, and throws when it can't", async () => {
+    const q = chain({ data: [{ pictures: [{ url: "a" }, { url: "b" }] }, { pictures: [{ url: "b" }, { url: "c" }] }, { pictures: null }] });
+    queue(q);
+    expect(await listPicturesOfPage("client-1", "j1")).toEqual(["a", "b", "b", "c"]);
+    expect(q.arg("select")).toBe("pictures");
+    expect(q.calls).toContainEqual(["eq", "client_id", "client-1"]);
+    expect(q.calls).toContainEqual(["eq", "page_job_id", "j1"]);
+    const boom = new Error("down");
+    queue(chain({ data: null, error: boom }));
+    await expect(listPicturesOfPage("client-1", "j1")).rejects.toBe(boom);
   });
   it("answers false when the product isn't this brand's", async () => {
     queue(chain({ data: null }));

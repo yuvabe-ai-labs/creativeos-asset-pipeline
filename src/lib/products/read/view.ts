@@ -2,7 +2,7 @@ import { JOB_LIVE_STATUSES } from "@/lib/jobs/types";
 import type { StatusLine } from "@/lib/journey/thread/schema";
 import { detailsFromRead, emptyDetails, mergeReading, normaliseDetails } from "../answers";
 import {
-  PRODUCT_PICTURES_MAX, PRODUCT_PICTURE_EXTENSIONS, PRODUCT_PICTURE_MAX_LABEL, PRODUCT_PICTURE_MAX_SIZE, PRODUCT_PICTURE_NOT_ALLOWED, READ_FAILED, READ_STEPS,
+  PRODUCT_PICTURES_MAX, PRODUCT_PICTURE_EXTENSIONS, PRODUCT_PICTURE_MAX_LABEL, PRODUCT_PICTURE_MAX_SIZE, PRODUCT_PICTURE_NOT_ALLOWED, READ_FAILED, readSteps,
 } from "../constants";
 import type { ScaffoldField } from "@/lib/templates/schema";
 import type { ClientProduct, ProductForm, ProductRead } from "../schema";
@@ -18,11 +18,12 @@ export function readingLines(status: ReadStatus | undefined, starting: boolean):
   if (status.status === "succeeded") {
     return status.read?.supported === false ? [] : [{ text: "Details filled in. Check them.", state: "done" }];
   }
-  const at = READ_STEPS.findIndex((s) => s.now === status.phase);
+  const steps = readSteps(status.hasPage);
+  const at = steps.findIndex((s) => s.now === status.phase);
   if (at < 0) return [{ text: status.phase || "Starting…", state: "running" }];
   return [
-    ...READ_STEPS.slice(0, at).map((s): StatusLine => ({ text: s.done, state: "done" })),
-    { text: READ_STEPS[at].now, state: "running" },
+    ...steps.slice(0, at).map((s): StatusLine => ({ text: s.done, state: "done" })),
+    { text: steps[at].now, state: "running" },
   ];
 }
 
@@ -40,14 +41,14 @@ export function pictureProblem(file: { name: string; size: number }, have: numbe
 export type ProductFormState = ProductForm & { categoryName: string };
 
 export function emptyProductForm(): ProductFormState {
-  return { categoryId: "", categoryName: "", name: "", productType: "", pictures: [], details: emptyDetails() };
+  return { categoryId: "", categoryName: "", name: "", productType: "", pictures: [], details: emptyDetails(), page: null };
 }
 
 /** A saved product's form. Given its category's details, its answers are converted here, once, so
  *  the page's state holds one group per detail from the start. */
 export function formFromProduct(product: ClientProduct, categoryName: string, fields?: readonly ScaffoldField[]): ProductFormState {
-  const { categoryId, name, productType, pictures, details } = product;
-  return { categoryId, categoryName, name, productType, pictures, details: fields ? normaliseDetails(details, fields) : details };
+  const { categoryId, name, productType, pictures, details, page } = product;
+  return { categoryId, categoryName, name, productType, pictures, details: fields ? normaliseDetails(details, fields) : details, page };
 }
 
 /** A reading fills in what the person has not made their own and leaves the pictures alone. A
@@ -85,8 +86,8 @@ export function readingLandsAtOnce({ form, startedFrom, baseline, isNew }: {
 export const unsupportedLine = (categories: string[]) => `This kind of product isn't supported yet. Right now: ${categories.join(", ")}.`;
 
 /** Only what is stored: the form state also carries the category's name, for showing. */
-export const toProductForm = ({ categoryId, name, productType, pictures, details }: ProductFormState): ProductForm =>
-  ({ categoryId, name, productType, pictures, details });
+export const toProductForm = ({ categoryId, name, productType, pictures, details, page }: ProductFormState): ProductForm =>
+  ({ categoryId, name, productType, pictures, details, page });
 
 /** A reading this page started whose job the address does not carry yet. `from` is the address's
  *  job when the start answered: until the address changes, it still names the old reading. */
@@ -98,18 +99,31 @@ export type PendingStart = { job: string; from: string | null };
 export const pendingStartFor = (pending: PendingStart | null, jobId: string | null): PendingStart | null =>
   pending && jobId === pending.from ? pending : null;
 
-/** Where a saved product's page goes once its changes are saved: its own address without `?job=`, so
- *  a reload does not offer the reading again. Null when the address has no reading to drop. */
-export const addressAfterSave = (pathname: string, jobId: string | null): string | null => (jobId ? pathname : null);
+/** The Add product page's address: its reading (`?job=`) and its page read (`?page=`) side by side,
+ *  each only when there is one. The one place such an address is built. */
+export function addressWith(pathname: string, { job, page }: { job?: string | null; page?: string | null }): string {
+  const query = new URLSearchParams();
+  if (job) query.set("job", job);
+  if (page) query.set("page", page);
+  const text = query.toString();
+  return text ? `${pathname}?${text}` : pathname;
+}
+
+/** Where a saved product's page goes once its changes are saved: its own address without `?job=` or
+ *  `?page=`, so a reload does not offer the reading again (its page is saved with it now). Null
+ *  when the address has neither to drop. */
+export const addressAfterSave = (pathname: string, jobId: string | null, pageId: string | null = null): string | null =>
+  (jobId || pageId ? pathname : null);
 
 /** Whether this page is starting a reading: the request is in flight, or it answered and the address
  *  has not moved on yet. */
 export const readingStarting = (requesting: boolean, pending: PendingStart | null) => requesting || pending !== null;
 
 /** Fill in details (again, or Try again) may start a reading only with a picture in, every upload
- *  done, and no reading starting or running: each one is paid for. */
-export const mayStartReading = ({ starting, live, pictures, uploading }: { starting: boolean; live: boolean; pictures: number; uploading: boolean }) =>
-  !starting && !live && pictures > 0 && !uploading;
+ *  done, no reading starting or running (each one is paid for), and no page still being read (its
+ *  words would be missed). */
+export const mayStartReading = ({ starting, live, pictures, uploading, pageLive }: { starting: boolean; live: boolean; pictures: number; uploading: boolean; pageLive: boolean }) =>
+  !starting && !live && pictures > 0 && !uploading && !pageLive;
 
 /** The category a saved product's page must load besides the active ones: its own, when it has
  *  since been switched off. Null when it is among them. */

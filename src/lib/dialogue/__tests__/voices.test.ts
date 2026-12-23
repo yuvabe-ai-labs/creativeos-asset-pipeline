@@ -9,7 +9,7 @@ const lines: StoredLine[] = [
 ];
 const say = (lineId: string, onScreen = true): PlacedLine => ({ lineId, to: "nobody", onScreen, delivery: "", gesture: "", listeners: [] });
 
-describe("voiceSpeakers (D687)", () => {
+describe("voiceSpeakers (D688)", () => {
   it("is each on-camera speaker, in the order of their first line", () => {
     expect(voiceSpeakers({ lines, beats: [{ people: ["ram", "ramya"], speech: [say("L2"), say("L1")] }, { people: ["ramya"], speech: [say("L1")] }] }))
       .toEqual(["ram", "ramya"]);

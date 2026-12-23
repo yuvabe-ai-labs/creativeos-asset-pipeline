@@ -128,7 +128,7 @@ export async function POST(
 
     const recordFor = { orgId: effectiveOrgId, clientId, userId: caller.userId, userEmail: caller.email, nodeId };
 
-    // D686 — on a whole write from a saved script, the lines by id and the people who may say them.
+    // D687 — on a whole write from a saved script, the lines by id and the people who may say them.
     // A one-shot refine keeps every shot's speech, so it reads none of this.
     const savedScript = scope === "all" ? resolved.script ?? null : null;
     const shotPeople = resolved.people ?? [];
@@ -139,7 +139,7 @@ export async function POST(
 
     // D619 — who each attached picture is, as the writer will be told. Cards for pictures the canvas
     // does not know are read from the cache or written now, in parallel; a failed one falls back.
-    // D687 — each speaker's look and voice, beside it: from the script, else written once now.
+    // D688 — each speaker's look and voice, beside it: from the script, else written once now.
     const [roster, portraits] = await Promise.all([
       rosterFor(resolved.upstream, recordFor),
       speakers.length > 0
@@ -185,7 +185,7 @@ export async function POST(
         cameras: beatCameras(previousPlan),
         // D286 — lines spanning every shot, stated once so the writer frames for them.
         sequenceVoiceover: resolved.sequenceVoiceover,
-        // D686 — or, from a saved script, the lines by id for the writer to place shot by shot.
+        // D687 — or, from a saved script, the lines by id for the writer to place shot by shot.
         ...(lines.length > 0 ? { dialogue: { people, lines } } : {}),
         // D267 (Task 5) — the same per-cut ceiling `checkPlanLimits` measures the rendered
         // voiceover against, so the "Room for your beat" hint agrees with what actually gets
@@ -344,7 +344,7 @@ export async function POST(
                   mentions: Array.isArray(b?.mentions) ? b.mentions : [],
                 }));
           let problems = checkMentions(asBeats(raw), roster);
-          // D686 — the lines' placement is checked beside the mentions, in the same one retry.
+          // D687 — the lines' placement is checked beside the mentions, in the same one retry.
           const speechOf = (r: unknown): SpeechBeat[] => {
             const beats = (r as { beats?: unknown } | null)?.beats;
             return (Array.isArray(beats) ? beats : []).map((b: { cutId?: unknown; speech?: unknown } | null) => ({
@@ -380,7 +380,7 @@ export async function POST(
               console.error("[mentions]", "retry failed, keeping the first answer", e instanceof Error ? e.message : e);
             }
           }
-          // D686 — what one retry left wrong in the lines' placement is fixed by code, with a note.
+          // D687 — what one retry left wrong in the lines' placement is fixed by code, with a note.
           const fixedSpeech = spoken ? fixSpeech(speechArgs(raw)) : null;
           const dropped = new Set(problems.map((p) => dropKey(p.cutId, p.handle)));
           const placed = applyMentions(asBeats(raw), roster, dropped);
@@ -399,7 +399,7 @@ export async function POST(
           const dropNotes = [
             ...droppedNotes(problems, cutOrder),
             ...(fixedSpeech?.notes ?? []),
-            // D686 — a speaker the cast does not have is heard, never shown.
+            // D687 — a speaker the cast does not have is heard, never shown.
             ...(lines.length > 0
               ? unlinked.map((name) => `${name} is not in this script's cast, so their lines are said by an unseen voice. Pick who says them on the Multishot node.`)
               : []),
@@ -459,7 +459,7 @@ export async function POST(
                   look: previousPlan?.look ?? "",
                   ...(refRoles.length > 0 ? { refRoles } : {}),
                   ...(writerNotes.length > 0 ? { writerNotes } : {}),
-                  // D686 — what each line id meant and who the people were, so the plan renders the
+                  // D687 — what each line id meant and who the people were, so the plan renders the
                   // same later and a change to the script's lines can be seen.
                   ...(lines.length > 0
                     ? {
@@ -507,7 +507,7 @@ export async function POST(
   });
 }
 
-/** D686 — the lines by id, with who the script says each is said to (D691), read from its labels. */
+/** D687 — the lines by id, with who the script says each is said to (D692), read from its labels. */
 function scriptedLines(
   script: MultishotScript,
   voiceover: Parameters<typeof dialogueLines>[0],
@@ -519,7 +519,7 @@ function scriptedLines(
   return { ...joined, lines: joined.lines.map((l) => (to[l.id] ? { ...l, to: to[l.id] } : l)) };
 }
 
-/** D687 — each cast member in the clip whose look and voice the prompt needs, once each. */
+/** D688 — each cast member in the clip whose look and voice the prompt needs, once each. */
 function portraitMembers(
   people: ShotPersonWithAvatar[],
   cast: ScriptPeople["cast"],

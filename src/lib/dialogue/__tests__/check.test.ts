@@ -16,7 +16,7 @@ const base: Omit<SpeechArgs, "beats"> = {
 };
 const messages = (a: SpeechArgs) => checkSpeech(a).map((p) => p.message);
 
-describe("checkSpeech (D686)", () => {
+describe("checkSpeech (D687)", () => {
   it("passes a clean placement", () => {
     expect(checkSpeech({ ...base, beats: [
       { cutId: "c1", speech: [say("L1", { to: "ram", listeners: [{ who: "ram", does: "listens" }] })] },
@@ -49,7 +49,7 @@ describe("checkSpeech (D686)", () => {
   });
 });
 
-describe("fixSpeech (D686)", () => {
+describe("fixSpeech (D687)", () => {
   it("places a missing line off-screen after the line before it, and says so", () => {
     const { beats, notes } = fixSpeech({ ...base, beats: [{ cutId: "c1", speech: [say("L1")] }, { cutId: "c2", speech: [] }] });
     expect(beats[0].speech.map((s) => s.lineId)).toEqual(["L1", "L2"]);
@@ -112,7 +112,7 @@ describe("speechRetryFeedback", () => {
   });
 });
 
-describe("fixSpeech keeps who the script says a line is said to (D691)", () => {
+describe("fixSpeech keeps who the script says a line is said to (D692)", () => {
   const scripted: Omit<SpeechArgs, "beats"> = {
     ...base,
     lines: [{ ...line("L1", "ramya", 2, "Ramya"), to: "camera" }, { ...line("L2", "ram", 2, "Ram"), to: "ramya" }],

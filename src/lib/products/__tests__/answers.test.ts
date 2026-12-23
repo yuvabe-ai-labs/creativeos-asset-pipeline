@@ -1,11 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { emptyDetails, detailsFromRead, mergeReading, setFixed, addValue, removeValue, detailsForFields, sourceLabel, detailsForCategory, answerAsLine, answerAsList, normaliseDetails } from "../answers";
-import { LIMITS } from "../schema";
+import { emptyDetails, detailsFromRead, mergeReading, setFixed, addValue, removeValue, detailsForFields, sourceLabel, detailsForCategory, answerAsLine, answerAsList, normaliseDetails, touched, addClaim, removeClaim } from "../answers";
+import { LIMITS, type ReadSource, type VariableAnswer } from "../schema";
 import { skinFields } from "./fixtures";
 
 const read = (over = {}) => ({ supported: true as const, categoryId: "c1", name: "Kojic Night Cream", productType: "Night cream",
   fixed: { what_it_is: { value: "2% kojic acid night cream", source: "pictures" as const } },
-  variable: { concern: [{ value: "Pigmentation", source: "pictures" as const }, { value: "Dullness", source: "brand_kb" as const }] }, ...over });
+  variable: { concern: [{ value: "Pigmentation", source: "pictures" as const }, { value: "Dullness", source: "page" as const }] }, maySay: [] as Array<{ value: string; source: "page" | "pictures" }>, ...over });
 
 describe("product answers", () => {
   it("turns a first reading into details, with what was found kept beside each answer", () => {
@@ -24,6 +24,17 @@ describe("product answers", () => {
     d = mergeReading(d, read({ fixed: { what_it_is: { value: "New", source: "pictures" }, key_ingredient: { value: "Kojic acid", source: "pictures" } } }));
     expect(d.fixed.what_it_is).toEqual({ value: "Mine", source: "you", found: "New" });
     expect(d.fixed.key_ingredient.value).toBe("Kojic acid");
+  });
+  it("a new reading replaces a single answer saved from the brand KB, found again or not (final review 5)", () => {
+    const old = detailsFromRead(read());
+    old.fixed.key_ingredient = { value: "Ceramides", source: "brand_kb", found: "Ceramides" };
+    old.fixed.where_to_buy = { value: "Our own shop", source: "brand_kb", found: "Our own shop" };
+    old.fixed.routine_step = { value: "Mine", source: "you", found: "" };
+    const d = mergeReading(old, read({ fixed: { key_ingredient: { value: "Kojic acid", source: "page" } } }));
+    expect(d.fixed.key_ingredient).toEqual({ value: "Kojic acid", source: "page", found: "Kojic acid" });
+    expect(d.fixed.where_to_buy).toBeUndefined();
+    expect(d.fixed.routine_step.value).toBe("Mine");
+    expect(d.fixed.what_it_is.source).toBe("pictures"); // an answer the last reading found stays when this one does not
   });
   it("a new reading keeps added values, never brings back removed ones, and adds no repeats", () => {
     let d = detailsFromRead(read());
@@ -65,10 +76,10 @@ describe("product answers", () => {
   });
   it("lays details out by the category's fields as they are now", () => {
     const fields = [
-      { key: "product_type", name: "Product type", hint: "", changes: false },
-      { key: "what_it_is", name: "What it is", hint: "", changes: false },
-      { key: "new_field", name: "Shelf life", hint: "", changes: false },
-      { key: "concern", name: "Concern", hint: "", changes: true },
+      { key: "product_type", name: "Product type", hint: "", changes: false, suggest: false },
+      { key: "what_it_is", name: "What it is", hint: "", changes: false, suggest: false },
+      { key: "new_field", name: "Shelf life", hint: "", changes: false, suggest: false },
+      { key: "concern", name: "Concern", hint: "", changes: true, suggest: false },
     ];
     const d = { ...detailsFromRead(read()), fixed: { ...detailsFromRead(read()).fixed, gone: { value: "x", source: "you" as const, found: "" } } };
     const laid = detailsForFields(d, fields);
@@ -109,16 +120,16 @@ describe("product answers", () => {
       const many = Array.from({ length: 20 }, (_, i) => ({ value: ` v${i} `, source: "you" as const }));
       const d = {
         ...base(),
-        fixed: { what_it_is: { value: `  ${"a".repeat(400)}  `, source: "pictures" as const, found: "  f  " } },
+        fixed: { what_it_is: { value: `  ${"a".repeat(1200)}  `, source: "pictures" as const, found: "  f  " } },
         variable: {
-          concern: { values: [{ value: "  ", source: "you" as const }, { value: "b".repeat(100), source: "you" as const }, ...many], removed: [" gone ", "  "] },
+          concern: { values: [{ value: "  ", source: "you" as const }, { value: "b".repeat(400), source: "you" as const }, ...many], removed: [" gone ", "  "] },
         },
       };
       const out = detailsForCategory(d, skinFields);
-      expect(out.fixed.what_it_is.value).toHaveLength(LIMITS.fixed);
+      expect(out.fixed.what_it_is.value).toHaveLength(LIMITS.keptLine);
       expect(out.fixed.what_it_is.found).toBe("f");
       expect(out.variable.concern.values).toHaveLength(LIMITS.values);
-      expect(out.variable.concern.values[0].value).toHaveLength(LIMITS.value);
+      expect(out.variable.concern.values[0].value).toHaveLength(LIMITS.keptValue);
       expect(out.variable.concern.values.every((v) => v.value === v.value.trim() && v.value !== "")).toBe(true);
       expect(out.variable.concern.removed).toEqual(["gone"]);
     });
@@ -141,12 +152,28 @@ describe("answers follow the category's ticks", () => {
   const old = { fixed: { routine_step: { value: "Night, last", source: "you" as const, found: "" } },
     variable: { visible_on_camera: { values: [{ value: "Rich cream", source: "pictures" as const }, { value: "Dewy finish", source: "you" as const }], removed: ["Shine"] },
                 skin_type: { values: [{ value: "Dry", source: "pictures" as const }], removed: [] } },
-    own: { name: false, productType: false } };
+    own: { name: false, productType: false }, maySay: { values: [], removed: [] } };
   it("a list answer to a detail that now takes one line opens as one line, nothing lost", () => {
     expect(answerAsLine(old, "visible_on_camera")).toEqual({ value: "Rich cream, Dewy finish", source: "you", found: "" });
     const { fixed, variable } = detailsForFields(old, skinFields);
     expect(fixed.find((r) => r.field.key === "visible_on_camera")?.answer.value).toBe("Rich cream, Dewy finish");
     expect(variable.map((r) => r.field.key)).toEqual(["concern", "moment_of_use", "who"]);
+  });
+  it("loses nothing when a detail's tick changes: a full list becomes one whole line, a full line one whole value", () => {
+    const twelve = Array.from({ length: LIMITS.values }, (_, i) => ({ value: `${i}`.padEnd(LIMITS.value, "v"), source: "you" as const }));
+    const line = answerAsLine({ ...old, fixed: {}, variable: { x: { values: twelve, removed: [] } } }, "x").value;
+    expect(line).toBe(twelve.map((v) => v.value).join(", "));
+    expect(line.length).toBe(LIMITS.keptLine);
+    const long = "w".repeat(LIMITS.fixed);
+    expect(answerAsList({ ...old, variable: {}, fixed: { x: { value: long, source: "you", found: "" } } }, "x").values).toEqual([{ value: long, source: "you" }]);
+    // and saving keeps them whole, in either direction
+    const fields = (changes: boolean) => [{ key: "x", name: "X", hint: "", changes, suggest: false }];
+    expect(detailsForCategory({ ...old, fixed: {}, variable: { x: { values: twelve, removed: [] } } }, fields(false)).fixed.x.value).toBe(line);
+    expect(detailsForCategory({ ...old, variable: {}, fixed: { x: { value: long, source: "you", found: "" } } }, fields(true)).variable.x.values[0].value).toBe(long);
+  });
+  it("what a person types is still held to the shorter limits", () => {
+    expect(setFixed(old, "x", "a".repeat(999)).fixed.x.value).toHaveLength(LIMITS.fixed);
+    expect(addValue(old, "x", "a".repeat(999)).variable.x.values[0].value).toHaveLength(LIMITS.value);
   });
   it("keeps the source when every joined value shares it", () => {
     expect(answerAsLine({ ...old, variable: { x: { values: [{ value: "a", source: "pictures" as const }, { value: "b", source: "pictures" as const }], removed: [] } } }, "x").source).toBe("pictures");
@@ -182,7 +209,7 @@ describe("a product's answers are converted once, when it opens", () => {
   const old = { fixed: { routine_step: { value: "Night, last", source: "you" as const, found: "" } },
     variable: { visible_on_camera: { values: [{ value: "Rich cream", source: "pictures" as const }, { value: "Dewy finish", source: "you" as const }], removed: ["Shine"] },
                 skin_type: { values: [{ value: "Dry", source: "pictures" as const }], removed: [] } },
-    own: { name: false, productType: false } };
+    own: { name: false, productType: false }, maySay: { values: [], removed: [] } };
   const withWho = { ...old, fixed: { ...old.fixed, who: { value: "New mothers", source: "you" as const, found: "" } } };
   it("puts each detail's answer in the group its tick names and leaves the other group out", () => {
     const n = normaliseDetails(withWho, skinFields);
@@ -225,5 +252,62 @@ describe("a product's answers are converted once, when it opens", () => {
     expect(d.fixed.visible_on_camera).toEqual({ value: "Rich cream, Dewy finish", source: "you", found: "Tube" });
     expect(d.variable.who.values).toContainEqual({ value: "New mothers", source: "you" });
     expect(d.fixed.who).toBeUndefined();
+  });
+});
+
+describe("suggestions and claims (D683, D684)", () => {
+  type Values = VariableAnswer["values"];
+  const row = (values: Values, removed: string[] = []) => ({ ...emptyDetails(), variable: { who: { values, removed } } });
+  const reading = (who: Array<{ value: string; source: ReadSource }>, maySay: Array<{ value: string; source: "page" | "pictures" }> = []) =>
+    read({ fixed: {}, variable: { who }, maySay });
+  const names = (d: ReturnType<typeof emptyDetails>) => d.variable.who.values.map((v) => v.value);
+  const sug = (value: string) => ({ value, source: "suggested" as const });
+  const page = (value: string) => ({ value, source: "page" as const });
+
+  it("knows a detail a person has touched", () => {
+    expect(touched({ values: [sug("A student")], removed: [] })).toBe(false);
+    expect(touched({ values: [{ value: "Mine", source: "you" }], removed: [] })).toBe(true);
+    expect(touched({ values: [], removed: ["Busy mums"] })).toBe(true);
+  });
+  it("tops an untouched detail up to three: what was found, then the suggestions already there, then new ones", () => {
+    const d = mergeReading(row([sug("A student")]), reading([page("Dull skin"), sug("A new mum"), sug("A runner")]));
+    expect(names(d)).toEqual(["Dull skin", "A student", "A new mum"]);
+    expect(d.variable.who.values.map((v) => v.source)).toEqual(["page", "suggested", "suggested"]);
+  });
+  it("adds no suggestion to a detail the person removed from, however it is worded", () => {
+    expect(names(mergeReading(row([], ["Busy mums"]), reading([sug("Working mothers")])))).toEqual([]);
+  });
+  it("adds no suggestion to a detail the person added to, and still adds what the page says", () => {
+    const d = mergeReading(row([{ value: "Night-shift nurses", source: "you" }]), reading([page("Dull skin"), sug("A runner")]));
+    expect(names(d)).toEqual(["Dull skin", "Night-shift nurses"]);
+  });
+  it("keeps a suggestion the person left in a detail they touched", () => {
+    const d = mergeReading(row([sug("A student"), { value: "Mine", source: "you" }]), reading([sug("A runner")]));
+    expect(names(d)).toEqual(["A student", "Mine"]);
+  });
+  it("suggests nothing when the sources already give three", () => {
+    const d = mergeReading(row([]), reading([page("One"), page("Two"), page("Three"), sug("A runner")]));
+    expect(names(d)).toEqual(["One", "Two", "Three"]);
+  });
+  it("a first reading carries its claims, and a later one merges them like a list", () => {
+    let d = detailsFromRead(reading([], [page("Targets dark spots"), { value: "Dermatologically tested", source: "pictures" }]));
+    expect(d.maySay.values).toEqual([page("Targets dark spots"), { value: "Dermatologically tested", source: "pictures" }]);
+    d = removeClaim(d, "Targets dark spots");
+    d = addClaim(d, "Made in India");
+    d = mergeReading(d, reading([], [page("targets dark spots"), page("Brightens skin")]));
+    expect(d.maySay.values.map((v) => v.value)).toEqual(["Brightens skin", "Made in India"]);
+    expect(d.maySay.removed).toEqual(["Targets dark spots"]);
+  });
+  it("a claim is cut to 160 characters, never repeated, and the list stops at 12", () => {
+    let d = addClaim(emptyDetails(), "x".repeat(200));
+    expect(d.maySay.values[0]).toEqual({ value: "x".repeat(LIMITS.claim), source: "you" });
+    expect(addClaim(addClaim(emptyDetails(), "Same"), " same ").maySay.values).toHaveLength(1);
+    for (let i = 0; i < 20; i++) d = addClaim(d, `claim ${i}`);
+    expect(d.maySay.values).toHaveLength(LIMITS.claims);
+    expect(addClaim(emptyDetails(), "  ")).toEqual(emptyDetails());
+  });
+  it("keeps the claims when the answers are reduced to the category's details, trimmed and inside the limits", () => {
+    const sent = { ...emptyDetails(), maySay: { values: [{ value: `  ${"y".repeat(200)} `, source: "page" as const }, { value: " ", source: "you" as const }], removed: [" gone ", ""] } };
+    expect(detailsForCategory(sent, skinFields).maySay).toEqual({ values: [{ value: "y".repeat(LIMITS.claim), source: "page" }], removed: ["gone"] });
   });
 });

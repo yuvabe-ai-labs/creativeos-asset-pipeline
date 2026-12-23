@@ -39,10 +39,10 @@ export const castMemberSchema = z.object({
   /** D623 — how they come across on camera: how they sit or stand, gesture, look and speak. Never
    *  their looks (a picture carries those). Optional: absent on every doc stored before it. */
   manner: z.string().trim().max(500).optional(),
-  /** D687 — what tells this person apart in a shot ("long black hair, pink kurta"), for the video
+  /** D688 — what tells this person apart in a shot ("long black hair, pink kurta"), for the video
    *  prompt. Written once by code from the avatar's front picture; editable. */
   look: z.string().trim().max(200).optional(),
-  /** D687 — how they sound, in words (gender, age, accent and background), for models that take no
+  /** D688 — how they sound, in words (gender, age, accent and background), for models that take no
    *  voice reference. Written once by code; editable. */
   voice: z.string().trim().max(300).optional(),
   /** The client Avatar this person is, once one exists (spec 3 makes or picks it). */

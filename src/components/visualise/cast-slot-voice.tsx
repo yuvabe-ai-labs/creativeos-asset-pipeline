@@ -15,7 +15,7 @@ const NATIVE = "native";
 // Spec §5.5 — each person's voice, chosen here from the Avatars feature's own voices: none, the
 // engine's own ("Choose a voice for me"), or one of this client's voices. The storyboard does not
 // use it; the package and the lead's avatar on the canvas do. `compact` is the same picker as a
-// small pill with no label, for the script's row of people (D693).
+// small pill with no label, for the script's row of people (D694).
 export function CastSlotVoice({ clientId, castId, avatar, onChanged, compact = false }: {
   clientId: string;
   castId: string;

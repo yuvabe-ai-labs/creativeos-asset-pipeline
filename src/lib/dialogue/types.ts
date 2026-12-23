@@ -1,4 +1,4 @@
-// D686 — what a Multishot plan stores about its lines. Kept apart from multishot-plan.ts so the
+// D687 — what a Multishot plan stores about its lines. Kept apart from multishot-plan.ts so the
 // renderer (render.ts) and the plan module can both use them without importing each other.
 
 /** One line as the writer placed it in a shot, after code checked and fixed it. */

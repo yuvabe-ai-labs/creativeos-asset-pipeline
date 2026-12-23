@@ -13,7 +13,7 @@ import { ScriptPersonStrip } from "./script-person-strip";
 const ADD_CHIP =
   "nodrag h-auto gap-1 border border-dashed border-primary/40 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/5 hover:text-primary";
 
-// D298, D686 — the people row on the Script card: each connected avatar's face (opening that
+// D298, D687 — the people row on the Script card: each connected avatar's face (opening that
 // avatar's focus view) and their names. The "+ Avatar" chip shows until every cast member has an
 // avatar, once the script is parsed: casting comes after the script, so the chip waits for the parse.
 export function ScriptPresenterRow({ scriptId, parsed }: { scriptId: string; parsed: boolean }) {
@@ -61,7 +61,7 @@ export function ScriptPresenterRow({ scriptId, parsed }: { scriptId: string; par
   );
 }
 
-// D298, D686 — the people block in the Script's focus view: one strip per connected avatar, then
+// D298, D687 — the people block in the Script's focus view: one strip per connected avatar, then
 // "Add an avatar". `onOpenGallery` is the focus view's own close path followed by opening the
 // gallery: the gallery cannot sit over a modal sheet, and closing first keeps the focus view's
 // guard against unsaved edits.
@@ -73,7 +73,7 @@ export function ScriptPresenterBlock({ scriptId, onOpenGallery }: { scriptId: st
     ? "Optional. The people whose faces and voices this script's stills and videos use."
     : "On-camera shots from this script use each person's face and voice when they're made into stills and videos.";
 
-  // D693 — the people sit in one row of pills, wrapping only when there are many. With nobody yet,
+  // D694 — the people sit in one row of pills, wrapping only when there are many. With nobody yet,
   // the sentence explains the block; once people are in, it moves into the add chip's title.
   return (
     <div className="flex flex-wrap items-center gap-2">

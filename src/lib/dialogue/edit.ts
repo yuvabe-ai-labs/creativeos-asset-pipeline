@@ -1,6 +1,6 @@
-// D686 §8 — changing a placed line by hand: who it is said to, on camera or off-screen, its delivery,
+// D687 §8 — changing a placed line by hand: who it is said to, on camera or off-screen, its delivery,
 // and which shot. Code changes the plan; the prompt is built again from it. No model call. Pure and
-// browser-safe. D689 — its words and who says it too, in this plan only: the Multishot node's lines
+// browser-safe. D690 — its words and who says it too, in this plan only: the Multishot node's lines
 // are not changed, and the line is marked `edited` so it is not reported as out of date with them.
 import type { MultishotPlan } from "@/lib/nodes/multishot-plan";
 import type { PlacedLine, StoredLine } from "./types";
@@ -94,7 +94,7 @@ const withLine = (plan: MultishotPlan, lineId: string, change: (l: StoredLine) =
   lines: (plan.lines ?? []).map((l) => (l.id === lineId ? { ...change(l), edited: true } : l)),
 });
 
-/** D689 — a line's words changed on the prompt node. Empty words are refused. */
+/** D690 — a line's words changed on the prompt node. Empty words are refused. */
 export function setLineWords(plan: MultishotPlan, lineId: string, text: string): MultishotPlan {
   const words = text.trim();
   const line = plan.lines?.find((l) => l.id === lineId);
@@ -103,7 +103,7 @@ export function setLineWords(plan: MultishotPlan, lineId: string, text: string):
 }
 
 /**
- * D689 — who says a line changed on the prompt node: a person of the clip by cast id, or NARRATOR.
+ * D690 — who says a line changed on the prompt node: a person of the clip by cast id, or NARRATOR.
  * The placement follows: a voiceover, or a person the shot keeps out, is heard off-screen; a line
  * said to its new speaker is said to the camera; the new speaker no longer listens to their own line.
  */
@@ -181,7 +181,7 @@ export function moveLine(plan: MultishotPlan, lineId: string, cutId: string): Mu
   };
 }
 
-/** D686 §8 — the writer's timing notes checked again against the plan as it is now, after a line
+/** D687 §8 — the writer's timing notes checked again against the plan as it is now, after a line
  *  moved: a note the move answered goes, a shot that still does not fit is said again. The
  *  writer's other notes stay. `seconds` is each cut's length by id. */
 export function retimeNotes(plan: MultishotPlan, seconds: Map<string, number>): MultishotPlan {
@@ -204,7 +204,7 @@ export function retimeNotes(plan: MultishotPlan, seconds: Map<string, number>): 
   return next;
 }
 
-/** D686 §8 — each shot's placed lines with what their pickers offer, by cut id. Empty without lines. */
+/** D687 §8 — each shot's placed lines with what their pickers offer, by cut id. Empty without lines. */
 export function beatLineRows(plan: MultishotPlan | null): Map<string, BeatLineRow[]> {
   const out = new Map<string, BeatLineRow[]>();
   if (!plan?.lines?.length) return out;

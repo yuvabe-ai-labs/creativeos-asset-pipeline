@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { scriptPeopleService } from "@/services/script-people.service";
 
-// D686 — loaded ONCE per canvas by the canvas itself; every prompt node reads the cache. A failed
+// D687 — loaded ONCE per canvas by the canvas itself; every prompt node reads the cache. A failed
 // read leaves the switches on their unsure default (on), never off.
 export const scriptPeopleKeys = {
   canvas: (canvasId: string) => ["script-people", canvasId] as const,

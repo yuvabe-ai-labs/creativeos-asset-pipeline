@@ -3,7 +3,7 @@ import { dialogueLines, castBlock, linesBlock, sameLookNotes, type DialoguePerso
 
 const cast = [{ id: "ramya", name: "Ramya" }, { id: "ram", name: "Ram Kumar", aliases: ["Ram K"] }];
 
-describe("dialogueLines (D686)", () => {
+describe("dialogueLines (D687)", () => {
   it("numbers the lines in order and joins each speaker to the cast by id, then by exact name", () => {
     const { lines, unlinked } = dialogueLines([
       { text: "Hi!", speaker: "Ramya", delivery: "warm", language: "en" },
@@ -69,7 +69,7 @@ describe("the writer's blocks", () => {
   });
 });
 
-describe("sameLookNotes (D686 §10)", () => {
+describe("sameLookNotes (D687 §10)", () => {
   const p = (castId: string, look: string): DialoguePerson => ({ castId, name: castId, handle: castId, refId: "", look, voice: "", isLead: false });
   it("notes two people whose looks read the same, and not an empty look", () => {
     expect(sameLookNotes([p("A", "Woman, 30s, red saree"), p("B", "woman, 30s,  red saree"), p("C", "")])).toEqual([

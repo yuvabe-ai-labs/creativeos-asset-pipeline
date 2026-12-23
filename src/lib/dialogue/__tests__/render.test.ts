@@ -14,7 +14,7 @@ const lines: StoredLine[] = [
 const entry = (lineId: string, over: Partial<PlacedLine> = {}): PlacedLine =>
   ({ lineId, to: "nobody", onScreen: true, delivery: "", gesture: "", listeners: [], runsInto: null, ...over });
 
-describe("shotSpeech (D686, D687)", () => {
+describe("shotSpeech (D687, D688)", () => {
   it("writes an on-camera line in the tested form, with picture, look, voice, and one sentence for the listeners", () => {
     const text = shotSpeech({
       beat: { cutId: "c1", people: ["ramya", "ram"], speech: [entry("L1", { to: "ram", delivery: "warm and quick", gesture: "open palm on 'apt'", listeners: [{ who: "ram", does: "smiles, mouth closed" }] })] },
@@ -27,7 +27,7 @@ describe("shotSpeech (D686, D687)", () => {
     );
   });
 
-  // D692 — a closed mouth and a head turn on every line played as frozen smiles and a group turn.
+  // D693 — a closed mouth and a head turn on every line played as frozen smiles and a group turn.
   it("never says a closed mouth or a turn for a listener, and gives each listener one reaction a shot", () => {
     const text = shotSpeech({
       beat: { cutId: "c1", people: ["ramya", "ram"], speech: [
@@ -112,7 +112,7 @@ describe("shotSpeech (D686, D687)", () => {
   });
 });
 
-describe("shotSpeech, short form (D687)", () => {
+describe("shotSpeech, short form (D688)", () => {
   it("says the silent shot in fewer words, still with the closed lips and the quiet first second", () => {
     const text = shotSpeech({ beat: { cutId: "c1", people: ["ram"], speech: [entry("L2", { onScreen: false })] }, prevBeat: null, lines, people, short: true });
     expect(text).toBe(
@@ -133,9 +133,9 @@ describe("shotSpeech, short form (D687)", () => {
   });
 });
 
-// D692 — with no times, a model crowded the lines at the start, said the last one again to fill the
+// D693 — with no times, a model crowded the lines at the start, said the last one again to fill the
 // clip, or ended on a frozen grin.
-describe("when each line is said (D692)", () => {
+describe("when each line is said (D693)", () => {
   it("gives each line a slot sized to its words, in order, inside the shot", () => {
     const { slots, rest } = lineSlots(["Bro, you're shinier than the mirror.", "That's not sweat. That's my face by noon.", "Then stop washing it with soap."], 12);
     expect(slots).toHaveLength(3);
@@ -173,7 +173,7 @@ describe("when each line is said (D692)", () => {
   });
 });
 
-describe("voices say how someone sounds, not their mood (D692)", () => {
+describe("voices say how someone sounds, not their mood (D693)", () => {
   it("drops the mood from a stored voice", () => {
     const moody = people.map((p) => (p.castId === "ramya" ? { ...p, voice: "woman, 30s, Tamil accent, calm and assured" } : p));
     const text = shotSpeech({ beat: { cutId: "c1", people: ["ramya"], speech: [entry("L1", { to: "camera", delivery: "playful" })] }, prevBeat: null, lines, people: moody });
@@ -182,7 +182,7 @@ describe("voices say how someone sounds, not their mood (D692)", () => {
   });
 });
 
-describe("a beat never quotes a line itself (D692)", () => {
+describe("a beat never quotes a line itself (D693)", () => {
   it("takes out a quoted line and keeps the action and any other quote", () => {
     expect(withoutQuotedLines("Rohan turns to Shloka and asks “Okay, where's mine?” She points at the sign reading \"SALE\".", ["Okay, where is mine?", "Okay, where's mine?"]))
       .toBe("Rohan turns to Shloka. She points at the sign reading \"SALE\".");

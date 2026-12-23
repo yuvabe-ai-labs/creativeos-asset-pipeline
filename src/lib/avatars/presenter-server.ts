@@ -14,14 +14,14 @@ import type { MultishotPlan } from "@/lib/nodes/multishot-plan";
 import { fitVoices, speakerVoicesText, voiceSpeakers } from "@/lib/dialogue/voices";
 import { isScriptAssetNode, scriptAssetRows, storyboardPanelRow, withScriptAssetImages } from "@/lib/scripts/asset-nodes";
 
-// D299, D686 — the people of a shot, from the database, and the virtual inputs they become.
+// D299, D687 — the people of a shot, from the database, and the virtual inputs they become.
 
 export type ShotPersonWithAvatar = ShotPerson & { avatar: Avatar };
 
-/** D686 — the people the script that seeded this prompt node's Shot or Multishot brings, each with
+/** D687 — the people the script that seeded this prompt node's Shot or Multishot brings, each with
  *  the In this shot default and the operator's choice. Archived avatars still count: what already
  *  uses an avatar keeps working (D287). A failed read of the script's people is unsure, never
- *  "nobody": it falls back to the newest avatar, in the shot, as before D686. */
+ *  "nobody": it falls back to the newest avatar, in the shot, as before D687. */
 export async function loadShotPeople(
   promptNodeId: string,
   ups: readonly UpstreamOutput[],
@@ -95,7 +95,7 @@ export async function getPromptUpstream(nodeId: string): Promise<UpstreamOutput[
   return (await getPromptUpstreamWithPeople(nodeId)).ups;
 }
 
-/** The same, with the people in the script's shots it read on the way (D686: the Multishot writer
+/** The same, with the people in the script's shots it read on the way (D687: the Multishot writer
  *  names them), so a caller that needs both reads them once. */
 export async function getPromptUpstreamWithPeople(nodeId: string): Promise<{ ups: UpstreamOutput[]; people: ShotPersonWithAvatar[] }> {
   const direct = withScriptAssetImages(await withAvatarImages(nodeId, await getUpstreamOutputs(nodeId)));
@@ -177,7 +177,7 @@ export async function presenterVoiceForSeedance(
   promptNodeId: string,
   promptUps: readonly UpstreamOutput[],
 ): Promise<SeedanceVoice | null> {
-  // D686 — a voice is applied for one speaker only: with two or more people in the shot, the
+  // D687 — a voice is applied for one speaker only: with two or more people in the shot, the
   // model's own voices are kept until applying several is decided.
   const inShot = peopleInShot(await loadShotPeople(promptNodeId, promptUps));
   if (inShot.length !== 1) return null;
@@ -213,7 +213,7 @@ export type SpeakerVoices = {
 };
 
 /**
- * D687 — on Seedance, each speaker's own voice for a plan with lines, numbered by their first line
+ * D688 — on Seedance, each speaker's own voice for a plan with lines, numbered by their first line
  * said on camera or over a shot with nobody in it. At most 10, 30 s in all; a speaker left out is
  * described in words. Null when no speaker has a voice to send: Seedance then uses its own.
  */

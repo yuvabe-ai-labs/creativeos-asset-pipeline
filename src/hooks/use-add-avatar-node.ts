@@ -9,7 +9,7 @@ import { castAvatarPosition, leadAvatarPosition, scriptAvatarNodes, scriptKbNode
 // D298 — the one way an Avatar node is added: from the gallery's tile, a drop on the canvas, or a
 // drop on a Script. With `presenterOf`, it is placed under that script's Brand KB (D479; beside the
 // script when it has none) and connected to it; with `connectTo`, it is connected where it was put.
-// A script keeps every avatar connected to it (D686), so connecting an avatar the script already
+// A script keeps every avatar connected to it (D687), so connecting an avatar the script already
 // has is a no-op rather than a second copy of the same node.
 export function useAddAvatarNode() {
   const addNode = useCanvasStore((s) => s.addNode);

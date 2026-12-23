@@ -80,7 +80,7 @@ describe("the avatar stack under the Brand KB (D479)", () => {
   });
 });
 
-describe("scriptAvatarNodes (D686)", () => {
+describe("scriptAvatarNodes (D687)", () => {
   it("lists every avatar connected to the script, newest edge first", () => {
     const edges = [edge("e1", "v1", "s"), edge("e2", "f", "s"), edge("e3", "v2", "s"), edge("e4", "v1", "s2")];
     expect(scriptAvatarNodes("s", nodes, edges)).toEqual([{ avatarNodeId: "v2", avatarId: "a2" }, { avatarNodeId: "v1", avatarId: "a1" }]);

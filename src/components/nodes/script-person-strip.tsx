@@ -30,7 +30,7 @@ function roleLine(person: ShotPersonView, hasCast: boolean): string | null {
   return hasCast ? "Not in this script's cast" : null;
 }
 
-// D686, D693 — one person connected to the script, in its focus view, as a pill in one row: face,
+// D687, D694 — one person connected to the script, in its focus view, as a pill in one row: face,
 // name, who they are in the script, and their voice picker (the cast card's own picker). An avatar
 // outside the cast gets a picker that links it to a cast member. Remove shows on hover or focus.
 export function ScriptPersonStrip({ scriptId, person, cast }: { scriptId: string; person: ShotPersonView; cast: ScriptCast }) {

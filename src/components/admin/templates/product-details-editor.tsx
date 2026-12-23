@@ -11,10 +11,11 @@ import { ListRowActions } from "./list-row-actions";
 
 type Fields = CategoryForm["fields"];
 
-const ROW = "grid items-center gap-3 md:grid-cols-[12.5rem_minmax(0,1fr)_13.75rem_2.5rem]";
+const ROW = "grid items-center gap-3 md:grid-cols-[12.5rem_minmax(0,1fr)_13.75rem_13.75rem_2.5rem]";
 
-/** Set up 2: what a category asks about every product. Each row is a name, a hint for the app and a
- *  tick for whether it changes between ideas; a row can be removed unless ticked. */
+/** Set up 2: what a category asks about every product. Each row is a name, a hint for the app, a
+ *  tick for whether it changes between ideas and a tick for whether the app may suggest an answer
+ *  when it finds none (D683); a row can be removed unless it changes between ideas. */
 export function ProductDetailsEditor({ fields, onChange }: { fields: Fields; onChange: (next: Fields) => void }) {
   const set = (i: number, patch: Partial<Fields[number]>) => onChange(fields.map((f, at) => (at === i ? { ...f, ...patch } : f)));
 
@@ -25,12 +26,13 @@ export function ProductDetailsEditor({ fields, onChange }: { fields: Fields; onC
         <span className="text-[0.8125rem] text-muted-foreground">{detailsSummary(fields.map((f) => ({ key: f.key ?? "", name: f.name, hint: f.hint, changes: f.changes })))}</span>
       </div>
       <p className="text-sm text-muted-foreground">
-        What the app fills in for every product in this category. Most details are the same in every idea. Tick the ones that should change between ideas: each idea takes one answer from each of them, and that is its angle.
+        What the app fills in for every product in this category. Most details are the same in every idea. Tick the ones that should change between ideas: each idea takes one answer from each of them, and that is its angle. Tick Suggest when not found only for details that set a scene, such as who uses it or when: the app never suggests a fact.
       </p>
       <div className={`${ROW} hidden py-1 text-xs font-semibold text-muted-foreground md:grid`}>
         <span>Detail</span>
         <span>Hint for the app</span>
         <span>In ideas</span>
+        <span>When not found</span>
         <span />
       </div>
       <ul className="flex flex-col">
@@ -45,6 +47,10 @@ export function ProductDetailsEditor({ fields, onChange }: { fields: Fields; onC
                 <Checkbox checked={field.changes} aria-label={`${called} changes between ideas`} onCheckedChange={(on) => set(i, { changes: Boolean(on) })} />
                 {field.changes ? "Changes between ideas" : "Same in every idea"}
               </Label>
+              <Label className={cn("flex items-center gap-2 text-[0.8125rem] font-semibold", field.suggest ? "text-primary" : "text-muted-foreground")}>
+                <Checkbox checked={field.suggest === true} aria-label={`Suggest ${called} when not found`} onCheckedChange={(on) => set(i, { suggest: Boolean(on) })} />
+                {field.suggest ? "Suggest when not found" : "Only when found"}
+              </Label>
               <ListRowActions
                 label={field.changes ? stuck : `Remove ${called}`}
                 reason={field.changes ? stuck : fields.length === 1 ? "A category needs at least one detail." : null}
@@ -54,7 +60,7 @@ export function ProductDetailsEditor({ fields, onChange }: { fields: Fields; onC
           );
         })}
       </ul>
-      <AddChip label="Add a detail" className="mt-1.5 rounded-lg px-3.5 text-sm font-semibold" disabled={fields.length >= LIMITS.fields} onClick={() => onChange([...fields, { name: "", hint: "", changes: false }])} />
+      <AddChip label="Add a detail" className="mt-1.5 rounded-lg px-3.5 text-sm font-semibold" disabled={fields.length >= LIMITS.fields} onClick={() => onChange([...fields, { name: "", hint: "", changes: false, suggest: false }])} />
     </div>
   );
 }

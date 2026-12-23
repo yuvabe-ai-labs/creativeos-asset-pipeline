@@ -4,7 +4,7 @@ import { inShotDefault, inShotWhyText, listLabels, mentionsName, type ShotOnScre
 const shot = (label: string | null, onScreen: string[] | null, text = "", speaker: string | null = null): ShotOnScreen =>
   ({ label, onScreen, speaker, text });
 
-describe("inShotDefault (D686)", () => {
+describe("inShotDefault (D687)", () => {
   it("is on when the avatar is not linked to a cast member", () => {
     expect(inShotDefault({ castId: null, name: "Ramya", shots: [shot("S1", [])] }))
       .toEqual({ inShot: true, why: { kind: "unlinked" } });

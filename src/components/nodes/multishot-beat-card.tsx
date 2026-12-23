@@ -103,7 +103,7 @@ export function MultishotBeatCard({
    * shot's camera. Picked from the text's `@` menu. Omit and the menu offers no camera.
    */
   onCameraChange?: (camera: string | null, at: number | null) => void;
-  /** D686 §8 — this shot's placed lines with their pickers, on a plan with lines. Replaces
+  /** D687 §8 — this shot's placed lines with their pickers, on a plan with lines. Replaces
    *  `spokenLine`, which is for a plan without them. */
   lines?: BeatLineRow[];
   onLineChange?: (change: BeatLineChange) => void;

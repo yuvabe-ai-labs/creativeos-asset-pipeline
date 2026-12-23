@@ -356,7 +356,7 @@ export function createCanvasStore(
 
       // Mint a uuid id — React Flow would otherwise assign `xy-edge__<src>-<tgt>`,
       // which the edges.id uuid column rejects (failing the whole save batch).
-      // D686 — a script keeps every avatar connected to it (one per cast member).
+      // D687 — a script keeps every avatar connected to it (one per cast member).
       set({ edges: addEdge({ ...connection, id: crypto.randomUUID() }, get().edges) });
     },
     addNode: (type, position, id) =>

@@ -25,7 +25,7 @@ const plan: MultishotPlan = {
   ],
 };
 
-describe("changing a placed line by hand (D686 §8)", () => {
+describe("changing a placed line by hand (D687 §8)", () => {
   it("offers the shots that keep the script's order", () => {
     expect(lineShots(plan, "L1")).toEqual(["c1", "c2", "c3"]);
     expect(lineShots(plan, "L2")).toEqual(["c1", "c2", "c3", "c4"]);
@@ -78,7 +78,7 @@ describe("changing a placed line by hand (D686 §8)", () => {
   });
 });
 
-describe("timing notes after a line moves (D686 §8)", () => {
+describe("timing notes after a line moves (D687 §8)", () => {
   const long = "This border is finished by hand by our weavers in Kanchipuram every single morning.";
   const timed: MultishotPlan = {
     ...plan,
@@ -105,7 +105,7 @@ describe("timing notes after a line moves (D686 §8)", () => {
   });
 });
 
-describe("changing a line's words and speaker on the prompt node (D689)", () => {
+describe("changing a line's words and speaker on the prompt node (D690)", () => {
   const multishotLines = [
     { text: "Hi!", speaker: "Ramya" },
     { text: "Hello.", speaker: "Ram" },

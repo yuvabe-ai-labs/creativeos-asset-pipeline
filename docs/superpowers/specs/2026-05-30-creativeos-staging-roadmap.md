@@ -10943,130 +10943,6 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Originated →** the task reviews and the whole-branch review of slice 1b ([2026-12-18-template-reels-1b-rework.md](../plans/2026-12-18-template-reels-1b-rework.md)).
 
-### D686 — Lines are placed in their shots when the Multishot prompt is written; who is who comes from the script's cast by id *(recorded 2026-12-21; refines D298, D299, D307, D438, D479, D619, D640, D648)*
-
-**Decision.**
-- **The writer places the lines.** Each beat of the Multishot plan gains `speech` (`lineId`, `to`, `onScreen`, `runsInto`, `delivery`, `gesture`) and `listeners` (`who`, `does`). `lineId`, `to`, `who` and `runsInto` are schema enums. The writer never writes a line's words or picks its speaker: code fills both in from the line's id, as the script has them.
-- **Checks in code.** Every line is placed once and in order; an on-camera speaker must be on screen in that shot, else the line goes off-screen with a note; a line runs on only into the next cut; timing is per shot by D648's rule; problems get one retry, then a line in the notes.
-- **Built by code.** `renderPlan` writes each shot's speech in fixed words, naming a person the first time with their picture and look, and ending with "Only <name>'s lips move." Kling gets lines in every shot's entry. A plan with speech no longer gets the block above the shots.
-- **Who is who.** The script's cast is the one list. A canvas line keeps its speaker's cast id (`VoLine.castId`); an Avatar node is joined by `avatarId`. Each cast member gets a short `look` to tell people apart, written once from the avatar and editable. Lines with no cast id match by exact name to one connected avatar, otherwise they are linked by hand once.
-- **Several avatars on one script.** A Script node takes one avatar per cast member, joined by `avatarId`; it no longer uses only the newest avatar edge. An avatar the cast lacks is linked to a cast member from the Script node; a second avatar for the same person is shown as not used. Refines D298 and D479: connecting an avatar to a script no longer replaces another, and the rest of the cast lands connected. A Script node keeps the `scriptId` it came from, so any script can be read for who is in each shot.
-- **In this shot, per person.** The single switch becomes a People list on the prompt node, one row per avatar, replacing `PresenterSwitch` on every screen. Each defaults from the script: on when the script puts that person on screen in the node's shots, off when it puts them in none, on when the script does not say (D438). A hand choice sticks per person (`presenters`, by avatar node id; the old `presenter` key reads as the lead's). Each row says why it is on or off. The default comes from one pure function, `inShotDefault`, shared by the switch and the request, read fresh from the script by cast id each time; it is off only when every shot of the node traces to a script shot and none has the person on screen or mentions them, and on whenever it is unsure. Switched off, a person sends no picture and their lines here are said off-screen.
-- **The Multishot node** keeps shots and lengths. The voiceover card and its speaker list move to the Multishot prompt, where lines are edited with pickers at no cost; the words and the speaker are changed in the script.
-- **No migration.** All new fields are optional and sit in JSON already stored; old plans and nodes render as before.
-
-**Why.** In the Madras Sarees reels, 140 of 217 extra tries were talking or group shots: the wrong mouth moved, eyes went to the wrong person, a line landed in the wrong shot, or, on Kling, lines reached only the first shot. One block of lines above the shots (D307) left the model to decide all of that, and speakers were joined to pictures by name.
-
-**Rejected.** Lines lanes on the Multishot node's shot cards (prototype A): the same request to the model with more controls on the node. Making voices first and cutting to them (B) and lip-matching after (C): kept for later, for voiceover across a cut and for fixing one line. Letting the writer retype the lines or choose the speaker: the words drift and the speaker is the script's call. Matching speakers to avatars by name: "Female 27" and shared first names break it. Keeping one avatar per script with others wired to each prompt node by hand: every node of a two-person reel needed the same wiring, and those avatars had no switch. Keeping "Change" on the Script node's avatar: with several people, Remove and Add do it.
-
-**Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md); prototype in the design folder `CreativeOS/MultiCharacterDialogue/`.
-
-### D687 — Every speaker's voice in a multi-person clip, and off-screen lines handled when the prompt is written *(recorded 2026-12-22; refines D296, D299, D686)*
-
-**Decision.**
-- **Off-screen lines from a visible speaker** are sent in the silent-shot form when the prompt is built; the writer only marks the line off-screen. The avoid words go to the model's negative field, or an "Avoid:" line where it has none.
-- **Voices.** Seedance 2.5 gets one voice reference per speaker (at most 10, 30 s in all), and each line names the one it is said in. Every other model gets each speaker's voice in words: gender, age, accent and background. Change voice fixes a voice afterwards. A line in a silent shot never carries a voice reference.
-- **Look and voice per cast member**, written once by the picture-card model from the avatar's front picture, the cast description and the avatar's voice labels, stored on the script's cast and editable on the cast card.
-- **Who a line is said to** is the writer's call on each write. Lines never overlap. A narrator line involves no character.
-- **D686's schema, as tested:** listeners sit inside each speech entry rather than on the beat, and `runsInto` is worked out by code from the speaking time, not asked of the writer.
-
-**Why.** The open questions of D686 (§15 of its spec). Tests on 21–22 Dec 2026: the silent-shot form gave 4 clean takes of 5 across Omni, HappyWan and H3 Max; on-camera lines in the fixed form were right in 6 of 6. As built, Kling's 512-character shots needed a short form of the same wording (a three-person shot came to 528 characters); Seedance's per-speaker voices and Kling's short form have not been tried on a take yet.
-
-**Rejected.** Making the off-screen voice in the app and adding it in the edit: an extra step on every such shot, when the prompt form already works in most takes. Kling's per-person voice list: not confirmed in its documentation. Leaving voices to the model with no description: the voice changes from shot to shot.
-
-**Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md) §15.
-
-### D688 — A placed line is changed with pickers in the plan's shot card; its words and speaker stay on the Multishot node *(recorded 2026-12-22; refines D686)*
-
-**Decision.**
-- Each line in the Multishot prompt's shot card has pickers: on camera or heard off-screen, who it is said to, which shot (only shots that keep the script's order), and how it is said. Code changes the plan and the prompt is built again from it, with no model call (`src/lib/dialogue/edit.ts`). The change is an unsaved edit until Save.
-- The words and the speaker are changed on the Multishot node's voiceover card, which stays on the node. The shot card links to it. A changed speaker drops the line's old cast id, and a stored plan records who each line was said by, so a changed speaker makes the plan stale like changed words.
-- A person with lines and no picture does not block the run; their lines are heard off-screen with a note. Two people whose looks read the same get a note.
-
-**Why.** The lines are read from the Multishot node on every write, so it is where they are changed; moving the card would move where the lines live. A changed speaker used to keep the old cast id, which put the line in the wrong person's mouth with no warning.
-
-**Rejected.** Moving the voiceover card into the Multishot prompt (D686 §9): two places would hold the lines. Blocking a run for a speaker with no picture (D686 §10): it stops a clip the operator may want as it is. The copilot's per-line targets: waits for the canvas copilot's next substantial change.
-
-**Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md) §8–§10; plan [2026-12-22-lines-in-their-shots-plan-3.md](../plans/2026-12-22-lines-in-their-shots-plan-3.md).
-
-### D689 — A line's words and speaker can also be changed on the Multishot prompt, for that prompt only *(recorded 2026-12-22; refines D688)*
-
-**Decision.**
-- Each line in the Multishot prompt's shot card has a "Who says it" picker (each person of the clip once, then "Voiceover, no one on screen") and its words can be edited in place. Code changes the plan and the prompt is built again, with no model call (`setLineWords`, `setLineSpeaker`, `src/lib/dialogue/edit.ts`).
-- The change is held in the plan's own copy of the line (`MultishotPlan.lines`), marked `edited`. The Multishot node's lines are not changed. `planLinesStale` does not compare an edited line, so it never blocks the run; a line added or removed on the Multishot node still does.
-- A new speaker the shot keeps out, or the voiceover, is heard off-screen; a line said to its new speaker is said to the camera; the new speaker stops listening to their own line. Changed words check the timing notes again. Save sees changed lines and notes (`planIsDirty`).
-- The People list and the Multishot speaker list show each person once. An avatar linked to nobody in the cast is not used once everyone in the cast has an avatar (`notInCast`), so it is no longer sent as an extra face; the speaker list prefers the script's name for a person over their avatar's.
-
-**Why.** Changing a word meant leaving the prompt for the Multishot node and writing the prompt again. Operators fix a line while reading the prompt. An older avatar left connected to the script showed as a third person and was sent to the video.
-
-**Rejected.** Moving all line editing to the prompt node (a redesign of where lines live): more than the problem needs. Writing prompt-node edits back to the Multishot node: two nodes would change each other.
-
-**Originated →** operator request on Reel 04 (Madras Sarees, dev), 2026-12-22.
-
-### D690 — An avatar made in a cast card uses Nano Banana 3 by default *(recorded 2026-12-23; refines D339, D631)*
-
-**Decision.** `VISUALISE_AVATAR_MODEL_ID` is `gemini:gemini-nano-banana-3`, for the face and the views of an avatar made from a cast card at Visualise. Advanced still changes it. The Avatar Studio keeps its own defaults.
-
-**Why.** The operator's call. D631 moved panels to Nano Banana 3; the cast card was left on GPT Image 2 from D339's testing.
-
-**Rejected.** Keeping GPT Image 2: the panels and the people in them would be drawn by different models.
-
-**Originated →** operator request on Reel 10 (The Only Fix, dev), 2026-12-23.
-
-### D691 — What the script says about a line reaches the canvas; looks and voices never say "unspecified" *(recorded 2026-12-23; refines D686, D687; supersedes D686 §15's "the script does not record who a line is said to")*
-
-**Decision.**
-- **Who a line is said to comes from the script.** The Multishot prompt route reads each shot's own VO cell from the saved script (`getScriptPeople` returns `vo` and the reel's `region`) and its labels (`scriptLineLabels`: "Rohan (to Kuber):", "Shloka (to camera):"). Each line is matched to its label by its words (`scriptAddressees`) and carries `to` (a cast id or "camera"). The writer is told it ("· to @kuber") and `fixSpeech` holds an on-camera line to it. A line whose label says nothing is the writer's call, as before. The prompt node's "Said to" picker still changes it.
-- **Looks and voices.** The portrait call also reads the avatar's own notes (its story and the words its face was made from) and the reel's region; when nothing gives an accent it uses the English of that place. A part that only says something is not known ("accent and background unspecified") is dropped (`cleanPortraitText`), a stored one is written again and replaced, and plans saved before this render without it. Looks and voices lose their closing full stop, so ".;" no longer appears.
-- **One picture per person in a shot's words.** A person cited by their profile sheet in a beat is cited by their front picture (`frontForSheet`); the sheet is still sent.
-- **Group panels.** A panel with two people or more asks for everyone clear of the side edges (`PANEL_GROUP_CLAUSE`): a model that draws 2:3 for a 9:16 frame had a person cut off by the video.
-- **The "no longer connected" warning** waits until the shot's people have loaded.
-- Prompt ids: generate@31, kling@29, seedance@27, the fal writers @4, cast-portrait@2.
-
-**Why.** QA of Reel 10 (four people, two 15 s shots): every word came out right, but the brand line written "to camera" was said to Aditya; three voices said "accent and background unspecified"; one person was cited two ways; Aditya was half out of frame in both takes because the stills were 2:3.
-
-**Rejected.** Adding `to` to the script parse: a model would read again what code can read exactly from the saved script, and canvases already made would need a new parse. Cropping every GPT image to the asked aspect: changes every image node, not only panels.
-
-**Originated →** operator QA on Reel 10 (The Only Fix, dev), 2026-12-23.
-### D692 — A shot with several lines says when each is said; listeners react once, without "mouth closed" *(recorded 2026-12-23; refines D686, D687, D691)*
-
-**Decision.**
-- **Timing.** A shot with two or more lines gives each line its time inside the shot ("3–5.5 s into the shot: …"), sized at 3 words a second plus half a second, from 0.5 s (1 s in a silent shot), with up to 2 s left at the end. A shot with an on-camera line then ends with "no more words; they carry on naturally without speaking". The sound rule for such a prompt says each line is said once, at its time (`TIMED_SPEECH_TIMING`), instead of "speaking starts within the first second". A shot with one line is unchanged.
-- **Movement is the default.** One sentence a shot: "Everyone moves naturally throughout, shifting, gesturing and turning to whoever is talking; while one person speaks, the others are quiet and react (a glance, a smile, a nod)." Only the mouths are held to the lines: "Only X's lips move" stays. A listener's reaction is said at most once a shot, and only when it is an action; a look, a turn or a closed mouth is dropped. Anyone in the shot the lines do not name is named once with their picture ("Also in the shot: …").
-- **Staging.** The writer says where each person starts and lets them move as people do while talking (shift, gesture, step closer, turn to whoever talks, walk in or out when the shot says). Never a speaker with their back to the camera; a speaker's face can be read while they speak; any mirror the shot relies on is framed; nobody turns to the camera unless the shot says so. The "face the camera" default holds only for a voiceover sent without line ids. HappyWan's writer: a beat with on-camera lines has the exchange as its action, with where each person starts and how they move through it.
-- **Quoted lines.** Code takes any line the writer quoted out of a beat's text (`withoutQuotedLines`); other quotes stay.
-- **Voices.** A voice is how someone sounds; mood and manner words are dropped from it (`voiceWithoutMood`), and the portrait prompt no longer asks for tone.
-- Prompt ids: generate@33, kling@31, seedance@29, the fal writers @6, cast-portrait@3.
-
-**Why.** A frame-by-frame review of Reel 11 (three people): "mouth closed" six times in one shot came out as frozen smiles, and a listener's turn on every line as the group turning at once. With no times, Omni said its lines in the first seconds, then had the last one said twice, the first time by the wrong person. A speaker stood with his back to the camera, facing a mirror that was not in frame. HappyWan turned a person twice and lined everyone up facing the lens. A first version of these rules ("nobody leaves their place", one reaction a shot, faces open to the camera) fixed the words (each line once, on time) but froze the picture: three people held still for 12 s and nobody looked at whoever talked. So movement is the default, and only the mouths are held.
-
-**Rejected.** Holding people in place to keep faces readable: it froze the take. A separate "Voices:" line per prompt: the voice already goes in at the first time the person speaks. Times on a single-line shot: "starts within the first second" was tuned for it and works.
-
-**Originated →** operator QA and a prompt review of Reel 11 (The Only Fix, dev), 2026-12-23.
-
-### D693 — A script's people sit in one row; a prompt line's pickers read as one sentence *(recorded 2026-12-23; refines D298, D686, D689)*
-
-**Decision.**
-- **People on the script.** Each person connected to the script is a pill in one row under the title: face, name, what they are in the script only when it adds something ("Lead", or a cast name that differs from the avatar's), and their voice. The row wraps only when there are many. Remove shows on hover or focus. With nobody yet, the explaining sentence stays; once people are in, it is the "Add an avatar" chip's title.
-- **The voice is picked on the pill.** It is the Visualise cast card's own picker (`CastSlotVoice`, `compact`), so both places offer the same voices. The saved avatar goes straight into its cached detail (`useStoreAvatar`), so every face of that avatar on the canvas shows the new voice.
-- **Lines in the Multishot prompt.** The pickers are written as one sentence above the words: "ROHAN → to Kuber · on camera · playful tease". Each part is still the same Select with the same options, drawn as inline text with the editable-text dotted underline (`SelectTrigger hideIcon`). A line takes two rows instead of three. An off-screen line's words are in italics.
-- The Multishot prompt keeps its three-column layout, the same as every node's focus view. The Multishot node and the script's shots are unchanged.
-
-**Why.** On a 1366 × 768 laptop the script's three full-width strips took about 290 px before the script began, and a prompt line took three rows (name, words, a row of dashed pickers), so three lines filled the plan column. The operator chose these two from a prototype of three options each, asking for something close to the current screens.
-
-**Rejected.** Redesigning the script, the Multishot node and the prompt page together (one line component everywhere, a timeline, or chat bubbles): the operator wanted the current screens kept and the focus views consistent. Side-by-side cards and faces in the title row for people; a hover-to-open details row and a small table for lines.
-
-**Originated →** operator review at laptop size, 2026-12-23; prototype in OneDrive `CreativeOS/MultiCharacterDialogue/sources/dialogue-ux-v3-2026-12-23-people-and-lines.html`.
-
-### D694 — The prompt writer's notes are only what the operator must fix *(recorded 2026-12-23; refines D615)*
-
-**Decision.** A writer note is for something the operator must change before generating, because the take would be wrong without it: a shot not tied to one product or person, words that do not fit a shot's length or a model's limit, an order that could not be carried out at all (a picture it needs is not attached). Each says what to change. The writer never notes what it did by the rules: something kept out of view, a conflict settled by the order of authority, a choice it made. Most plans have no notes. One shared rule (`MULTISHOT_NOTES`), so every writer follows it. Prompt ids: generate@34, kling@32, seedance@30, the fal writers @7.
-
-**Why.** The writer filled "Notes from the writer" with reports of rules it had followed ("the product's lettering is kept out of view to follow the no-logos note"). The operator could do nothing with them, and they buried the notes that matter.
-
-**Rejected.** Filtering notes in code by wording: the writer would phrase around it, and a real problem could be dropped.
-
-**Originated →** operator feedback on a Multishot prompt, 2026-12-23.
 ### D652 — A Multishot shot can carry a chosen camera move, added to its beat by code in the same words for every model *(recorded 2026-12-16; refines D24, D263, D458, D615)*
 
 **Decision.** Each shot in the Multishot Prompt node's breakup view has a Camera chip. It opens the Motion Prompt node's own picker (`CameraSelect`) and shows the chosen move as a pill with a clear button. The choice is stored on the beat (`MultishotBeat.camera`, a `VIDEO_CONTROLS` camera value), never in its text.
@@ -11111,3 +10987,194 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Why.** People choose the camera where they write the shot, as they do references, and a pill under the text read as separate from it. The per-model placement already worked and is kept. Research on Figma Weave, OpenArt, Pletor and Kling (artifact "Camera moves per shot: how other tools do it") found every tool sets one camera move per shot.
 
 **Rejected.** Storing the camera sentence in the shot's text and moving it per model at send time: it changes what is sent and lets the writer reword it. Two moves in one shot: advised against by every tool read; a second move is a second shot.
+
+### D681 — Add product reads the product, not the brand KB *(recorded 2026-12-22; changes D669, D503 for one page)*
+
+**Decision.** Fill in details reads the product's page and its pictures and nothing else. Where both say something, the page wins. The brand KB is not read. Skin's "Can't claim" detail is removed. Add product checks nothing about the brand KB, market research or any other setup step, and the Scripts page opens without a brand KB, for now. New script and Paste a script keep their own conditions.
+
+**Why.** One client can hold several brands and many products. On staging a Cetaphil cleanser added under a property client came back with "Can't claim: guarantees property availability" and "Who: premium home seekers". With the KB gone nothing fills "Can't claim": a pack or a shop page does not say what it can't claim.
+
+**Rejected.** Keeping the brand KB as a third source. Keeping "Can't claim" to be typed by hand. A separate way into this flow for a client with no KB.
+
+**Changes.** D669 (the sources of a reading). D503 no longer guards the Scripts page or the two Add product pages; it still guards the canvases, the avatars and writing a script.
+
+**Originated →** [2026-12-22-template-reels-product-link-design.md](2026-12-22-template-reels-product-link-design.md) §1, §4.
+
+### D682 — A product page link brings pictures and words in one read *(recorded 2026-12-22; fills the to-do in D669's spec §8)*
+
+**Decision.** On Add product a person pastes the product's page and presses Get pictures. One background read brings the page's words, kept for Fill in details and never shown, and its pictures. At most 20 pictures are offered. The product's own gallery always comes first and is ticked; the rest of the page's pictures fill what room is left and are unticked. A product still holds 12. The link is optional and is kept on the saved product. Fill in details never reads the page itself: Get pictures is the only thing that does.
+
+**Why.** A shop page has 40 to 80 pictures and a product holds 12, so removing what isn't wanted would take dozens of clicks; a wrong first guess takes a few. Where to buy and the full claims are on the page, not on the pack.
+
+**Rejected.** Everything shown, then pruned. Only the gallery (needs work per shop, and a wrong guess hides the right picture). Following links or searching the brand's site.
+
+**Originated →** [2026-12-22-template-reels-product-link-design.md](2026-12-22-template-reels-product-link-design.md) §3, §4, §6.
+
+### D683 — Scene details may be suggested; facts never *(recorded 2026-12-22; changes D669's "never invents")*
+
+**Decision.** A category's detail has a second tick, "Suggest when not found". For Skin it is on for Who, Moment of use and Visible on camera. When the sources give such a detail fewer than three values, the app adds suggestions up to three (one, for a detail that holds a single line, and only when it is empty), each marked Suggested. Once a person has added, changed or removed anything in a detail, a later reading adds no more suggestions to it. A detail without the tick is found or Not found.
+
+**Why.** Slice 3's ideas are told apart by who, when and what is shown, and a shop page rarely says them. The spike suggested them and the ideas were better for it. A tick keeps a fact such as Concern from being made up.
+
+**Rejected.** Letting the app judge from a detail's name and hint. Suggesting for every detail ticked "changes between ideas" (Concern is ticked and is a fact). Bringing a removed suggestion back reworded.
+
+**Originated →** [2026-12-22-template-reels-product-link-design.md](2026-12-22-template-reels-product-link-design.md) §4 "Suggestions", §6.
+
+### D684 — Every product carries what a reel may say about it *(recorded 2026-12-22)*
+
+**Decision.** Every product, in every category, has a list "What a reel may say about it": each separate claim the page or the pack makes, one short line each. Nothing in it is suggested. An answer or a claim taken from the page carries the page's own words, and the app checks those words are on the page; one that fails is dropped, and a detail then takes what the pictures say or shows Not found. Answers from pictures are not checked this way. Slice 3 holds ideas and scripts to this list.
+
+**Why.** It replaces "Can't claim" with something a source can fill, and makes every claim in a reel traceable.
+
+**Rejected.** Making it one of a category's details (every category needs it, and it must never be suggested). Trusting the model's own word that an answer is on the page.
+
+**Originated →** [2026-12-22-template-reels-product-link-design.md](2026-12-22-template-reels-product-link-design.md) §4; the spike's findings, question 1.
+
+### D685 — How the page read runs and is stored *(recorded 2026-12-22; refines D682)*
+
+**Decision.** The read is a background job of kind `product-page-read`, run by a Trigger.dev task, one attempt. It runs Apify's `apify~website-content-crawler` on the one page through the app's existing runner, which records the cost against the client. It also asks for the page once by a plain request, because the crawler's copy named only the first gallery picture of the page it was checked on, and the plain copy named all ten. Every offered picture is copied into the app's storage during the read, so the grid shows only pictures the app holds and ticking costs nothing; a picture that can't be copied or is under 200 px on a side is not offered. The server only ever requests public https addresses, checked at every redirect. The page's words stay on the job's result. `client_products` gains `page_url` and `page_job_id`. "What a reel may say" is stored inside `details`.
+
+**Why.** Copying while reading removes a second step and its failure states from the screen, and lets a picture's real size be checked. Job rows are never deleted, so a saved product finds its page's words again.
+
+**Rejected.** Copying a picture when it is ticked (a request that downloads from an address a web page supplied, and a failure state per tile). A column for the page's words. The brand KB's website import (it follows links and reads no words).
+
+**Accepted cost.** Up to 20 pictures are stored per read whether or not they are ticked.
+
+**Originated →** the plan, [2026-12-22-template-reels-product-link.md](../plans/2026-12-22-template-reels-product-link.md).
+
+### D686 — A page's unchosen pictures are not kept once the product is stored *(recorded 2026-12-22; refines D685)*
+
+**Decision.** When a product is added or its changes are saved, the pictures its page offered that no product of that page took are removed: first from the page read's list (so the screen never offers one that is gone), then from storage. A product opened again shows only its own pictures; Get pictures brings the page's pictures back to choose from. Before the product is stored, every offered picture is still there, so a reload loses nothing.
+
+**Why.** Cyril, on staging: "the ones that are not selected need not be stored with the product." It also ends D685's accepted cost for stored products.
+
+**Rejected.** Removing them when Fill in details runs (the person may still be choosing). A scheduled sweep (a second mechanism for something the save already knows).
+
+**Accepted cost.** A read whose product is never stored keeps its pictures. The removal runs inside the save's request and, if it fails, is only logged: the save still succeeds.
+
+**Originated →** staging click-through, 2026-12-22.
+
+### D687 — Lines are placed in their shots when the Multishot prompt is written; who is who comes from the script's cast by id *(recorded 2026-12-21; refines D298, D299, D307, D438, D479, D619, D640, D648)*
+
+**Decision.**
+- **The writer places the lines.** Each beat of the Multishot plan gains `speech` (`lineId`, `to`, `onScreen`, `runsInto`, `delivery`, `gesture`) and `listeners` (`who`, `does`). `lineId`, `to`, `who` and `runsInto` are schema enums. The writer never writes a line's words or picks its speaker: code fills both in from the line's id, as the script has them.
+- **Checks in code.** Every line is placed once and in order; an on-camera speaker must be on screen in that shot, else the line goes off-screen with a note; a line runs on only into the next cut; timing is per shot by D648's rule; problems get one retry, then a line in the notes.
+- **Built by code.** `renderPlan` writes each shot's speech in fixed words, naming a person the first time with their picture and look, and ending with "Only <name>'s lips move." Kling gets lines in every shot's entry. A plan with speech no longer gets the block above the shots.
+- **Who is who.** The script's cast is the one list. A canvas line keeps its speaker's cast id (`VoLine.castId`); an Avatar node is joined by `avatarId`. Each cast member gets a short `look` to tell people apart, written once from the avatar and editable. Lines with no cast id match by exact name to one connected avatar, otherwise they are linked by hand once.
+- **Several avatars on one script.** A Script node takes one avatar per cast member, joined by `avatarId`; it no longer uses only the newest avatar edge. An avatar the cast lacks is linked to a cast member from the Script node; a second avatar for the same person is shown as not used. Refines D298 and D479: connecting an avatar to a script no longer replaces another, and the rest of the cast lands connected. A Script node keeps the `scriptId` it came from, so any script can be read for who is in each shot.
+- **In this shot, per person.** The single switch becomes a People list on the prompt node, one row per avatar, replacing `PresenterSwitch` on every screen. Each defaults from the script: on when the script puts that person on screen in the node's shots, off when it puts them in none, on when the script does not say (D438). A hand choice sticks per person (`presenters`, by avatar node id; the old `presenter` key reads as the lead's). Each row says why it is on or off. The default comes from one pure function, `inShotDefault`, shared by the switch and the request, read fresh from the script by cast id each time; it is off only when every shot of the node traces to a script shot and none has the person on screen or mentions them, and on whenever it is unsure. Switched off, a person sends no picture and their lines here are said off-screen.
+- **The Multishot node** keeps shots and lengths. The voiceover card and its speaker list move to the Multishot prompt, where lines are edited with pickers at no cost; the words and the speaker are changed in the script.
+- **No migration.** All new fields are optional and sit in JSON already stored; old plans and nodes render as before.
+
+**Why.** In the Madras Sarees reels, 140 of 217 extra tries were talking or group shots: the wrong mouth moved, eyes went to the wrong person, a line landed in the wrong shot, or, on Kling, lines reached only the first shot. One block of lines above the shots (D307) left the model to decide all of that, and speakers were joined to pictures by name.
+
+**Rejected.** Lines lanes on the Multishot node's shot cards (prototype A): the same request to the model with more controls on the node. Making voices first and cutting to them (B) and lip-matching after (C): kept for later, for voiceover across a cut and for fixing one line. Letting the writer retype the lines or choose the speaker: the words drift and the speaker is the script's call. Matching speakers to avatars by name: "Female 27" and shared first names break it. Keeping one avatar per script with others wired to each prompt node by hand: every node of a two-person reel needed the same wiring, and those avatars had no switch. Keeping "Change" on the Script node's avatar: with several people, Remove and Add do it.
+
+**Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md); prototype in the design folder `CreativeOS/MultiCharacterDialogue/`.
+
+### D688 — Every speaker's voice in a multi-person clip, and off-screen lines handled when the prompt is written *(recorded 2026-12-22; refines D296, D299, D687)*
+
+**Decision.**
+- **Off-screen lines from a visible speaker** are sent in the silent-shot form when the prompt is built; the writer only marks the line off-screen. The avoid words go to the model's negative field, or an "Avoid:" line where it has none.
+- **Voices.** Seedance 2.5 gets one voice reference per speaker (at most 10, 30 s in all), and each line names the one it is said in. Every other model gets each speaker's voice in words: gender, age, accent and background. Change voice fixes a voice afterwards. A line in a silent shot never carries a voice reference.
+- **Look and voice per cast member**, written once by the picture-card model from the avatar's front picture, the cast description and the avatar's voice labels, stored on the script's cast and editable on the cast card.
+- **Who a line is said to** is the writer's call on each write. Lines never overlap. A narrator line involves no character.
+- **D687's schema, as tested:** listeners sit inside each speech entry rather than on the beat, and `runsInto` is worked out by code from the speaking time, not asked of the writer.
+
+**Why.** The open questions of D687 (§15 of its spec). Tests on 21–22 Dec 2026: the silent-shot form gave 4 clean takes of 5 across Omni, HappyWan and H3 Max; on-camera lines in the fixed form were right in 6 of 6. As built, Kling's 512-character shots needed a short form of the same wording (a three-person shot came to 528 characters); Seedance's per-speaker voices and Kling's short form have not been tried on a take yet.
+
+**Rejected.** Making the off-screen voice in the app and adding it in the edit: an extra step on every such shot, when the prompt form already works in most takes. Kling's per-person voice list: not confirmed in its documentation. Leaving voices to the model with no description: the voice changes from shot to shot.
+
+**Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md) §15.
+
+### D689 — A placed line is changed with pickers in the plan's shot card; its words and speaker stay on the Multishot node *(recorded 2026-12-22; refines D687)*
+
+**Decision.**
+- Each line in the Multishot prompt's shot card has pickers: on camera or heard off-screen, who it is said to, which shot (only shots that keep the script's order), and how it is said. Code changes the plan and the prompt is built again from it, with no model call (`src/lib/dialogue/edit.ts`). The change is an unsaved edit until Save.
+- The words and the speaker are changed on the Multishot node's voiceover card, which stays on the node. The shot card links to it. A changed speaker drops the line's old cast id, and a stored plan records who each line was said by, so a changed speaker makes the plan stale like changed words.
+- A person with lines and no picture does not block the run; their lines are heard off-screen with a note. Two people whose looks read the same get a note.
+
+**Why.** The lines are read from the Multishot node on every write, so it is where they are changed; moving the card would move where the lines live. A changed speaker used to keep the old cast id, which put the line in the wrong person's mouth with no warning.
+
+**Rejected.** Moving the voiceover card into the Multishot prompt (D687 §9): two places would hold the lines. Blocking a run for a speaker with no picture (D687 §10): it stops a clip the operator may want as it is. The copilot's per-line targets: waits for the canvas copilot's next substantial change.
+
+**Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md) §8–§10; plan [2026-12-22-lines-in-their-shots-plan-3.md](../plans/2026-12-22-lines-in-their-shots-plan-3.md).
+
+### D690 — A line's words and speaker can also be changed on the Multishot prompt, for that prompt only *(recorded 2026-12-22; refines D689)*
+
+**Decision.**
+- Each line in the Multishot prompt's shot card has a "Who says it" picker (each person of the clip once, then "Voiceover, no one on screen") and its words can be edited in place. Code changes the plan and the prompt is built again, with no model call (`setLineWords`, `setLineSpeaker`, `src/lib/dialogue/edit.ts`).
+- The change is held in the plan's own copy of the line (`MultishotPlan.lines`), marked `edited`. The Multishot node's lines are not changed. `planLinesStale` does not compare an edited line, so it never blocks the run; a line added or removed on the Multishot node still does.
+- A new speaker the shot keeps out, or the voiceover, is heard off-screen; a line said to its new speaker is said to the camera; the new speaker stops listening to their own line. Changed words check the timing notes again. Save sees changed lines and notes (`planIsDirty`).
+- The People list and the Multishot speaker list show each person once. An avatar linked to nobody in the cast is not used once everyone in the cast has an avatar (`notInCast`), so it is no longer sent as an extra face; the speaker list prefers the script's name for a person over their avatar's.
+
+**Why.** Changing a word meant leaving the prompt for the Multishot node and writing the prompt again. Operators fix a line while reading the prompt. An older avatar left connected to the script showed as a third person and was sent to the video.
+
+**Rejected.** Moving all line editing to the prompt node (a redesign of where lines live): more than the problem needs. Writing prompt-node edits back to the Multishot node: two nodes would change each other.
+
+**Originated →** operator request on Reel 04 (Madras Sarees, dev), 2026-12-22.
+
+### D691 — An avatar made in a cast card uses Nano Banana 3 by default *(recorded 2026-12-23; refines D339, D631)*
+
+**Decision.** `VISUALISE_AVATAR_MODEL_ID` is `gemini:gemini-nano-banana-3`, for the face and the views of an avatar made from a cast card at Visualise. Advanced still changes it. The Avatar Studio keeps its own defaults.
+
+**Why.** The operator's call. D631 moved panels to Nano Banana 3; the cast card was left on GPT Image 2 from D339's testing.
+
+**Rejected.** Keeping GPT Image 2: the panels and the people in them would be drawn by different models.
+
+**Originated →** operator request on Reel 10 (The Only Fix, dev), 2026-12-23.
+
+### D692 — What the script says about a line reaches the canvas; looks and voices never say "unspecified" *(recorded 2026-12-23; refines D687, D688; supersedes D687 §15's "the script does not record who a line is said to")*
+
+**Decision.**
+- **Who a line is said to comes from the script.** The Multishot prompt route reads each shot's own VO cell from the saved script (`getScriptPeople` returns `vo` and the reel's `region`) and its labels (`scriptLineLabels`: "Rohan (to Kuber):", "Shloka (to camera):"). Each line is matched to its label by its words (`scriptAddressees`) and carries `to` (a cast id or "camera"). The writer is told it ("· to @kuber") and `fixSpeech` holds an on-camera line to it. A line whose label says nothing is the writer's call, as before. The prompt node's "Said to" picker still changes it.
+- **Looks and voices.** The portrait call also reads the avatar's own notes (its story and the words its face was made from) and the reel's region; when nothing gives an accent it uses the English of that place. A part that only says something is not known ("accent and background unspecified") is dropped (`cleanPortraitText`), a stored one is written again and replaced, and plans saved before this render without it. Looks and voices lose their closing full stop, so ".;" no longer appears.
+- **One picture per person in a shot's words.** A person cited by their profile sheet in a beat is cited by their front picture (`frontForSheet`); the sheet is still sent.
+- **Group panels.** A panel with two people or more asks for everyone clear of the side edges (`PANEL_GROUP_CLAUSE`): a model that draws 2:3 for a 9:16 frame had a person cut off by the video.
+- **The "no longer connected" warning** waits until the shot's people have loaded.
+- Prompt ids: generate@31, kling@29, seedance@27, the fal writers @4, cast-portrait@2.
+
+**Why.** QA of Reel 10 (four people, two 15 s shots): every word came out right, but the brand line written "to camera" was said to Aditya; three voices said "accent and background unspecified"; one person was cited two ways; Aditya was half out of frame in both takes because the stills were 2:3.
+
+**Rejected.** Adding `to` to the script parse: a model would read again what code can read exactly from the saved script, and canvases already made would need a new parse. Cropping every GPT image to the asked aspect: changes every image node, not only panels.
+
+**Originated →** operator QA on Reel 10 (The Only Fix, dev), 2026-12-23.
+### D693 — A shot with several lines says when each is said; listeners react once, without "mouth closed" *(recorded 2026-12-23; refines D687, D688, D692)*
+
+**Decision.**
+- **Timing.** A shot with two or more lines gives each line its time inside the shot ("3–5.5 s into the shot: …"), sized at 3 words a second plus half a second, from 0.5 s (1 s in a silent shot), with up to 2 s left at the end. A shot with an on-camera line then ends with "no more words; they carry on naturally without speaking". The sound rule for such a prompt says each line is said once, at its time (`TIMED_SPEECH_TIMING`), instead of "speaking starts within the first second". A shot with one line is unchanged.
+- **Movement is the default.** One sentence a shot: "Everyone moves naturally throughout, shifting, gesturing and turning to whoever is talking; while one person speaks, the others are quiet and react (a glance, a smile, a nod)." Only the mouths are held to the lines: "Only X's lips move" stays. A listener's reaction is said at most once a shot, and only when it is an action; a look, a turn or a closed mouth is dropped. Anyone in the shot the lines do not name is named once with their picture ("Also in the shot: …").
+- **Staging.** The writer says where each person starts and lets them move as people do while talking (shift, gesture, step closer, turn to whoever talks, walk in or out when the shot says). Never a speaker with their back to the camera; a speaker's face can be read while they speak; any mirror the shot relies on is framed; nobody turns to the camera unless the shot says so. The "face the camera" default holds only for a voiceover sent without line ids. HappyWan's writer: a beat with on-camera lines has the exchange as its action, with where each person starts and how they move through it.
+- **Quoted lines.** Code takes any line the writer quoted out of a beat's text (`withoutQuotedLines`); other quotes stay.
+- **Voices.** A voice is how someone sounds; mood and manner words are dropped from it (`voiceWithoutMood`), and the portrait prompt no longer asks for tone.
+- Prompt ids: generate@33, kling@31, seedance@29, the fal writers @6, cast-portrait@3.
+
+**Why.** A frame-by-frame review of Reel 11 (three people): "mouth closed" six times in one shot came out as frozen smiles, and a listener's turn on every line as the group turning at once. With no times, Omni said its lines in the first seconds, then had the last one said twice, the first time by the wrong person. A speaker stood with his back to the camera, facing a mirror that was not in frame. HappyWan turned a person twice and lined everyone up facing the lens. A first version of these rules ("nobody leaves their place", one reaction a shot, faces open to the camera) fixed the words (each line once, on time) but froze the picture: three people held still for 12 s and nobody looked at whoever talked. So movement is the default, and only the mouths are held.
+
+**Rejected.** Holding people in place to keep faces readable: it froze the take. A separate "Voices:" line per prompt: the voice already goes in at the first time the person speaks. Times on a single-line shot: "starts within the first second" was tuned for it and works.
+
+**Originated →** operator QA and a prompt review of Reel 11 (The Only Fix, dev), 2026-12-23.
+
+### D694 — A script's people sit in one row; a prompt line's pickers read as one sentence *(recorded 2026-12-23; refines D298, D687, D690)*
+
+**Decision.**
+- **People on the script.** Each person connected to the script is a pill in one row under the title: face, name, what they are in the script only when it adds something ("Lead", or a cast name that differs from the avatar's), and their voice. The row wraps only when there are many. Remove shows on hover or focus. With nobody yet, the explaining sentence stays; once people are in, it is the "Add an avatar" chip's title.
+- **The voice is picked on the pill.** It is the Visualise cast card's own picker (`CastSlotVoice`, `compact`), so both places offer the same voices. The saved avatar goes straight into its cached detail (`useStoreAvatar`), so every face of that avatar on the canvas shows the new voice.
+- **Lines in the Multishot prompt.** The pickers are written as one sentence above the words: "ROHAN → to Kuber · on camera · playful tease". Each part is still the same Select with the same options, drawn as inline text with the editable-text dotted underline (`SelectTrigger hideIcon`). A line takes two rows instead of three. An off-screen line's words are in italics.
+- The Multishot prompt keeps its three-column layout, the same as every node's focus view. The Multishot node and the script's shots are unchanged.
+
+**Why.** On a 1366 × 768 laptop the script's three full-width strips took about 290 px before the script began, and a prompt line took three rows (name, words, a row of dashed pickers), so three lines filled the plan column. The operator chose these two from a prototype of three options each, asking for something close to the current screens.
+
+**Rejected.** Redesigning the script, the Multishot node and the prompt page together (one line component everywhere, a timeline, or chat bubbles): the operator wanted the current screens kept and the focus views consistent. Side-by-side cards and faces in the title row for people; a hover-to-open details row and a small table for lines.
+
+**Originated →** operator review at laptop size, 2026-12-23; prototype in OneDrive `CreativeOS/MultiCharacterDialogue/sources/dialogue-ux-v3-2026-12-23-people-and-lines.html`.
+
+### D695 — The prompt writer's notes are only what the operator must fix *(recorded 2026-12-23; refines D615)*
+
+**Decision.** A writer note is for something the operator must change before generating, because the take would be wrong without it: a shot not tied to one product or person, words that do not fit a shot's length or a model's limit, an order that could not be carried out at all (a picture it needs is not attached). Each says what to change. The writer never notes what it did by the rules: something kept out of view, a conflict settled by the order of authority, a choice it made. Most plans have no notes. One shared rule (`MULTISHOT_NOTES`), so every writer follows it. Prompt ids: generate@34, kling@32, seedance@30, the fal writers @7.
+
+**Why.** The writer filled "Notes from the writer" with reports of rules it had followed ("the product's lettering is kept out of view to follow the no-logos note"). The operator could do nothing with them, and they buried the notes that matter.
+
+**Rejected.** Filtering notes in code by wording: the writer would phrase around it, and a real problem could be dropped.
+
+**Originated →** operator feedback on a Multishot prompt, 2026-12-23.

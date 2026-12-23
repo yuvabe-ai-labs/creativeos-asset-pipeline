@@ -342,7 +342,7 @@ export async function POST(
 
     // D299 — on Seedance, the presenter's voice goes in as an audio reference, and the text binds
     // it ("@Audio 1", timbre only). After the rules check, so a refused request never makes one.
-    // D687 — a plan with lines sends each speaker's own voice instead, and says which line is in
+    // D688 — a plan with lines sends each speaker's own voice instead, and says which line is in
     // which ("in the voice of @Audio 2"), so the prompt is built again with those numbers.
     const spokenPlan = resolved.cuts && (promptNode.activeOutput as MultishotPlan).lines?.length
       ? (promptNode.activeOutput as MultishotPlan)
@@ -364,7 +364,7 @@ export async function POST(
     let requestPrompt = voiceText ? `${prompt}\n\n${voiceText}` : prompt;
     const referenceAudioUrl = presenterVoice?.referenceAudioUrl ?? undefined;
     const referenceAudioUrls = speakers?.urls;
-    // D687 — a silent shot's avoid words: the model's own field where it has one, else said in the
+    // D688 — a silent shot's avoid words: the model's own field where it has one, else said in the
     // prompt. Kling's shot list has no room for a shared line; its shot already says it in words.
     if (isSilentShotPrompt(requestPrompt)) {
       if ("negative_prompt" in resolvedParams) {
@@ -404,7 +404,7 @@ export async function POST(
         endFrameUrl,
         referenceUrls,
         ...(presenterVoice ? { presenter: { avatarId: presenterVoice.avatarId, referenceAudioUrl: referenceAudioUrl ?? null } } : {}),
-        // D687 — whose voices were sent, in @Audio order.
+        // D688 — whose voices were sent, in @Audio order.
         ...(speakers ? { speakers: speakers.avatarIds.map((avatarId, i) => ({ avatarId, referenceAudioUrl: speakers.urls[i] })) } : {}),
       },
     });

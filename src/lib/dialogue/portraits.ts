@@ -7,7 +7,7 @@ import { fillCastPortraits } from "@/lib/db/script-visualise";
 import type { Avatar } from "@/lib/avatars/schema";
 import { cleanPortraitText, hasFiller } from "./portrait-text";
 
-// D687 — each speaking person's look and voice: from the script when it has them, else written once
+// D688 — each speaking person's look and voice: from the script when it has them, else written once
 // by the picture-card model and saved on the script's cast, so every clip of the reel says the same.
 
 export type Portrait = { look: string; voice: string };
@@ -18,7 +18,7 @@ export function parsePortrait(raw: unknown): Portrait | null {
   if (!raw || typeof raw !== "object") return null;
   const { look: rawLook, voice: rawVoice } = raw as Record<string, unknown>;
   if (typeof rawLook !== "string" || typeof rawVoice !== "string") return null;
-  // D691 — never a part that only says something is not known.
+  // D692 — never a part that only says something is not known.
   const look = cleanPortraitText(rawLook);
   const voice = cleanPortraitText(rawVoice);
   if (!look || !voice) return null;
@@ -32,7 +32,7 @@ export function voiceLabelsOf(avatar: Pick<Avatar, "voice">): string {
   return Object.entries(v.labels).filter(([, x]) => x?.trim()).map(([k, x]) => `${k}: ${x!.trim()}`).join(", ");
 }
 
-/** D691 — what the avatar itself says about the person: its notes and the words its face was made from. */
+/** D692 — what the avatar itself says about the person: its notes and the words its face was made from. */
 export function avatarNotesOf(avatar: Pick<Avatar, "story" | "front">): string {
   const made = avatar.front?.source.kind === "generated" ? avatar.front.source.prompt : "";
   return [avatar.story, made].map((s) => (s ?? "").trim()).filter(Boolean).join(" ").slice(0, 600);
@@ -76,7 +76,7 @@ export async function castPortraits(
 ): Promise<Map<string, Portrait>> {
   const write = deps.write ?? writePortrait;
   const save = deps.save ?? fillCastPortraits;
-  // D691 — a stored look or voice that only says something is unknown is written again.
+  // D692 — a stored look or voice that only says something is unknown is written again.
   const members = args.members.map((m) => ({
     ...m,
     look: hasFiller(m.look) ? "" : cleanPortraitText(m.look),

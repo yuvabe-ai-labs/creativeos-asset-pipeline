@@ -28,7 +28,7 @@ export async function getNodeClientAndData(
   return { clientId: (canvas as { client_id: string }).client_id, data: row.data ?? {} };
 }
 
-/** D686 — every avatar connected to the Script node, newest edge first. Which one is whom is the
+/** D687 — every avatar connected to the Script node, newest edge first. Which one is whom is the
  *  cast's call (`resolveShotPeople`); a script with no saved cast still uses only the first. */
 export async function getScriptAvatarSources(
   scriptNodeId: string,

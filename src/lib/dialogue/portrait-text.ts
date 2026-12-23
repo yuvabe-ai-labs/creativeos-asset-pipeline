@@ -1,4 +1,4 @@
-// D691 — a person's look and voice words, cleaned before any prompt says them. Pure.
+// D692 — a person's look and voice words, cleaned before any prompt says them. Pure.
 
 /** Words that only say something is not known ("accent and background unspecified"). */
 const FILLER = /\b(?:unspecified|unknown|not (?:specified|stated|given|clear|known|mentioned)|n\/a|none given)\b/i;
@@ -17,7 +17,7 @@ export function cleanPortraitText(text: string): string {
   return parts.join(" ").trim().replace(/[\s;,.]+$/, "").replace(/;\s*([A-Z])/g, (_, c: string) => `; ${c.toLowerCase()}`);
 }
 
-/** How someone feels or acts while speaking: the line's delivery says that, never their voice (D692). */
+/** How someone feels or acts while speaking: the line's delivery says that, never their voice (D693). */
 const MOOD_WORDS = "teasing|embarrassed|calm|assured|confident|playful|cheerful|excited|nervous|anxious|sarcastic|wry|amused|annoyed|irritated|angry|sad|happy|friendly|flirty|flirtatious|joking|joyful|enthusiastic|energetic|bubbly|relaxed|casual|serious|stern|shy|bold|cocky|smug|proud|curious|surprised|impatient|sincere|earnest|mischievous|witty|loud|animated|expressive|upbeat|lively|tired|bored|exasperated|defensive|sheepish|reassuring|authoritative|commanding|persuasive";
 const MOOD = new RegExp(`(?:\\b(?:slightly|very|a bit|quite|somewhat|a little|mildly)\\s+)?\\b(?:${MOOD_WORDS})\\b`, "gi");
 /** A part about pace or tone ("medium pace", "friendly tone"): the delivery's, too. */

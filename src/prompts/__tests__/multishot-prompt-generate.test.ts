@@ -378,7 +378,7 @@ describe("voiceover (D615)", () => {
     expect(system).toMatch(/Never write, quote or paraphrase them/);
     expect(system).toMatch(/spoken on screen by a named person/);
     expect(system).toMatch(/A narrator line: nobody on screen speaks/);
-    // D686 — and placed lines: never their words, a narrator line never on camera.
+    // D687 — and placed lines: never their words, a narrator line never on camera.
     expect(system).toMatch(/Never\s+write, quote or paraphrase a line's words/);
     expect(system).toMatch(/A narrator line is always false/);
   });
@@ -391,7 +391,7 @@ describe("voiceover (D615)", () => {
     expect(system).not.toMatch(/keep their face visible\s+and toward the camera/);
   });
 
-  // D692 — a speaker with their back to the camera, and a listener turning on every line.
+  // D693 — a speaker with their back to the camera, and a listener turning on every line.
   it.each(writers)("%s: lets people move naturally, never a speaker's back to the camera, one reaction a listener", (_, system) => {
     expect(system).toMatch(/Never a speaker with their back to the camera/);
     expect(system).toMatch(/let them move as people do in that moment/);
@@ -486,7 +486,7 @@ describe("each model's own rules (D615)", () => {
     expect(system).not.toMatch(/other (two )?models|vendor's own|own guide|guide states|the API|request carries|paid for/i);
   });
 
-  // D694 — a note is something to fix, never a report of a rule the writer followed.
+  // D695 — a note is something to fix, never a report of a rule the writer followed.
   it.each(writers)("%s: notes only what the operator must fix", (_, system) => {
     expect(system).toContain("A note is for something the operator must fix before generating");
     expect(system).toMatch(/Never note what you did by the rules: something kept out of view/);
@@ -576,7 +576,7 @@ describe("D622 connected pictures", () => {
   });
 });
 
-describe("D686 speech in the plan schema", () => {
+describe("D687 speech in the plan schema", () => {
   type SchemaNode = { required?: string[]; enum?: string[]; maxItems?: number; properties: Record<string, SchemaNode>; items: SchemaNode };
   const root = (s: unknown) => s as SchemaNode;
   const item = (s: unknown) => root(s).properties.beats.items;

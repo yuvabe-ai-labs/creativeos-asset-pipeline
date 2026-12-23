@@ -168,7 +168,7 @@ export async function resolveVideoGenPrompt(
   const sequenceVoiceover = clientId && stored?.length
     ? placeSequenceVoiceover(stored, await loadMultishotStory(multishotNode.data, cutIds, multishotNode.data.script as ReelScript | undefined, clientId), cutIds)
     : stored;
-  // D686 — a plan written for other words than the script has now would send the old ones.
+  // D687 — a plan written for other words than the script has now would send the old ones.
   if (planLinesStale(plan, sequenceVoiceover)) return { ok: false, reason: PLAN_LINES_STALE_MESSAGE };
 
   return {
@@ -212,7 +212,7 @@ export function renderResolvedPrompt(
   resolved: Extract<ResolvedPrompt, { ok: true }>,
   refOrder: string[],
   singleTakeTarget?: string,
-  /** D687 — the speakers' @Audio numbers on Seedance. */
+  /** D688 — the speakers' @Audio numbers on Seedance. */
   opts?: RenderSpeechOptions,
 ): string {
   if (resolved.cuts) {

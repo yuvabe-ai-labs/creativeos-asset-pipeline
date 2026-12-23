@@ -1018,7 +1018,7 @@ describe("the camera chip's place (cameraAt)", () => {
   });
 });
 
-describe("speech on the plan (D686)", () => {
+describe("speech on the plan (D687)", () => {
   const two: MultishotCut[] = [{ id: "c1", text: "", seconds: 4 }, { id: "c2", text: "", seconds: 4 }];
   const speech = [{ lineId: "L1", to: "ram", onScreen: true, delivery: "warm", gesture: "", listeners: [{ who: "ram", does: "smiles, mouth closed" }], runsInto: null }];
   const lines = [{ id: "L1", castId: "ramya", speaker: "Ramya", narrator: false, text: "Hi!", delivery: "", language: "" }];
@@ -1080,7 +1080,7 @@ describe("speech on the plan (D686)", () => {
   });
 });
 
-describe("rendering a plan with lines (D686)", () => {
+describe("rendering a plan with lines (D687)", () => {
   const two: MultishotCut[] = [{ id: "c1", text: "", seconds: 4 }, { id: "c2", text: "", seconds: 4 }];
   const plan: MultishotPlan = {
     version: 1, look: "",
@@ -1122,7 +1122,7 @@ describe("rendering a plan with lines (D686)", () => {
   });
 });
 
-describe("frontForSheet (D691)", () => {
+describe("frontForSheet (D692)", () => {
   it("names a person by their front picture where the writer cited the sheet", () => {
     expect(frontForSheet("Kuber's @[Kuber profile sheet](n1:sheet) forehead shines", ["n1", "n1:sheet"]))
       .toBe("Kuber's @[Kuber](n1) forehead shines");
