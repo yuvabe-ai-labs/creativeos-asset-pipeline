@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
+import { CreditsUsed } from "@/components/shared/credits-used";
 import { cn } from "@/lib/utils";
 import type { Script } from "@/lib/scripts/schema";
 import type { UnwrittenScript } from "@/lib/scripts/copilot/schema";
@@ -29,7 +30,9 @@ function rememberTab(tab: LibraryTab) {
 
 // Spec 1 §3, with spec 2's New script and the scripts the copilot has not written yet, and spec 4's
 // client-feedback count on each card.
-export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwritten, feedback, deleteBlocks, locked = false, templates = false, reels = [], initialTab = "scripts" }: {
+export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwritten, feedback, deleteBlocks, scriptingCredits = 0, locked = false, templates = false, reels = [], initialTab = "scripts" }: {
+  /** D653 — credits spent on scripting across all this client's scripts (the brand total). */
+  scriptingCredits?: number;
   /** The brand's reels from a template, for the Reels tab (shown only when `templates`). */
   reels?: ReelRow[];
   initialTab?: LibraryTab;
@@ -80,7 +83,10 @@ export function ScriptsLibrary({ clientId, clientName, clientSlug, scripts, unwr
             </p>
           )}
         </div>
-        {newScript}
+        <div className="flex items-center gap-4">
+          <CreditsUsed credits={scriptingCredits} label="Scripting Consumption" />
+          {newScript}
+        </div>
       </header>
 
       {templates && (

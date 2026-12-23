@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { composeOmniPrompt } from "../compose-omni-prompt";
+import { composeOmniPrompt, hasSpokenLine, soundDesignClause, shortSoundLine, SPEECH_TIMING, SILENT_SPEECH_TIMING } from "../compose-omni-prompt";
 import { planOmniInput } from "../plan-omni-input";
 
 const EMPTY = planOmniInput({ startFrameUrl: undefined, endFrameUrl: undefined, referenceUrls: [] });
@@ -96,5 +96,30 @@ describe("composeOmniPrompt", () => {
         "Sound design: ambience and foley only. Nobody speaks: no dialogue, no voiceover, no narration, no singing. No background music.\n\n" +
         "No on-screen text.",
     );
+  });
+});
+
+describe("the per-shot line forms (D687, D688)", () => {
+  const onCamera = 'Ramya (@image_1, the woman in pink; voice: woman, 30s) says on camera to Ram (@image_2), warm: "Hi" Only Ramya\'s lips move.';
+  const silent = 'This is a silent shot: nobody in the picture talks. The first second has no voice. Then an unseen voice (woman), not anyone in the picture, reads in Tamil: "Hi"';
+
+  it("hears an on-camera line said to someone, and an unseen voice", () => {
+    expect(hasSpokenLine(onCamera)).toBe(true);
+    expect(soundDesignClause(onCamera)).toContain("each said on camera by the person named");
+    expect(soundDesignClause(silent)).toContain("spoken off-screen");
+    expect(shortSoundLine(silent)).toContain("Only the voiceover is spoken, off-screen.");
+  });
+
+  it("keeps a silent shot's first second quiet", () => {
+    expect(soundDesignClause(silent)).toContain(SILENT_SPEECH_TIMING);
+    expect(soundDesignClause(silent)).not.toContain(SPEECH_TIMING);
+    expect(soundDesignClause(onCamera)).toContain(SPEECH_TIMING);
+  });
+
+  it("still hears the older forms", () => {
+    expect(hasSpokenLine('Ram says on camera (warm) in Tamil: "Hi"')).toBe(true);
+    expect(hasSpokenLine('Voiceover, off-screen: "Hi"')).toBe(true);
+    expect(hasSpokenLine('Ram\'s voice, off-screen: "Hi"')).toBe(true);
+    expect(hasSpokenLine("A woman walks in.")).toBe(false);
   });
 });

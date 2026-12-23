@@ -1,4 +1,5 @@
 import { avoidClause } from "./providers/avoid-clause";
+import { hasTimedLines, isSilentShotPrompt } from "@/lib/dialogue/render";
 import type { OmniInputPlan } from "./plan-omni-input";
 
 /**
@@ -24,8 +25,10 @@ export const NO_MUSIC = "No background music.";
 // How renderVoiceover (src/lib/nodes/voiceover.ts) writes a line, in its current shape and the
 // one before D472, so a prompt edited by hand or written before still reads right.
 // D629 — "<name>'s voice, off-screen" is a voiceover too: a named speaker kept out of every shot.
-const NARRATOR_LINE = /(?:\bVoiceover|'s voice)(?:, off-screen)?(?: \([^)]*\))?(?: in [^:"“]+)?: ["“]/;
-const ON_CAMERA_LINE = /\bsays(?: on camera)?(?: \([^)]*\))?(?: in [^:"“]+)?: ["“]/;
+// D687 — and the per-shot forms: "<name> says on camera to <name> (…), warm: "", "an unseen voice (…),
+// not anyone in the picture, reads: "". Anything but a colon, quote or new line may sit before the colon.
+const NARRATOR_LINE = /(?:\bVoiceover|'s voice|\bnot anyone in the picture)[^:"“\n]*: ["“]/;
+const ON_CAMERA_LINE = /\bsays(?: on camera)?[^:"“\n]*: ["“]/;
 
 /**
  * D472 — the sound clause, decided by what the prompt actually asks to be spoken. It was one fixed
@@ -37,21 +40,33 @@ const ON_CAMERA_LINE = /\bsays(?: on camera)?(?: \([^)]*\))?(?: in [^:"“]+)?: 
 // seven-word voiceover began at 2.7s and was still being spoken when the clip ended (staging,
 // CaratLane Reel 02).
 export const SPEECH_TIMING = "Speaking starts within the first second and every line is finished before the clip ends; no line is cut off.";
+/** D688 — a silent shot keeps its first second quiet, so its timing says only when lines end. */
+export const SILENT_SPEECH_TIMING = "Every line is finished before the clip ends; no line is cut off.";
+
+/** D693 — lines given their own times in a shot: each is said once, in its time. */
+export const TIMED_SPEECH_TIMING = "Each line is said once, at its given time, and finished before the clip ends; no line is cut off or repeated.";
+
+/** The timing sentence for this prompt's lines. */
+export function speechTiming(prompt: string): string {
+  if (hasTimedLines(prompt)) return TIMED_SPEECH_TIMING;
+  return isSilentShotPrompt(prompt) ? SILENT_SPEECH_TIMING : SPEECH_TIMING;
+}
 
 export function soundDesignClause(prompt: string): string {
   const narrator = NARRATOR_LINE.test(prompt);
   const onCamera = ON_CAMERA_LINE.test(prompt);
+  const timing = speechTiming(prompt);
   if (narrator && onCamera) {
     return "Sound design: ambience, foley and only the lines given, in exactly their words: the voiceover spoken " +
-      `off-screen, and each on-camera line said by the person named. Nobody else speaks. ${SPEECH_TIMING} ${NO_MUSIC}`;
+      `off-screen, and each on-camera line said by the person named. Nobody else speaks. ${timing} ${NO_MUSIC}`;
   }
   if (onCamera) {
     return "Sound design: ambience, foley and the lines given, each said on camera by the person named, in exactly " +
-      `the words given. Nobody else speaks, and there is no voiceover. ${SPEECH_TIMING} ${NO_MUSIC}`;
+      `the words given. Nobody else speaks, and there is no voiceover. ${timing} ${NO_MUSIC}`;
   }
   if (narrator) {
     return "Sound design: ambience, foley and the voiceover, spoken off-screen in exactly the words given and " +
-      `nothing more. Nobody on screen speaks or moves their lips as if talking. ${SPEECH_TIMING} ${NO_MUSIC}`;
+      `nothing more. Nobody on screen speaks or moves their lips as if talking. ${timing} ${NO_MUSIC}`;
   }
   return "Sound design: ambience and foley only. Nobody speaks: no dialogue, no voiceover, no narration, no " +
     `singing. ${NO_MUSIC}`;

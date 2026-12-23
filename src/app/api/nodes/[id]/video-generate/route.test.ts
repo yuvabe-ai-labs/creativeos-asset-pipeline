@@ -652,3 +652,41 @@ describe("POST video-generate — credit settings live now (D571)", () => {
     expect(mocks.reserveCredits).toHaveBeenCalledWith("org-1", "gen-1", creditsFromUsd(usd, NEW));
   });
 });
+
+// D687, D688 — a plan with lines: refused when the script's lines changed; a silent shot's avoid words.
+describe("POST video-generate — lines in their shots (D687, D688)", () => {
+  const spoken = (text: string): MultishotPlan => ({
+    ...PLAN,
+    lines: [{ id: "L1", castId: null, speaker: "narrator", narrator: true, text, delivery: "", language: "" }],
+    beats: [
+      { cutId: "c1", text: "Tight on a hand lifting keys.", people: null, speech: [{ lineId: "L1", to: "nobody", onScreen: false, delivery: "", gesture: "", listeners: [], runsInto: null }] },
+      { cutId: "c2", text: "A cab door swings open." },
+    ],
+  });
+  const withLines = (plan: MultishotPlan, now: string) => {
+    const graph = buildGraph(LEGAL_KLING_CUTS, KLING_OMNI_MODEL_ID, plan);
+    graph.mp[1] = { ...graph.mp[1], data: { ...graph.mp[1].data, sequenceVoiceover: [{ text: now, speaker: "narrator" }] } };
+    return graph;
+  };
+
+  it("refuses a plan written for other words than the script has now, before anything is recorded", async () => {
+    mocks.graph = withLines(spoken("Sale today."), "Sale ends today.");
+    const res = await post({ modelId: KLING_OMNI_MODEL_ID, params: {}, imageRoles: { ig: "reference" } });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("The lines changed in the script. Write the prompt again.");
+    expect(mocks.insertGeneration).not.toHaveBeenCalled();
+  });
+
+  it("sends a silent shot with its avoid words in the model's negative field", async () => {
+    mocks.graph = withLines(spoken("Sale today."), "Sale today.");
+    const res = await post({ modelId: KLING_OMNI_MODEL_ID, params: { negative_prompt: "blurry" }, imageRoles: { ig: "reference" } });
+    if (res.status !== 202) throw new Error(JSON.stringify(await res.json()));
+    const [, payload] = mocks.triggerTask.mock.calls[0] as unknown as [string, { prompt: string; params: Record<string, unknown> }];
+    // Kling's 512-character shots get the short form.
+    expect(payload.prompt).toContain("Silent shot: nobody on screen talks or mouths words");
+    expect(payload.prompt).toContain('reads: "Sale today."');
+    expect(payload.prompt).not.toContain("Spoken over the whole sequence");
+    expect(String(payload.params.negative_prompt)).toContain("blurry");
+    expect(String(payload.params.negative_prompt)).toContain("lip sync, mouthing words");
+  });
+});

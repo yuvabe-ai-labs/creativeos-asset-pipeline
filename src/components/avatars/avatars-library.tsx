@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/shared/empty-state";
+import { CreditsUsed } from "@/components/shared/credits-used";
 import { PERSON_TYPE_LABELS } from "@/lib/avatars/constants";
 import type { Avatar, PersonType } from "@/lib/avatars/schema";
 import { AvatarTile } from "./avatar-tile";
@@ -14,8 +15,14 @@ type Filter = "all" | PersonType;
 
 // D287 — the client's avatar library: a grid of 9:16 tiles (six across at most) led by a dashed "New" tile.
 export function AvatarsLibrary({
-  clientName, clientSlug, avatars,
-}: { clientName: string; clientSlug: string; avatars: Avatar[] }) {
+  clientName, clientSlug, avatars, avatarCredits = 0,
+}: {
+  clientName: string;
+  clientSlug: string;
+  avatars: Avatar[];
+  /** D654 — credits spent on avatars across all this client's avatars (the brand total). */
+  avatarCredits?: number;
+}) {
   const [filter, setFilter] = useState<Filter>("all");
   const newHref = `/clients/${clientSlug}/avatars/new`;
   const shown = filter === "all" ? avatars : avatars.filter((a) => a.personType === filter);
@@ -27,10 +34,13 @@ export function AvatarsLibrary({
           <p className="text-eyebrow text-muted-foreground">{clientName}</p>
           <h1 className="font-display text-4xl font-semibold tracking-[-0.02em]">Avatars</h1>
         </div>
-        <Button nativeButton={false} render={<Link href={newHref} />}>
-          <Plus className="size-4" strokeWidth={1.5} />
-          New avatar
-        </Button>
+        <div className="flex items-center gap-4">
+          <CreditsUsed credits={avatarCredits} label="Avatar Consumption" />
+          <Button nativeButton={false} render={<Link href={newHref} />}>
+            <Plus className="size-4" strokeWidth={1.5} />
+            New avatar
+          </Button>
+        </div>
       </header>
 
       {avatars.length === 0 ? (

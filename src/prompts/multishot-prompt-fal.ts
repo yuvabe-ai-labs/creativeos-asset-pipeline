@@ -19,9 +19,13 @@ import {
 } from "./multishot-prompt-generate";
 import { MULTISHOT_AUTHORING_MODEL } from "./video-prompt-generate";
 
-export const MULTISHOT_KLING_4_PROMPT_ID = "multishot-prompt-kling-4@1";
-export const MULTISHOT_HAPPY_WAN_PROMPT_ID = "multishot-prompt-happy-wan@1";
-export const MULTISHOT_H3_PROMPT_ID = "multishot-prompt-h3@1";
+// @2 (D652): no camera in a beat whose camera the operator chose, via the shared core (and H3's
+//     own CAMERA rule says so too).
+// @3 (D687): lines placed by id in each beat's speech (LINES), via the shared core.
+// @4 (D692): a line's "to" is the one the script gives it, via the shared core.
+export const MULTISHOT_KLING_4_PROMPT_ID = "multishot-prompt-kling-4@7";
+export const MULTISHOT_HAPPY_WAN_PROMPT_ID = "multishot-prompt-happy-wan@7";
+export const MULTISHOT_H3_PROMPT_ID = "multishot-prompt-h3@7";
 
 const SAY_IT_POSITIVELY = `SAY IT POSITIVELY
 Write what should be seen, not what should not: "she is shown in profile while on the phone", not
@@ -46,7 +50,9 @@ EACH BEAT
 HappyWan has no first frame: it builds every shot from the references and your words. Each beat says
 what the main person or object does in that shot, names the pictures in place ("the woman in
 @Image 1 lifts the jar from @Image 2"), and says where it happens when the shot moves somewhere new.
-One action per beat; the shots are the cuts.
+One action per beat; the shots are the cuts. A beat with lines said on camera: the exchange is the
+action. Say where each person starts and how they move through it, as people do while talking; nobody
+turns to the camera unless the shot says so.
 
 SOUND
 Never write dialogue, the voiceover, music or sound: the sound rules are added to the request.`;
@@ -63,7 +69,8 @@ product the same across the cuts.
 CAMERA
 Within a shot, one move, in this form: "the camera pushes in with small amplitude at slow speed".
 Moves: push in, pull out, pan left or right, truck left or right, tilt up or down, pedestal up or
-down, arc shot, tracking shot, static shot. No dissolves or morphs between shots.
+down, arc shot, tracking shot, static shot. No dissolves or morphs between shots. A shot whose camera
+the operator chose gets no move from you: it is added to that beat for you.
 
 SOUND
 Never write dialogue, the voiceover or music: the sound rules are added to the request.`;

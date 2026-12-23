@@ -22,7 +22,7 @@ describe("founder-led switched off (D643)", () => {
   });
 
   it("gives the multishot writer no type rules and no manners for a script already typed", () => {
-    const people = { cast: [{ id: "a", name: "Asha", isLead: true, manner: "Calm." }], onScreen: [["a"]], scriptType: "founder-led" as const };
+    const people = { cast: [{ id: "a", name: "Asha", isLead: true, manner: "Calm.", description: "", avatarId: null, look: "", voice: "" }], onScreen: [["a"]], scriptType: "founder-led" as const };
     const story = storyForCuts({ cutIds: ["c1"], shotIndexes: [0], scriptShots: [{ label: "S1", text: "x" }], purpose: "", people });
     expect(story.scriptType).toBeNull();
     expect(story.manners).toEqual([]);

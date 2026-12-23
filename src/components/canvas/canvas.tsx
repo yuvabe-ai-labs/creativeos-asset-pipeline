@@ -65,6 +65,7 @@ import { useCanvasCostLiveUpdates } from "@/hooks/queries/canvas-cost";
 import { usePrefetchNodeVersions, useNodeVersionsLiveSync } from "@/hooks/queries/node-versions";
 import { usePrefetchNodeUpstream } from "@/hooks/queries/node-upstream";
 import { useLoadPictureNames, useNameUpload } from "@/hooks/queries/picture-names";
+import { useLoadScriptPeople } from "@/hooks/queries/script-people";
 import { CanvasEditableProvider } from "./canvas-editable-context";
 import { AutosaveFlushProvider } from "./autosave-flush-context";
 import { CanvasIdProvider } from "./canvas-id-context";
@@ -196,6 +197,8 @@ export function Canvas({
   useCanvasApprovalSync(canvasId);
   // D620 — the card names of the canvas's unnamed pictures: one request for the whole canvas.
   useLoadPictureNames(canvasId);
+  // D687 — who each script puts in each shot: one request for the whole canvas.
+  useLoadScriptPeople(canvasId);
   const nameUpload = useNameUpload(canvasId);
   // Every cost figure on the canvas reads one shared query; this is its one live refresh.
   useCanvasCostLiveUpdates(canvasId, (nodeId) =>

@@ -1,13 +1,15 @@
 "use client";
 
+import { useMemo } from "react";
 import { RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { MentionInstructionEditor } from "./mention-instruction-editor";
+import { MentionInstructionEditor, type EditorCameraTool } from "./mention-instruction-editor";
 import type { TokenDialect } from "@/lib/nodes/prompt-token-dialect";
 import { RefineWithAI } from "./refine-with-ai";
 import { RefineProgress } from "./refine-progress";
 import type { UpstreamNode } from "./connected-inputs-card";
+import { MultishotBeatLines, type BeatLineChange, type BeatLineRow } from "./multishot-beat-lines";
 
 /**
  * One full-width row of the breakup view's output (Option A, 2026-09-03) — a fixed-width
@@ -39,6 +41,11 @@ export function MultishotBeatCard({
   aiDisabled = false,
   isLast = false,
   spokenLine = "",
+  camera,
+  cameraAt,
+  onCameraChange,
+  lines,
+  onLineChange,
 }: {
   index: number;
   /** Null when the beat's cut can't be found — no Multishot node connected, or the cut was
@@ -87,7 +94,26 @@ export function MultishotBeatCard({
    * edits, and it is appended to the prompt whether or not this card shows it.
    */
   spokenLine?: string;
+  /** D652 — this shot's chosen camera move, or undefined when the writer decides it. */
+  camera?: string;
+  /** D656 — where the camera chip sits in the text (display only), or undefined for the start. */
+  cameraAt?: number;
+  /**
+   * D652/D656 — set (a VIDEO_CONTROLS camera value, with the chip's place) or clear (null) the
+   * shot's camera. Picked from the text's `@` menu. Omit and the menu offers no camera.
+   */
+  onCameraChange?: (camera: string | null, at: number | null) => void;
+  /** D687 §8 — this shot's placed lines with their pickers, on a plan with lines. Replaces
+   *  `spokenLine`, which is for a plan without them. */
+  lines?: BeatLineRow[];
+  onLineChange?: (change: BeatLineChange) => void;
 }) {
+  // D656 — the camera is picked in the text's `@` menu and shown as a chip there; it is still saved
+  // on the shot's `camera` field, never in the text, and added to the prompt per model (D652).
+  const cameraTool = useMemo<EditorCameraTool | undefined>(
+    () => (onCameraChange ? { value: camera, at: cameraAt, onChange: onCameraChange } : undefined),
+    [camera, cameraAt, onCameraChange],
+  );
   return (
     // The row being rewritten is tinted, not dimmed. Every other row is disabled at the same
     // moment, so dimming alone made the working one indistinguishable from the six waiting on it.
@@ -149,6 +175,7 @@ export function MultishotBeatCard({
             upstream={upstream}
             disabled={disabled || rerunning}
             dialect={dialect}
+            camera={cameraTool}
             placeholder="Not written yet…"
           />
         </div>
@@ -158,7 +185,10 @@ export function MultishotBeatCard({
             beat. But a plan view that showed only the beat read as "the voiceover was dropped",
             and cost the operator three rounds of asking where it went. Shown in the plan's own
             colour with a label saying who adds it, so nobody mistakes it for something to type. */}
-        {spokenLine && (
+        {lines && onLineChange && (
+          <MultishotBeatLines rows={lines} disabled={disabled || rerunning} onChange={onLineChange} />
+        )}
+        {!lines && spokenLine && (
           <div className="mt-2 border-l-2 border-primary/30 pl-2.5">
             <span className="text-eyebrow text-muted-foreground">Added to the prompt</span>
             <p className="mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-primary/80">
