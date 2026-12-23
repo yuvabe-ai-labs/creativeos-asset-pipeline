@@ -18,7 +18,7 @@ export function clipSeconds(shots: readonly { text: { seconds: number } }[]): nu
   return shots.reduce((sum, s) => sum + s.text.seconds, 0);
 }
 
-/** Only a person on screen has an avatar part (D697): hands and none have none. */
+/** Only a person on screen has an avatar part (D706): hands and none have none. */
 export function needsAvatar(onScreen: OnScreen): boolean {
   return onScreen === "person";
 }

@@ -5,7 +5,7 @@ import { buildScriptUser, rawScriptSchema, reelScriptPrompt, REEL_SCRIPT_SYSTEM,
 import { REEL_LIMITS } from "../constants";
 import type { Reel, ShotText } from "../schema";
 
-// The script of one reel (D692): the model's seconds, sound and lines laid over the idea's shots.
+// The script of one reel (D701): the model's seconds, sound and lines laid over the idea's shots.
 // The shots themselves are never taken from the model's answer.
 
 /** Whole seconds that add up to a reel's length, each shot at least one, in the model's proportions. */

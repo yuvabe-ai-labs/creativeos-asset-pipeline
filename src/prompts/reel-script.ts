@@ -2,7 +2,7 @@ import * as z from "zod";
 import type { Reel } from "@/lib/reels/schema";
 import { REEL_WRITE_MODEL } from "./reel-ideas";
 
-// What the model is asked when a reel's script is written (D692): for each shot of a ticked idea,
+// What the model is asked when a reel's script is written (D701): for each shot of a ticked idea,
 // how long it runs, what is heard, and the spoken line. It reads the reel's own shots, the
 // product's details, what a reel may say about it and the category's rules, and nothing else about
 // who sells it (D681). Pure (no "server-only"). Its answer is checked in src/lib/reels/board/script.ts.

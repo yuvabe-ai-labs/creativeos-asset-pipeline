@@ -12,7 +12,7 @@ import { ideasFromPicks } from "./status";
 import type { IdeasInput, IdeasJobInput, IdeasJobResult } from "./types";
 
 // Writing ideas, run by the template-reel-ideas task: one model call. It reads the concept, the
-// product's details, what a reel may say about it and the category's rules (D692): the brand KB is
+// product's details, what a reel may say about it and the category's rules (D701): the brand KB is
 // never read. The ideas are stored on the job; no reel exists until Next is pressed. The call's
 // cost is recorded against the brand; nothing is charged.
 

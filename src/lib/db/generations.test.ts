@@ -41,7 +41,7 @@ describe("insertGeneration", () => {
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ node_id: "n1", avatar_id: null }));
   });
 
-  it("writes a reel-owned row for a rough sketch, with no other owner (D691)", async () => {
+  it("writes a reel-owned row for a rough sketch, with no other owner (D700)", async () => {
     await insertGeneration({ reelId: "r1", orgId: "org-1", type: "image" });
     const row = insert.mock.calls[0][0];
     expect(row).toMatchObject({ node_id: null, avatar_id: null, reel_id: "r1" });
@@ -88,7 +88,7 @@ describe("getAvatarGeneration", () => {
   });
 });
 
-describe("a reel's video run (D702)", () => {
+describe("a reel's video run (D711)", () => {
   it("knows the insert refused because a clip is already being made, and no other error", () => {
     const busy = { code: "23505", message: 'duplicate key value violates unique constraint "generations_one_reel_video_running"' };
     expect(isReelVideoBusy(busy)).toBe(true);

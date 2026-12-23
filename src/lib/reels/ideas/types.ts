@@ -3,7 +3,7 @@ import type { ClientProduct } from "@/lib/products/schema";
 import type { TemplateCategory, TemplateConcept } from "@/lib/templates/schema";
 import type { AngleAnswer, IdeaPick, ReelIdea } from "../schema";
 
-// Writing ideas for one product and one concept (D692). Pure: browser and server share these.
+// Writing ideas for one product and one concept (D701). Pure: browser and server share these.
 
 /** What the model is asked. `avoid` are the angles of the ideas the person has kept; `count` is how many new ones to write. */
 export type IdeasInput = { category: TemplateCategory; concept: TemplateConcept; product: ClientProduct;

@@ -17,7 +17,7 @@ type Ctx = { params: Promise<{ id: string; reelId: string }> };
 // POST /api/clients/:id/reels/:reelId/draw { shotId?, only?: "missing", note? } → 202 { ok: true, changed }
 // Draws sketches again: one shot, the shots without a sketch (Try again), or the whole board.
 // Charged to whoever presses, and checked against the credits left before anything is drawn.
-// With a note (one shot only, D694) that shot's words are rewritten first and `changed` names the
+// With a note (one shot only, D703) that shot's words are rewritten first and `changed` names the
 // ones that moved; a note that can't be followed answers 422 with the reason, and nothing is
 // changed, drawn or charged.
 
@@ -37,7 +37,7 @@ export async function POST(req: Request, { params }: Ctx) {
       const [found, left] = await Promise.all([getReelForRun(reelId), availableCredits(orgId)]);
       if (!found || found.reel.clientId !== clientId) return apiError("Not found", 404);
       const { reel, pictures } = found;
-      // getReelForRun carries the reel's clips: a clip being made locks the board (D699).
+      // getReelForRun carries the reel's clips: a clip being made locks the board (D708).
       if (isReelBusy(reel)) return apiError(isReelLive(reel) ? REEL_BUSY : CLIP_BUSY, 409);
       const shot = shotId ? reel.shots.find((s) => s.id === shotId) : undefined;
       if (shotId && !shot) return apiError("Not found", 404);

@@ -118,7 +118,7 @@ describe("listPictureInstructions (D620)", () => {
   });
 });
 
-describe("a reel's versions (D702)", () => {
+describe("a reel's versions (D711)", () => {
   function stubInsert() {
     const insert = vi.fn(() => ({ select: () => ({ single: async () => ({ data: { id: "v1" }, error: null }) }) }));
     mockFrom.mockReturnValue({ insert });

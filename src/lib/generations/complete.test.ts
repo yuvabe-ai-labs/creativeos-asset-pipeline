@@ -739,7 +739,7 @@ describe("completeGeneration — image (D366)", () => {
   });
 });
 
-describe("completeGeneration — a reel's clip (D702)", () => {
+describe("completeGeneration — a reel's clip (D711)", () => {
   const clip: CompleteGenerationInput = { generationId: "g1", status: "succeeded", videoUrl: "https://provider.example/v.mp4", durationSeconds: 10 };
 
   it("hands a reel's generation to the reel instead of dropping it for having no node", async () => {

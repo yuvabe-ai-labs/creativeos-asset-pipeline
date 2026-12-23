@@ -15,7 +15,7 @@ export function plainClipFailure(raw: string): string {
   return raw.includes(PERSON_REFUSED_WORDS) ? CLIP_PERSON_REFUSED : CLIP_FAILED;
 }
 
-/** D702 — a reel's finished video, the canvas video's steps with the reel in the node's place: stored
+/** D711 — a reel's finished video, the canvas video's steps with the reel in the node's place: stored
  *  under the reel, kept as a version the reel owns, and settled by the same function. There is no
  *  active pointer to move: a reel's latest clip is its newest version. */
 export async function completeReelClip(

@@ -27,7 +27,7 @@ function durationLimits(spec: VideoGenClientModelSpec): { min: number; max: numb
   return c?.type === "slider" ? { min: c.min, max: c.max } : { min: 1, max: spec.maxDurationSeconds };
 }
 
-/** What a clip is sent with and what it costs (D699): the model's defaults from its catalog row,
+/** What a clip is sent with and what it costs (D708): the model's defaults from its catalog row,
  *  with the board's seconds and the shape, checked against the row's rules like the canvas's video
  *  route, and priced with clipCredits (the browser's sum). `images` is how many pictures are sent.
  *  A refusal is returned, not thrown. Pass the catalog when the caller already read it. */

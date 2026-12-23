@@ -97,7 +97,7 @@ another way in: **From a template**. It is a guided sequence, not a conversation
                 then: Send for client review, or Make it again (redraw the board or a shot first)
 ```
 
-**Four steps since 2026-12-22 (D687).** There was an Assets step between ideas and the rough
+**Four steps since 2026-12-22 (D696).** There was an Assets step between ideas and the rough
 boards (an avatar, a location in two angles, the product). Cyril took it out for now: after ideas
 the person goes straight to the rough boards, the place is one line of text on each idea, and the
 person on screen is only described in words until Make it. §6 is kept below, marked removed.
@@ -214,7 +214,7 @@ Night routine · 20 s · person · voice                    (drafted from its vi
   OUTRO   product as last picture   hard cut · locked off, low angle · one highlight
 ```
 
-**No Add a concept here, for now (D688, 2026-12-22).** D675 put an Add a concept beside the
+**No Add a concept here, for now (D697, 2026-12-22).** D675 put an Add a concept beside the
 concepts, so a team member could add one without leaving the page. Cyril took it out for now:
 concepts are added only in Admin › Templates (§9), by a super admin. When no concept suits the
 product, the page says so and offers nothing to press.
@@ -275,7 +275,7 @@ Each idea names the one place its reel happens in, as a line of text, fitting it
 (the spike did the same). Its "who" says what kind of person is on screen, and its concern shapes
 the script.
 
-## 6. The assets — removed for now (D687, 2026-12-22)
+## 6. The assets — removed for now (D696, 2026-12-22)
 
 **Not part of the flow.** Cyril took this step out on 2026-12-22. Nothing below is built or
 planned. It is kept as written in case the step comes back; the two mockups are kept on the
@@ -325,7 +325,7 @@ is kept for history; where the two differ, the step-by-step canvas is the curren
 For each ticked idea, the app writes the script in one go from the product's details and the
 idea's shots: about 20 s. The script adds to each shot its seconds, its sound, the spoken line and
 who says it. It then draws a quick storyboard from it, with the product's pictures as references;
-since D687 there is no picked avatar or location, so the person and the place are drawn from the
+since D696 there is no picked avatar or location, so the person and the place are drawn from the
 words in each shot. Up to three boards are drawn, each its own script. (What the script may say,
 and whether it reads the brand's voice, is open: see the slice 3 questions in the handoff.)
 
@@ -348,7 +348,7 @@ it exists, it is fast, and it reads as a draft, so nobody judges it as the final
 
 **Make it makes the reel (D665).** Pressing Make it on a rough board starts one thing: the app makes
 that reel's clip from the board's shots and the product's pictures, with the person on screen
-chosen here (D687, D689). It is one
+chosen here (D696, D698). It is one
 generation of about 20 s, or two (say 12 s + 8 s) joined where the story jumps in time. When the clip
 is made the reel is done. It sits under Done in the Reels list, where it can be watched.
 
@@ -374,12 +374,12 @@ It is paid work and runs in the background, each reel on its own. It respects th
 Generate all does: when the cap is reached, nothing new starts and what is running finishes. A clip
 that fails shows under Needs you in the Reels list with what went wrong and Try again.
 
-**Choosing the video model (D690).** The person chooses the model on screen; the app never picks
+**Choosing the video model (D699).** The person chooses the model on screen; the app never picks
 one silently. It is chosen at Make it, for each reel on its own, beside the cost (Cyril,
 2026-12-22). Which models are offered is for slice 4's spec. Every model offered makes a reel of about 20 s, so
 the script and the rough board do not change with the choice.
 
-**The person on screen (D689).** For a concept with a person on screen, Make it is where the
+**The person on screen (D698).** For a concept with a person on screen, Make it is where the
 avatar is set, by the video model's rule. With Seedance, which refuses a photo of a real person,
 the only action is Create avatar: it is made with Seedream. With any other model the person
 uploads a photo or chooses a picture of a person from the product's own pictures, and the model

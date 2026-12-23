@@ -77,7 +77,7 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
   const isSeedream = (avatar: ClipAvatar | null) =>
     avatar?.kind === "avatar" && list.some((a) => a.id === avatar.avatarId && a.front !== null && madeWithSeedream(a.front.source));
   const model = models.find((m) => m.id === choice.modelId) ?? null;
-  // Only a person on screen has an avatar part (D697).
+  // Only a person on screen has an avatar part (D706).
   const hasAvatarPart = needsAvatar(reel.onScreen);
   const avatar = hasAvatarPart ? choice.avatar : null;
   const images = clipReferences({ modelId: choice.modelId, pictures: reel.pictures, skipped: choice.skipped, avatar }).urls.length;

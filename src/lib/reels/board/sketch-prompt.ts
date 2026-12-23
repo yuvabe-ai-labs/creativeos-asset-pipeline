@@ -1,7 +1,7 @@
 import { PANEL_NOBODY_CLAUSE, PANEL_STYLE_BLOCK, styleReferenceClause } from "@/lib/scripts/visualise/panel-prompt";
 import type { Reel, ReelShot } from "../schema";
 
-// The prompt for one rough sketch (D691): the shot as it is written, in the storyboard's own house
+// The prompt for one rough sketch (D700): the shot as it is written, in the storyboard's own house
 // style. Pure. What is said or heard in the shot never goes in: a sketch shows what is seen.
 
 /** Which reference images are the product's pictures: they come first, the house style image last. */

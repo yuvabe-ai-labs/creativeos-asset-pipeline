@@ -6,7 +6,7 @@ import { ClipRefused, startClip } from "@/lib/reels/clip/start";
 type Ctx = { params: Promise<{ id: string; reelId: string }> };
 
 // POST /api/clients/:id/reels/:reelId/clip { modelId, shape, avatar, skipped, mock? } → 202 { clipId }
-// Make it, and Try again (D699): makes one clip of the reel's whole board, charged to whoever
+// Make it, and Try again (D708): makes one clip of the reel's whole board, charged to whoever
 // presses. Every refusal comes back with its sentence before anything is recorded or reserved;
 // `clipId` is the run's id, which becomes the clip's.
 

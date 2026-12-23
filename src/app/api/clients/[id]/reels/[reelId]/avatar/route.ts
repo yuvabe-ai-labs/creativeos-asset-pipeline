@@ -8,7 +8,7 @@ import { ClipRefused } from "@/lib/reels/clip/refused";
 type Ctx = { params: Promise<{ id: string; reelId: string }> };
 
 // POST /api/clients/:id/reels/:reelId/avatar → 201 { avatar }
-// Create avatar (D697): one brand avatar from the reel's Who, one paid picture, charged to the
+// Create avatar (D706): one brand avatar from the reel's Who, one paid picture, charged to the
 // avatar and the reel. No body: nothing to choose.
 export async function POST(req: Request, { params }: Ctx) {
   return withClient(req, params, { need: "generate" }, (clientId, _client, caller, orgId) =>

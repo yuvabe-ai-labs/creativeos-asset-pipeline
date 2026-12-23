@@ -3,7 +3,7 @@ import { isSeedanceFaceModel } from "@/lib/avatars/generation";
 import type { AvatarImageSource } from "@/lib/avatars/schema";
 import type { ClipAvatar, ClipShape } from "../schema";
 
-// The models a reel's clip can be made on, and the shapes (D695, D696). Pure: the browser reads it.
+// The models a reel's clip can be made on, and the shapes (D704, D705). Pure: the browser reads it.
 
 export const CLIP_MODEL_IDS = [SEEDANCE_MODEL_ID, HAPPY_WAN_MODEL_ID, HAPPY_WAN_PRIME_MODEL_ID] as const;
 export type ClipModelId = (typeof CLIP_MODEL_IDS)[number];

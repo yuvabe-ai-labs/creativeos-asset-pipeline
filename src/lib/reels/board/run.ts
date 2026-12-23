@@ -15,8 +15,8 @@ import type { Reel, ReelShot } from "../schema";
 import { drawSketch } from "./draw";
 import { writeScript } from "./script";
 
-// One reel's board, run by the template-reel-board task (D692): its script when it has none yet,
-// then its sketches, three at a time. Each sketch is charged on its own (D691); when credits run
+// One reel's board, run by the template-reel-board task (D701): its script when it has none yet,
+// then its sketches, three at a time. Each sketch is charged on its own (D700); when credits run
 // out no further shot is started. A reel can't be removed while this runs, so it never checks.
 
 /** `token` is the reel's start this run was queued for: a run whose reel has been started again since does nothing. */

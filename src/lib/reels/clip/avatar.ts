@@ -13,7 +13,7 @@ import { CreditLimitError } from "@/lib/db/credit-transactions";
 import type { GenerationRow } from "@/lib/db/types";
 import { ClipRefused } from "./refused";
 
-/** Create avatar (D697): one brand avatar from a reel's Who, with one paid picture. */
+/** Create avatar (D706): one brand avatar from a reel's Who, with one paid picture. */
 export const AVATAR_FAILED = "Could not create the avatar. Nothing was charged. Try again.";
 /** The picture was paid for but the avatar could not take it: the avatar is kept, with the picture on it. */
 export const AVATAR_NOT_SET = "The avatar's picture was made and charged, but could not be set. Open it in Avatars to use it.";

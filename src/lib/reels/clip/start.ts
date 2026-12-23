@@ -19,7 +19,7 @@ import { clipReferences, clipRefusal, clipSeconds, needsAvatar } from "./request
 
 export { ClipRefused } from "./refused";
 
-// Make it and Try again (D699): one paid video run of the reel's whole board. Every check comes
+// Make it and Try again (D708): one paid video run of the reel's whole board. Every check comes
 // before the run is recorded, so a refusal records and reserves nothing. Two presses at once are
 // decided by the database: only one running video run per reel (generations_one_reel_video_running).
 
@@ -63,7 +63,7 @@ export async function startClip(args: {
   const pictures = reel.pictures;
 
   const resolved = resolveAvatar(body.avatar, brandAvatar, pictures, clientId);
-  // Only a person on screen has an avatar (D697): one sent for hands or nothing on screen is not used.
+  // Only a person on screen has an avatar (D706): one sent for hands or nothing on screen is not used.
   const avatar = needsAvatar(reel.onScreen) ? resolved.avatar : null;
   if (avatar && !avatarFits(body.modelId, avatar, resolved.madeWithSeedream)) throw new ClipRefused(SEEDANCE_NO_PHOTO, 400);
   // Only the reel's own pictures can be left out; anything else the browser sent is dropped.

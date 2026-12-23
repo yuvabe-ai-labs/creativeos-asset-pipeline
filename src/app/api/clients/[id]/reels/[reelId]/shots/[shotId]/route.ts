@@ -22,7 +22,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
       if (!isUuid(reelId) || !isUuid(shotId)) return apiError("Not found", 404);
       const parsed = bodySchema.safeParse(await req.json().catch(() => null));
       if (!parsed.success) return apiError("That can't be saved.", 400);
-      // A clip being made locks the board (D699); the board's own writing is decided by the save.
+      // A clip being made locks the board (D708); the board's own writing is decided by the save.
       const making = await reelClipMaking(clientId, reelId);
       if (making === null) return apiError("Not found", 404);
       if (making) return apiError(CLIP_BUSY, 409);

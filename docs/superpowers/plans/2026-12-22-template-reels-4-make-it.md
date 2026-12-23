@@ -4,17 +4,17 @@
 
 **Goal:** Under each rough board a person picks a video model, a shape and an avatar, presses Make it once, and gets that reel's clip of about 20 s, kept as a version, with Make it again and Try again.
 
-**Architecture:** No new table (D702). Each press of Make it is an ordinary `generations` row owned by the reel, started by the existing `video-generate` background task and finished by the existing webhook, which learns that a reel is a valid owner. A finished clip is a row of the canvas's versions table, `node_versions`, owned by the reel instead of a node. A clip being made or failed is the reel's video generation, as a canvas video is, so a clip has no status of its own and the existing sweep handles a stuck one. Charging a finished video stays in one function shared with canvas videos. Nothing about review is built.
+**Architecture:** No new table (D711). Each press of Make it is an ordinary `generations` row owned by the reel, started by the existing `video-generate` background task and finished by the existing webhook, which learns that a reel is a valid owner. A finished clip is a row of the canvas's versions table, `node_versions`, owned by the reel instead of a node. A clip being made or failed is the reel's video generation, as a canvas video is, so a clip has no status of its own and the existing sweep handles a stuck one. Charging a finished video stays in one function shared with canvas videos. Nothing about review is built.
 
 **Tech Stack:** Next.js (this repo's version: read `node_modules/next/dist/docs/` before writing route or page code), Supabase through the service role, Trigger.dev (`video-generate`, unchanged), TanStack Query v5, vitest, shadcn/Base UI controls.
 
-**Spec:** `docs/superpowers/specs/2026-12-22-template-reels-make-it-design.md` (decisions D695–D701). Slice 3's spec and plan are the model for style: `docs/superpowers/plans/2026-12-22-template-reels-3-ideas-boards.md`. Screens: board [3a](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-87905d457ee6) (the Make it row) and [4a](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-59ef20438841) (the clips). Build the screens to match the boards exactly.
+**Spec:** `docs/superpowers/specs/2026-12-22-template-reels-make-it-design.md` (decisions D704–D710). Slice 3's spec and plan are the model for style: `docs/superpowers/plans/2026-12-22-template-reels-3-ideas-boards.md`. Screens: board [3a](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-87905d457ee6) (the Make it row) and [4a](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-59ef20438841) (the clips). Build the screens to match the boards exactly.
 
 ## Global Constraints
 
 - Work only in `.claude/worktrees/template-reels`, branch `feat/template-reels`. Start every shell command with `cd "/c/Users/cyril varghese/code/canvas-apps/asset-pipleline/.claude/worktrees/template-reels"` (a lower-case `c:` folder breaks every vitest file).
 - Never run SQL or apply a migration; Cyril applies them. Never push; ask first. Never commit `.env.example` or `.env.local`; add files by path, never `git commit -a`. Never copy from `spikes/`.
-- Load the `database-schema` skill before Task 1. Next migration is `0128` (check `git ls-tree --name-only origin/staging supabase/migrations/ | tail -3` first). **D702** is already in the ADR log; the next free number is **D703**.
+- Load the `database-schema` skill before Task 1. Next migration is `0128` (check `git ls-tree --name-only origin/staging supabase/migrations/ | tail -3` first). **D711** is already in the ADR log; the next free number is **D703**.
 - The three models, and no others: `SEEDANCE_MODEL_ID`, `HAPPY_WAN_MODEL_ID`, `HAPPY_WAN_PRIME_MODEL_ID` from `src/lib/ai-models/model-ids.ts`. The two shapes: `"9:16"` (default) and `"16:9"`.
 - **A clip is never paid for twice and a failed clip is always refunded.** One attempt per run (the task already has `maxAttempts: 1`); never retry after the provider answered.
 - **Canvas videos and canvas versions must not change.** Task 1 touches `node_versions`, `src/lib/db/versions.ts` and `src/lib/db/generations.ts`; Task 3 touches `src/lib/generations/complete.ts`. Their existing tests must pass unchanged before and after.
@@ -40,9 +40,9 @@
 
 **Files:**
 - Create: `supabase/migrations/0128_reel_clip_versions.sql`, `src/lib/reels/clip/rows.ts`, `src/lib/reels/__tests__/migration-0128.test.ts`, `src/lib/reels/clip/__tests__/rows.test.ts`
-- Modify: `src/lib/db/versions.ts` (+ `versions.test.ts`), `src/lib/db/generations.ts` (+ its test), `src/lib/db/types.ts`, `src/lib/db/reels.ts`, `src/lib/reels/schema.ts`, `src/lib/reels/constants.ts`, `src/lib/reels/rules.ts` (+ its test), `docs/database-schema.md`, `docs/auth-production-migration.md`, `docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md` (D702, only if Step 6 finds more)
+- Modify: `src/lib/db/versions.ts` (+ `versions.test.ts`), `src/lib/db/generations.ts` (+ its test), `src/lib/db/types.ts`, `src/lib/db/reels.ts`, `src/lib/reels/schema.ts`, `src/lib/reels/constants.ts`, `src/lib/reels/rules.ts` (+ its test), `docs/database-schema.md`, `docs/auth-production-migration.md`, `docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md` (D711, only if Step 6 finds more)
 
-**No new table (D702).** Cyril chose this on 2026-12-22. A finished clip is a row of `node_versions` owned by its reel instead of a node. A clip being made, or one that failed, is not a version: it is the reel's video row in `generations`, exactly as a canvas video that is running or failed is. So a clip has no status column of its own.
+**No new table (D711).** Cyril chose this on 2026-12-22. A finished clip is a row of `node_versions` owned by its reel instead of a node. A clip being made, or one that failed, is not a version: it is the reel's video row in `generations`, exactly as a canvas video that is running or failed is. So a clip has no status column of its own.
 
 **What was checked in the code before choosing this:**
 
@@ -54,7 +54,7 @@
 - Every route that reads a version by id (`compose/select`, `composite-generate`, `image-generate`, `lip-sync`, `video-edit`, `dubbing/complete.ts`, `dubbing/source.ts`) already compares `version.node_id` with its node.
 - Every other read of the table filters by `node_id` or by ids taken from a canvas.
 
-**D702 is already recorded in the ADR log** (2026-12-22). If Step 6 finds a reader of the table that is not in the list above, add it to D702's "Why".
+**D711 is already recorded in the ADR log** (2026-12-22). If Step 6 finds a reader of the table that is not in the list above, add it to D711's "Why".
 
 **Interfaces — Produces:**
 
@@ -170,9 +170,9 @@ notify pgrst, 'reload schema';
   - `rows.test.ts`: `toReelClips` with two versions and a succeeded run gives two ready clips numbered 1 and 2; with a running run it adds a making clip with a null `version`; with a failed run whose error is the sweep's "Generation timed out — no response from provider" it adds a failed clip reading `CLIP_STOPPED`; a failed run reading `CLIP_PERSON_REFUSED` keeps that sentence. `readClipRecord` of a wrong shape gives a null avatar and `[]` skipped. `clipStateOf` for each status and null.
   - rules: `reelGroup` for each of the five cases in the comment above; `isReelBusy` true for a ready board with a making clip.
 - [ ] **Step 5: Implement** the types, constants, rules, `rows.ts`, and the functions in `versions.ts` and `generations.ts`. Then make `withShots` in `src/lib/db/reels.ts` read `listReelVersions(ids)` and `latestReelVideoRuns(ids)` in its existing `Promise.all` and fill `Reel.clips` (through `toReelClips`) and `Reel.pictures`; make `listReelRows` add one `latestReelVideoRuns` to its `Promise.all` and fill `ReelRow.clip` with `clipStateOf`. Update every caller of `reelGroup` and every test fixture that builds a `Reel`, a `ReelRow` or a `NodeVersionRow`.
-- [ ] **Step 6: Canvas versions must not change.** Run `grep -rn "node_versions" src trigger --include=*.ts --include=*.tsx -l` and confirm each file is in the checked list above; a file that is not gets the same check (does it filter by node, or compare the node?) and a line in D702. Then `npx vitest run src/lib/db src/lib/reels src/lib/permissions src/components/template-reels` → PASS; `npx tsc --noEmit` → clean.
-- [ ] **Step 7: Docs.** `docs/database-schema.md`: bump "up to 0128"; under `node_versions` say a version belongs to a node or to a reel (`reel_id`, the check, the index, the trigger's second path, "a reel's versions are read on the server only"); under `generations` add the unique index and `template_reel_latest_video`. `docs/auth-production-migration.md`: section "Migration 0128" with apply order (after 0127), verify queries (`select count(*) from node_versions where node_id is null and reel_id is null` → 0; the constraint in `pg_constraint`; both indexes in `pg_indexes`) and rollback (drop the function and both indexes, drop the constraint, delete the reels' versions, drop `reel_id`, set `node_id` not null again, restore 0030's trigger function). The ADR log and the spec's §8 already say this (D702); change them only if Step 6 found something new.
-- [ ] **Step 8: Commit** — `feat(reels): a reel's clips are versions in the canvas's versions table (0128, D702)`.
+- [ ] **Step 6: Canvas versions must not change.** Run `grep -rn "node_versions" src trigger --include=*.ts --include=*.tsx -l` and confirm each file is in the checked list above; a file that is not gets the same check (does it filter by node, or compare the node?) and a line in D711. Then `npx vitest run src/lib/db src/lib/reels src/lib/permissions src/components/template-reels` → PASS; `npx tsc --noEmit` → clean.
+- [ ] **Step 7: Docs.** `docs/database-schema.md`: bump "up to 0128"; under `node_versions` say a version belongs to a node or to a reel (`reel_id`, the check, the index, the trigger's second path, "a reel's versions are read on the server only"); under `generations` add the unique index and `template_reel_latest_video`. `docs/auth-production-migration.md`: section "Migration 0128" with apply order (after 0127), verify queries (`select count(*) from node_versions where node_id is null and reel_id is null` → 0; the constraint in `pg_constraint`; both indexes in `pg_indexes`) and rollback (drop the function and both indexes, drop the constraint, delete the reels' versions, drop `reel_id`, set `node_id` not null again, restore 0030's trigger function). The ADR log and the spec's §8 already say this (D711); change them only if Step 6 found something new.
+- [ ] **Step 8: Commit** — `feat(reels): a reel's clips are versions in the canvas's versions table (0128, D711)`.
 
 ---
 
@@ -212,7 +212,7 @@ export function clipSeconds(shots: readonly { text: { seconds: number } }[]): nu
  *  (its duration param's min and max), `label` is the model's name. */
 export function clipRefusal(args: { reel: Pick<Reel, "status" | "onScreen" | "shots">; modelId: ClipModelId; label: string;
   limits: { min: number; max: number }; avatar: ClipAvatar | null; pictureCount: number; skipped: readonly string[] }): string | null;
-export function needsAvatar(onScreen: OnScreen): boolean;           // "person" only (D697: hands and none have no avatar part)
+export function needsAvatar(onScreen: OnScreen): boolean;           // "person" only (D706: hands and none have no avatar part)
 /** The pictures sent, in order: the product's pictures minus `skipped` (Seedance only; the other
  *  two send all), then the avatar's picture last. */
 export function clipReferences(args: { modelId: ClipModelId; pictures: readonly string[]; skipped: readonly string[]; avatar: ClipAvatar | null }): { urls: string[]; avatarIndex: number | null };
@@ -246,7 +246,7 @@ export function clipCredits(price: AiModelPrice | null, settings: CreditSettings
 - [ ] **Step 2: Run** `npx vitest run src/lib/reels/clip` → FAIL.
 - [ ] **Step 3: Implement the four files.**
 - [ ] **Step 4: Run** the same command → PASS.
-- [ ] **Step 5: Commit** — `feat(reels): what a clip is made from, by model (D695, D696)`.
+- [ ] **Step 5: Commit** — `feat(reels): what a clip is made from, by model (D704, D705)`.
 
 ---
 
@@ -280,7 +280,7 @@ In `completeGeneration`, inside `if (!generation.node_id)`, before the voice-pre
 - [ ] **Step 2: Extract `settleFinishedVideo`** with no behaviour change (the voice-change branches move with it). Run the same command → the same count PASS. Commit — `refactor(generations): settling a finished video is one function`.
 - [ ] **Step 3: Write the failing tests** in `src/lib/reels/clip/__tests__/complete.test.ts` (stand-ins for the db, storage and fetch, in the style of `complete.test.ts`): a succeeded video for a reel's generation uploads under the reel, writes one version with `reelId`, the stored URL as its output and the reported seconds in `paramsUsed.durationSeconds`, and settles once with that version's id; a failed one refunds, fails the generation with `CLIP_FAILED` and writes no version; a raw error containing `appear to show a real person` gives `CLIP_PERSON_REFUSED`; a generation whose reel is of another agency is dropped and refunded; a provider download answering 500 refunds, fails the generation and writes no version. And in `complete.test.ts`: a generation with `reel_id` and no `node_id` is no longer answered with "has no node", and a second delivery for a generation that already succeeded settles nothing (Review Focus 3).
 - [ ] **Step 4: Run** → FAIL. **Step 5: Implement** `uploadReelClip` (path helper `pathForReelClip({ clientId, reelId, generationId, ext })` beside `pathForVideoGen`, under the client's folder), `complete.ts`, and the branch. **Step 6: Run** `npx vitest run src/lib/generations src/lib/reels/clip src/lib/storage` → PASS.
-- [ ] **Step 7: Commit** — `feat(reels): a finished video can belong to a reel (D701, D702)`.
+- [ ] **Step 7: Commit** — `feat(reels): a finished video can belong to a reel (D710, D711)`.
 
 ---
 
@@ -325,7 +325,7 @@ The route: `withClient(req, params, { need: "generate" }, …)` + `withTryCatch(
 
 - [ ] **Step 1: Write the failing tests** for `startClip` (stand-ins for db, catalog and trigger): a good press inserts one generation with `reelId`, type `video` and the clip record under `inputsSnapshot.clip`, reserves once and triggers `video-generate` once with the reel's prompt and the sent pictures; an insert refused by the unique index → 409 `CLIP_BUSY` with no reservation and nothing triggered (Review Focus 1); a refused reservation → 402, the generation failed, nothing triggered; a trigger that throws → generation failed with `CLIP_FAILED`, reservation refunded; a picture URL of another brand → 400 with nothing inserted (Review Focus 5); a 31 s board on Seedance → 409 with nothing inserted (Review Focus 4); Seedance with every picture skipped → 409; a photo on Seedance → 400; a brand avatar with no front → 400; a video run of the reel still running after `CLIP_STUCK_MS` is failed and refunded before the new one is inserted (Review Focus 2). Route tests: 404 for a bad id, 400 for an unknown model, the 202 body, a member without Generate refused. Lock tests: draw, shot-text and DELETE each answer 409 `CLIP_BUSY` for a reel with a making clip.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** `npx vitest run src/lib/reels/clip "src/app/api/clients/[id]/reels" src/lib/permissions` → PASS.
-- [ ] **Step 5: Commit** — `feat(reels): Make it starts a reel's clip (D699)`.
+- [ ] **Step 5: Commit** — `feat(reels): Make it starts a reel's clip (D708)`.
 
 ---
 
@@ -351,11 +351,11 @@ export async function createReelAvatar(args: { orgId: string; clientId: string; 
 
 `createReelAvatar`: read the reel (404 when not this client's); `createDraftAvatar({ clientId, userId, name: reelAvatarName(reel) })`; `runAvatarGeneration({ …, avatarId, reelId, slot: "front", modelId: SEEDANCE_FACE_MODEL_ID, aspect: <the Studio's front aspect; grep the Studio's front route for it>, prompt: reelAvatarPrompt(reel), referenceUrls: [], batchId: null })`; then set the avatar's `front` to the generated image exactly as the Studio's "use this picture" route does (`src/app/api/clients/[id]/avatars/[avatarId]/front/route.ts`: reuse its function, do not rebuild the `AvatarImage`). If the image fails, `archiveAvatar` the empty draft and throw `AVATAR_FAILED` (the billed run already refunded). `insertGeneration` writes both `avatar_id` and `reel_id`: the owner check allows it, and `template_reel_credits` then counts it.
 
-One picture, no choosing, no sheet, no voice (spec, D697). The route needs `generate`.
+One picture, no choosing, no sheet, no voice (spec, D706). The route needs `generate`.
 
 - [ ] **Step 1: Write the failing tests:** `reelAvatarName` gives the "who" answer and falls back to the title; `reelAvatarPrompt` contains the who value and `AVATAR_FRAMING_CLAUSE`; `createReelAvatar` creates one draft, runs one billed image on `SEEDANCE_FACE_MODEL_ID` with `owner: { avatarId, reelId }`, and returns an avatar whose front is the generated image; when the image run throws, the draft is archived and the error is `AVATAR_FAILED`; a billed-run test that `owner: { avatarId, reelId }` reaches `insertGeneration` as both ids. Route: 201 body, 404 for another brand's reel, no Generate refused.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** `npx vitest run src/lib/reels/clip src/lib/avatars src/lib/image-gen "src/app/api/clients/[id]/reels"` → PASS.
-- [ ] **Step 5: Commit** — `feat(reels): Create avatar makes a brand avatar from the reel's Who (D697)`.
+- [ ] **Step 5: Commit** — `feat(reels): Create avatar makes a brand avatar from the reel's Who (D706)`.
 
 ---
 

@@ -44,10 +44,10 @@ Next migration **0129**. It has not been clicked through: video only finishes on
   avatars). HappyWan and Prime show the product's pictures and Upload. Every model also offers the
   brand's existing avatars. No consent tick. Nothing is preset.
 - A finished clip is what the model returns: no captions, on-screen text, music or logo.
-- **Client review is not part of this slice.** One link per reel is decided for later (D700).
+- **Client review is not part of this slice.** One link per reel is decided for later (D709).
 - A reel has one board and keeps every clip made as a version. Screens say "clip".
 - Use the canvas's generation and version framework wherever it can take a reel.
-- **D702 holds: a reel's clips are versions in the canvas's versions table, the reel as a second
+- **D711 holds: a reel's clips are versions in the canvas's versions table, the reel as a second
   owner** (`node_id` optional, a `reel_id` column, a check that each version has exactly one). No
   hidden canvas per reel.
 
@@ -67,7 +67,7 @@ The section "Next: slice 4, Make it" below is the earlier plan, kept for its rea
 head `6133f03e`: 18 local commits on top of `1f46d7f5` (what `origin/staging` and
 `origin/feat/template-reels` hold). **Nothing of slice 3 is pushed.** Cyril has not yet chosen
 between merging into staging locally, pushing, or leaving the branch; ask before doing any of them.
-Next ADR **D695**. Next migration **0128** (check `origin/staging` first).
+Next ADR **D704**. Next migration **0128** (check `origin/staging` first).
 
 Cyril ran slice 3 locally against the staging database on 2026-12-22 (`0126` and `0127` applied by
 him; the two tasks ran through `npm run dev`): add a product, ideas, boards, redraw with a note.
@@ -86,12 +86,12 @@ no design spec, no plan and no code. Start with the design conversation.
 - Every clip made is kept as a version, for evals; the review link shows the latest; boards are not
   versioned (D667).
 - The person chooses the video model on screen, at Make it, for each reel on its own, beside the
-  cost (D690).
-- The person on screen follows the model (D689). Seedance: Create avatar only, made with Seedream,
+  cost (D699).
+- The person on screen follows the model (D698). Seedance: Create avatar only, made with Seedream,
   no upload (Seedance refuses a real face). Any other model: upload a photo, or choose one of the
   product's pictures.
 - Everything is charged, and the cost line that runs through the flow gains the avatar and the clip
-  (D691, D693). `ReelCostLine` and `sketchCredits` are where slice 3 does this.
+  (D700, D702). `ReelCostLine` and `sketchCredits` are where slice 3 does this.
 - One Make it row under each board, no confirm, no "Not yet", cost on the button (Cyril, on the mock).
 - Screens say "avatar", never "presenter"; never job, batch, generation, scaffold, fixed, variable.
 
@@ -168,7 +168,7 @@ Cyril has used on staging: adding a concept from a pin, and Add a product with a
 pictures brought the page's pictures in and Fill in details ran). The full click-through list under
 "The product page link, as built" has not been reported back item by item.
 
-Next ADR **D691**. Next migration **0127** (check `git ls-tree --name-only origin/staging
+Next ADR **D700**. Next migration **0127** (check `git ls-tree --name-only origin/staging
 supabase/migrations/ | tail -3` first: numbers have moved under this branch twice).
 
 What changed on 2026-12-22, after the whole-branch review:
@@ -243,31 +243,31 @@ What changed on 2026-12-22, after the whole-branch review:
 
 ### Slice 3, decided so far (2026-12-22, with Cyril)
 
-- **No assets step, for now (D687).** Four steps: Product, Concept and ideas, Rough boards, Make
+- **No assets step, for now (D696).** Four steps: Product, Concept and ideas, Rough boards, Make
   it. The place is a line of text on each idea; the person is only words until Make it. The
   sketches stay. So "which video model" no longer blocks slice 3: it is slice 4's question.
-- **The avatar is still needed, at Make it (D689).** Seedance: Create avatar only (made with
+- **The avatar is still needed, at Make it (D698).** Seedance: Create avatar only (made with
   Seedream), no upload. Any other model: upload a photo, or choose one of the product's pictures. This is slice 4; its open
   points are in the ADR. On the mock the Make it row is laid out like a shot row, the avatar in the sketch's
   place with its actions on it; for a model that takes a photo the product's pictures are shown in the row
   straight away, with Upload as the only button (reel 2 shows it). Changing the model clears the avatar there: my call, not confirmed.
-- **The person chooses the video model, on screen, at Make it, per reel (D690).** Slice 4.
+- **The person chooses the video model, on screen, at Make it, per reel (D699).** Slice 4.
   Board 3a's Make it panel shows it, with the avatar step under it; the three models there are
   examples.
 - **The rough board has one Make it row under every board and no extra actions** (Cyril, on the
   mock): no confirm step, no "Not yet", no "Make another" for the avatar. Make it spends on one
   press, with the cost on the button. Removing a reel is a trash icon in the board's header (it
   was a "Drop" button): a reel that is never made stays in the Reels list until it is removed.
-- **No Add a concept on the reel page, for now (D688).** Admin › Templates only, super admins.
+- **No Add a concept on the reel page, for now (D697).** Admin › Templates only, super admins.
 - **Ideas are written when the person asks**, by one call, never stored ahead (as the spike did).
 - The canvas was updated the same day: four steps everywhere, the assets boards moved under
   "Removed for now · Assets" below the Make a reel section, the Add a concept tile gone from 2a.
   The rough boards are now "Make a reel 3" (board 3a, file `R4aBoards`) and Make it is
   "Make a reel 4" (board 4a, file `R5aMaking`). File names, and so board links, did not change.
-- **Sketches are charged and their model is fixed (D691).** Only the video model is chosen on
+- **Sketches are charged and their model is fixed (D700).** Only the video model is chosen on
   screen, and only for the final clip.
-- **Slice 3 design spec approved by Cyril 2026-12-22** ("yes to all, write the plan"; D692), with
-  the cost shown all along the journey added the same day (D693):
+- **Slice 3 design spec approved by Cyril 2026-12-22** ("yes to all, write the plan"; D701), with
+  the cost shown all along the journey added the same day (D702):
   `docs/superpowers/specs/2026-12-22-template-reels-ideas-boards-design.md`. Its §7 lists what
   is decided, what is proposed and not confirmed, my calls, and four open questions.
 - **Mockup controls copy the app's real controls** (sizes and variants from `src/components/ui/`),
@@ -295,8 +295,8 @@ check of the same settings before this reaches `main`; the plan workspace
 | 2 · Add product | **Built**, reviewed. Migration `0125` (written as `0120`, renamed on the merge with staging) **applied to staging** (Cyril, 2026-12-22); Skin must be switched on in Admin › Templates. 1b changed its details rows (see 1b). On staging; Cyril saved a product locally |
 | 1b · Slice 1 rework (2026-12-18) | **Built**, reviewed task by task (17 commits on the branch, `b097fc2c` to `97ef99ec`). Concept page is a shot sheet read from a video, with a pin link or an upload (D670, D675, D677 to D680). Category page has one details list with angle ticks and rules (D671, D674). Migration `0124_reel_templates_shot_sheet.sql` **not applied**: it deletes every concept and switches every category off. A whole-branch review ran on 2026-12-20; its two must-fix findings are fixed. Not clicked through yet |
 | Product page link on Add product (2026-12-22) | **Built**, one whole-branch review, its six important findings fixed. **On staging** at `1f46d7f5`; migration `0126` applied (Cyril). Add product no longer reads the brand KB (D681–D685); unticked page pictures are not kept once the product is stored (D686). Used by Cyril on staging; the full click-through list is not reported back |
-| 3 · Concept, ideas, rough boards, the Reels list | **Built** 2026-12-22 (D687–D694), one whole-branch review, its five important findings fixed. **Local only** at `6133f03e`, not pushed. Migration `0127` applied to staging (Cyril). Run locally by Cyril: ideas, boards, redraw with a note. See "Slice 3, as built" |
-| 4 · Make it: the clip, Send for client review, Make it again, clip versions | **Built** 2026-12-22 (D695–D702), nine tasks, each reviewed; whole-branch review running. **Local only**, not pushed. Migration `0128` **not applied**: apply it before the branch runs anywhere. Send for client review is not in this slice (D700). Not clicked through. See "Slice 4, as built" |
+| 3 · Concept, ideas, rough boards, the Reels list | **Built** 2026-12-22 (D696–D703), one whole-branch review, its five important findings fixed. **Local only** at `6133f03e`, not pushed. Migration `0127` applied to staging (Cyril). Run locally by Cyril: ideas, boards, redraw with a note. See "Slice 3, as built" |
+| 4 · Make it: the clip, Send for client review, Make it again, clip versions | **Built** 2026-12-22 (D704–D711), nine tasks, each reviewed; whole-branch review running. **Local only**, not pushed. Migration `0128` **not applied**: apply it before the branch runs anywhere. Send for client review is not in this slice (D709). Not clicked through. See "Slice 4, as built" |
 
 Branch `feat/template-reels` in `.claude/worktrees/template-reels`. Pushed, and on `staging`, at `1f46d7f5`; slice 3 is 18 local commits beyond that (`6133f03e`), not pushed. **Ask before every push.** `.env.example` is changed and uncommitted in the worktree on purpose: never commit it, and add files by path, never `git commit -a`.
 
@@ -305,7 +305,7 @@ Branch `feat/template-reels` in `.claude/worktrees/template-reels`. Pushed, and 
 | What | Where |
 |---|---|
 | Design spec | `docs/superpowers/specs/2026-12-09-template-reels-design.md` (§4 slice 2, §5–§7 slice 3, §8 slice 4) |
-| Decisions | D652–D693, roadmap §7. Next free: **D694** (D652–D680 were renumbered +8 from D644–D672 on 2026-12-22; staging holds D644–D651) |
+| Decisions | D652–D702, roadmap §7. Next free: **D703** (D652–D680 were renumbered +8 from D644–D672 on 2026-12-22; staging holds D644–D651) |
 | What the spike found (2026-12-18) | `docs/superpowers/specs/2026-12-17-concept-to-reel-spike-findings.md`; as a page: https://claude.ai/artifact/W8HVm1qyLb5Vkcws5HinNU |
 | Screens | https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX, rows "Make a reel 1" to "4" and "Reels in progress" (the assets boards sit under "Removed for now") |
 | Slice 1b design spec and plan (approved 2026-12-18) | `docs/superpowers/specs/2026-12-18-template-reels-rework-design.md`, `docs/superpowers/plans/2026-12-18-template-reels-1b-rework.md` |
@@ -399,7 +399,7 @@ Then, one slice at a time:
 ## Slice 4, as built (2026-12-22)
 
 Spec: `2026-12-22-template-reels-make-it-design.md`. Plan:
-`docs/superpowers/plans/2026-12-22-template-reels-4-make-it.md`. Decisions D695–D702. Built on
+`docs/superpowers/plans/2026-12-22-template-reels-4-make-it.md`. Decisions D704–D711. Built on
 `feat/template-reels` in nine tasks (a fresh agent each, each reviewed), commits `8a37e4a9..HEAD`,
 local only, nothing pushed. Not clicked through in a browser: video only finishes on staging.
 
@@ -568,7 +568,7 @@ reels loads them.
 ## Slice 3, as built (2026-12-22)
 
 Spec: `2026-12-22-template-reels-ideas-boards-design.md`. Plan:
-`docs/superpowers/plans/2026-12-22-template-reels-3-ideas-boards.md`. Decisions D687–D693. Built on
+`docs/superpowers/plans/2026-12-22-template-reels-3-ideas-boards.md`. Decisions D696–D702. Built on
 `feat/template-reels`, local only, nothing pushed. Not clicked through in a browser.
 
 What a person can now do: after Add product, pick a concept, press Write ideas, tick up to three,
@@ -658,7 +658,7 @@ Left as they are, for Cyril to pick from (none loses money or work):
 - `listConceptsOfCategory` lives in `db/reels.ts`, not with the other template reads.
 - The home page's Reels list stops at 200 reels.
 
-### Added after the first click-through (2026-12-22, D694)
+### Added after the first click-through (2026-12-22, D703)
 
 - **Redraw with a note.** Beside a shot's Redraw: "What should change? (optional)". A note rewrites
   only the words of that shot it touches, marks them "Changed by your note", then redraws. Same
@@ -707,7 +707,7 @@ never go to the browser. Pictures and pages are only ever fetched from public ht
 **After Cyril first used it on staging (2026-12-22, D686):** the page's pictures that are not
 ticked are not kept once the product is added or saved. They leave the page's list and storage; the
 product opens again with only its own pictures, and Get pictures brings the rest back. Next ADR
-**D687**. `0126` is applied to staging and the branch is on `staging`.
+**D696**. `0126` is applied to staging and the branch is on `staging`.
 
 ### What was owed for staging, and where it stands
 

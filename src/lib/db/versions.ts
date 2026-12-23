@@ -6,7 +6,7 @@ import type { NodeVersionRow, ReelVersionRow } from "./types";
 // node type's writeVersion/setActive step.
 
 export async function insertVersion(input: {
-  // Exactly one owner: a canvas node, or a reel (a finished clip, migration 0128, D702).
+  // Exactly one owner: a canvas node, or a reel (a finished clip, migration 0128, D711).
   nodeId?: string;
   reelId?: string;
   inputsUsed?: Record<string, unknown>;
@@ -157,7 +157,7 @@ export async function listVersions(nodeId: string): Promise<NodeVersionRow[]> {
   return (data ?? []) as NodeVersionRow[];
 }
 
-/** The finished clips of these reels, oldest first, in one query (D702). A clip that failed is not a version. */
+/** The finished clips of these reels, oldest first, in one query (D711). A clip that failed is not a version. */
 export async function listReelVersions(reelIds: string[]): Promise<ReelVersionRow[]> {
   if (reelIds.length === 0) return [];
   const { data, error } = await createServerSupabase()

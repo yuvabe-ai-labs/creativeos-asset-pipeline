@@ -187,7 +187,7 @@ export async function completeGeneration(
   // settlement. The Studio's images (D291) finish inside their own request and never arrive
   // here, so anything else is dropped the same defensive way as the org-mismatch backstop below.
   if (!generation.node_id) {
-    // D702 — a reel's video: its sketches finish inside their own run, so here it is always a clip.
+    // D711 — a reel's video: its sketches finish inside their own run, so here it is always a clip.
     if (generation.reel_id && generation.type === "video") {
       await completeReelClip(generation, input, { failAndRefund });
       return;

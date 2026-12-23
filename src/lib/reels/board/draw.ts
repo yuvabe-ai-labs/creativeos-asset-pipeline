@@ -12,7 +12,7 @@ import { REEL_SKETCH_ASPECT } from "../constants";
 import type { Reel, ReelShot } from "../schema";
 import { buildSketchPrompt } from "./sketch-prompt";
 
-// One rough sketch (D691), owned by its reel and billed like any image: the billed run reserves,
+// One rough sketch (D700), owned by its reel and billed like any image: the billed run reserves,
 // draws, stores and settles, and refunds when anything fails. The model is fixed (the storyboard's).
 
 type Deps = { run?: typeof runBilledImageGeneration };

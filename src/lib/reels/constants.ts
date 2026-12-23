@@ -4,7 +4,7 @@ import type { ClipStatus, ReelRow, ReelStatus, ShotTextKey } from "./schema";
 // Limits, screen words and paths of a reel from a template (spec 2026-12-22 §4).
 
 export const REEL_LIMITS = { ideas: 5, stories: 5, ticked: 3, perPage: 3, seconds: 20, storyChars: 300 } as const;
-/** A rough sketch is always upright; its model is fixed (D691). */
+/** A rough sketch is always upright; its model is fixed (D700). */
 export const REEL_SKETCH_ASPECT = "9:16";
 export const SKETCH_RUNNING_TIMEOUT_MS = 600_000;
 export const SKETCH_TIMED_OUT = "This sketch took too long. Try again.";
@@ -30,7 +30,7 @@ export const reelsPath = (slug: string, batchId: string, reelId?: string) =>
 export const makePath = (slug: string, batchId: string, reelId?: string) =>
   `${reelsPath(slug, batchId)}/make${reelId ? `#reel-${reelId}` : ""}`;
 
-/** Writing ideas for a product and a concept (D692): its own kind of background job. */
+/** Writing ideas for a product and a concept (D701): its own kind of background job. */
 export const REEL_IDEAS_JOB_KIND = "template-reel-ideas";
 /** The lines of writing ideas, in order. */
 export const IDEAS_STEPS = [
@@ -41,7 +41,7 @@ export const IDEAS_FAILED = "Could not write ideas. Try again.";
 /** The product has no answer for a detail every idea needs. */
 export const IDEAS_NO_ROOM = (detail: string) => `Add more answers to "${detail}" on the product to get ideas.`;
 
-/** Writing one reel's script and drawing its sketches (D692): one background task per reel. */
+/** Writing one reel's script and drawing its sketches (D701): one background task per reel. */
 export const REEL_BOARD_TASK = "template-reel-board";
 export const SCRIPT_FAILED = "Could not write this reel. Try again.";
 export const SKETCHES_FAILED = "Some sketches could not be drawn.";
@@ -53,13 +53,13 @@ export const REEL_BUSY = "This board is still being drawn.";
 export const SHOT_TEXT_KEYS = ["happens", "framing", "movement", "product", "begins", "camera", "light", "sound", "line", "speaker"] as const satisfies readonly ShotTextKey[];
 export const SHOT_TEXT_MAX = 600;
 /** A word can't be changed while the script is written: the script would be laid over it. */
-/** A note written beside Redraw (D694): what should change in the shot before it is drawn again. */
+/** A note written beside Redraw (D703): what should change in the shot before it is drawn again. */
 export const NOTE_MAX = 400;
 export const NOTE_NOT_FOLLOWED = "That change can't be made to this shot.";
 export const NOTE_FAILED = "Could not change this shot. Try again.";
 export const REEL_WRITING = "This reel is still being written. Change it once the script is in.";
 
-/** A reel's video clip (D702): its run counts as stopped after this long. The sweep refunds a reserved video at 50 minutes and runs every 15; this covers a run that never reserved. */
+/** A reel's video clip (D711): its run counts as stopped after this long. The sweep refunds a reserved video at 50 minutes and runs every 15; this covers a run that never reserved. */
 export const CLIP_STUCK_MS = 70 * 60 * 1000;
 export const CLIP_STOPPED = "This clip stopped. Nothing was charged. Try again.";
 export const CLIP_FAILED = "Could not make this clip. Nothing was charged. Try again.";

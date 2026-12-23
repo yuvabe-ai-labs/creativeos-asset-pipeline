@@ -2,7 +2,7 @@ import * as z from "zod";
 import { detailsForFields } from "@/lib/products/answers";
 import type { IdeasInput } from "@/lib/reels/ideas/types";
 
-// What the model is asked when ideas are written for a reel (D692): the concept's shots, rewritten
+// What the model is asked when ideas are written for a reel (D701): the concept's shots, rewritten
 // for one product from one angle each. It reads the concept, the product's details, what a reel
 // may say about it and the category's rules, and nothing else about who sells it (D681). Pure (no
 // "server-only"): the background task sends it and the tests read it. Its answer is checked in

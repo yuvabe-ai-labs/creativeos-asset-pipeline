@@ -6,7 +6,7 @@ import type { ScriptInput } from "@/prompts/reel-script";
 import { NOTE_NOT_FOLLOWED, SHOT_TEXT_MAX } from "../constants";
 import type { Reel, ReelShot, ShotText } from "../schema";
 
-// A shot changed from a person's note (D694): the model's rewrite laid over the shot, keeping
+// A shot changed from a person's note (D703): the model's rewrite laid over the shot, keeping
 // only the words that really changed. Its label, job and seconds are never taken from the answer.
 
 /** The words a note may change. The speaker goes only when its line does. */

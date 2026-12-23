@@ -3,7 +3,7 @@ import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_STOPPED, CLIP_STUCK_MS } from ".
 import { toShotText } from "../rows";
 import type { ClipAvatar, ClipRecord, ClipShape, ClipStatus, ReelClip } from "../schema";
 
-// A reel's clips (D702): finished ones are rows of the versions table owned by the reel, one being
+// A reel's clips (D711): finished ones are rows of the versions table owned by the reel, one being
 // made or failed is the reel's video run. Read loosely: a wrong shape becomes empty, never a crash.
 
 type Row = Record<string, unknown>;

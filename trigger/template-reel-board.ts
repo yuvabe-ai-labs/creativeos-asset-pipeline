@@ -1,5 +1,5 @@
 // trigger/template-reel-board.ts
-// Writes one template reel's script and draws its rough sketches (D691, D692): one Gemini call
+// Writes one template reel's script and draws its rough sketches (D700, D701): one Gemini call
 // for the script when the reel has none, then one charged image per shot, three at a time. Each
 // reel runs in its own task, so one failing never holds up another.
 //

@@ -4,7 +4,7 @@ import type { RawIdeas } from "@/prompts/reel-ideas";
 import type { AngleAnswer, IdeaShot, ReelIdea } from "../schema";
 import type { IdeasInput } from "./types";
 
-// What is kept of the model's ideas (D692). An idea is shown only when it is a true rewrite of the
+// What is kept of the model's ideas (D701). An idea is shown only when it is a true rewrite of the
 // concept for this product: every shot, an angle made of the product's own answers, and no angle
 // used twice. Anything else is dropped, never shown as written.
 

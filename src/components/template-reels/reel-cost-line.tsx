@@ -2,7 +2,7 @@
 
 import { AvatarCreditCost } from "@/components/avatars/avatar-credit-cost";
 
-/** The cost of these reels, in the same place on every step (D693): what they have cost so far
+/** The cost of these reels, in the same place on every step (D702): what they have cost so far
  *  and, where a press is offered, what that press will cost. */
 export function ReelCostLine({ spent, next, nextLabel }: { spent: number; next: number | null; nextLabel: string | null }) {
   return (

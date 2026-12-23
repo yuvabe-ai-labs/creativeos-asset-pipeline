@@ -3,7 +3,7 @@ import type { ReelShot } from "@/lib/reels/schema";
 import { REEL_WRITE_MODEL } from "./reel-ideas";
 import type { ScriptInput } from "./reel-script";
 
-// What the model is asked when a person redraws a shot with a note (D694): the shot's words,
+// What the model is asked when a person redraws a shot with a note (D703): the shot's words,
 // rewritten only where the note asks. It reads the reel, this shot, the product's details, what a
 // reel may say about it and the category's rules, and nothing about who sells it (D681). Pure (no
 // "server-only"). Its answer is checked in src/lib/reels/board/change.ts.

@@ -18,7 +18,7 @@ export type JobKind =
   | "product-read"
   /** Add product (D685): one product page read into its words and pictures. Belongs to the brand. */
   | "product-page-read"
-  /** Reels from a template (D692): ideas written for one product and one concept. Belongs to the brand. */
+  /** Reels from a template (D701): ideas written for one product and one concept. Belongs to the brand. */
   | "template-reel-ideas";
 
 export const JOB_STATUSES = ["queued", "running", "succeeded", "failed"] as const;

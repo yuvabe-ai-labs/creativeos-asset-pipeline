@@ -634,7 +634,7 @@ export async function uploadScriptPanel(args: {
   return _upload(path, args.body, args.contentType);
 }
 
-/** D691 — stores one rough sketch of a template reel's shot. */
+/** D700 — stores one rough sketch of a template reel's shot. */
 export async function uploadReelSketch(args: {
   clientId: string;
   reelId: string;
@@ -646,7 +646,7 @@ export async function uploadReelSketch(args: {
   return _upload(pathForReelSketch(args), args.body, args.contentType);
 }
 
-/** D702 — a reel's finished clip, downloaded from the provider when its run completes. */
+/** D711 — a reel's finished clip, downloaded from the provider when its run completes. */
 export async function uploadReelClip(args: {
   clientId: string;
   reelId: string;

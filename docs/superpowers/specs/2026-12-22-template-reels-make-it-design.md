@@ -1,6 +1,6 @@
 # Reels from a template: Make it — design
 
-*2026-12-22 · status: approved by Cyril, 2026-12-22 ("yes, redraw the boards and then update the spec and then plan"; decisions D695–D701) · slice 4 of
+*2026-12-22 · status: approved by Cyril, 2026-12-22 ("yes, redraw the boards and then update the spec and then plan"; decisions D704–D710) · slice 4 of
 [Script from a template](2026-12-09-template-reels-design.md) (its §8, as changed by what is
 decided here). It builds on slice 3,
 [concept, ideas, rough boards](2026-12-22-template-reels-ideas-boards-design.md). Everything in
@@ -82,7 +82,7 @@ Spent so far · ✦ N credits
 
 ## 4. What it must do
 
-### The video models (D695)
+### The video models (D704)
 
 - Seedance 2.5, HappyWan and HappyWan Prime, and no others for now. Each makes about 20 s in one
   generation, so no clip is ever joined from parts and none is charged twice.
@@ -90,7 +90,7 @@ Spent so far · ✦ N credits
   can make 20 s and is left out for now.
 - The list is the same for every reel. The row opens on Seedance 2.5 *(my call, from the mock)*.
 
-### What the clip is made from (D696)
+### What the clip is made from (D705)
 
 - **The shots' words**, every shot with its own start and end second.
 - **The product's pictures**, as reference pictures, so the product in the clip is the real one.
@@ -114,11 +114,11 @@ Spent so far · ✦ N credits
   make (Seedance 2.5: 30 s; HappyWan and HappyWan Prime: 45 s) or to fewer than it needs. Make it
   is then off for that model and says why *(my call)*.
 - A concept whose sound is music has no spoken lines, and the model is never asked for music, so
-  its clip has natural sound only *(my call, following D698)*.
+  its clip has natural sound only *(my call, following D707)*.
 - What was sent for each clip (the words, the model, the pictures, the avatar) is kept with the
   clip, so clips can be compared later.
 
-### The avatar (D697)
+### The avatar (D706)
 
 - **Create avatar** makes one of the brand's avatars, with Seedream, from the reel's "Who". It is
   charged, with its cost under the button, and it shows on the cost line. It is kept in the brand's
@@ -139,7 +139,7 @@ Spent so far · ✦ N credits
 - **A concept with nobody on screen**, or with hands only, has no avatar part in its row *(my
   call)*.
 
-### Making the clip (D699)
+### Making the clip (D708)
 
 - It is paid work and runs in the background, each reel on its own. Up to three clips of a page
   can be made at the same time.
@@ -154,13 +154,13 @@ Spent so far · ✦ N credits
 - A clip is never paid for twice: a second press, a second tab or a late background run must not
   start a second clip for the same press.
 
-### "Finished" (D698)
+### "Finished" (D707)
 
 - For this first version a finished clip is exactly what the video model returns: the shots,
   natural sound and the spoken lines.
 - No captions, no on-screen text, no music, no logo. Adding them is a later piece of its own.
 
-### Clip versions and Make it again (D667, D699)
+### Clip versions and Make it again (D667, D708)
 
 - Every clip made is kept as a version of its reel. None is replaced.
 - Make it again charges a whole clip again; redraws on the board cost what they cost today.
@@ -171,13 +171,13 @@ Spent so far · ✦ N credits
 ### Client review: later, not in this piece
 
 - A made reel has no Send for client review yet. Until it is built, a clip is watched in the app.
-- Decided for when it is built: one link per reel (D700).
+- Decided for when it is built: one link per reel (D709).
 - Not decided: whether a reel's link always shows the latest clip (D667 says so) or each version
   has its own link, as on the canvas (D496, where a link that always shows the latest was
   rejected). The two can't both hold on one shared review page. It is settled when review is
   designed.
 
-### The cost, all along the way (D693)
+### The cost, all along the way (D702)
 
 - The cost line gains the avatar and the clip. Make it shows the clip's cost on the button, for
   the model chosen and the reel's length, and changes when the model changes.
@@ -218,7 +218,7 @@ Spent so far · ✦ N credits
 Paid video and clip versions belong to a canvas node today. A finished video with no node is
 thrown away and refunded.
 
-1. **A reel owns its clips directly (chosen, D701).** The paid video path learns one more owner,
+1. **A reel owns its clips directly (chosen, D710).** The paid video path learns one more owner,
    the reel, as sketches already have. A reel keeps its own list of clip versions. It touches
    shared video code, so canvas videos are protected with tests before anything changes.
 2. **A hidden canvas and video node behind every reel.** Nothing shared changes, but it
@@ -232,22 +232,22 @@ Cyril left the how to the builder; the first is the builder's pick.
 ## 7. Decided, my calls, and open
 
 **Decided by Cyril (2026-12-22)**
-- The three models: Seedance 2.5, HappyWan, HappyWan Prime (D695).
+- The three models: Seedance 2.5, HappyWan, HappyWan Prime (D704).
 - The sketches are only for seeing the shots, and the board says so; each model gets its own form
-  of the script (D696).
+  of the script (D705).
 - No consent tick. A reel offers the brand's existing avatars. Seedance uses the create flow, the
   other two show the product's pictures first, as on the mock. The app does not try to find which
-  picture shows a person (D697).
-- The first version's clip is what the model returns (D698).
-- One review link per reel (D700), and review itself is built later, not in this piece.
+  picture shows a person (D706).
+- The first version's clip is what the model returns (D707).
+- One review link per reel (D709), and review itself is built later, not in this piece.
 - With Seedance, the person chooses which of the product's pictures are sent.
 - The clip is upright (9:16) by default and can be wide (16:9).
-- Already decided before this page: D665, D666, D667, D689, D690, D691, D693, and one Make it row
+- Already decided before this page: D665, D666, D667, D698, D699, D700, D702, and one Make it row
   with no confirm step.
 
 **Shown to Cyril and not corrected** (played back on 2026-12-22 with "is anything wrong or missing")
 - No Stop. A failed clip is refunded whole, with Try again. Make it again charges a whole clip.
-  The earlier clip stays the client's until the new one is made (D699).
+  The earlier clip stays the client's until the new one is made (D708).
 - The board can't be changed or removed while its clip is being made.
 - A concept with nobody on screen, or hands only, has no avatar part.
 - One avatar per reel, offered on the page's other reels. Changing the model keeps a usable avatar.
@@ -283,7 +283,7 @@ Cyril left the how to the builder; the first is the builder's pick.
 - **Use the canvas's generation and version framework wherever it can take a reel** (Cyril asked
   for this on 2026-12-22). A clip's charge is a generation owned by the reel, as a sketch's is,
   made and settled by the same paid video path as a canvas video.
-- **Versions, as Cyril settled on 2026-12-22 (D702):** a reel's finished clips are kept in the
+- **Versions, as Cyril settled on 2026-12-22 (D711):** a reel's finished clips are kept in the
   canvas's versions table, with the reel as a second kind of owner beside the canvas node. A clip
   being made or failed is the reel's video generation, as on the canvas, so a clip has no state of
   its own. The approval queue starts from canvas nodes, so a reel's clip never shows there. On

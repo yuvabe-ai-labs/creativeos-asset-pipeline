@@ -41,7 +41,7 @@ export async function insertGeneration(input: {
   avatarId?: string;
   // or a script, for a storyboard panel (D338)
   scriptId?: string;
-  // or a reel made from a template, for a rough sketch (D691)
+  // or a reel made from a template, for a rough sketch (D700)
   reelId?: string;
   orgId: string;
   clientId?: string;
@@ -441,7 +441,7 @@ export async function insertRecordOnlyGeneration(input: {
   if (error) throw new Error(`insertRecordOnlyGeneration: ${error.message}`);
 }
 
-// ── Reel-owned video runs (D702) ──────────────────────────────────────────────
+// ── Reel-owned video runs (D711) ──────────────────────────────────────────────
 
 /** Each reel's newest video run (one row per reel, through the SQL function of migration 0128, so the row limit never cuts it). A failed read throws. */
 export async function latestReelVideoRuns(reelIds: string[]): Promise<Map<string, ReelVideoRun>> {

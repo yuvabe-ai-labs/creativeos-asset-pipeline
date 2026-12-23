@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js (read `node_modules/next/dist/docs/` before touching a page or route), Trigger.dev tasks, TanStack Query v5, zod, Gemini through `generateStructured`, the existing image run `runBilledImageGeneration`. No new dependency.
 
-**Spec:** `docs/superpowers/specs/2026-12-22-template-reels-ideas-boards-design.md` (decisions D687–D693, roadmap §7). Read it with `docs/superpowers/specs/2026-12-09-template-reels-design.md` §3, §5, §7. Screens: https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX boards 2a, 3a, Wa, Wb (the Make it row on 3a is not built here).
+**Spec:** `docs/superpowers/specs/2026-12-22-template-reels-ideas-boards-design.md` (decisions D696–D702, roadmap §7). Read it with `docs/superpowers/specs/2026-12-09-template-reels-design.md` §3, §5, §7. Screens: https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX boards 2a, 3a, Wa, Wb (the Make it row on 3a is not built here).
 
 ## Global Constraints
 
@@ -150,7 +150,7 @@ it("groups reels by who they wait for", () => {
 - [ ] **Step 2: Run** `npx vitest run src/lib/reels/__tests__/rules.test.ts` — FAIL (module not found).
 - [ ] **Step 3: Implement** the three files. `ideaRoom.count` is the product of the answer counts of the `angleFields(fields)`, capped at 5; `short` is the first angle field with no answer, and then `count` is 0. Set `TEMPLATE_REEL_STEPS = ["Product", "Concept and ideas", "Rough boards", "Make it"]` and narrow `TemplateSteps`' `current`.
 - [ ] **Step 4: Run** the test file, then `src/components/template-reels/__tests__/add-product.test.tsx` — PASS (fix its step expectations to four).
-- [ ] **Step 5: Commit** `feat(reels): types, limits and rules for ideas and rough boards (D687, D692)`.
+- [ ] **Step 5: Commit** `feat(reels): types, limits and rules for ideas and rough boards (D696, D701)`.
 
 ---
 
@@ -342,7 +342,7 @@ export async function availableCredits(orgId: string): Promise<number | null>;  
 - [ ] **Step 2: Run** — FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** — PASS.
-- [ ] **Step 5: Commit** `feat(reels): a board's cost, and a generation owned by a reel (D691)`.
+- [ ] **Step 5: Commit** `feat(reels): a board's cost, and a generation owned by a reel (D700)`.
 
 ---
 

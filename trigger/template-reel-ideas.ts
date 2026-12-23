@@ -1,5 +1,5 @@
 // trigger/template-reel-ideas.ts
-// Writes ideas for one product and one concept (reels from a template, D692): one Gemini call,
+// Writes ideas for one product and one concept (reels from a template, D701): one Gemini call,
 // then the checked ideas are stored as the result of the background_jobs row the page polls. No
 // reel is started here, and the brand KB is never read.
 //

@@ -7,7 +7,7 @@ import { BOARD_NOT_STARTED, REEL_BOARD_TASK, REEL_BUSY } from "../constants";
 import type { ReelIdea } from "../schema";
 import type { BoardPayload } from "./run";
 
-// Starting boards (D692). Each reel gets its own background task, so one failing never holds up
+// Starting boards (D701). Each reel gets its own background task, so one failing never holds up
 // another. The cost check comes before this, in the route: nothing here decides about credits.
 
 type Deps = { trigger?: typeof tasks.trigger };

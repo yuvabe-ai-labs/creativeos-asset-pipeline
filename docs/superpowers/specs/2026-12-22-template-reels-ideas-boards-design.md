@@ -1,8 +1,8 @@
 # Reels from a template: concept, ideas, rough boards and the Reels list — design
 
-*2026-12-22 · status: approved by Cyril, 2026-12-22 ("yes to all, write the plan"; decisions D687–D693) · slice 3 of
+*2026-12-22 · status: approved by Cyril, 2026-12-22 ("yes to all, write the plan"; decisions D696–D702) · slice 3 of
 [Script from a template](2026-12-09-template-reels-design.md) (its §3, §5 and §7, as changed by
-D687–D691). Everything there that this page does not mention still holds.*
+D696–D700). Everything there that this page does not mention still holds.*
 
 ## 1. Why
 
@@ -74,7 +74,7 @@ and [Wb](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-8054d2a4e59c
 
 1. Only concepts that are switched on, in a switched-on category, and that suit the product's
    type are shown.
-2. When none suits the product, the page says so and offers nothing to press (D688).
+2. When none suits the product, the page says so and offers nothing to press (D697).
 3. A product whose category is switched off can't start a reel; the page says the category isn't
    available yet.
 
@@ -119,10 +119,10 @@ and [Wb](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-8054d2a4e59c
 20. For each reel the app writes the script from the idea: about 20 s, and for each shot its
     seconds, its sound, the spoken line and who says it.
 21. It then draws one sketch per shot in the house sketch style, with the product's pictures as
-    references. The person and the place are drawn from the words in each shot (D687).
-22. **Drawing is charged (D691).** A board's sketches, Redraw on a shot and Redraw board all cost
+    references. The person and the place are drawn from the words in each shot (D696).
+22. **Drawing is charged (D700).** A board's sketches, Redraw on a shot and Redraw board all cost
     credits. The model that draws them is fixed by the app; the person does not choose it. The
-    only model the person chooses is the video model, at Make it (D690).
+    only model the person chooses is the video model, at Make it (D699).
 23. Because drawing is charged, every button that starts it shows its cost first:
     Next: rough boards, Redraw, Redraw board, and Try again.
 24. Drawing runs in the background, each reel on its own. One board failing or waiting never
@@ -137,7 +137,7 @@ and [Wb](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-8054d2a4e59c
     for what is missing only.
 29. Boards are not versioned: a redraw replaces the sketch (D667).
 
-### The cost, all along the way (D693)
+### The cost, all along the way (D702)
 
 30. Every step of the flow shows a cost line in the same place: what these reels have cost so
     far, and what the next press will cost. It is there from step 2 on.
@@ -176,7 +176,7 @@ and [Wb](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-8054d2a4e59c
 
 **Non-goals (this slice)**
 - Make it: the video model, the avatar, the clip, Send for client review, Make it again (slice 4).
-- An assets step (D687). Adding a concept from the reel page (D688).
+- An assets step (D696). Adding a concept from the reel page (D697).
 - Saving ideas that were not ticked, or a history of idea sets.
 - Versions of a board.
 - A chat copilot anywhere in this flow.
@@ -214,11 +214,11 @@ and [Wb](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-8054d2a4e59c
 ## 7. Decided, proposed, my calls, and open
 
 **Decided by Cyril**
-- Four steps, no assets step (D687). No Add a concept on the reel page (D688).
+- Four steps, no assets step (D696). No Add a concept on the reel page (D697).
 - Sketches stay, and the board has no extra actions: no confirm step; a trash icon removes a reel.
 - A reel that is not made stays in the list until removed.
 - Everything is charged, the sketches included. The drawing model is fixed; only the video model
-  is chosen on screen, and only for the final clip (D691).
+  is chosen on screen, and only for the final clip (D700).
 - Controls on every screen are the app's own (the mockups copy their sizes and variants).
 
 **Confirmed by Cyril on 2026-12-22** ("yes to all")
@@ -228,7 +228,7 @@ and [Wb](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-8054d2a4e59c
 - No ideas until Write ideas; a rule-breaking idea can't be ticked; a failure offers Write ideas
   again.
 - Every button that draws shows its cost first.
-- The cost is shown all along the journey and updates at each step (Cyril, 2026-12-22, D693).
+- The cost is shown all along the journey and updates at each step (Cyril, 2026-12-22, D702).
 - Next and Redraw need Generate; the trash icon needs what deleting a script needs.
 - The reels started together open as one page with up to three boards. Opening one from the
   Reels list opens that page at that reel.

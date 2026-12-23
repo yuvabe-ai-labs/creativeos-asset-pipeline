@@ -2596,7 +2596,7 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 ---
 
-## Migration 0128 — a reel's clips are versions (D702, 2026-12-22)
+## Migration 0128 — a reel's clips are versions (D711, 2026-12-22)
 
 `supabase/migrations/0128_reel_clip_versions.sql`. Paste into the Supabase SQL editor → Run, after 0127. No new table. `node_versions` gains `reel_id` (to `template_reels`, cascade), `node_id` may now be null, and a check says a version has exactly one of the two; an index on `(reel_id, created_at)`. `set_node_version_org_id` also finds the agency through the reel. `generations` gains a unique index that allows one video being made per reel, and the service-role function `template_reel_latest_video(uuid[])` reads each reel's newest video run. No policy changes: the browser never reads a reel's version. No existing row changes. Re-running it changes nothing.
 
@@ -2625,7 +2625,7 @@ select has_function_privilege('anon', 'template_reel_latest_video(uuid[])', 'exe
 
 ---
 
-## Migration 0127 — a reel made from a template and its shots (D691, D692, 2026-12-22)
+## Migration 0127 — a reel made from a template and its shots (D700, D701, 2026-12-22)
 
 `supabase/migrations/0127_template_reels.sql`. Paste into the Supabase SQL editor → Run, after 0126. Adds two tables, `template_reels` and `template_reel_shots`, both service role only, and lets a credit charge belong to a reel: `generations` gains `reel_id` with an index, and `generations_owner_check` is re-made to accept it. Adds one function, `template_reel_credits(uuid[])`, service role only, which sums what each reel has been charged. No existing row changes. Re-running it changes nothing.
 

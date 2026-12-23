@@ -3,7 +3,7 @@ import type { ImageModels } from "@/lib/ai-models/model-lists";
 import { estimatePanelCredits, panelReferenceCap } from "@/lib/scripts/visualise/panel-inputs";
 import { REEL_SKETCH_ASPECT } from "./constants";
 
-// What rough boards cost, in credits (D691, D693). Pure: the browser shows it before a press and
+// What rough boards cost, in credits (D700, D702). Pure: the browser shows it before a press and
 // the server checks the same sum before anything is drawn. The sketch model is fixed (the
 // storyboard's), so a sketch is priced exactly as a storyboard panel is.
 
