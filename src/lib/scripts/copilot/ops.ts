@@ -1,5 +1,4 @@
 import { scriptDocSchema, type ScriptDoc, type Shot } from "../schema";
-import { fitSpeakingLengths } from "./speaking-length";
 import type { EditOp } from "./output";
 import type { ScriptNotes } from "./schema";
 import { parseFieldPath, writeField } from "./fields";
@@ -22,7 +21,19 @@ const need = <T>(value: T | null | undefined, what: string): T => {
 };
 const cut = (s: string, n: number) => s.trim().slice(0, n).trim();
 
-type Work = { doc: ScriptDoc; notes: ScriptNotes; taken: Set<string>; touched: Set<string>; gen: OpsGen };
+type Work = {
+  doc: ScriptDoc; notes: ScriptNotes; taken: Set<string>; touched: Set<string>; gen: OpsGen;
+  /** D687 — the copilot's own names for the shots this edit adds, so a later operation can use them. */
+  added: Map<string, string>;
+};
+
+/** An operation with the names of shots added earlier in the same edit read as their real ids. */
+function withAddedShots(w: Work, op: EditOp): EditOp {
+  if (w.added.size === 0 || op.op === "insert_shot" && op.afterShotId === null) return op;
+  const real = (id: string | null) => (id === null ? null : w.added.get(id) ?? id);
+  const path = op.path?.replace(/^shots\.([^.]+)\./, (_, id: string) => `shots.${real(id)}.`) ?? null;
+  return { ...op, path, shotId: op.op === "insert_shot" ? op.shotId : real(op.shotId), afterShotId: real(op.afterShotId) };
+}
 
 function shotIndex(doc: ScriptDoc, id: string): number {
   const i = doc.shots.findIndex((s) => s.id === id);
@@ -48,7 +59,9 @@ function applyOne(w: Work, op: EditOp): void {
     case "set_field": {
       const target = parseFieldPath(need(op.path, "a path"));
       if (!target) throw new OpError(`"${op.path}" is not a field it can change`);
-      const out = writeField(doc, w.notes, target, need(op.value, "a value"));
+      // D687 — "remove the VO" comes back with no value: for a line or a card, that is an empty one.
+      const clears = target.kind === "shot" && (target.field === "vo" || target.field === "onScreenText");
+      const out = writeField(doc, w.notes, target, clears ? op.value ?? "" : need(op.value, "a value"));
       if ("error" in out) throw new OpError(out.error);
       w.doc = out.doc ?? doc;
       w.notes = out.notes;
@@ -70,6 +83,7 @@ function applyOne(w: Work, op: EditOp): void {
       const shots = [...doc.shots];
       shots.splice(at, 0, toShot(id, need(op.shot, "the shot"), resolver(doc), assetResolverFor(doc)));
       w.doc = withShots(doc, shots);
+      if (op.shotId && !doc.shots.some((s) => s.id === op.shotId)) w.added.set(op.shotId, id);
       w.touched.add(id);
       return;
     }
@@ -199,11 +213,11 @@ function asset(w: Work, op: AssetOp): void {
 const ADDS_FIRST = new Set<EditOp["op"]>(["add_product", "add_location"]);
 
 export function applyOps(doc: ScriptDoc, notes: ScriptNotes, ops: EditOp[], gen: OpsGen): OpsResult {
-  const w: Work = { doc, notes, taken: new Set(doc.shots.map((s) => s.id)), touched: new Set(), gen };
+  const w: Work = { doc, notes, taken: new Set(doc.shots.map((s) => s.id)), touched: new Set(), gen, added: new Map() };
   const ordered = [...ops.entries()].sort(([, a], [, b]) => Number(ADDS_FIRST.has(b.op)) - Number(ADDS_FIRST.has(a.op)));
   for (const [i, op] of ordered) {
     try {
-      applyOne(w, op);
+      applyOne(w, withAddedShots(w, op));
     } catch (e) {
       if (e instanceof OpError) return { ok: false, error: `Change ${i + 1} (${op.op}): ${e.message}.` };
       throw e;
@@ -211,10 +225,28 @@ export function applyOps(doc: ScriptDoc, notes: ScriptNotes, ops: EditOp[], gen:
   }
   // The carry rule, on the shots this edit touched only: an untouched shot stays exactly as it was.
   const shots = w.doc.shots.map((s, i) => (w.touched.has(s.id) ? carryShot(w.doc.shots, i) : s));
-  // D623 — a touched Founder-led speaking shot is long enough for its words.
-  const parsed = scriptDocSchema.safeParse(fitSpeakingLengths({ ...w.doc, shots }, w.touched));
+  // D687 — every length is kept as asked: raising one here undid the edit without a word.
+  const parsed = scriptDocSchema.safeParse({ ...w.doc, shots });
   if (!parsed.success) return { ok: false, error: `The change would break the script: ${parsed.error.issues[0]?.message ?? "invalid"}.` };
-  return { ok: true, doc: parsed.data, notes: w.notes, touchedShotIds: [...w.touched] };
+  return { ok: true, doc: parsed.data, notes: w.notes, touchedShotIds: changedShots(doc, parsed.data, w.touched, ops) };
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** D687 — of the shots an edit wrote, the ones that differ now: a shot rewritten as it was is not a
+ *  change, so it is neither counted nor shown before and after. */
+function changedShots(before: ScriptDoc, after: ScriptDoc, touched: ReadonlySet<string>, ops: EditOp[]): string[] {
+  const old = new Map(before.shots.map((s) => [s.id, s]));
+  const now = new Map(after.shots.map((s) => [s.id, s]));
+  const kept = (doc: ScriptDoc, other: ReadonlyMap<string, Shot>) => doc.shots.map((s) => s.id).filter((id) => other.has(id));
+  const reordered = !same(kept(before, now), kept(after, old));
+  const moved = new Set(ops.flatMap((o) => (o.op === "move_shot" && o.shotId ? [o.shotId] : [])));
+  return [...touched].filter((id) => !same(old.get(id), now.get(id)) || (reordered && moved.has(id)));
+}
+
+/** Whether an edit left the script and its notes exactly as they were. */
+export function changesNothing(doc: ScriptDoc, notes: ScriptNotes, r: { doc: ScriptDoc; notes: ScriptNotes }): boolean {
+  return same(scriptDocSchema.parse(doc), r.doc) && same(notes, r.notes);
 }
 
 /** The touched shots as they were and as they would be, for a before-and-after card. */

@@ -61,8 +61,8 @@ describe("the script copilot's shared instructions", () => {
     }
   });
 
-  it("is version 15", () => {
-    expect(scriptCopilotPrompt.version).toBe(17);
+  it("is version 18", () => {
+    expect(scriptCopilotPrompt.version).toBe(18);
   });
 
   // D612, D613 — the copilot asked for the post date and offered chips for the purpose and the setting,

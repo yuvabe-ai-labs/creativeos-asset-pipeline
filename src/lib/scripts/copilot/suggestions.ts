@@ -1,7 +1,7 @@
 import { nextStep } from "./brief";
 import { formatFor } from "./formats";
 import { avatarLabel } from "./avatar-label";
-import { IMPORT_REPLY_PREFIX, NARRATOR } from "./constants";
+import { DRAFT_REPLY_PREFIX, IMPORT_REPLY_PREFIX, NARRATOR } from "./constants";
 import type { CopilotAvatar, GenerateState } from "./schema";
 import type { CastMember } from "@/lib/scripts/schema";
 
@@ -83,6 +83,18 @@ export function castStillAsked(state: GenerateState): CastMember | undefined {
   return [...script.doc.cast].sort((a, b) => Number(b.isLead) - Number(a.isLead)).find((c) => !c.avatarId && c.name !== NARRATOR);
 }
 
+const CONFIRMED_PREFIX = "Yes, confirmed: ";
+
+/** D687 — the confirm chip walks the list once: from the draft or the import on, for as long as the
+ *  person keeps confirming. Once they talk about something else it stops asking under every reply;
+ *  the items stay in the list under the script, each with its tick. */
+function confirmStillAsked(state: GenerateState): boolean {
+  const users = state.messages.filter((m) => m.role === "user");
+  const last = state.messages.at(-1);
+  if (users.length === 0 || !last || last.content.startsWith(IMPORT_REPLY_PREFIX) || last.content.startsWith(DRAFT_REPLY_PREFIX)) return true;
+  return users.at(-1)!.content.startsWith(CONFIRMED_PREFIX);
+}
+
 /** `grouped` (D613): answers to the open items are showing under the reply (answer-groups.ts), so the
  *  copilot's own one-tap edits are left out; they would sit under the groups asking the same things. */
 export function suggestionsFor(state: GenerateState, opts: { grouped?: boolean } = {}): Suggestion[] {
@@ -121,7 +133,7 @@ export function suggestionsFor(state: GenerateState, opts: { grouped?: boolean }
     out.push({ label: `Choose an avatar for ${member.name}`, text: "", send: false, pick: { title: `Who plays ${member.name}?`, castId: member.id, options } });
   }
   const confirm = script.notes.confirmations.find((c) => !c.confirmed);
-  if (confirm) out.push(send(`Yes, confirmed: ${confirm.text}`, `Confirm: ${confirm.text}`));
+  if (confirm && confirmStillAsked(state)) out.push(send(`${CONFIRMED_PREFIX}${confirm.text}`, `Confirm: ${confirm.text}`));
 
   // Edits come from the copilot, written for this brand; none are fixed text.
   if (!opts.grouped) out.push(...modelChips(state, out.map((c) => c.text)));

@@ -1,4 +1,5 @@
 import { POST_DATE_ITEM_ID } from "./fill-to-final";
+import { askedBefore } from "./brief";
 import type { AnswerGroup, GenerateState, OpenItem } from "./schema";
 import { cleanSuggestions } from "./suggestions";
 
@@ -56,11 +57,12 @@ const GIVE_DATE: AnswerOption = { label: "I'll give a date", fill: "Post date: "
 /** The answers under the copilot's newest reply at Generate: the groups it stored (looking back no
  *  further than the person's last message), less any whose item has been settled since. The post
  *  date always has a way to type one, and is asked even when the copilot proposed nothing for it,
- *  when it is the first thing open. */
+ *  when it is the first thing open; once in a thread (D687). */
 export function answerGroupsFor(state: GenerateState): AnswerGroupView[] {
   const { script } = state;
   if (script.stage !== "generate" || !script.doc) return [];
   let stored: AnswerGroup[] = [];
+  const lastUser = state.messages.findLastIndex((m) => m.role === "user");
   for (let i = state.messages.length - 1; i >= 0; i--) {
     const m = state.messages[i];
     if (m.role === "user") break;
@@ -71,6 +73,6 @@ export function answerGroupsFor(state: GenerateState): AnswerGroupView[] {
   const first = state.openItems[0];
   const date = groups.find((g) => g.itemId === POST_DATE_ITEM_ID);
   if (date) date.options.push(GIVE_DATE);
-  else if (first?.id === POST_DATE_ITEM_ID) groups.unshift({ itemId: first.id, label: first.label, options: [GIVE_DATE] });
+  else if (first?.id === POST_DATE_ITEM_ID && !askedBefore(first, state.messages.slice(0, lastUser + 1))) groups.unshift({ itemId: first.id, label: first.label, options: [GIVE_DATE] });
   return groups;
 }

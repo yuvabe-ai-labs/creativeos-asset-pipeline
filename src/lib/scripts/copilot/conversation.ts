@@ -16,7 +16,7 @@ function cardLine(card: MessageCard): string {
     case "confirmation":
       return `[showed the brief card "${card.card.title}"${card.card.beats.length ? `, beats ${card.card.beats.join(" › ")}` : ""}]`;
     case "proposal":
-      return `[proposed a change to ${card.before.length} shots: ${card.status}]`;
+      return `[proposed a change to ${card.before.length} shots: ${card.status === "pending" ? "waiting for the person to accept, so NOT in the script" : card.status}]`;
     case "import":
       return `[offered to replace the draft with a pasted script (${card.summary}): ${card.status}]`;
     case "offer":

@@ -399,7 +399,7 @@ describe("pasting a whole script (paste-a-script spec)", () => {
     expect(out.patch?.brief).toMatchObject({ phase: "written", imported: true, reelNumber: 7, card: null });
     expect(out.patch?.notes?.brief).toContain("From the pasted script:");
     expect(out.result).toHaveLength(1);
-    expect(out.result[0].content).toMatch(/^Imported Reel 07 · 9 shots · 65s\./);
+    expect(out.result[0].content).toMatch(/^Imported Reel 07 · 9 shots · 50s\./);
   });
 
   it("shows the skeleton the moment the reading starts, as a first draft does (D367)", async () => {
@@ -463,7 +463,7 @@ describe("pasting a whole script over a draft (spec §3, Q1)", () => {
     expect(out.patch).toBeNull();
     expect(onDraft).not.toHaveBeenCalled();
     expect(out.result[0].content).toBe("Replace the current draft with this script? Nothing changes until you choose.");
-    expect(out.result[0].card).toMatchObject({ kind: "import", status: "pending", summary: "Reel 07 · 9 shots · 65s", replacing: `${shotSummary(doc)} and its notes` });
+    expect(out.result[0].card).toMatchObject({ kind: "import", status: "pending", summary: "Reel 07 · 9 shots · 50s", replacing: `${shotSummary(doc)} and its notes` });
   });
 
   it("a few pasted rows the detector calls an edit go to the editor, not the importer (A3)", async () => {
@@ -478,7 +478,7 @@ describe("pasting a whole script over a draft (spec §3, Q1)", () => {
 describe("acceptImport", () => {
   const built = buildImport(REEL_07_IMPORT, { paste: REEL_07_PASTE, reelNumber: 7, takenReel: null, avatars: [] });
   if ("error" in built) throw new Error(built.error);
-  const card: ImportCard = { kind: "import", status: "pending", summary: "Reel 07 · 9 shots · 65s", replacing: shotSummary(doc), doc: built.doc, notes: built.notes, reply: built.reply };
+  const card: ImportCard = { kind: "import", status: "pending", summary: "Reel 07 · 9 shots · 50s", replacing: shotSummary(doc), doc: built.doc, notes: built.notes, reply: built.reply };
 
   it("replaces the draft and its notes whole, and keeps the import's guesses open", () => {
     expect(acceptImport(script({ doc }), card)).toEqual({
