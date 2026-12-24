@@ -23,7 +23,7 @@ const cut = (s: string, n: number) => s.trim().slice(0, n).trim();
 
 type Work = {
   doc: ScriptDoc; notes: ScriptNotes; taken: Set<string>; touched: Set<string>; gen: OpsGen;
-  /** D687 — the copilot's own names for the shots this edit adds, so a later operation can use them. */
+  /** D712 — the copilot's own names for the shots this edit adds, so a later operation can use them. */
   added: Map<string, string>;
 };
 
@@ -59,7 +59,7 @@ function applyOne(w: Work, op: EditOp): void {
     case "set_field": {
       const target = parseFieldPath(need(op.path, "a path"));
       if (!target) throw new OpError(`"${op.path}" is not a field it can change`);
-      // D687 — "remove the VO" comes back with no value: for a line or a card, that is an empty one.
+      // D712 — "remove the VO" comes back with no value: for a line or a card, that is an empty one.
       const clears = target.kind === "shot" && (target.field === "vo" || target.field === "onScreenText");
       const out = writeField(doc, w.notes, target, clears ? op.value ?? "" : need(op.value, "a value"));
       if ("error" in out) throw new OpError(out.error);
@@ -225,7 +225,7 @@ export function applyOps(doc: ScriptDoc, notes: ScriptNotes, ops: EditOp[], gen:
   }
   // The carry rule, on the shots this edit touched only: an untouched shot stays exactly as it was.
   const shots = w.doc.shots.map((s, i) => (w.touched.has(s.id) ? carryShot(w.doc.shots, i) : s));
-  // D687 — every length is kept as asked: raising one here undid the edit without a word.
+  // D712 — every length is kept as asked: raising one here undid the edit without a word.
   const parsed = scriptDocSchema.safeParse({ ...w.doc, shots });
   if (!parsed.success) return { ok: false, error: `The change would break the script: ${parsed.error.issues[0]?.message ?? "invalid"}.` };
   return { ok: true, doc: parsed.data, notes: w.notes, touchedShotIds: changedShots(doc, parsed.data, w.touched, ops) };
@@ -233,7 +233,7 @@ export function applyOps(doc: ScriptDoc, notes: ScriptNotes, ops: EditOp[], gen:
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** D687 — of the shots an edit wrote, the ones that differ now: a shot rewritten as it was is not a
+/** D712 — of the shots an edit wrote, the ones that differ now: a shot rewritten as it was is not a
  *  change, so it is neither counted nor shown before and after. */
 function changedShots(before: ScriptDoc, after: ScriptDoc, touched: ReadonlySet<string>, ops: EditOp[]): string[] {
   const old = new Map(before.shots.map((s) => [s.id, s]));

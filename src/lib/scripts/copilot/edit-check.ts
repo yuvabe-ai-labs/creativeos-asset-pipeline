@@ -6,7 +6,7 @@ import type { EditOp } from "./output";
 import type { ScriptNotes } from "./schema";
 import { lineTimings, tightLines, wordsThatFit, type LineTiming } from "./speaking-length";
 
-// D687 — an edit is tried before it is shown. Models count seconds and words badly, so code adds
+// D712 — an edit is tried before it is shown. Models count seconds and words badly, so code adds
 // them up; when the edit does not do what was asked, it goes back once with what is wrong. Whatever
 // comes of that, the reply states the real length, never the model's own sum.
 

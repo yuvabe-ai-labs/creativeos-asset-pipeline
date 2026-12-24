@@ -159,7 +159,7 @@ export const editTurnSchema = z.object({
   ops: z.array(editOpSchema), reply: z.string(), suggestions: z.array(z.string()), answers: answersSchema,
   /** Only when the person asked to research or search for something: their question (D532). */
   research: z.string().nullable(),
-  /** D687 — only when this message asks for a whole-reel length: the seconds, and whether the VO is
+  /** D712 — only when this message asks for a whole-reel length: the seconds, and whether the VO is
    *  to stay as it is. Code checks the edit against it (edit-check.ts). */
   lengthAsk: z.object({ seconds: z.number(), keepVo: z.boolean() }).nullable(),
 });

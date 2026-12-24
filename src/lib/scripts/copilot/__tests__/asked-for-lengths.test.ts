@@ -14,7 +14,7 @@ import type { CopilotContext } from "../context";
 import type { EditOp } from "../output";
 import type { StructuredCall } from "../model";
 
-// D687 — a script a team worked on in production (Dec 2026): "trim it to 15 seconds" came back with
+// D712 — a script a team worked on in production (Dec 2026): "trim it to 15 seconds" came back with
 // the same lengths before and after, and "remove the VO" failed or was asked for again.
 
 const LINES = ["Humid day. Skin feels oily but still needs moisture", "Meet Peach Milk Gel Moisturiser.", "2% Pro-Ceramide. Hydrates without feeling heavy or sticky.", "Apply after every wash. Peach Milk."];

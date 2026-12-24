@@ -1,7 +1,7 @@
 import { ScriptText } from "./script-text";
 
 /** A shot's length, typed in place ("3", "3s", "3 sec"). It is one digit among grey text, so the
- *  underline always shows and the unit is part of what is clicked (D687). */
+ *  underline always shows and the unit is part of what is clicked (D712). */
 export function ScriptLengthField({ shotId, seconds }: { shotId: string; seconds: number }) {
   return (
     <span title="Click to change this shot's length" className="text-xs tabular-nums">

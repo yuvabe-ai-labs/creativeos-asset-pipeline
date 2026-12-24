@@ -11,7 +11,7 @@ const STATUS: Record<Exclude<ProposalCard["status"], "pending">, string> = {
 
 const MARK = "rounded-sm bg-primary/10 text-foreground";
 
-/** `was`: the shots before the change, on the After side, so what changed is marked (D687). */
+/** `was`: the shots before the change, on the After side, so what changed is marked (D712). */
 function ShotLines({ shots, was }: { shots: Shot[]; was?: Shot[] }) {
   if (shots.length === 0) return <p className="text-muted-foreground">(none)</p>;
   return (

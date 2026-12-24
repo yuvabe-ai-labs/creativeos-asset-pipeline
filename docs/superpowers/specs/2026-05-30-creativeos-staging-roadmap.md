@@ -10616,7 +10616,7 @@ Failures are said for what they are: the look failed (nothing changed); the look
 
 **Originated →** this entry.
 
-### D687 — The script copilot keeps the lengths it is asked for, and a VO line or on-screen text is a choice *(recorded 2026-12-23; refines D648, D623, D613)*
+### D712 — The script copilot keeps the lengths it is asked for, and a VO line or on-screen text is a choice *(recorded 2026-12-23; refines D648, D623, D613)*
 
 **Decision.**
 - An edit or a pasted script keeps every shot length as asked. Code no longer raises a speaking shot to fit its line; only a Founder-led first draft still does.

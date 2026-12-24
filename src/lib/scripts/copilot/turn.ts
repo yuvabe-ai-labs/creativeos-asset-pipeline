@@ -85,7 +85,7 @@ function baseFor(ctx: CopilotContext, format: string): CopilotBase {
   };
 }
 
-/** D687 — a rewrite that leaves everything as it was is said plainly, never claimed as done. */
+/** D712 — a rewrite that leaves everything as it was is said plainly, never claimed as done. */
 const NOTHING_CHANGED = "The script already reads that way, so nothing was changed. Tell me what you'd like different, or type it straight into the script.";
 const paragraphs = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
 
@@ -259,7 +259,7 @@ async function prepareEdit(input: TurnInput, deps: TurnDeps, base: CopilotBase, 
   const suggestions = cleanSuggestions(out.suggestions ?? []);
   const answer = (content: string, card: MessageCard | null = null, answers: AnswerGroup[] = []): Reply[] =>
     [{ content, card, suggestions, ...(answers.length ? { answers } : {}) }];
-  // D613 — only for items open once the change is made: a group never asks what is settled. D687 —
+  // D613 — only for items open once the change is made: a group never asks what is settled. D712 —
   // nor what the thread has already asked.
   const groupsFor = (open: ReturnType<typeof fillToFinal>) => cleanAnswerGroups(out.answers, open.filter((o) => !askedBefore(o, input.history)));
   return (current) => {
@@ -352,7 +352,7 @@ async function prepareVisualiseEdit(input: TurnInput, deps: TurnDeps, base: Copi
   };
 }
 
-/** `history`: the thread so far, so the line after it asks nothing twice (D687). */
+/** `history`: the thread so far, so the line after it asks nothing twice (D712). */
 export function acceptProposal(current: GenerateScript, card: ProposalCard, gen: OpsGen, history: readonly ScriptMessage[] = []): Change<{ card: ProposalCard; reply: string }> {
   if (card.status !== "pending") return { error: "That change was already settled.", status: 409 };
   if (!current.doc) return { error: "There's no draft to change.", status: 409 };
@@ -369,7 +369,7 @@ export function acceptProposal(current: GenerateScript, card: ProposalCard, gen:
   if (!r.ok) {
     return { patch: null, result: { card: { ...card, status: "stale" }, reply: "The script changed since I proposed that, so nothing was applied. Ask me again." } };
   }
-  // D687 — a card made before lengths were kept as asked can hold a change that is no change.
+  // D712 — a card made before lengths were kept as asked can hold a change that is no change.
   if (changesNothing(current.doc, current.notes, r)) {
     return { patch: null, result: { card: { ...card, status: "stale" }, reply: "The script already reads that way, so nothing was changed." } };
   }

@@ -85,7 +85,7 @@ export function castStillAsked(state: GenerateState): CastMember | undefined {
 
 const CONFIRMED_PREFIX = "Yes, confirmed: ";
 
-/** D687 — the confirm chip walks the list once: from the draft or the import on, for as long as the
+/** D712 — the confirm chip walks the list once: from the draft or the import on, for as long as the
  *  person keeps confirming. Once they talk about something else it stops asking under every reply;
  *  the items stay in the list under the script, each with its tick. */
 function confirmStillAsked(state: GenerateState): boolean {

@@ -72,7 +72,7 @@ describe("fillToFinal", () => {
     ]);
   });
 
-  it("never asks for a VO line or on-screen text: a shot or a whole reel may have none (D687)", () => {
+  it("never asks for a VO line or on-screen text: a shot or a whole reel may have none (D712)", () => {
     // s02 and s03 are one INTRO beat: s03 carries s02's line and card.
     const carried = { ...r06, shots: r06.shots.map((s) => (s.id === "s03" ? { ...s, vo: "", onScreenText: "" } : s)) };
     expect(ids(carried)).toEqual([]);

@@ -26,7 +26,7 @@ const SCENES: ImportOutput = {
 };
 
 describe("buildImport — Reel 07 (success 1–4)", () => {
-  it("keeps 9 shots with the outline's beats and its words exactly, and its timings as written (D687)", () => {
+  it("keeps 9 shots with the outline's beats and its words exactly, and its timings as written (D712)", () => {
     const { doc } = built();
     expect(doc.shots.map((s) => s.beat)).toEqual(["HOOK", "INTRO", "STORY", "STEP", "REVIEW", "BODY", "PAYOFF", "PROOF", "OUTRO"]);
     expect(doc.shots.map((s) => s.lengthSeconds)).toEqual([4, 5, 6, 6, 8, 6, 5, 5, 5]);
@@ -68,7 +68,7 @@ describe("buildImport — Reel 07 (success 1–4)", () => {
 });
 
 describe("buildImport — guesses (success 5, 10)", () => {
-  it("estimates missing lengths and asks about them, tied to their fields; the beat labels it added are said, not asked (D687)", () => {
+  it("estimates missing lengths and asks about them, tied to their fields; the beat labels it added are said, not asked (D712)", () => {
     const r = built(SCENES);
     expect(r.doc.shots.map((s) => s.lengthSeconds)).toEqual(SCENES.shots.map((s) => estimateLength(s.vo)));
     expect(r.notes.confirmations.map((c) => c.id)).toEqual(["g1"]);
@@ -187,7 +187,7 @@ describe("small pieces", () => {
   });
 });
 
-describe("buildImport — lines too long for their shots (D687)", () => {
+describe("buildImport — lines too long for their shots (D712)", () => {
   it("keeps a pasted timing too short for its line, and names the shot without asking", () => {
     const r = built();
     expect(r.reply).toContain("These lines may be too long for their shots: S2 (13 words in 5 s), S3 (16 words in 6 s) and S6 (16 words in 6 s). I kept the lengths as they are.");

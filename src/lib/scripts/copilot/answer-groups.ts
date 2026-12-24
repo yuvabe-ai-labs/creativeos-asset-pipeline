@@ -57,7 +57,7 @@ const GIVE_DATE: AnswerOption = { label: "I'll give a date", fill: "Post date: "
 /** The answers under the copilot's newest reply at Generate: the groups it stored (looking back no
  *  further than the person's last message), less any whose item has been settled since. The post
  *  date always has a way to type one, and is asked even when the copilot proposed nothing for it,
- *  when it is the first thing open; once in a thread (D687). */
+ *  when it is the first thing open; once in a thread (D712). */
 export function answerGroupsFor(state: GenerateState): AnswerGroupView[] {
   const { script } = state;
   if (script.stage !== "generate" || !script.doc) return [];

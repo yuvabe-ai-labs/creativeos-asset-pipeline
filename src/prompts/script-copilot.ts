@@ -226,7 +226,7 @@ export const scriptCopilotPrompt = {
   //    made (context.howItsMade), and each product's size and look.
   // 17 (D642): every shot with a vo says whose voice it is (voSpeaker), in the draft, the edits and
   //    the import; one talking person's unlabelled lines are theirs.
-  // 18 (D687): what the person asks for wins: no VO, no on-screen text, graphics and screens are all
+  // 18 (D712): what the person asks for wins: no VO, no on-screen text, graphics and screens are all
   //    allowed; a reel trimmed to a length has its lines trimmed to fit (lengthAsk, checked by code).
   version: 18,
   rules,

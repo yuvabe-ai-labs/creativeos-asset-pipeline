@@ -1,6 +1,6 @@
 import type { ScriptDoc } from "../schema";
 
-// D623 — how long a line takes to say. D687 — a length someone asked for is theirs: code never
+// D623 — how long a line takes to say. D712 — a length someone asked for is theirs: code never
 // changes it. It raises lengths only in a Founder-led first draft, estimates the ones a paste left
 // out, and otherwise only says which lines may not fit (`tightLines`).
 
@@ -40,7 +40,7 @@ export function neededSeconds(vo: string): number {
 /** D623 — a Founder-led first draft's shots, among `only` when given, each made long enough to say
  *  its line. A line plays over its own shot and the shots after it in the same beat that have none of
  *  their own, so those count too; what is missing goes on the line's own shot, up to
- *  MAX_SPEAKING_SECONDS. Never run on an edit or a paste (D687). */
+ *  MAX_SPEAKING_SECONDS. Never run on an edit or a paste (D712). */
 export function fitSpeakingLengths(doc: ScriptDoc, only?: ReadonlySet<string>): ScriptDoc {
   const shots = doc.shots.map((s, i) => {
     if ((only && !only.has(s.id)) || !s.vo.trim() || s.lengthSeconds >= MAX_SPEAKING_SECONDS) return s;
@@ -52,14 +52,14 @@ export function fitSpeakingLengths(doc: ScriptDoc, only?: ReadonlySet<string>): 
   return { ...doc, shots };
 }
 
-/** D687 — the most words a shot of this length holds at a natural pace. */
+/** D712 — the most words a shot of this length holds at a natural pace. */
 export function wordsThatFit(seconds: number): number {
   return Math.floor(seconds / SECONDS_PER_WORD + 1e-6);
 }
 
 export type LineTiming = { id: string; index: number; seconds: number; words: number; fits: number };
 
-/** D687 — each shot's line against the time it has: its own shot and the shots after it in the same
+/** D712 — each shot's line against the time it has: its own shot and the shots after it in the same
  *  beat that have none of their own, which a line plays over. */
 export function lineTimings(doc: ScriptDoc): LineTiming[] {
   return doc.shots.map((s, index) => {
@@ -70,7 +70,7 @@ export function lineTimings(doc: ScriptDoc): LineTiming[] {
   });
 }
 
-/** D687 — the lines with more words than their time holds, among `only` when given. Said, never fixed. */
+/** D712 — the lines with more words than their time holds, among `only` when given. Said, never fixed. */
 export function tightLines(doc: ScriptDoc, only?: ReadonlySet<string>): LineTiming[] {
   return lineTimings(doc).filter((t) => t.words > t.fits && (!only || only.has(t.id)));
 }

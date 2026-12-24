@@ -218,7 +218,7 @@ export function cardToNotes(card: ConfirmationCard): ScriptNotes {
   };
 }
 
-/** D687 — whether the copilot has already asked for this item in the thread, in words or as answers
+/** D712 — whether the copilot has already asked for this item in the thread, in words or as answers
  *  to pick from. The length's question carries the total, which moves, so it is known by its start. */
 export function askedBefore(item: OpenItem, history: readonly { role: string; content: string; answers?: AnswerGroup[] }[]): boolean {
   const said = item.id === "length" ? "The shots add up to" : item.question;
@@ -230,7 +230,7 @@ export function askedBefore(item: OpenItem, history: readonly { role: string; co
 export function openItemsLine(items: OpenItem[], grouped = false, history: readonly { role: string; content: string }[] = []): string {
   if (items.length === 0) return "Nothing is left open: it's ready to mark final.";
   if (grouped) return `${items.length} thing${items.length === 1 ? "" : "s"} to settle before it's final. Pick what fits below, or type your own.`;
-  // D687 — each thing is asked once in a thread; after that it waits in the list under the script.
+  // D712 — each thing is asked once in a thread; after that it waits in the list under the script.
   const next = items.find((i) => !askedBefore(i, history));
   if (!next) return `${items.length} thing${items.length === 1 ? " is" : "s are"} still open, listed under the script.`;
   return `${items.length} thing${items.length === 1 ? "" : "s"} to settle before it's final. ${history.some((m) => m.role === "user") ? "Next" : "First"}: ${next.question}`;

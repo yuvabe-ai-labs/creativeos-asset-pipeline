@@ -81,7 +81,7 @@ export function fillToFinal(doc: ScriptDoc | null, notes: ScriptNotes): OpenItem
     else placeholder(`cast.${c.id}.description`, `Character: ${c.name}`, c.description);
   }
 
-  // D687 — a VO line and on-screen text are choices, never gaps: a shot, a beat or a whole reel may
+  // D712 — a VO line and on-screen text are choices, never gaps: a shot, a beat or a whole reel may
   // have none, and nothing asks for them.
   doc.shots.forEach((s, i) => {
     const where = `${s.beat.trim() || "The shot"} (S${i + 1})`;

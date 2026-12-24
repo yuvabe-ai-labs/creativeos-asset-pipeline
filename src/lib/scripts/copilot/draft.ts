@@ -177,7 +177,7 @@ export function toScriptDoc(
     // D643 — none while founder-led is switched off.
     scriptType: liveScriptType(opts.scriptType),
   });
-  // D623, D687 — only a Founder-led first draft has its speaking shots raised to fit their words. Any
+  // D623, D712 — only a Founder-led first draft has its speaking shots raised to fit their words. Any
   // other draft keeps the lengths it was written with, which add up to the target.
   return opts.fitLengths && doc.scriptType === "founder-led" ? fitSpeakingLengths(doc) : doc;
 }

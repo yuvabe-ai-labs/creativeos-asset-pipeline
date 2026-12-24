@@ -1,6 +1,6 @@
 import type { Shot } from "../schema";
 
-// D687 — what differs between a shot before and after an edit, for the before-and-after card: the
+// D712 — what differs between a shot before and after an edit, for the before-and-after card: the
 // changed parts are marked, and a change the card has no line for is named.
 
 export type ShownField = "beat" | "lengthSeconds" | "visual" | "vo" | "onScreenText";

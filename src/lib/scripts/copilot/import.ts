@@ -143,7 +143,7 @@ export function buildImport(
   const shotName = (i: number) => `S${i + 1}`;
   const guesses: Guess[] = [];
   const questions: string[] = [];
-  // D687 — a pasted timing is kept as written; a line that may not fit it is only named.
+  // D712 — a pasted timing is kept as written; a line that may not fit it is only named.
   const tight = tightLines(doc).filter((t) => !untimed.includes(t.index));
 
   if (untimed.length > 0) {
@@ -160,7 +160,7 @@ export function buildImport(
   }
   if (out.guessed.beats) {
     const beats = [...new Set(doc.shots.map((s) => s.beat).filter(Boolean))];
-    // D687 — said, not asked: a label is on the page to change, and nothing waits on it.
+    // D712 — said, not asked: a label is on the page to change, and nothing waits on it.
     questions.push(`The paste had no beat labels, so I labelled the shots ${listOf(beats)}. Change any on the script.`);
   }
   // D623 — a type read from how the reel is made, not named by the paste, is used and asked about.
