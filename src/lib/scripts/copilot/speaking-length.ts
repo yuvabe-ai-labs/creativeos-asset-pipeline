@@ -1,8 +1,8 @@
 import type { ScriptDoc } from "../schema";
 
-// D623 — a Founder-led speaking shot is long enough for its words. The model counts badly (an
-// outro of 15 words came back as 5 s), so code raises it; a length is never lowered, and a shot past
-// the cap is the copilot's to split.
+// D623 — how long a line takes to say. D712 — a length someone asked for is theirs: code never
+// changes it. It raises lengths only in a Founder-led first draft, estimates the ones a paste left
+// out, and otherwise only says which lines may not fit (`tightLines`).
 
 /** Seconds a spoken word takes, from the founder reels made in production. */
 export const SECONDS_PER_WORD = 0.4;
@@ -37,25 +37,40 @@ export function neededSeconds(vo: string): number {
   return words === 0 ? 0 : Math.max(MIN_SPEAKING_SECONDS, Math.ceil(words * SECONDS_PER_WORD + LINE_LEAD_SECONDS));
 }
 
-/** D623, D642 — every script, any type: each shot with a line, among `only` when given, made long
- *  enough to say it. A line plays over its own shot and the shots after it in the same beat that
- *  have none of their own, so those count too; what is missing goes on the line's own shot, up to
- *  MAX_SPEAKING_SECONDS. A length is never lowered. `raised` names the shots made longer. */
-export function fitSpeakingLengthsReport(doc: ScriptDoc, only?: ReadonlySet<string>): { doc: ScriptDoc; raised: string[] } {
-  const shots = [...doc.shots];
-  const raised: string[] = [];
-  shots.forEach((s, i) => {
-    if ((only && !only.has(s.id)) || !s.vo.trim()) return;
+/** D623 — a Founder-led first draft's shots, among `only` when given, each made long enough to say
+ *  its line. A line plays over its own shot and the shots after it in the same beat that have none of
+ *  their own, so those count too; what is missing goes on the line's own shot, up to
+ *  MAX_SPEAKING_SECONDS. Never run on an edit or a paste (D712). */
+export function fitSpeakingLengths(doc: ScriptDoc, only?: ReadonlySet<string>): ScriptDoc {
+  const shots = doc.shots.map((s, i) => {
+    if ((only && !only.has(s.id)) || !s.vo.trim() || s.lengthSeconds >= MAX_SPEAKING_SECONDS) return s;
     let span = s.lengthSeconds;
-    for (let j = i + 1; j < shots.length && !shots[j].vo.trim() && shots[j].beat === s.beat; j++) span += shots[j].lengthSeconds;
+    for (let j = i + 1; j < doc.shots.length && !doc.shots[j].vo.trim() && doc.shots[j].beat === s.beat; j++) span += doc.shots[j].lengthSeconds;
     const missing = neededSeconds(s.vo) - span;
-    if (missing <= 0 || s.lengthSeconds >= MAX_SPEAKING_SECONDS) return;
-    shots[i] = { ...s, lengthSeconds: Math.min(MAX_SPEAKING_SECONDS, s.lengthSeconds + missing) };
-    raised.push(s.id);
+    return missing > 0 ? { ...s, lengthSeconds: Math.min(MAX_SPEAKING_SECONDS, s.lengthSeconds + missing) } : s;
   });
-  return raised.length ? { doc: { ...doc, shots }, raised } : { doc, raised };
+  return { ...doc, shots };
 }
 
-export function fitSpeakingLengths(doc: ScriptDoc, only?: ReadonlySet<string>): ScriptDoc {
-  return fitSpeakingLengthsReport(doc, only).doc;
+/** D712 — the most words a shot of this length holds at a natural pace. */
+export function wordsThatFit(seconds: number): number {
+  return Math.floor(seconds / SECONDS_PER_WORD + 1e-6);
+}
+
+export type LineTiming = { id: string; index: number; seconds: number; words: number; fits: number };
+
+/** D712 — each shot's line against the time it has: its own shot and the shots after it in the same
+ *  beat that have none of their own, which a line plays over. */
+export function lineTimings(doc: ScriptDoc): LineTiming[] {
+  return doc.shots.map((s, index) => {
+    let seconds = s.lengthSeconds;
+    if (s.vo.trim()) for (let j = index + 1; j < doc.shots.length && !doc.shots[j].vo.trim() && doc.shots[j].beat === s.beat; j++) seconds += doc.shots[j].lengthSeconds;
+    seconds = Math.round(seconds * 10) / 10;
+    return { id: s.id, index, seconds, words: spokenWords(s.vo), fits: wordsThatFit(seconds) };
+  });
+}
+
+/** D712 — the lines with more words than their time holds, among `only` when given. Said, never fixed. */
+export function tightLines(doc: ScriptDoc, only?: ReadonlySet<string>): LineTiming[] {
+  return lineTimings(doc).filter((t) => t.words > t.fits && (!only || only.has(t.id)));
 }

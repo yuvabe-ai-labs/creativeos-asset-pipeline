@@ -11364,3 +11364,19 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Rejected.** A table of its own for clips (a second clip state and a second stuck-clip rule beside the canvas's). A hidden canvas per reel (reverses D665; hidden canvases would have to be kept out of every list, count, lock and autosave).
 
 **Originated →** `2026-12-22-template-reels-make-it-design.md`; plan `2026-12-22-template-reels-4-make-it.md`, Task 1.
+
+### D712 — The script copilot keeps the lengths it is asked for, and a VO line or on-screen text is a choice *(recorded 2026-12-23; refines D648, D623, D613)*
+
+**Decision.**
+- An edit or a pasted script keeps every shot length as asked. Code no longer raises a speaking shot to fit its line; only a Founder-led first draft still does.
+- Before an edit is applied, code checks it (`copilot/edit-check.ts`): a failed operation, a total that misses the length asked for, or a line too long for its shot goes back to the writer **once**. When the person asks for a shorter script, the VO is shortened to fit unless they said to keep it. A total that is still wrong is stated by code in the reply.
+- VO and on-screen text can be empty on any beat, can be removed, and are never asked for by the open items. Graphics, text cards, logos, end cards, screens and music-only shots are allowed. Compliance and the claims, numbers and testimonials rule still win over the person's ask.
+- Only shots that differ are on a before-and-after card, with the changed parts marked. An edit that changes nothing says so and shows no card.
+- An open item is asked once, then counted; the list is under the script. Beat labels read from a paste are stated, not asked.
+- A shot's length is typed as "3", "3s" or "3 sec", at Generate and at Visualise. A script holds 20 products and 12 locations (was 8 and 6).
+
+**Why.** The raise ran after the copilot had written its reply, so it said "trimmed" while the script stayed the same. In production 45 of 88 length-setting cards were overruled after D648, and 0 of 152 before it. Five VO shots could not go under 25 s.
+
+**Rejected.** Lowering the 5 s minimum: any minimum applied after the reply can still contradict it. Raising lengths and explaining it in the reply: the person asked for a length and must get it. Correcting in a loop until it fits: each try is a paid writer call.
+
+**Originated →** this entry.

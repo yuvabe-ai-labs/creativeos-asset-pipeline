@@ -1,6 +1,6 @@
 import { reelLabel } from "../utils";
 import type { Extraction } from "./output";
-import type { Angle, Brief, ConfirmationCard, CopilotAvatar, OpenItem, Piece, ScriptNotes } from "./schema";
+import type { AnswerGroup, Angle, Brief, ConfirmationCard, CopilotAvatar, OpenItem, Piece, ScriptNotes } from "./schema";
 
 // Spec 2 §5 / interaction model §3.0 — the four pieces, asked in a fixed order, skipping anything
 // already given; any or all can be skipped and the copilot proposes them. The code decides the next
@@ -218,10 +218,20 @@ export function cardToNotes(card: ConfirmationCard): ScriptNotes {
   };
 }
 
+/** D712 — whether the copilot has already asked for this item in the thread, in words or as answers
+ *  to pick from. The length's question carries the total, which moves, so it is known by its start. */
+export function askedBefore(item: OpenItem, history: readonly { role: string; content: string; answers?: AnswerGroup[] }[]): boolean {
+  const said = item.id === "length" ? "The shots add up to" : item.question;
+  return history.some((m) => m.role === "assistant" && (m.content.includes(said) || (m.answers ?? []).some((a) => a.itemId === item.id)));
+}
+
 /** `grouped` (D613): answers to pick from sit under the reply, so the line points at them and names
  *  no single item. */
-export function openItemsLine(items: OpenItem[], grouped = false): string {
+export function openItemsLine(items: OpenItem[], grouped = false, history: readonly { role: string; content: string }[] = []): string {
   if (items.length === 0) return "Nothing is left open: it's ready to mark final.";
   if (grouped) return `${items.length} thing${items.length === 1 ? "" : "s"} to settle before it's final. Pick what fits below, or type your own.`;
-  return `${items.length} thing${items.length === 1 ? "" : "s"} to settle before it's final. First: ${items[0].question}`;
+  // D712 — each thing is asked once in a thread; after that it waits in the list under the script.
+  const next = items.find((i) => !askedBefore(i, history));
+  if (!next) return `${items.length} thing${items.length === 1 ? " is" : "s are"} still open, listed under the script.`;
+  return `${items.length} thing${items.length === 1 ? "" : "s"} to settle before it's final. ${history.some((m) => m.role === "user") ? "Next" : "First"}: ${next.question}`;
 }

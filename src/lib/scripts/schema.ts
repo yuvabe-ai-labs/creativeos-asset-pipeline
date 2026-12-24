@@ -51,9 +51,9 @@ export const castMemberSchema = z.object({
 });
 
 /** D446 — the caps on a script's own products and locations. */
-export const MAX_PRODUCTS = 8;
+export const MAX_PRODUCTS = 20;
 export const MAX_PRODUCT_IMAGES = 6;
-export const MAX_LOCATIONS = 6;
+export const MAX_LOCATIONS = 12;
 
 /** A picture a script holds for a product or a location. */
 export const scriptImageSchema = z.object({

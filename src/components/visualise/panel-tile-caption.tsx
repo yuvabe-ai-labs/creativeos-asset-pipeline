@@ -1,6 +1,7 @@
 "use client";
 
 import { useScriptEdit } from "@/components/scripts/script-edit-context";
+import { ScriptLengthField } from "@/components/scripts/script-length-field";
 import { ScriptText } from "@/components/scripts/script-text";
 import { spokenLine } from "@/lib/scripts/utils";
 
@@ -8,11 +9,13 @@ import { spokenLine } from "@/lib/scripts/utils";
 // the number, beat and time, then the action, then the spoken line. Shared by the team's tile
 // and the client's. D489 — with `shotId` under a ScriptEditProvider (the team's board at
 // Visualise) the beat, action and line are typed in place; otherwise they are plain text.
-export function PanelTileCaption({ shotId, label, beat, time, visual, vo }: {
+export function PanelTileCaption({ shotId, label, beat, time, seconds, visual, vo }: {
   shotId?: string;
   label: string;
   beat: string;
   time: string;
+  /** The shot's length, typed in place where the caption is editable. */
+  seconds?: number;
   visual: string;
   vo: string;
 }) {
@@ -27,7 +30,10 @@ export function PanelTileCaption({ shotId, label, beat, time, visual, vo }: {
             ? <span className="min-w-0 text-eyebrow"><ScriptText path={field("beat")} value={beat} multiline={false} placeholder="Add a beat" /></span>
             : beat && <span className="truncate text-eyebrow">{beat}</span>}
         </span>
-        <span className="shrink-0 tabular-nums text-muted-foreground">{time}</span>
+        <span className="flex shrink-0 items-baseline gap-1.5 tabular-nums text-muted-foreground">
+          {time}
+          {editing && seconds !== undefined && <ScriptLengthField shotId={shotId} seconds={seconds} />}
+        </span>
       </span>
       {/* Written in full, never clamped: the shot and its line are what the reviewer is here to
           read, and an ellipsis hid the half they needed. */}
