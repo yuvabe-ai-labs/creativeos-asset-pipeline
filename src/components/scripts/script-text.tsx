@@ -16,12 +16,14 @@ type Props = {
   /** Opens straight into typing (the "Add a watch-out" slot). */
   initiallyEditing?: boolean;
   onDone?: () => void;
+  /** False for a value with no words to rewrite (a length): selecting it offers no AI edit. */
+  rewritable?: boolean;
 };
 
 /** One script field. Plain text unless a ScriptEditProvider is above it (spec 2 §9: typing, and the
  *  selection that starts an inline AI edit). The display is a focusable span, not a Button, because
  *  text inside a button cannot be selected, and selecting text is how an inline edit starts. */
-export function ScriptText({ path, value, multiline = true, placeholder = "Add…", className, initiallyEditing = false, onDone }: Props) {
+export function ScriptText({ path, value, multiline = true, placeholder = "Add…", className, initiallyEditing = false, onDone, rewritable = true }: Props) {
   const edit = useScriptEdit();
   const [editing, setEditing] = useState(initiallyEditing);
   const [draft, setDraft] = useState(value);
@@ -59,7 +61,7 @@ export function ScriptText({ path, value, multiline = true, placeholder = "Add�
       role="button"
       tabIndex={0}
       // Only real text is selectable for an inline edit; a placeholder never is.
-      data-script-path={empty ? undefined : path}
+      data-script-path={empty || !rewritable ? undefined : path}
       onMouseUp={() => {
         // A plain click starts typing; a drag-selection is left for the inline AI prompt.
         if (window.getSelection()?.isCollapsed ?? true) start();

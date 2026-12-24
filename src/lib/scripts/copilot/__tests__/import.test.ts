@@ -26,11 +26,10 @@ const SCENES: ImportOutput = {
 };
 
 describe("buildImport — Reel 07 (success 1–4)", () => {
-  it("keeps 9 shots with the outline's beats and its words exactly, each long enough for its line (D642)", () => {
+  it("keeps 9 shots with the outline's beats and its words exactly, and its timings as written (D712)", () => {
     const { doc } = built();
     expect(doc.shots.map((s) => s.beat)).toEqual(["HOOK", "INTRO", "STORY", "STEP", "REVIEW", "BODY", "PAYOFF", "PROOF", "OUTRO"]);
-    // The outline's 4, 5, 6, 6, 8, 6, 5, 5, 5, each raised to what its line takes to say.
-    expect(doc.shots.map((s) => s.lengthSeconds)).toEqual([6, 7, 8, 8, 8, 8, 7, 7, 6]);
+    expect(doc.shots.map((s) => s.lengthSeconds)).toEqual([4, 5, 6, 6, 8, 6, 5, 5, 5]);
     expect(doc.shots[0].vo).toBe("Okay, breakfast. I've got eight minutes before my stand-up.");
   });
 
@@ -57,11 +56,10 @@ describe("buildImport — Reel 07 (success 1–4)", () => {
   it("opens the reply with what it imported, asks who plays Rhea, and ends on the open items", () => {
     const r = built();
     const paragraphs = r.reply.split("\n\n");
-    expect(paragraphs[0]).toMatch(/^Imported Reel 07 · 9 shots · 65s\./);
+    expect(paragraphs[0]).toMatch(/^Imported Reel 07 · 9 shots · 50s\./);
     expect(paragraphs).toContain("Who plays Rhea? Pick an avatar below, or keep Rhea in words for now.");
-    // D642 — the lengthened shots and the reel's new length are open too.
-    expect(paragraphs.at(-1)).toMatch(/^3 things to settle before it's final\. First: Replace \[real review, verbatim\] in REVIEW \(S5\)\./);
-    expect(r.notes.confirmations.map((c) => c.text)).toEqual([expect.stringContaining("too short to say their lines")]);
+    expect(paragraphs.at(-1)).toMatch(/^1 thing to settle before it's final\. First: Replace \[real review, verbatim\] in REVIEW \(S5\)\./);
+    expect(r.notes.confirmations).toEqual([]);
   });
 
   it("asks nothing about avatars when the client has none", () => {
@@ -70,20 +68,19 @@ describe("buildImport — Reel 07 (success 1–4)", () => {
 });
 
 describe("buildImport — guesses (success 5, 10)", () => {
-  it("estimates missing lengths and asks about them and the beat labels, each an open item tied to its fields", () => {
+  it("estimates missing lengths and asks about them, tied to their fields; the beat labels it added are said, not asked (D712)", () => {
     const r = built(SCENES);
     expect(r.doc.shots.map((s) => s.lengthSeconds)).toEqual(SCENES.shots.map((s) => estimateLength(s.vo)));
-    expect(r.notes.confirmations.map((c) => c.id)).toEqual(["g1", "g2"]);
+    expect(r.notes.confirmations.map((c) => c.id)).toEqual(["g1"]);
     expect(r.notes.confirmations[0].paths).toEqual(r.doc.shots.map((s) => `shots.${s.id}.lengthSeconds`));
-    expect(r.notes.confirmations[1].paths).toEqual(r.doc.shots.map((s) => `shots.${s.id}.beat`));
     expect(r.reply).toContain("Keep the timings I estimated? There were none in the paste");
-    expect(r.reply).toContain("Are the beat labels right? The paste had none, so I labelled the shots HOOK, INTRO and STORY.");
+    expect(r.reply).toContain("The paste had no beat labels, so I labelled the shots HOOK, INTRO and STORY. Change any on the script.");
   });
 
   it("estimates only the untimed shots when some rows have timings (Review Focus 5)", () => {
     const mixed: ImportOutput = { ...REEL_07_IMPORT, shots: REEL_07_IMPORT.shots.map((s, i) => (i === 2 || i === 6 ? { ...s, lengthSeconds: 0 } : s)) };
     const r = built(mixed);
-    expect(r.doc.shots[0].lengthSeconds).toBe(6);
+    expect(r.doc.shots[0].lengthSeconds).toBe(4);
     expect(r.notes.confirmations[0]).toMatchObject({ text: "S3 and S7 had no timing, so their lengths were estimated from the VO.", paths: [`shots.${r.doc.shots[2].id}.lengthSeconds`, `shots.${r.doc.shots[6].id}.lengthSeconds`] });
     expect(r.reply).toContain("Keep the timings I estimated for S3 and S7?");
   });
@@ -168,7 +165,7 @@ describe("resolveReelNumber (spec §5.3)", () => {
     expect(resolveReelNumber(null, [libraryScript("a", 3)], "me", null)).toEqual({ reelNumber: 4, taken: null });
   });
   it("says so in the reply when the number was taken (success 9)", () => {
-    expect(built(REEL_07_IMPORT, { reelNumber: 9, takenReel: 7 }).reply).toMatch(/^Imported Reel 09 · 9 shots · 65s\. Reel 07 is taken, so this is Reel 09\./);
+    expect(built(REEL_07_IMPORT, { reelNumber: 9, takenReel: 7 }).reply).toMatch(/^Imported Reel 09 · 9 shots · 50s\. Reel 07 is taken, so this is Reel 09\./);
   });
 });
 
@@ -180,7 +177,7 @@ describe("small pieces", () => {
     expect(estimateLength("word ".repeat(60))).toBe(10);
   });
   it("sums up an import as reel, shots and length", () => {
-    expect(importSummary(built().doc)).toBe("Reel 07 · 9 shots · 65s");
+    expect(importSummary(built().doc)).toBe("Reel 07 · 9 shots · 50s");
   });
   it("only sends long, many-line messages to the script check", () => {
     expect(mightBeScript("Make the hook punchier")).toBe(false);
@@ -190,12 +187,10 @@ describe("small pieces", () => {
   });
 });
 
-describe("buildImport — lines too long for their shots (D642)", () => {
-  it("lengthens a pasted timing too short to say its line, and says which shots", () => {
+describe("buildImport — lines too long for their shots (D712)", () => {
+  it("keeps a pasted timing too short for its line, and names the shot without asking", () => {
     const r = built();
-    const note = r.notes.confirmations.find((c) => c.text.includes("too short to say"));
-    expect(note?.text).toMatch(/^S1, S2, .* were too short to say their lines, so they were lengthened\.$/);
-    expect(note?.paths).toContain(`shots.${r.doc.shots[0].id}.lengthSeconds`);
+    expect(r.reply).toContain("These lines may be too long for their shots: S2 (13 words in 5 s), S3 (16 words in 6 s) and S6 (16 words in 6 s). I kept the lengths as they are.");
   });
 });
 

@@ -118,7 +118,7 @@ describe("the copilot's turn at Visualise", () => {
     if (card?.kind !== "proposal") throw new Error("no card");
     const accepted = acceptProposal(atVisualise, card, { newShotId: () => "new9", avatarIds: new Set() });
     if ("error" in accepted) throw new Error(accepted.error);
-    expect(accepted.result.reply).toBe("Applied: Added a closing shot.");
+    expect(accepted.result.reply).toBe("Applied: Added a closing shot.\n\nThe shots add up to 55 s.");
   });
 
   // Final review, Important 4 — the page's rule for casting holds for the copilot too.

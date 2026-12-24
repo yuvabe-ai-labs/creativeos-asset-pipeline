@@ -72,11 +72,11 @@ describe("fillToFinal", () => {
     ]);
   });
 
-  it("needs a VO line and a card on each beat's first shot, but not on its split shots", () => {
+  it("never asks for a VO line or on-screen text: a shot or a whole reel may have none (D712)", () => {
     // s02 and s03 are one INTRO beat: s03 carries s02's line and card.
     const carried = { ...r06, shots: r06.shots.map((s) => (s.id === "s03" ? { ...s, vo: "", onScreenText: "" } : s)) };
     expect(ids(carried)).toEqual([]);
-    const missing = { ...r06, shots: r06.shots.map((s) => (s.id === "s02" ? { ...s, vo: "", onScreenText: "" } : s)) };
-    expect(ids(missing)).toEqual(["shots.s02.vo", "shots.s02.onScreenText"]);
+    const silent = { ...r06, shots: r06.shots.map((s) => ({ ...s, vo: "", onScreenText: "" })) };
+    expect(ids(silent)).toEqual([]);
   });
 });

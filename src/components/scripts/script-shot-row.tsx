@@ -4,6 +4,7 @@ import { shotAnchor } from "@/lib/scripts/anchors";
 import type { CastMember, ScriptDoc } from "@/lib/scripts/schema";
 import { formatRange, type TimedShot } from "@/lib/scripts/timeline";
 import { useScriptEdit } from "./script-edit-context";
+import { ScriptLengthField } from "./script-length-field";
 import { ScriptText } from "./script-text";
 import { ScriptShotAssets } from "./script-shot-assets";
 
@@ -92,7 +93,7 @@ export function ScriptShotRow({ timed, cast, assets, compact = false, aside, sta
         {editing && (
           <>
             <ScriptText path={`shots.${shot.id}.beat`} value={shot.beat} multiline={false} placeholder="Beat" className="text-xs uppercase tracking-wide" />
-            <span className="text-xs"><ScriptText path={`shots.${shot.id}.lengthSeconds`} value={String(shot.lengthSeconds)} multiline={false} />s</span>
+            <ScriptLengthField shotId={shot.id} seconds={shot.lengthSeconds} />
           </>
         )}
       </span>
