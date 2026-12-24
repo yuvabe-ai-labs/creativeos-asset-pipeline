@@ -10616,6 +10616,755 @@ Failures are said for what they are: the look failed (nothing changed); the look
 
 **Originated →** this entry.
 
+### D652 — A script can start from a template: a guided sequence, no conversation; physical products, Skin first *(recorded 2026-12-09)*
+
+**Decision.** The Scripts page gets a second way in next to New script: **From a template**. It is a guided sequence (product → concept and ideas → assets → rough boards → Make it), not a chat; the script is written in one go from what the sequence collects, and the result is an ordinary script. It covers physical products, one category at a time, Skin first; services and B2B are out. It waits for market research approval like New script. Spec: [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md).
+
+**Why.** Reels should go from a product to composites in one sitting, many times over, keeping the script and board that set the product apart from one-pass generators. Production (2026-12-09): ~12 of 49 scripts already target ≤25 s; a script has ~1 product, ~1 location; 2 of 683 pictures are reused across canvases; storyboard → composites is done by hand.
+
+**Rejected.** Template mode inside the script copilot (a chat where a form is faster). Template straight to the canvas (drops the script and board, the product's edge). Services and B2B in V1 (no product to hold, no product pictures).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §11.
+
+### D653 — A product has a card: its category's scaffold of fixed fields and variables, filled by the app, checked by a person, saved to the brand *(recorded 2026-12-09)*
+
+**Decision.** The person uploads the product's real pictures (or picks a saved product). The app works out the category and fills the category's scaffold from the pictures, the brand KB and the website, each answer showing its source; it never asks questions. The person confirms, edits and types what was not found. Each field is **fixed** (true in every reel: what it is, ingredient, can't claim, where to buy) or a **variable** holding several values (concern, skin type, moment of use, visible on camera, who). The card is saved to the brand and reused; editing it changes only later reels. Products are never generated.
+
+**Why.** Products today are a name and a picture, and every script rewrites the description. A fixed scaffold per category gives consistent, relevant ideas (the team's craft in the questions); variables are what make ideas differ.
+
+**Rejected.** The copilot working out per product which questions to ask (inconsistent between products). A conversation to fill the card (the person checks a filled card faster).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §4.
+
+### D654 — Concepts are curated example clips; ideas are a concept with the card's variables moved, up to 3 at a time *(recorded 2026-12-09)*
+
+**Decision.** Each category offers concepts: a one-line idea, an example clip (made with any product, curated by the platform team; not a preview), its length, beats, kinds of shot, and who is on screen (person, hands only, nobody). Only concepts that suit the product type are shown. After a concept is picked the app shows about five idea lines, each one combination of the card's variable values, chosen to differ most; nonsense combinations are dropped and every line uses only card values. The person ticks up to 3; each becomes its own reel. An idea's values suggest its avatar and location.
+
+**Why.** "Many ideas that produce quick content" without inventing facts. Checked against DermDoc's two approved scripts: both come out as Night routine and Product hero.
+
+**Rejected.** Previews made with the client's product (a paid video per concept before any choice; video is 85% of spend). One reel per run (too slow for volume). Ideas across every concept at once (the clip library stops being the way in).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5.
+
+### D655 — A template reel's assets are made before its board: one avatar, one location in two angles, the product; saved first, then upload or generate *(recorded 2026-12-09)*
+
+**Decision.** Per idea: an avatar (also for hands-only concepts, for the hands), one location as two angles, and the card's product pictures (plus the brand logo for lockups). For avatar and location: a saved one of the brand, upload, or generate; anything new is saved to the brand. The person checks them before the board is drawn. Changing one opens the script page's picture picker (D446) with a third tab, **Generate**: a prompt filled from the idea and the brand KB, a row of reference pictures (from Saved or uploaded), the cost, then the asset saved to the brand.
+
+**Why.** A reel happens in one place and the camera moves; every panel built from the same three pieces keeps faces and rooms consistent (the Toyota canvas fed 27 nodes from three copies of one sheet). Saving to the brand builds the client kit as people work.
+
+**Rejected.** Always fresh assets (pays again, nothing accumulates). Product-only for hands concepts (skin tone drifts between panels).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §6.
+
+### D656 — Make it on a rough sketch board approves the script automatically, lands it on the canvas and starts its composites *(recorded 2026-12-09; refines D454, D372, D373, D385, D346)*
+
+**Decision.** Each idea gets a rough board in the house sketch style with shot text and voiceover under each panel. **Make it** shows the composites' count and total cost, then marks the script approved, recorded as the team member's approval from a template; there is no client approval for a template reel. The hand-off is fully automatic: canvas created, script and storyboard laid out, each panel a Composite with the sketch as v1, and each Composite starts its full-quality next version with the reel's product, avatar and location attached, within the credit cap. Only template reels do this; ordinary scripts keep D454 (the operator wires references).
+
+**Why.** One sitting from product to composites. Marking the script approved keeps every later step that expects an approved script working unchanged. A template reel has exactly one person, product and place, so wiring is unambiguous.
+
+**Rejected.** Client approval on the share link (days later, and the hand-off would have to run with no browser). A full-quality storyboard before composites (an extra approval, each panel paid twice). Photo-like rough boards (judged as final). Auto-starting composites for every approved script (ordinary scripts have several people and places).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §7, §8.
+
+### D657 — Categories, scaffolds and concepts are edited in a minimal Templates admin *(recorded 2026-12-09)*
+
+**Decision.** A Templates section in `/admin`, super admins only: categories (each can be off while set up), each category's scaffold fields (name, hint, fixed or variable, order) and product types, and its concepts (idea, clip upload, product types, who is on screen, length, beats with shot kinds). A concept can be on before its clip exists and shows its one-line idea instead. Changes affect only what is made after them. Skin's scaffold and six concepts are seeded.
+
+**Why.** The scaffolds and concepts are the team's craft and will be tuned often; editing them should not need a deploy.
+
+**Rejected.** Scaffolds and concepts in a code file (each change needs a developer; clips need storage anyway).
+
+**Tables.** A category is a platform-wide entity with its own lifecycle (on, off), like `ai_models`, so it is a table with no `org_id`. Its fields are an ordered list saved together, so they are one jsonb array; each has a stable `key` that products store answers under and concepts refer to. Concepts are rows of their own: each is turned on and off, has a clip, and is edited on its own. A draft read from a video is not a table: it is the result of a `background_jobs` row, and becomes a concept only when saved (D658).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §9.
+
+### D658 — A concept is drafted from one video, checked by a person; every variable it uses can change *(recorded 2026-12-15; refines D654, D657)*
+
+**Decision.** A concept is made from one example video. In the Templates admin the platform team uploads the video; a video model watches it in the background and drafts the whole concept: name, one-line idea, length, who is on screen, voice or music only, each beat with its place in the video, kind of shot and the variables it draws on, and each of the category's variables the video uses with the value it shows. A person corrects and saves the draft; nothing is saved before that, and a failed reading leaves the form to fill by hand. The video becomes the concept's example clip. A concept lists only the variables it uses; ideas change every one of them to the product's own values, and none is held to the video's value. Gemini watches the video first (the app already holds its key for Veo; Google documents structured output for video input); Twelve Labs (Pegasus) is the fallback provider.
+
+**Why.** Writing a concept from a blank page (beats, shots, which details vary) is the step the platform team would find hardest; checking a draft is quick. With every variable free to change, one video is enough: the judgement a single video cannot show (which values define the format) is no longer needed.
+
+**Rejected.** A shot-and-label detector such as Google Video Intelligence (shots, objects, speech and text, but no format, moment or audience). Concepts written by hand only (the original D654; kept as the fallback). Several videos per concept so the app infers which values stay fixed (unnecessary once every variable can change). Locking a variable to its video's value (may come later if ideas drift).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9.
+
+### D659 — Categories and concepts are a one-time setup in the admin; team members only use them *(recorded 2026-12-15; refines D657, D658)*
+
+**Decision.** A category, its variables and its concepts are all set up in `/admin` by a super admin, in practice the designer given that access. Team members making reels choose from the concepts that exist and do not add or change them, for now. Categories, concepts, example clips and ideas are seen only by the team that makes reels; a brand's own people see the finished reel through the review link and nothing else.
+
+**Why.** Setup is done once per category and shapes every reel made from it. Concepts added by whoever is making a reel would grow the list without a check on quality.
+
+**Rejected.** Any team member adding a concept from a video outside `/admin` (considered 2026-12-15; new concepts would be created reel by reel). A separate lead-designer role (super admin already covers it). Drafting a category's variables from sample videos now (kept for the second category; Skin is seeded).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §2, §9.
+
+### D660 — A category's fields are proposed from sample reels, as a second phase *(recorded 2026-12-15; refines D657, D659)*
+
+**Decision.** Setting up a new category includes the app proposing its fields from several sample reels: what stays the same becomes a fixed detail, what differs from reel to reel becomes a variable. The super admin checks and saves; nothing is saved before that. Each sample reel can then be drafted into a first concept (D658). It is built in two phases: phase 1 has fields typed in by hand with Skin seeded; phase 2 adds the proposal.
+
+**Why.** Deciding what a category asks is as hard to do from a blank page as writing a concept, and it shapes every reel in the category. Phase 1 is useful alone because Skin's fields exist, and it proves the video reading on one reel before it is asked to compare several.
+
+**Rejected.** Leaving it as an idea for later (it would be designed around instead of designed in). Building it in phase 1 (Skin does not need it, and the single-reel reading is unproven on real reels). Proposing variables from one reel (one reel cannot show what varies).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §2, §9.
+
+### D661 — A concept's video is read by Gemini, on cuts the app measures itself *(recorded 2026-12-16; refines D658)*
+
+**Decision.** The model that watches a concept's video is Gemini, the provider the app already uses. Twelve Labs (Pegasus), named in D658 as the fallback, is not adopted. The reading has two parts: the app measures the video's length and the seconds where the picture cuts, and the model, told both, describes each shot. A beat starts at 0 or on a measured cut, and there is at most one beat per shot. A beat's label comes from a fixed list: HOOK, INTRO, STORY, STEP, BODY, PAYOFF, OUTRO. "On screen" is a person when any person is visible, including from behind; hands only when only hands or arms appear; nobody otherwise. Which Gemini model reads the video is not decided.
+
+**Why.** A test on 2026-12-16 sent the same reels and instructions to two Gemini models and to Twelve Labs. All three returned a complete draft; Twelve Labs was no more accurate and 7 to 17 seconds slower, and would add a provider and a key. Left alone, every model merged shots or drifted on times, and one placed three beats in a clip with no cuts; with the length and cuts supplied, all three put every beat on the exact cut. Models also invented beat labels until given a list, and disagreed on who is on screen until given a rule. The evidence is small (two videos, one skin reel), so the spec lists what it does not settle.
+
+**Rejected.** Twelve Labs as the reader or the fallback (no gain in accuracy, slower, a second provider). Asking the model for the cuts (it merges shots and invents beats). Free-text beat labels (every draft names its parts differently). Counting a person as on screen only when the face shows (Cyril: a person seen from behind is a person).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §9, §11, §12.
+
+### D662 — Make it ends a template reel as a finished clip or on the canvas, picked per reel *(recorded 2026-12-16; refines D656; replaced by D665)*
+
+**Decision.** The template flow has one set of steps and two endings. Make it shows both with their costs, and the person picks one for each reel. Finished clip: the app makes the clip from the board's shots (one 15 s generation, or 2 × 8 s joined on a time jump), and a Review step approves it or makes it again. On the canvas: the script lands on the canvas and every composite starts, as D656. The script is approved automatically either way. Open: the length of a template reel, where an approved clip goes, the voice across two generations, a logo end card.
+
+**Why.** The clip ending was drawn as a separate variation, but its first four steps were the same screens. One flow keeps both uses: many quick reels with almost no edits, and reels that deserve work by hand.
+
+**Rejected.** Two separate flows (the same four steps kept twice). Always a clip (drops the canvas, where a reel is reworked by hand). Always a clip first, with the canvas as a rescue from Review (pays for a clip even when the person already knows they want to work by hand).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §8, §12.
+
+### D663 — Every template reel is about 20 s *(recorded 2026-12-16; refines D654 and D662)*
+
+**Decision.** A reel made from a template is written at about 20 s, whatever its concept. A concept's example clip keeps its own video's length. As a finished clip it is one generation of about 20 s, or two joined on a time jump (the mockups show 12 s + 8 s).
+
+**Why.** Cyril's call. The spec said 20–25 s and the mockups 15–16 s; at 15–16 s a concept's six beats did not fit, so ideas were silently dropping beats. Seedance 2.5, already in the app, makes up to 30 s in one generation.
+
+**Rejected.** 15–16 s (loses beats). 20–25 s (longer than needed, and loose enough that the two endings were drawn differently). A length per concept (the reel would change length with the video someone happened to upload).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §7, §8, §12, §13.
+
+### D664 — Template reels are kept in a Reels list, under their brand and across brands on the home page *(recorded 2026-12-16; refines D654 and D662)*
+
+**Decision.** Every ticked idea becomes a saved reel straight away, with its own state. The Reels list groups reels by who they wait for: needs you, the app is working, done. It belongs to a brand (a tab next to Scripts), and the home page shows the same list for every brand the person can open (a tab next to Recent). Opening a reel goes to the step it is waiting at. Make it is still pressed on the board.
+
+**Why.** The flow held a person on one run of up to three reels until it ended, with no way back to a half-done one. Cyril wants about 100 reels a month, under each brand but also in one place, to step into the work quickly as Recent does.
+
+**Rejected.** A list per brand only (a person on several brands would check each one). One list across brands only (a brand's work would not be found in the brand). Grouping by step (the useful question is what needs a person). A list that can start paid work in bulk (Make it would lose the board as its gate).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §12, §13.
+
+### D665 — Make it makes a template reel's clip, and that is the end *(recorded 2026-12-16; replaces D662, and D656's canvas hand-off)*
+
+**Decision.** Pressing Make it on a rough board makes that reel's clip: one generation of about 20 s, or two joined on a time jump. When the clip is made the reel is done and sits under Done in the Reels list. A template reel is never sent to the canvas, and there is no Review step after the clip. The cost is shown before Make it spends, and pressing it is the only approval.
+
+**Why.** Cyril's call, the same day as D662: every reel has to be made, so an ending that produces no reel is not an ending, and a review step after the clip is not wanted. One ending is also less to build before the question that matters can be answered: can a video be made from a template instead of a script.
+
+**Rejected.** Two endings picked per reel (D662). The canvas alone (D656): it leaves the video to be made by hand. Keeping Review after the clip.
+
+**Open.** Whether one generation holds the product, the face and the room across the board's shots is untested, and there is now no canvas route to fall back on. Making a clip again has no button without Review. Where a made clip goes after the Reels list.
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §8, §12, §13.
+
+### D666 — A made template reel is sent for client review, or made again after redrawing its board or a shot *(recorded 2026-12-16; refines D665)*
+
+**Decision.** A made reel has two actions. Send for client review puts its clip on the brand's existing client review link (D310). Make it again opens the reel's board, where the person can redraw one shot, redraw the whole board or edit a shot's words, and then press Make it with the cost shown.
+
+**Why.** Cyril's call. D665 removed the Review step and left a made clip with nowhere to go and no way to redo one that came out wrong. The review link already exists and is where a brand sees videos; fixing a clip belongs on the board, which is the cheap place to change a reel.
+
+**Rejected.** A separate Review step with its own approve button (removed by D665). A new list of videos for made clips. Making again without going through the board (the same board would give the same fault).
+
+**Open.** Whether the earlier clip is kept when a reel is made again, and which one the review link shows. Whether one of two generations can be made again alone.
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §3, §7, §8, §12, §13.
+
+### D667 — Every clip made for a template reel is kept as a version *(recorded 2026-12-16; refines D666)*
+
+**Decision.** Making a reel again adds a version of its clip and never replaces the earlier one. A reel keeps every generation, the way a node on the canvas keeps its versions. The client review link shows the latest version. Only clips are versioned for now; a redrawn board is not.
+
+**Why.** Cyril's call: the generations are needed for evals, to compare what was made from the same reel, and the canvas already works this way.
+
+**Rejected.** Replacing the clip on each retry (nothing left to compare). Versioning boards as well (asked, then set aside for now).
+
+**Originated →** [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §8, §12.
+
+
+### D668 — A brand's products are a table of their own, `client_products` *(recorded 2026-12-17; refines D653)*
+
+**Decision.** A brand's products live in a new table, `client_products`: one row per product, with its category, name and product type, and its pictures and details as jsonb on the row. A product belongs to one brand and one agency, and two products of a brand can't share a name. Every reel made from a template reuses the product.
+
+**Why.** A product is a new thing with its own life: it is added, changed over time and reused by every reel. The brand kit's Products section is only loose pictures, and a script's products live inside that script (D446); neither holds details. The pictures and details sit on the row because they are always loaded, ordered and saved together with the product, as a category's fields are (D657).
+
+**Rejected.** Columns on the brand kit (one value per brand, but a brand has many products). A table for pictures and another for answers (two joins and three writes for no query that needs them). Reusing a script's products (they belong to the script and hold no details).
+
+**Originated →** [2026-12-17-template-reels-add-product-design.md](2026-12-17-template-reels-add-product-design.md) §4, §6; [2026-12-16-template-reels-database-schema.md](2026-12-16-template-reels-database-schema.md) Slice 2.
+
+### D669 — Fill in details reads the uploaded pictures and the brand KB in the background; a person's answer is never overwritten; the category is never editable *(recorded 2026-12-17; refines D653)*
+
+**Decision.** Fill in details runs in the background and reads two things: the pictures the person uploaded and the brand KB. It does not search the brand's website. Each answer keeps where it came from, and what the app first found stays next to a person's change. Pressing it again never changes an answer the person set, a name or product type they changed, or a "for the reels" value they added or removed. The product type can be changed, from the category's own list. The category can't be changed, before or after saving, because every detail on the product belongs to it: a different category is a different product. In this slice a product is added by upload only; the product page link is shown switched off, marked coming soon.
+
+**Why.** Cyril's calls, 2026-12-17. Pictures carry the product's facts and the brand KB carries the brand's, so a website search isn't needed to start. Reading takes a while, so the page shouldn't wait on it. People's corrections are the most reliable thing the product has, so a new reading must not undo them.
+
+**Rejected.** Pictures pulled from a product page link (put off to a later slice). A request the page waits on. An editable category (it would change which details the product has). Searching the website for the product.
+
+**Open.** What a person does when the app picks the wrong category: with only Skin switched on it can't happen. Charging credits for every model call is a larger plan of its own; for now Fill in details records its cost and takes no credits.
+
+**Originated →** [2026-12-17-template-reels-add-product-design.md](2026-12-17-template-reels-add-product-design.md) §4, §7, §8.
+
+### D670 — A concept is a shot sheet read from its video; it no longer lists variables *(recorded 2026-12-18; refines D654, D658, D661)*
+
+**Decision.** A concept keeps everything the app reads from its video, shot by shot: the beat, its job, how the shot begins, the camera, the light, the framing, the movement, where the product is in frame, and what the sample itself showed. Every reel made from the concept keeps the beat order, the job, how each shot begins, the camera and the light as written. The framing, the movement and the product in frame are a guide that each reel films again with its own product. What the sample showed is kept for reference and replaced in every reel. A concept no longer lists the variables it uses, and its beats no longer name the variables they draw on. One video still makes one concept (D658), read on measured cuts (D661).
+
+**Why.** Cyril's call after the spike (2026-12-18): "the detailed version is very important, I want all that to go into the concept". The camera work and the order of the story are what make a sample worth using, and a one-line "kind of shot" lost them. The per-concept variable list made setup harder and did not make ideas better; ideas came out alike or off the product's true use.
+
+**Rejected.** A short concept (label and kind of shot only): the clips lost the sample's camera work. Copying the sample's action into reels: a sample is a starting point, and the product's true use wins over what the sample's product did.
+
+**Open.** A sample that changes place between shots, when a reel has one place. The built Templates screens and the stored shape of a concept's beats (slice 1) still hold variables and need reworking.
+
+**Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §2, §4; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9, §12.
+
+### D671 — Ideas differ by angle, marked on the category; a category also holds rules for every reel *(recorded 2026-12-18; refines D653, D654, D657, D658)*
+
+**Decision.** A category marks which of its details give an idea its **angle**. For Skin: who the reel is for, the concern, and the moment of use. Each idea takes one answer from each, from the product's own details, and tells the concept's shots from that angle; two ideas for a product never share an angle. A category also holds a short list of **rules** true of every reel in it, whatever the concept (Skin starts with five: the true order of steps; the face is shown when the product goes on the face; only what a camera can see; with the sound off the product type is still clear; a product fact is said only in a spoken line, only if it is in the product's details, and in plain words). Details keep being fixed or variable (changed the same day by D674).
+
+**Why.** Without something that differs by design, ideas for one product repeat. The angle gives that with one setting per category, not one list per concept. The rules came from what went wrong in the spike: a face wash filmed with no face, steps out of order.
+
+**Rejected.** A list of variables on each concept (D658): more setup, no better ideas. No structure at all: ideas repeated each other.
+
+**Open.** What to show when a product has too few answers for three different angles. Whether "visible on camera" and "skin type" should also give the angle. Whether a concept can still be hidden for a product type (kept for now).
+
+**Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §2, §4; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9, §12.
+
+### D672 — A person can type a story at the ideas step, and an idea is built around it *(recorded 2026-12-18; refines D654)*
+
+**Decision.** The ideas step has an optional box for a story: one line about a real person or moment. Each line typed gets its own idea, built on the picked concept's shots, and that idea shows the story it came from. With the box empty, ideas come from the angle alone (D671). Stories are typed each time; nothing is saved as a list.
+
+**Why.** Cyril's question was where the lever for interesting ideas is. In the spike three typed stories gave three clearly different reels from one concept and one product, which the angle alone did not. A designer's one line is cheap to give and carries what a model does not invent.
+
+**Rejected.** More variables to make stories interesting (it only complicated setup). A saved deck of stories per category (not now; open below).
+
+**Open.** A saved list of stories per category. Which wins when a story goes against the product's true use (in the spike a story led to wiping off a face wash that must be rinsed).
+
+**Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §2, §4; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §12.
+
+### D673 — The rough board shows each shot's sketch with its full details, edited in place *(recorded 2026-12-18; refines D655, D665, D666)*
+
+**Decision.** On the rough board each shot has its sketch and, beside it, everything the clip is made from: seconds, what happens, framing, movement, product in frame, how it begins, camera, light, sound, the spoken line and who says it. Any of it is changed by clicking the text; there are no text boxes. What is written there is what the clip is made from, so a correction reaches the clip without another step.
+
+**Why.** Cyril's call (2026-12-18). In the spike the clip was made from exactly these written details, so the board is where a wrong shot is cheapest to fix; a board showing only a sentence and a voiceover hides most of what decides the clip.
+
+**Rejected.** The board as sketches with one line each (most of the shot unseen). A separate script table before the board (one more step for the same content).
+
+Text taken from the concept (how it begins, camera, light) can be changed here too, for that reel only; the concept is not changed (Cyril, 2026-12-18).
+
+**Open.** Whether a long shot description needs shortening for the video model: left as it is until we see what a model drops.
+
+**Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §3, §4; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §7, §12.
+
+### D674 — A category's details are one list; fixed and variable go, only the angle tick stays *(recorded 2026-12-18; refines D653, D657, D671)*
+
+**Decision.** A category asks for one list of details about a product. A detail has a name, a hint for the app, and a tick for whether it gives the angle (D671). It is no longer marked fixed or variable. A detail can still hold several answers for a product (three concerns, three moments of use); that is a property of the answer, not a setting on the category. On screen the list is called **Product details**, and each detail reads "Same in every idea" or "Changes between ideas". Skin's list drops Skin type and Routine step, leaving nine: what it is, product type, key ingredient, can't claim, where to buy, visible on camera, and the three that change between ideas (who, concern, moment of use).
+
+**Why.** Cyril asked to simplify the list to what the spike used. In the spike the fixed or variable mark did nothing once ideas came from the angle: every detail was passed to the idea as it was, and only the three angle details were picked from.
+
+**Rejected.** Keeping both marks (two settings where one decides anything). Keeping Skin type and Routine step: in the spike Skin type shaped no idea or shot that we saw, and Routine step repeats Moment of use and the rule on the true order of steps (a read of the outputs, not a measured test). Calling the list a "product template": template already names the whole feature.
+
+**Open.** The built category page, the Add product page ("for the reels" rows) and the stored fields still carry fixed and variable; how they move is for the slice 1 rework's plan. The later phase that proposes a category's list from sample reels (D660) sorts details into fixed and variable and needs rethinking.
+
+**Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §2; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §9, §12.
+
+### D675 — A team member can add a concept while making a reel; a video from a link becomes its cover clip *(recorded 2026-12-18; refines D658, D659)*
+
+**Decision.** The concept step of making a reel has Add a concept: the person adds a video (upload, or a Pinterest pin link), the app reads it into a shot sheet, the person checks it, and it is added and picked. This is no longer for super admins only. A video brought in by a link is stored and shown as the concept's cover clip, like an uploaded one.
+
+**Why.** Cyril's calls, 2026-12-18. In the spike adding a concept from a sample in the middle of the flow was the natural moment: a person finds a reel they like and wants that format for this product now.
+
+**Rejected.** Concepts added only in the admin (D659): the person making the reel has to stop and ask.
+
+**Open.** Whether a concept added this way is offered to every brand or only the brand it was added for. Whether a team member can also change or remove concepts, or only add them.
+
+**Originated →** [2026-12-17-concept-to-reel-spike-findings.md](2026-12-17-concept-to-reel-spike-findings.md) §3; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9, §12.
+
+### D676 — No concept is seeded; every concept comes from a video *(recorded 2026-12-18; refines D657, D658, D670)*
+
+**Decision.** The six Skin concepts seeded with the Templates admin are removed. A concept exists only once someone adds a video for it, by upload or a Pinterest link (D675), so every concept has a shot sheet and a cover clip. A concept can't be saved without a video. Skin keeps its seeded product details and rules, starts with no concepts, and can be switched on once it has at least one.
+
+**Why.** Cyril's call, 2026-12-18. A concept is now a shot sheet read from a video (D670), and a seeded concept has no video to read, so it would be a concept in name only. Adding one from a link takes a minute.
+
+**Rejected.** Keeping the seeded concepts hidden until a video is added (rows nobody can use). Drafting a shot sheet from a one-line idea, as the spike did for typed-in concepts (camera work invented by a model, which is the part a sample is for).
+
+Concepts already drafted from a video under the old shape are deleted too, not converted (Cyril, 2026-12-18): they are test concepts on staging, and adding them again also tests the new reading.
+
+**Originated →** [2026-12-18-template-reels-rework-design.md](2026-12-18-template-reels-rework-design.md) §4, §7; [2026-12-09-template-reels-design.md](2026-12-09-template-reels-design.md) §5, §9, §12.
+
+### D677 — What a concept and a category must have before they are saved or switched on *(recorded 2026-12-18; refines D670, D671)*
+
+**Decision.** Saving a concept needs every shot to have a label, a job and a kept row; the filmed-again row may be empty. A category can be switched on only once it has a concept. Rules have no limit the page mentions (a safety stop at 100); a note shows past eight. A video with more than one place gets a warning, and nothing is blocked.
+
+**Why.** A shot with no kept row says nothing about what stays in every reel. The filmed-again row is empty for a shot that never changes. Nothing else needs to be forced: the admin can see the sheet.
+
+**Rejected.** Every cell required (the reading sometimes leaves one thin). A hard cap on rules (only five were tried). Blocking a video with two places.
+
+**Refines.** D670, D671.
+
+**Originated →** [2026-12-18-template-reels-rework-design.md](2026-12-18-template-reels-rework-design.md) §7.
+
+### D678 — A video is confirmed before it is read; a pin's own words are kept, unused *(recorded 2026-12-18; refines D675)*
+
+**Decision.** A video is uploaded or brought in from a pin. Either way, the admin sees what the app got and presses Read this video. The pin's link and who posted it show under the cover clip. Its title and description are stored and marked Not used, and are never given to the reading, the ideas or a reel.
+
+**Why.** The admin should check the right video was fetched before a paid reading starts. The pin's words are kept so they can be looked at later without fetching the pin again.
+
+**Rejected.** Suggesting the product type from the pin's title. Passing the title to the reading. Both risk the sample's brand reaching a reel, and neither has been tested.
+
+**Refines.** D675.
+
+**Originated →** [2026-12-18-template-reels-rework-design.md](2026-12-18-template-reels-rework-design.md) §4.
+
+### D679 — How the rework is stored *(recorded 2026-12-18; refines D657, D668)*
+
+**Decision.** A product's answers keep their two stored groups. They are converted once, when the product opens (and again on save): each answer goes to the group its detail's tick names. A list joined into one line is cut at 300 characters, and a line made into a list value at 80. When a list becomes a line, its removed values and each value's source are dropped. A removed detail's answers stay on the product row and are never shown. Getting and measuring a concept's video (the pull) is a background job of kind `template-clip-pull`, and it records no cost. A pin is fetched as D680 says, with no Apify fallback. What the reading left out is stored with the concept (`left_out`).
+
+**Why.** Converting when the product opens means the migration rewrites no product row. The pull can take a while, so it runs in the background. A request to the pin's page, checked as D680 says, is enough, and a paid fallback was not worth its cost.
+
+**Open, for Cyril.** Whether the cut is acceptable: when a detail's tick changes, a long answer loses its end, and a list's removed values and sources are dropped.
+
+**Rejected.** Rewriting every product row in the migration (migration 0124 is one run with no way back for rows it rewrote).
+
+**Refines.** D657, D668.
+
+**Originated →** [2026-12-18-template-reels-1b-rework.md](../plans/2026-12-18-template-reels-1b-rework.md).
+
+### D680 — How a pin's video is fetched safely, and when a video enters a concept *(recorded 2026-12-18; refines D675, D678, D679)*
+
+**Decision.** A pin link's host must be on an explicit list of Pinterest's own domains, plus pin.it. Redirects are followed by hand, each hop checked against the list, at most 5. The video is only requested from v1.pinimg.com. A page is read up to 2 MB and a video up to 20 MB on every path, each with a time limit. A pin's stream is read by ffmpeg only after the app has fetched its playlists itself and found them plainly well-formed, finished (`#EXT-X-ENDLIST`), and naming only v1.pinimg.com addresses. The stored link drops its query string. A pulled video enters a concept's form only with the draft read from it, or by the admin's own choice.
+
+**Why.** The plan's host pattern let `pinterest.evil.com` through. A server that follows a pasted link must check every address before it asks for it. Writing the video into the form as soon as it was read let a concept be saved with a video that did not match its shot sheet.
+
+**Rejected.** A host pattern. Letting fetch follow redirects. Matching known-bad playlist forms one at a time. Dropping the stream path (a pin whose 720p file has no sound would be refused).
+
+**Accepted risk, for Cyril to confirm.** ffmpeg fetches the playlists again itself, and would follow a redirect answered by v1.pinimg.com. It is limited to https, 20 MB and 120 s, and only a super admin can start it.
+
+**Refines.** D675, D678, D679.
+
+**Originated →** the task reviews and the whole-branch review of slice 1b ([2026-12-18-template-reels-1b-rework.md](../plans/2026-12-18-template-reels-1b-rework.md)).
+
+### D652 — A Multishot shot can carry a chosen camera move, added to its beat by code in the same words for every model *(recorded 2026-12-16; refines D24, D263, D458, D615)*
+
+**Decision.** Each shot in the Multishot Prompt node's breakup view has a Camera chip. It opens the Motion Prompt node's own picker (`CameraSelect`) and shows the chosen move as a pill with a clear button. The choice is stored on the beat (`MultishotBeat.camera`, a `VIDEO_CONTROLS` camera value), never in its text.
+- `renderPlan` adds `Camera: <prose>.` to that shot (`withCamera`, `src/lib/nodes/multishot-camera.ts`). The prose is the `VIDEO_CONTROLS` text, the same for every model. Only the place differs: after the action on Seedance (its guide reads camera after the action), first in the shot on every other format.
+- `checkPlanLimits` counts the sentence against the shot's budget (Kling's 512).
+- The writer is told which shots have a camera and writes no camera, framing change or zoom in them (user turn and the shared core; prompt ids bumped: generate@29, kling@26, seedance@25, the fal writers @2).
+- `parsePlan` keeps the camera, so a one-shot rewrite keeps it. A whole rewrite gets it back from the plan it replaces (`withCamerasFrom`). Choosing one is an unsaved edit (`planIsDirty`).
+- The 9 existing moves only (Static, Push in, Pull back, Orbit, Tracking, Pan, Tilt, Handheld, Crane). `VIDEO_CONTROLS` is unchanged, so the Motion Prompt node is unaffected.
+
+**Why.** Multishot clips came out as a push-in on most shots: the writer adds "a steady frame or one slow, simple move" when a shot gives no camera, and the models drift to a push-in. The operator needs to set the move per shot, as in other tools' camera buttons.
+
+**Rejected.** An `@Crane Shot` chip in the beat text: it would be read as an image reference (`renderRefs` / missing-reference guard) and block generation, and Seedance and Kling read `@` as image handles. Different wording per model: the test first checks whether the shared words work; a model that ignores them gets its own phrase for that move only. Directional moves (pan left/right, tilt up/down…): added after the test shows the wording works.
+
+### D653 — Scripting credits are a brand total on the Scripts page; a canvas counts only its own nodes *(recorded 2026-12-17)*
+
+**Decision.** Credits are shown where the work happens:
+- **Canvas:** the "Canvas Consumption" chip counts only the canvas's own nodes, as before (`/api/canvas/[id]/cost`, unchanged).
+- **Scripting:** the client's Scripts library shows "Scripting Consumption": every settled, charged run owned by any of the client's scripts (storyboard panels, location plates), as one brand total (`sumScriptingCredits`, `src/lib/db/generations.ts`). It is one query on `generations` (`client_id` is indexed), read in the page's existing `Promise.all`; a failed read hides the figure and never fails the page. Writing and regenerating scripts are record-only (D560) and add nothing.
+- **Avatars:** not counted in either figure for now.
+- Both figures render through one component (`CreditsUsed`, `src/components/shared/credits-used.tsx`).
+
+**Why.** A script can feed one canvas, several or none, so its cost belongs to the brand's scripting, not to a canvas. Counting an avatar on every canvas whose script cast it counted one avatar on several canvases.
+
+**Rejected.** Adding the script's and its cast's avatar credits to the canvas chip, with a Canvas / Scripting / Avatars breakdown (built and withdrawn on the mentor's review). A figure per script: the brand total was asked for; a per-script figure is the same query grouped by script, if wanted later.
+
+### D654 — Avatar credits are a brand total on the Avatars page *(recorded 2026-12-18; refines D653)*
+
+**Decision.** The client's Avatars library shows "Avatar Consumption": every settled, charged run owned by any of the client's avatars (face, profile sheet, edits, voice previews), as one brand total (`sumClientAvatarCredits`, `src/lib/db/generations.ts`), through the same `CreditsUsed` chip as the canvas and Scripts pages. Built like D653: one query on `generations` (`client_id` indexed) read in the page's `Promise.all`; a failed read hides the figure and never fails the page. The canvas and scripting figures still leave avatars out.
+
+**Why.** Spend is shown where the work happens (D653). A run has one owner (node, avatar or script), so an avatar made while scripting counts here only, and no run is in two figures.
+
+**Rejected.** Folding avatars into the canvas or scripting figure (D653). A sum in the database (one SQL function for both totals): it removes the API's row cap and the row download, and is the next step; this first version matches the scripting total.
+
+### D656 — A shot's camera is picked from the `@` menu and shown as a chip where the cursor was; only the interface changes *(recorded 2026-12-18; refines D652)*
+
+**Decision.** In a Multishot shot's text, `@` offers the reference images and then one **Camera movement** row, under a search line (`mention-menu.tsx`; no section heading or sub-line, no scrollbar shown, and the grid has no hover tooltips there). The search line is a real search box: typing after `@` or in the box filters the images by name and shows the camera row for its words (camera, move, movement, angle, shot), and a pick from the box still replaces the `@` in the text. It opens the same nine-move grid as before (`CameraSelect`, in `mention-camera-panel.tsx`), and the pick shows as a chip at the `@`. Clicking the chip changes or removes the move; Backspace removes it. The shot pill under the text (`MultishotBeatCamera`) is deleted.
+- **Only the interface changes.** The chip is never part of the shot's text: the editor keeps it out and writes the move to the shot's existing `camera` field (`setBeatCamera`). `withCamera` still adds the same sentence per model (after the action for Seedance, first for the others), the writer still never words the camera, and the route still puts cameras back after a rewrite. The prompt sent is byte-for-byte what it was.
+- **One new display-only field, `cameraAt`**, says where the chip sits in the text, so it stays where the operator put it after a reload. `parsePlan` copies it (as it copies `camera`) and `planIsDirty` counts a moved chip as an edit; nothing that builds the prompt reads it. Absent, or after a whole rewrite, the chip shows at the start of the shot.
+- **One move per shot**, as before: picking a move where the shot already has one moves the chip and replaces the move.
+- Camera is offered in shot fields only (Direction and Rules for every shot have no camera field).
+
+**Why.** People choose the camera where they write the shot, as they do references, and a pill under the text read as separate from it. The per-model placement already worked and is kept. Research on Figma Weave, OpenArt, Pletor and Kling (artifact "Camera moves per shot: how other tools do it") found every tool sets one camera move per shot.
+
+**Rejected.** Storing the camera sentence in the shot's text and moving it per model at send time: it changes what is sent and lets the writer reword it. Two moves in one shot: advised against by every tool read; a second move is a second shot.
+
+### D681 — Add product reads the product, not the brand KB *(recorded 2026-12-22; changes D669, D503 for one page)*
+
+**Decision.** Fill in details reads the product's page and its pictures and nothing else. Where both say something, the page wins. The brand KB is not read. Skin's "Can't claim" detail is removed. Add product checks nothing about the brand KB, market research or any other setup step, and the Scripts page opens without a brand KB, for now. New script and Paste a script keep their own conditions.
+
+**Why.** One client can hold several brands and many products. On staging a Cetaphil cleanser added under a property client came back with "Can't claim: guarantees property availability" and "Who: premium home seekers". With the KB gone nothing fills "Can't claim": a pack or a shop page does not say what it can't claim.
+
+**Rejected.** Keeping the brand KB as a third source. Keeping "Can't claim" to be typed by hand. A separate way into this flow for a client with no KB.
+
+**Changes.** D669 (the sources of a reading). D503 no longer guards the Scripts page or the two Add product pages; it still guards the canvases, the avatars and writing a script.
+
+**Originated →** [2026-12-22-template-reels-product-link-design.md](2026-12-22-template-reels-product-link-design.md) §1, §4.
+
+### D682 — A product page link brings pictures and words in one read *(recorded 2026-12-22; fills the to-do in D669's spec §8)*
+
+**Decision.** On Add product a person pastes the product's page and presses Get pictures. One background read brings the page's words, kept for Fill in details and never shown, and its pictures. At most 20 pictures are offered. The product's own gallery always comes first and is ticked; the rest of the page's pictures fill what room is left and are unticked. A product still holds 12. The link is optional and is kept on the saved product. Fill in details never reads the page itself: Get pictures is the only thing that does.
+
+**Why.** A shop page has 40 to 80 pictures and a product holds 12, so removing what isn't wanted would take dozens of clicks; a wrong first guess takes a few. Where to buy and the full claims are on the page, not on the pack.
+
+**Rejected.** Everything shown, then pruned. Only the gallery (needs work per shop, and a wrong guess hides the right picture). Following links or searching the brand's site.
+
+**Originated →** [2026-12-22-template-reels-product-link-design.md](2026-12-22-template-reels-product-link-design.md) §3, §4, §6.
+
+### D683 — Scene details may be suggested; facts never *(recorded 2026-12-22; changes D669's "never invents")*
+
+**Decision.** A category's detail has a second tick, "Suggest when not found". For Skin it is on for Who, Moment of use and Visible on camera. When the sources give such a detail fewer than three values, the app adds suggestions up to three (one, for a detail that holds a single line, and only when it is empty), each marked Suggested. Once a person has added, changed or removed anything in a detail, a later reading adds no more suggestions to it. A detail without the tick is found or Not found.
+
+**Why.** Slice 3's ideas are told apart by who, when and what is shown, and a shop page rarely says them. The spike suggested them and the ideas were better for it. A tick keeps a fact such as Concern from being made up.
+
+**Rejected.** Letting the app judge from a detail's name and hint. Suggesting for every detail ticked "changes between ideas" (Concern is ticked and is a fact). Bringing a removed suggestion back reworded.
+
+**Originated →** [2026-12-22-template-reels-product-link-design.md](2026-12-22-template-reels-product-link-design.md) §4 "Suggestions", §6.
+
+### D684 — Every product carries what a reel may say about it *(recorded 2026-12-22)*
+
+**Decision.** Every product, in every category, has a list "What a reel may say about it": each separate claim the page or the pack makes, one short line each. Nothing in it is suggested. An answer or a claim taken from the page carries the page's own words, and the app checks those words are on the page; one that fails is dropped, and a detail then takes what the pictures say or shows Not found. Answers from pictures are not checked this way. Slice 3 holds ideas and scripts to this list.
+
+**Why.** It replaces "Can't claim" with something a source can fill, and makes every claim in a reel traceable.
+
+**Rejected.** Making it one of a category's details (every category needs it, and it must never be suggested). Trusting the model's own word that an answer is on the page.
+
+**Originated →** [2026-12-22-template-reels-product-link-design.md](2026-12-22-template-reels-product-link-design.md) §4; the spike's findings, question 1.
+
+### D685 — How the page read runs and is stored *(recorded 2026-12-22; refines D682)*
+
+**Decision.** The read is a background job of kind `product-page-read`, run by a Trigger.dev task, one attempt. It runs Apify's `apify~website-content-crawler` on the one page through the app's existing runner, which records the cost against the client. It also asks for the page once by a plain request, because the crawler's copy named only the first gallery picture of the page it was checked on, and the plain copy named all ten. Every offered picture is copied into the app's storage during the read, so the grid shows only pictures the app holds and ticking costs nothing; a picture that can't be copied or is under 200 px on a side is not offered. The server only ever requests public https addresses, checked at every redirect. The page's words stay on the job's result. `client_products` gains `page_url` and `page_job_id`. "What a reel may say" is stored inside `details`.
+
+**Why.** Copying while reading removes a second step and its failure states from the screen, and lets a picture's real size be checked. Job rows are never deleted, so a saved product finds its page's words again.
+
+**Rejected.** Copying a picture when it is ticked (a request that downloads from an address a web page supplied, and a failure state per tile). A column for the page's words. The brand KB's website import (it follows links and reads no words).
+
+**Accepted cost.** Up to 20 pictures are stored per read whether or not they are ticked.
+
+**Originated →** the plan, [2026-12-22-template-reels-product-link.md](../plans/2026-12-22-template-reels-product-link.md).
+
+### D686 — A page's unchosen pictures are not kept once the product is stored *(recorded 2026-12-22; refines D685)*
+
+**Decision.** When a product is added or its changes are saved, the pictures its page offered that no product of that page took are removed: first from the page read's list (so the screen never offers one that is gone), then from storage. A product opened again shows only its own pictures; Get pictures brings the page's pictures back to choose from. Before the product is stored, every offered picture is still there, so a reload loses nothing.
+
+**Why.** Cyril, on staging: "the ones that are not selected need not be stored with the product." It also ends D685's accepted cost for stored products.
+
+**Rejected.** Removing them when Fill in details runs (the person may still be choosing). A scheduled sweep (a second mechanism for something the save already knows).
+
+**Accepted cost.** A read whose product is never stored keeps its pictures. The removal runs inside the save's request and, if it fails, is only logged: the save still succeeds.
+
+**Originated →** staging click-through, 2026-12-22.
+
+### D687 — Lines are placed in their shots when the Multishot prompt is written; who is who comes from the script's cast by id *(recorded 2026-12-21; refines D298, D299, D307, D438, D479, D619, D640, D648)*
+
+**Decision.**
+- **The writer places the lines.** Each beat of the Multishot plan gains `speech` (`lineId`, `to`, `onScreen`, `runsInto`, `delivery`, `gesture`) and `listeners` (`who`, `does`). `lineId`, `to`, `who` and `runsInto` are schema enums. The writer never writes a line's words or picks its speaker: code fills both in from the line's id, as the script has them.
+- **Checks in code.** Every line is placed once and in order; an on-camera speaker must be on screen in that shot, else the line goes off-screen with a note; a line runs on only into the next cut; timing is per shot by D648's rule; problems get one retry, then a line in the notes.
+- **Built by code.** `renderPlan` writes each shot's speech in fixed words, naming a person the first time with their picture and look, and ending with "Only <name>'s lips move." Kling gets lines in every shot's entry. A plan with speech no longer gets the block above the shots.
+- **Who is who.** The script's cast is the one list. A canvas line keeps its speaker's cast id (`VoLine.castId`); an Avatar node is joined by `avatarId`. Each cast member gets a short `look` to tell people apart, written once from the avatar and editable. Lines with no cast id match by exact name to one connected avatar, otherwise they are linked by hand once.
+- **Several avatars on one script.** A Script node takes one avatar per cast member, joined by `avatarId`; it no longer uses only the newest avatar edge. An avatar the cast lacks is linked to a cast member from the Script node; a second avatar for the same person is shown as not used. Refines D298 and D479: connecting an avatar to a script no longer replaces another, and the rest of the cast lands connected. A Script node keeps the `scriptId` it came from, so any script can be read for who is in each shot.
+- **In this shot, per person.** The single switch becomes a People list on the prompt node, one row per avatar, replacing `PresenterSwitch` on every screen. Each defaults from the script: on when the script puts that person on screen in the node's shots, off when it puts them in none, on when the script does not say (D438). A hand choice sticks per person (`presenters`, by avatar node id; the old `presenter` key reads as the lead's). Each row says why it is on or off. The default comes from one pure function, `inShotDefault`, shared by the switch and the request, read fresh from the script by cast id each time; it is off only when every shot of the node traces to a script shot and none has the person on screen or mentions them, and on whenever it is unsure. Switched off, a person sends no picture and their lines here are said off-screen.
+- **The Multishot node** keeps shots and lengths. The voiceover card and its speaker list move to the Multishot prompt, where lines are edited with pickers at no cost; the words and the speaker are changed in the script.
+- **No migration.** All new fields are optional and sit in JSON already stored; old plans and nodes render as before.
+
+**Why.** In the Madras Sarees reels, 140 of 217 extra tries were talking or group shots: the wrong mouth moved, eyes went to the wrong person, a line landed in the wrong shot, or, on Kling, lines reached only the first shot. One block of lines above the shots (D307) left the model to decide all of that, and speakers were joined to pictures by name.
+
+**Rejected.** Lines lanes on the Multishot node's shot cards (prototype A): the same request to the model with more controls on the node. Making voices first and cutting to them (B) and lip-matching after (C): kept for later, for voiceover across a cut and for fixing one line. Letting the writer retype the lines or choose the speaker: the words drift and the speaker is the script's call. Matching speakers to avatars by name: "Female 27" and shared first names break it. Keeping one avatar per script with others wired to each prompt node by hand: every node of a two-person reel needed the same wiring, and those avatars had no switch. Keeping "Change" on the Script node's avatar: with several people, Remove and Add do it.
+
+**Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md); prototype in the design folder `CreativeOS/MultiCharacterDialogue/`.
+
+### D688 — Every speaker's voice in a multi-person clip, and off-screen lines handled when the prompt is written *(recorded 2026-12-22; refines D296, D299, D687)*
+
+**Decision.**
+- **Off-screen lines from a visible speaker** are sent in the silent-shot form when the prompt is built; the writer only marks the line off-screen. The avoid words go to the model's negative field, or an "Avoid:" line where it has none.
+- **Voices.** Seedance 2.5 gets one voice reference per speaker (at most 10, 30 s in all), and each line names the one it is said in. Every other model gets each speaker's voice in words: gender, age, accent and background. Change voice fixes a voice afterwards. A line in a silent shot never carries a voice reference.
+- **Look and voice per cast member**, written once by the picture-card model from the avatar's front picture, the cast description and the avatar's voice labels, stored on the script's cast and editable on the cast card.
+- **Who a line is said to** is the writer's call on each write. Lines never overlap. A narrator line involves no character.
+- **D687's schema, as tested:** listeners sit inside each speech entry rather than on the beat, and `runsInto` is worked out by code from the speaking time, not asked of the writer.
+
+**Why.** The open questions of D687 (§15 of its spec). Tests on 21–22 Dec 2026: the silent-shot form gave 4 clean takes of 5 across Omni, HappyWan and H3 Max; on-camera lines in the fixed form were right in 6 of 6. As built, Kling's 512-character shots needed a short form of the same wording (a three-person shot came to 528 characters); Seedance's per-speaker voices and Kling's short form have not been tried on a take yet.
+
+**Rejected.** Making the off-screen voice in the app and adding it in the edit: an extra step on every such shot, when the prompt form already works in most takes. Kling's per-person voice list: not confirmed in its documentation. Leaving voices to the model with no description: the voice changes from shot to shot.
+
+**Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md) §15.
+
+### D689 — A placed line is changed with pickers in the plan's shot card; its words and speaker stay on the Multishot node *(recorded 2026-12-22; refines D687)*
+
+**Decision.**
+- Each line in the Multishot prompt's shot card has pickers: on camera or heard off-screen, who it is said to, which shot (only shots that keep the script's order), and how it is said. Code changes the plan and the prompt is built again from it, with no model call (`src/lib/dialogue/edit.ts`). The change is an unsaved edit until Save.
+- The words and the speaker are changed on the Multishot node's voiceover card, which stays on the node. The shot card links to it. A changed speaker drops the line's old cast id, and a stored plan records who each line was said by, so a changed speaker makes the plan stale like changed words.
+- A person with lines and no picture does not block the run; their lines are heard off-screen with a note. Two people whose looks read the same get a note.
+
+**Why.** The lines are read from the Multishot node on every write, so it is where they are changed; moving the card would move where the lines live. A changed speaker used to keep the old cast id, which put the line in the wrong person's mouth with no warning.
+
+**Rejected.** Moving the voiceover card into the Multishot prompt (D687 §9): two places would hold the lines. Blocking a run for a speaker with no picture (D687 §10): it stops a clip the operator may want as it is. The copilot's per-line targets: waits for the canvas copilot's next substantial change.
+
+**Originated →** [2026-12-21-multi-character-dialogue-design.md](2026-12-21-multi-character-dialogue-design.md) §8–§10; plan [2026-12-22-lines-in-their-shots-plan-3.md](../plans/2026-12-22-lines-in-their-shots-plan-3.md).
+
+### D690 — A line's words and speaker can also be changed on the Multishot prompt, for that prompt only *(recorded 2026-12-22; refines D689)*
+
+**Decision.**
+- Each line in the Multishot prompt's shot card has a "Who says it" picker (each person of the clip once, then "Voiceover, no one on screen") and its words can be edited in place. Code changes the plan and the prompt is built again, with no model call (`setLineWords`, `setLineSpeaker`, `src/lib/dialogue/edit.ts`).
+- The change is held in the plan's own copy of the line (`MultishotPlan.lines`), marked `edited`. The Multishot node's lines are not changed. `planLinesStale` does not compare an edited line, so it never blocks the run; a line added or removed on the Multishot node still does.
+- A new speaker the shot keeps out, or the voiceover, is heard off-screen; a line said to its new speaker is said to the camera; the new speaker stops listening to their own line. Changed words check the timing notes again. Save sees changed lines and notes (`planIsDirty`).
+- The People list and the Multishot speaker list show each person once. An avatar linked to nobody in the cast is not used once everyone in the cast has an avatar (`notInCast`), so it is no longer sent as an extra face; the speaker list prefers the script's name for a person over their avatar's.
+
+**Why.** Changing a word meant leaving the prompt for the Multishot node and writing the prompt again. Operators fix a line while reading the prompt. An older avatar left connected to the script showed as a third person and was sent to the video.
+
+**Rejected.** Moving all line editing to the prompt node (a redesign of where lines live): more than the problem needs. Writing prompt-node edits back to the Multishot node: two nodes would change each other.
+
+**Originated →** operator request on Reel 04 (Madras Sarees, dev), 2026-12-22.
+
+### D691 — An avatar made in a cast card uses Nano Banana 3 by default *(recorded 2026-12-23; refines D339, D631)*
+
+**Decision.** `VISUALISE_AVATAR_MODEL_ID` is `gemini:gemini-nano-banana-3`, for the face and the views of an avatar made from a cast card at Visualise. Advanced still changes it. The Avatar Studio keeps its own defaults.
+
+**Why.** The operator's call. D631 moved panels to Nano Banana 3; the cast card was left on GPT Image 2 from D339's testing.
+
+**Rejected.** Keeping GPT Image 2: the panels and the people in them would be drawn by different models.
+
+**Originated →** operator request on Reel 10 (The Only Fix, dev), 2026-12-23.
+
+### D692 — What the script says about a line reaches the canvas; looks and voices never say "unspecified" *(recorded 2026-12-23; refines D687, D688; supersedes D687 §15's "the script does not record who a line is said to")*
+
+**Decision.**
+- **Who a line is said to comes from the script.** The Multishot prompt route reads each shot's own VO cell from the saved script (`getScriptPeople` returns `vo` and the reel's `region`) and its labels (`scriptLineLabels`: "Rohan (to Kuber):", "Shloka (to camera):"). Each line is matched to its label by its words (`scriptAddressees`) and carries `to` (a cast id or "camera"). The writer is told it ("· to @kuber") and `fixSpeech` holds an on-camera line to it. A line whose label says nothing is the writer's call, as before. The prompt node's "Said to" picker still changes it.
+- **Looks and voices.** The portrait call also reads the avatar's own notes (its story and the words its face was made from) and the reel's region; when nothing gives an accent it uses the English of that place. A part that only says something is not known ("accent and background unspecified") is dropped (`cleanPortraitText`), a stored one is written again and replaced, and plans saved before this render without it. Looks and voices lose their closing full stop, so ".;" no longer appears.
+- **One picture per person in a shot's words.** A person cited by their profile sheet in a beat is cited by their front picture (`frontForSheet`); the sheet is still sent.
+- **Group panels.** A panel with two people or more asks for everyone clear of the side edges (`PANEL_GROUP_CLAUSE`): a model that draws 2:3 for a 9:16 frame had a person cut off by the video.
+- **The "no longer connected" warning** waits until the shot's people have loaded.
+- Prompt ids: generate@31, kling@29, seedance@27, the fal writers @4, cast-portrait@2.
+
+**Why.** QA of Reel 10 (four people, two 15 s shots): every word came out right, but the brand line written "to camera" was said to Aditya; three voices said "accent and background unspecified"; one person was cited two ways; Aditya was half out of frame in both takes because the stills were 2:3.
+
+**Rejected.** Adding `to` to the script parse: a model would read again what code can read exactly from the saved script, and canvases already made would need a new parse. Cropping every GPT image to the asked aspect: changes every image node, not only panels.
+
+**Originated →** operator QA on Reel 10 (The Only Fix, dev), 2026-12-23.
+### D693 — A shot with several lines says when each is said; listeners react once, without "mouth closed" *(recorded 2026-12-23; refines D687, D688, D692)*
+
+**Decision.**
+- **Timing.** A shot with two or more lines gives each line its time inside the shot ("3–5.5 s into the shot: …"), sized at 3 words a second plus half a second, from 0.5 s (1 s in a silent shot), with up to 2 s left at the end. A shot with an on-camera line then ends with "no more words; they carry on naturally without speaking". The sound rule for such a prompt says each line is said once, at its time (`TIMED_SPEECH_TIMING`), instead of "speaking starts within the first second". A shot with one line is unchanged.
+- **Movement is the default.** One sentence a shot: "Everyone moves naturally throughout, shifting, gesturing and turning to whoever is talking; while one person speaks, the others are quiet and react (a glance, a smile, a nod)." Only the mouths are held to the lines: "Only X's lips move" stays. A listener's reaction is said at most once a shot, and only when it is an action; a look, a turn or a closed mouth is dropped. Anyone in the shot the lines do not name is named once with their picture ("Also in the shot: …").
+- **Staging.** The writer says where each person starts and lets them move as people do while talking (shift, gesture, step closer, turn to whoever talks, walk in or out when the shot says). Never a speaker with their back to the camera; a speaker's face can be read while they speak; any mirror the shot relies on is framed; nobody turns to the camera unless the shot says so. The "face the camera" default holds only for a voiceover sent without line ids. HappyWan's writer: a beat with on-camera lines has the exchange as its action, with where each person starts and how they move through it.
+- **Quoted lines.** Code takes any line the writer quoted out of a beat's text (`withoutQuotedLines`); other quotes stay.
+- **Voices.** A voice is how someone sounds; mood and manner words are dropped from it (`voiceWithoutMood`), and the portrait prompt no longer asks for tone.
+- Prompt ids: generate@33, kling@31, seedance@29, the fal writers @6, cast-portrait@3.
+
+**Why.** A frame-by-frame review of Reel 11 (three people): "mouth closed" six times in one shot came out as frozen smiles, and a listener's turn on every line as the group turning at once. With no times, Omni said its lines in the first seconds, then had the last one said twice, the first time by the wrong person. A speaker stood with his back to the camera, facing a mirror that was not in frame. HappyWan turned a person twice and lined everyone up facing the lens. A first version of these rules ("nobody leaves their place", one reaction a shot, faces open to the camera) fixed the words (each line once, on time) but froze the picture: three people held still for 12 s and nobody looked at whoever talked. So movement is the default, and only the mouths are held.
+
+**Rejected.** Holding people in place to keep faces readable: it froze the take. A separate "Voices:" line per prompt: the voice already goes in at the first time the person speaks. Times on a single-line shot: "starts within the first second" was tuned for it and works.
+
+**Originated →** operator QA and a prompt review of Reel 11 (The Only Fix, dev), 2026-12-23.
+
+### D694 — A script's people sit in one row; a prompt line's pickers read as one sentence *(recorded 2026-12-23; refines D298, D687, D690)*
+
+**Decision.**
+- **People on the script.** Each person connected to the script is a pill in one row under the title: face, name, what they are in the script only when it adds something ("Lead", or a cast name that differs from the avatar's), and their voice. The row wraps only when there are many. Remove shows on hover or focus. With nobody yet, the explaining sentence stays; once people are in, it is the "Add an avatar" chip's title.
+- **The voice is picked on the pill.** It is the Visualise cast card's own picker (`CastSlotVoice`, `compact`), so both places offer the same voices. The saved avatar goes straight into its cached detail (`useStoreAvatar`), so every face of that avatar on the canvas shows the new voice.
+- **Lines in the Multishot prompt.** The pickers are written as one sentence above the words: "ROHAN → to Kuber · on camera · playful tease". Each part is still the same Select with the same options, drawn as inline text with the editable-text dotted underline (`SelectTrigger hideIcon`). A line takes two rows instead of three. An off-screen line's words are in italics.
+- The Multishot prompt keeps its three-column layout, the same as every node's focus view. The Multishot node and the script's shots are unchanged.
+
+**Why.** On a 1366 × 768 laptop the script's three full-width strips took about 290 px before the script began, and a prompt line took three rows (name, words, a row of dashed pickers), so three lines filled the plan column. The operator chose these two from a prototype of three options each, asking for something close to the current screens.
+
+**Rejected.** Redesigning the script, the Multishot node and the prompt page together (one line component everywhere, a timeline, or chat bubbles): the operator wanted the current screens kept and the focus views consistent. Side-by-side cards and faces in the title row for people; a hover-to-open details row and a small table for lines.
+
+**Originated →** operator review at laptop size, 2026-12-23; prototype in OneDrive `CreativeOS/MultiCharacterDialogue/sources/dialogue-ux-v3-2026-12-23-people-and-lines.html`.
+
+### D695 — The prompt writer's notes are only what the operator must fix *(recorded 2026-12-23; refines D615)*
+
+**Decision.** A writer note is for something the operator must change before generating, because the take would be wrong without it: a shot not tied to one product or person, words that do not fit a shot's length or a model's limit, an order that could not be carried out at all (a picture it needs is not attached). Each says what to change. The writer never notes what it did by the rules: something kept out of view, a conflict settled by the order of authority, a choice it made. Most plans have no notes. One shared rule (`MULTISHOT_NOTES`), so every writer follows it. Prompt ids: generate@34, kling@32, seedance@30, the fal writers @7.
+
+**Why.** The writer filled "Notes from the writer" with reports of rules it had followed ("the product's lettering is kept out of view to follow the no-logos note"). The operator could do nothing with them, and they buried the notes that matter.
+
+**Rejected.** Filtering notes in code by wording: the writer would phrase around it, and a real problem could be dropped.
+
+**Originated →** operator feedback on a Multishot prompt, 2026-12-23.
+
+
+### D696 — The assets step is out of the template flow, for now *(recorded 2026-12-22; removes the assets step of the design spec, §6)*
+
+**Decision.** Making a reel from a template has four steps: Product, Concept and ideas, Rough boards, Make it. After ideas the person goes straight to the rough boards. Nothing asks for an avatar or a location before the board is drawn: the place is one line of text on each idea, and the person on screen is described in words in each shot. The rough boards and their sketches stay. Who the person on screen is gets chosen at Make it, where the video model is chosen.
+
+**Why.** Cyril, 2026-12-22: "can I skip the assets step", then "yes take it out". The concept-to-reel spike made its clips from the script's words, a person and the product's pictures; it used no location pictures and drew no sketches, so the assets step was never tried. Which model makes the clip decides what the person on screen has to be, and that belongs to Make it.
+
+**Rejected.** Keeping the step with only an avatar (still a screen to check for every reel). Dropping the sketches too, as the spike did (Cyril kept them).
+
+**Accepted cost.** The same face and room are not held across a board's panels or across a product's reels, and saved avatars and locations are not reused. Design spec §6 and the two assets mockups are kept, marked removed for now.
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D697 — No Add a concept on the reel page, for now *(recorded 2026-12-22; changes D675)*
+
+**Decision.** The Concept and ideas screen has no Add a concept. Concepts are added only in Admin › Templates, by a super admin. When no concept suits a product, the page says so and offers nothing to press.
+
+**Why.** Cyril, 2026-12-22: "don't add the provision to add a concept here, we can bring it later." The admin page already does the whole job; a second way in is more to build and to keep the same.
+
+**Rejected.** A drawer on the reel page (D675, as the spike had it). A link from the reel page to the admin page (it takes the person out of what they were doing).
+
+**Changes.** D675's "a team member can add a concept while making a reel" is not built. Its other half, a video from a link becoming the concept's cover clip, stands.
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D698 — The person on screen is set at Make it, by the video model's rule *(recorded 2026-12-22; refines D696)*
+
+**Decision.** Taking the assets step out (D696) does not take the avatar out. At Make it, for a concept with a person on screen, what the person can do depends on the video model chosen for that reel:
+
+- **Seedance:** create an avatar, and nothing else. Seedance refuses a photo of a real person, so the avatar is made with Seedream and that is what Seedance is given. No upload.
+- **Any other model:** upload a photo, or choose a picture of a person from the product's own pictures. The model uses the photo as it is.
+
+**Why.** Cyril, 2026-12-22: "the flow should still allow uploading a custom avatar if the generation model is not Seedance, and the provision to detect and generate an avatar if Seedance is selected using Seedream"; then, on the mock: "for Seedance it will be only create", "for others it will be upload or choose from product images". It is the rule the concept-to-reel spike ran on (findings §5), which also offered the product page's pictures.
+
+**Rejected.** Upload for Seedance, with the photo remade by Seedream (drawn for a moment on the mock; Cyril: only create).
+
+**Open, for slice 4's spec.** What Create avatar makes the avatar from (the idea's "who" in words, or the app's avatar studio); whether one avatar serves all of a product's reels; whether Make it is held until there is an avatar (the spike let the model invent a person from the words); a concept with hands only or nobody on screen.
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D699 — Choosing the video model is a visible part of making a reel *(recorded 2026-12-22; refines D698)*
+
+**Decision.** The person making a reel chooses the video model, on screen, as a clear part of the flow. The app does not pick one silently. The choice is made at Make it, for each reel on its own, beside the cost; the avatar rule (D698) follows from it and is shown in the same place.
+
+**Why.** Cyril, 2026-12-22: "model selection has to be clearly brought in the flow." The model decides what the person on screen must be, how many generations a 20 s reel takes, and what it costs.
+
+**Rejected.** Choosing once before ideas, for all of a product's reels (the person commits before seeing a board, and changing it means starting over).
+
+**Open, for slice 4's spec.** Which models are offered and which is the default; what the choice shows beyond the cost and whether it is one generation or two. Every model offered must make a reel of about 20 s (D663), so the script and the rough board do not depend on the choice; only the prompt sent to the model does.
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D700 — Rough-board sketches are charged, and their model is fixed *(recorded 2026-12-22; refines D699)*
+
+**Decision.** Everything a template reel generates is charged, the rough-board sketches included: drawing a board, redrawing one shot and redrawing a whole board all cost credits. The model that draws the sketches is fixed by the app and is not shown as a choice. The only model the person chooses is the video model, and only for the final clip (D699).
+
+**Why.** Cyril, 2026-12-22: "everything is charged", "the model is set for boards", "the model selection is only for the final gen". A sketch is paid generation like any other; a model choice for a draft would add a decision that changes nothing the person cares about.
+
+**Rejected.** Free sketches with only Make it charged (the drawing still costs money, and three boards per product add up). A model choice on the board (a second choice with no visible difference to the person).
+
+**Open, for the slice 3 spec.** Whether every button that draws shows its cost before it runs (proposed: yes, as Make it does).
+
+**Originated →** slice 3 design conversation, 2026-12-22.
+
+### D701 — Slice 3 of template reels: ideas on request, a reel from Next, boards drawn in the background *(recorded 2026-12-22)*
+
+**Decision.** Ideas are written when the person asks and kept only when ticked. A reel starts to exist when Next is pressed, one per ticked idea, and stays until someone removes it. The reels started together open as one page of up to three boards. Boards are drawn in the background, each reel on its own, and every button that draws shows its cost first; without credits for all the boards, Next is refused. Ideas and scripts read the concept, the product's details, its "may say" lines and the category's rules, never the brand KB, and use Suggested answers as they are. Starting and redrawing need Generate; removing needs what deleting a script needs, and a reel can't be removed while it is being written or drawn. Slice 3 stops at the rough board; Make it is slice 4.
+
+**Why.** Cyril, 2026-12-22, "yes to all" on the slice 3 questions. One client can hold several brands' products, so the brand KB can't be trusted about one product (D681). A person should see a cost before anything is spent.
+
+**Rejected.** Ideas written ahead and stored (most never read; stale when details change). A template reel stored as an ordinary script with the Visualise storyboard (it has shot details a script lacks, and would sit in the Scripts list as something it is not). One page per reel (splits what was chosen together). Starting some boards when credits don't cover all. Removing a reel mid-draw and stopping the drawing (Cyril, 2026-12-22: the trash is disabled until it finishes; simpler, and no charge is left in flight).
+
+**Added by the whole-branch review, 2026-12-22.** A reel is drawn by one run at a time: every start writes a new token on the reel and a run draws only while it holds the current one, so a run that starts late can never charge a second time. Next is refused for ideas that already have a reel. A board's words can't be changed until its script is in. An idea naming a rule the category doesn't have is dropped. Rejected: trusting the 15-minute stuck limit alone (a queued run can outlive it).
+
+**Open.** Five smaller questions Cyril gave no pick for are built as the spec's "my calls": a concept whose shots don't fit 20 s, what a script may say, a product with few answers, the brand's voice, going back for other ideas.
+
+**Originated →** `2026-12-22-template-reels-ideas-boards-design.md`.
+
+### D702 — A template reel shows its cost all along the journey *(recorded 2026-12-22; refines D700)*
+
+**Decision.** From picking a concept to the made clip, the flow shows a cost line in one fixed place: what these reels have cost so far, and what the next press will cost. It updates at each step (ticking ideas, boards drawn, each redraw, and later the avatar and the clip). Each reel also shows what it has cost, on its board and in the Reels list. Spent means really charged, after refunds.
+
+**Why.** Cyril, 2026-12-22: "costing needs to be shown all along the journey, which updates on each step." Everything in this flow is charged (D700), a person starts up to three reels at once, and a cost seen only on a button is forgotten by the next screen.
+
+**Rejected.** Cost only on the buttons that spend (shows the next charge, never the total). A cost summary only at the end (too late to change course).
+
+**Open.** Whether writing ideas and scripts is ever charged to the person (built as not charged, so it adds nothing to the line). Slice 4 adds the avatar and the clip to the same line.
+
+**Originated →** `2026-12-22-template-reels-ideas-boards-design.md`.
+
+### D703 — Redraw a shot with a note, and a product needs its idea details *(recorded 2026-12-22; refines D701)*
+
+**Decision.** Beside a shot's Redraw there is one optional box, "What should change?". With a note, the app first rewrites only the words of that shot the note touches, saves them, marks them on the board, and then redraws the shot from the new words; with no note Redraw works as before. The rewrite keeps the shot's label, job and seconds, and follows the category's rules and "what a reel may say". A note that can't be followed changes nothing, draws nothing, charges nothing, and says why. The cost is the sketch's alone. Separately, a product is not added or saved until every detail that changes between ideas has at least one answer.
+
+**Why.** Cyril, 2026-12-22, on a first board: a concept made from a cream video had a face wash pumped onto the face. He asked for a note that is "broken into the parts needed" and then redrawn, "one button, optional note". Changing the words (not only the picture) means the made clip follows the fix. On the product: "whatever is needed for idea generation should be made mandatory, else I'll have to keep going back and forth".
+
+**Rejected.** A note kept on the shot and used only for the sketch (the clip would not follow it). A second button for redraw-with-a-note. A step to approve the rewrite before drawing (one press per action). Rewriting in the background task (a refusal would arrive after the reel was already taken and shown as drawing).
+
+**Open.** Cyril did not answer what a note that can't be followed should do; it is built as above. No note on Redraw board. A face wash still inherits a cream concept's action when ideas are written; that is not addressed here.
+
+**Originated →** `2026-12-22-template-reels-ideas-boards-design.md`.
+
+### D704 — A template reel's clip is made by Seedance 2.5, HappyWan or HappyWan Prime, in one generation *(recorded 2026-12-22; refines D699)*
+
+**Decision.** The video models offered at Make it are Seedance 2.5, HappyWan and HappyWan Prime, the same list for every reel. Each makes about 20 s in one generation, so a clip is never joined from parts and never charged twice. The clip is upright (9:16) unless the person picks wide (16:9) in the Make it row, for each reel on its own.
+
+**Why.** Cyril, 2026-12-22: "keep Seedance and HappyWan and Wan Prime for now", and "upright by default, it also can be 16:9". Models that make the whole clip in one go remove joining, the "charged twice" line, and the question of refunds for a clip that fails part-way.
+
+**Rejected.** Gemini Omni 1.2, Kling 3.0 and Kling 3.0 Omni (they stop at 15 s, so a reel would be two joined generations). Kling 4.0 (it can make 20 s; left out for now, untried for this).
+
+**Open.** The spike made real clips with Seedance and one with HappyWan; HappyWan Prime is untried, and the three were never compared side by side. Whether HappyWan and HappyWan Prime take wide is checked in the plan.
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D705 — A clip is made from the shots' words, the product's pictures and the avatar, never the sketches *(recorded 2026-12-22; refines D673)*
+
+**Decision.** The clip is made from each shot's words with its own start and end second, the product's pictures as references, and the avatar when there is one. The rough sketches are only for a person to see the shots, and the board says so. Each model gets the script in its own form (how a shot is timed, how a picture is named); the script and the board do not change with the model. The model is asked only for natural sound and the spoken lines, never for music or on-screen text. With Seedance the person chooses which of the product's pictures are sent: all are ticked, and they untick the ones that show a person.
+
+**Why.** Cyril, 2026-12-22: "the storyboards are not for generation, they are just to visualize", and "every model has its own format of prompting so that should be taken care of". The spike's clips were made this way. Seedance refuses a picture of a real person, the app does not check which pictures show one, and without the ticks such a clip would fail, be refunded and fail again.
+
+**Rejected.** Sending the sketches as pictures (a rough sketch would pull the clip toward its look or its mistakes). Finding the pictures that show a person automatically (Cyril: "you don't need to detect"). Sending every picture to Seedance and relying on the failure message alone.
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D706 — The avatar at Make it is one of the brand's avatars, a product picture or an upload, with no consent tick *(recorded 2026-12-22; refines D698)*
+
+**Decision.** With Seedance, Create avatar makes one of the brand's avatars with Seedream from the reel's "Who": one picture, charged, kept in the brand's avatars. With HappyWan and HappyWan Prime the row shows the product's pictures to pick one from, and Upload; a product picture or an upload is used for that reel only. With every model the row also offers the brand's existing avatars (with Seedance, only those made with Seedream). Nothing is set for the person. No consent tick is asked for in this flow. One avatar per reel; one set on a reel is offered on the page's other reels. Changing the model keeps an avatar the new model can use.
+
+**Why.** Cyril, 2026-12-22: "no consent needed", "it can offer the existing", and "if it's Seedance use a create flow, refer the mockups". Using the brand's avatars keeps one kind of avatar in the app.
+
+**Rejected.** An avatar only the reel knows about. Setting a product picture as the avatar automatically (it needs the app to find the picture that shows a person). The mock's "changing the model clears the avatar" (it loses an avatar the new model could use).
+
+**Open.** Builder's calls, not confirmed by Cyril: one picture with no choosing, no sheet and no voice; the avatar is named after the reel's "Who"; picking another choice replaces an avatar that is set; a concept with nobody on screen, or hands only, has no avatar part; the row opens on Seedance 2.5. Whose voice speaks the lines is left to the model.
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D707 — A finished template reel is what the video model returns *(recorded 2026-12-22)*
+
+**Decision.** For the first version a finished clip is exactly what the video model returns: the shots, natural sound and the spoken lines. No captions, no on-screen text, no music, no logo. A concept whose sound is music has natural sound only.
+
+**Why.** Cyril, 2026-12-22: "yes that's fine". The spike found models refuse clips when asked for music and should not be asked for text, and the app has nothing that adds music or a logo to a video.
+
+**Rejected.** Captions, music or a logo added in this piece (each is a piece of work of its own).
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D708 — No Stop, a failed clip is refunded whole, and Make it again charges a whole clip *(recorded 2026-12-22; refines D666, D667)*
+
+**Decision.** A clip is made whole or fails whole. A failed clip costs nothing and offers Try again with the same model and avatar. There is no Stop. Make it again charges a whole clip, and the earlier clip stays the latest until the new one is made. While a clip is being made its board can't be changed or removed. A reel being made is under In progress in the Reels list, a made reel under Done, a failed one under Needs you. Make it is off, with the reason, when the board's seconds don't fit the chosen model.
+
+**Why.** Played back to Cyril on 2026-12-22 and not corrected. The provider charges when a clip is started, so stopping would save nothing.
+
+**Rejected.** A Stop button (drawn on the earlier board 4a). Replacing the earlier clip when Make it again is pressed (a failure would leave the reel with none).
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D709 — Client review of a template reel is one link per reel, and is built later *(recorded 2026-12-22; refines D666)*
+
+**Decision.** Send for client review is not part of slice 4. When it is built, each reel has its own link. Until then a made reel has only Make it again, and a clip is watched in the app.
+
+**Why.** Cyril, 2026-12-22: "yes one link per reel", then "forget the review for now, that will be built later".
+
+**Open.** D667 says a reel's link shows the latest clip; D496 gives every version of a canvas video its own link and rejected a link that always shows the latest. The two can't both hold on one shared review page. Settled when review is designed.
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D710 — A template reel owns its clips directly, on the canvas's generation and version framework *(recorded 2026-12-22; refines D665)*
+
+**Decision.** A clip's charge is a generation owned by its reel, as a sketch's is, made by the same paid video path as a canvas video. Its versions show in the app's one version list. For storing them, the plan first tries giving the canvas's versions a second kind of owner, the reel, each version belonging to exactly one node or one reel; if the canvas's hooks on that table can't be shown to leave reel versions alone, a reel keeps its versions in a list of its own with the same fields.
+
+**Why.** Cyril asked on 2026-12-22 whether this can use the same generation and version framework as the canvas. One place where video is charged and refunded, and one look for versions.
+
+**Rejected.** A hidden canvas and video node behind every reel (contradicts D665; hidden canvases would show in lists and counts). A separate paid path for reels (charging and refunds would exist twice and drift apart).
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`.
+
+### D711 — A reel's clips are versions in the canvas's versions table, with the reel as a second owner *(recorded 2026-12-22; refines D710)*
+
+**Decision.** A finished clip is a row of `node_versions` owned by its reel instead of a canvas node; each version belongs to exactly one node or one reel. A clip being made, or one that failed, is the reel's video row in `generations`, as a running or failed canvas video is, so a clip has no status of its own. "One clip being made per reel" is a unique index on the reel's running video generation. A reel's versions and video runs are read on the server only.
+
+**Why.** Cyril chose it on 2026-12-22, when asked between this, a table of its own, and a hidden canvas. One version store, and one way a video is made, charged, failed and swept. Checked in the code first: the trigger that fills a version's agency (0030) can find it through the reel; the trigger that marks a canvas changed (0008) does nothing without a node; the approval queue (0031, 0032) starts from `nodes.active_version_id`, so a version without a node never appears in it; the browser's read rule (0065) goes through the node, so the browser never reads a reel's version; every action and route that takes a version id resolves or compares its node.
+
+**Rejected.** A table of its own for clips (a second clip state and a second stuck-clip rule beside the canvas's). A hidden canvas per reel (reverses D665; hidden canvases would have to be kept out of every list, count, lock and autosave).
+
+**Originated →** `2026-12-22-template-reels-make-it-design.md`; plan `2026-12-22-template-reels-4-make-it.md`, Task 1.
+
 ### D712 — The script copilot keeps the lengths it is asked for, and a VO line or on-screen text is a choice *(recorded 2026-12-23; refines D648, D623, D613)*
 
 **Decision.**

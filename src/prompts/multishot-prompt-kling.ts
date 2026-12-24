@@ -41,13 +41,21 @@ import { MULTISHOT_AUTHORING_MODEL } from "./video-prompt-generate";
 // @23 (D634): hands, food and props, via the shared core.
 // @24 (D636): the food eval's fixes, via the shared core.
 // @25 (D637): the shot picture is the starting state, via the shared core.
-export const MULTISHOT_KLING_PROMPT_ID = "multishot-prompt-kling@25";
+// @26 (D652): no camera in a beat whose camera the operator chose, via the shared core.
+// @27 (D687): lines placed by id in each beat's speech (LINES), via the shared core.
+// @28 (D687): a beat that holds lines stays short, since code adds the speech inside the same 512.
+// @29 (D692): a line's "to" is the one the script gives it, via the shared core.
+export const MULTISHOT_KLING_PROMPT_ID = "multishot-prompt-kling@32";
 
 /** Kling's own rules: its hard per-shot limit, and the merging it does with look-alike subjects. */
 const KLING_RULES = `LENGTH
 Keep each beat under 512 characters: Kling rejects a longer one. Aim for about 400, so the operator
 has room to add a reference handle. When a shot's own words do not fit, keep its specifics (KEEP THE
 SHOT'S OWN WORDS) before anything you added, and say in your notes which shot was cut.
+A beat that holds lines shares those 512 characters with its speech, which code adds after the beat:
+about 200 characters for each line on camera, plus the line's own words. Keep such a beat to one
+short sentence of action (about 100 characters), and spread the lines over the shots where the
+script allows it, rather than three or more in one shot.
 
 TELLING THINGS APART
 Kling merges two things it cannot tell apart:

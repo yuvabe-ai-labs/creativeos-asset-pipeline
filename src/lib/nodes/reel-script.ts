@@ -20,6 +20,9 @@ export type VoLine = {
   offScreen?: true;
   /** D640 — the operator chose on camera or off-screen in the speaker list: nothing changes it. */
   placed?: true;
+  /** D687 — the cast member who says it, by id, once linked by hand. Without it the speaker is joined
+   *  to the cast by exact name when the Multishot prompt is written. */
+  castId?: string;
 };
 
 /**

@@ -58,6 +58,8 @@ import {
 } from "@/hooks/queries/node-versions";
 import type { NodeVersionsResponse } from "@/services/node-versions.service";
 import { MultishotBeatCard } from "./multishot-beat-card";
+import type { BeatLineChange } from "./multishot-beat-lines";
+import { beatLineRows, moveLine, retimeNotes, setLineChoice, setLineSpeaker, setLineWords } from "@/lib/dialogue/edit";
 import { MultishotWriterNotes } from "./multishot-writer-notes";
 import { VoLinesEditor } from "./vo-lines-editor";
 import { RefineWithAI } from "./refine-with-ai";
@@ -71,13 +73,16 @@ import {
   planIsDirty,
   planCoverage,
   setBeatText,
+  setBeatCamera,
   type MultishotPlan,
   asViewablePlan,
+  planLinesStale,
 } from "@/lib/nodes/multishot-plan";
 import { storedRefDialect, missingRefsMessage } from "@/lib/nodes/ref-binding";
 import type { VoLine } from "@/lib/nodes/reel-script";
 import type { RefineScope } from "@/lib/nodes/refine-suggestions";
 import { useMentionUpstream } from "@/hooks/use-mention-upstream";
+import { useShotPeople } from "@/hooks/use-shot-people";
 import { useMergePictureNames } from "@/hooks/queries/picture-names";
 import { useCanvasId } from "@/components/canvas/canvas-id-context";
 
@@ -127,6 +132,7 @@ export function MultishotPromptFocusView({
 }: MultishotPromptFocusViewProps) {
   // The @-mention list: the wired inputs plus the script's avatar while it is in this shot.
   const mentionUpstream = useMentionUpstream(nodeId, upstream);
+  const peopleLoading = useShotPeople(nodeId).loading === true;
   const mergePictureNames = useMergePictureNames(useCanvasId());
   const params = useParams<{ id: string }>();
   const setFocusedNodeId = useCanvasStore((s) => s.setFocusedNodeId);
@@ -297,8 +303,9 @@ export function MultishotPromptFocusView({
 
   // BUG-010 — cited images no longer connected. Shown below the plan; Video Gen refuses them.
   const missingRefs = useMemo(
-    () => (planDraft ? planMissingRefs(planDraft, cap, refIds) : []),
-    [planDraft, cap, refIds],
+    // D692 — not while the people are still loading: their pictures are not in `refIds` yet.
+    () => (planDraft && !peopleLoading ? planMissingRefs(planDraft, cap, refIds) : []),
+    [planDraft, cap, refIds, peopleLoading],
   );
 
   // D559 - the flat price comes from the catalog row; the button waits for it.
@@ -324,12 +331,17 @@ export function MultishotPromptFocusView({
     return planDraft.beats.map((b) => {
       const seconds = secondsById.get(b.cutId);
       // A beat whose cut is gone has no timing to show — rendering 0–0s invented one (BUG-006).
-      if (seconds === undefined) return { cutId: b.cutId, text: b.text, from: null, to: null };
+      if (seconds === undefined) {
+        return { cutId: b.cutId, text: b.text, camera: b.camera, cameraAt: b.cameraAt, from: null, to: null };
+      }
       const from = at;
       at += seconds;
-      return { cutId: b.cutId, text: b.text, from, to: at };
+      return { cutId: b.cutId, text: b.text, camera: b.camera, cameraAt: b.cameraAt, from, to: at };
     });
   }, [planDraft, cuts]);
+
+  // D687 §8 — each shot's placed lines with what their pickers offer; none on a plan without lines.
+  const lineRows = useMemo(() => beatLineRows(planDraft), [planDraft]);
 
   // D279 — which cuts this plan does not write. The same function the video-generate route
   // enforces with, so this panel and that refusal cannot describe the ladder differently.
@@ -649,6 +661,25 @@ export function MultishotPromptFocusView({
 
   function updateBeat(cutId: string, v: string) {
     setPlanDraft((prev) => (prev ? setBeatText(prev, cutId, v) : prev));
+  }
+
+  // D652 — same updater form as updateBeat, for the same reason. D656 — `at` is where the shot's
+  // camera chip sits in its text (display only); the move itself is saved and sent as before.
+  // D687 §8 — a line's pickers change the plan in code; the prompt is built again from it.
+  function updateLine(change: BeatLineChange) {
+    setPlanDraft((prev) => {
+      if (!prev) return prev;
+      const seconds = new Map(cuts.map((c) => [c.id, c.seconds]));
+      if (change.kind === "move") return retimeNotes(moveLine(prev, change.lineId, change.cutId), seconds);
+      // D690 — this prompt's own words and speaker; the Multishot node's lines stay as they are.
+      if (change.kind === "words") return retimeNotes(setLineWords(prev, change.lineId, change.text), seconds);
+      if (change.kind === "speaker") return setLineSpeaker(prev, change.lineId, change.speaker);
+      return setLineChoice(prev, change.lineId, { to: change.to, onScreen: change.onScreen, delivery: change.delivery });
+    });
+  }
+
+  function updateBeatCamera(cutId: string, camera: string | null, at: number | null) {
+    setPlanDraft((prev) => (prev ? setBeatCamera(prev, cutId, camera, at) : prev));
   }
 
   function toggleSlice(key: KBSliceKey) {
@@ -1116,7 +1147,7 @@ export function MultishotPromptFocusView({
                           )}
                         </div>
 
-                        <MultishotWriterNotes notes={planDraft.writerNotes} />
+                        <MultishotWriterNotes notes={planDraft.writerNotes} stale={planLinesStale(planDraft, sequenceVoiceover)} />
 
                         <div className="shrink-0 overflow-hidden rounded-xl border border-border bg-card shadow-card">
                           {beatRows.map((beat, i) => (
@@ -1130,6 +1161,11 @@ export function MultishotPromptFocusView({
 
                               dialect={beatDialect}
                               onChange={(v) => updateBeat(beat.cutId, v)}
+                              camera={beat.camera}
+                              cameraAt={beat.cameraAt}
+                              onCameraChange={(c, at) => updateBeatCamera(beat.cutId, c, at)}
+                              lines={lineRows.get(beat.cutId)}
+                              onLineChange={updateLine}
                               onRerun={() => runRefine("cut", { cutId: beat.cutId })}
                               onRefine={(note) => runRefine("cut", { cutId: beat.cutId, note })}
                               mentionables={planMentions}
@@ -1149,7 +1185,7 @@ export function MultishotPromptFocusView({
                         {/* The Multishot node's voiceover, which ships with this plan (renderPlan).
                             It was only visible in the Prompt tab, so the Breakup view read as if
                             the sequence had none. Read-only: it belongs to the Multishot node. */}
-                        {(sequenceVoiceover?.length ?? 0) > 0 && (
+                        {(sequenceVoiceover?.length ?? 0) > 0 && !planDraft.lines?.length && (
                           <div className="flex shrink-0 flex-col gap-2 rounded-xl border border-border bg-card p-3 shadow-card">
                             <FieldLabel icon={Mic} label="Voiceover · whole sequence" />
                             <VoLinesEditor lines={sequenceVoiceover} readOnly />

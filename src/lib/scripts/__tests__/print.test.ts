@@ -93,3 +93,35 @@ describe("printScript Character names (D621)", () => {
     expect(text).toContain("**Character.**  Papa: A retired man has always paid in cash. His daughter vegetable stall vendor");
   });
 });
+
+describe("printScript speaker labels (D642)", () => {
+  const two: ScriptDoc = {
+    ...doc,
+    cast: [
+      { id: "ramya", name: "Ramya", description: "shop owner", avatarId: null, isLead: true },
+      { id: "james", name: "James", description: "customer", avatarId: null, isLead: false },
+    ],
+    shots: [
+      { ...doc.shots[0], vo: "Then you need Karthigai cotton.", voSpeaker: "ramya", onScreen: ["ramya", "james"] },
+      {
+        ...doc.shots[0],
+        vo: "James (to Ramya): It's beautiful. Will she like it? Ramya (to James): She will.",
+        voSpeaker: "james",
+        onScreen: ["ramya", "james"],
+      },
+      { ...doc.shots[0], vo: "Narrator: Since 1987.", voSpeaker: "narrator", onScreen: [] },
+    ],
+  };
+  const rows = tableRows(printScript(two, { speakers: true }));
+
+  it("names the speaker of a plain line", () => {
+    expect(rows[0]).toContain("| Ramya (to camera): Then you need Karthigai cotton. |");
+  });
+
+  it("prints a line that already names its speaker as written, without a second label", () => {
+    expect(rows[1]).toContain("| James (to Ramya): It's beautiful. Will she like it? Ramya (to James): She will. |");
+    expect(rows[1]).not.toContain("James (to camera)");
+    expect(rows[2]).toContain("| Narrator: Since 1987. |");
+    expect(rows[2]).not.toContain("Narrator: Narrator:");
+  });
+});

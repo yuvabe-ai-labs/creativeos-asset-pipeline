@@ -73,6 +73,10 @@ async function patchJob(jobId: string, patch: Record<string, unknown>): Promise<
   if (error) throw error;
 }
 
+/** Replaces a finished job's result, leaving its status as it is (a page read's unchosen pictures
+ *  leave its list once a product is stored, D686). */
+export const setJobResult = (jobId: string, result: object) => patchJob(jobId, { result });
+
 export const setJobRunId = (jobId: string, triggerRunId: string) =>
   patchJob(jobId, { trigger_run_id: triggerRunId });
 

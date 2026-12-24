@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import type { Edge } from "@xyflow/react";
 import type { AppNode } from "@/lib/canvas-nodes";
 import {
-  avatarVoiceLine, parseAvatarDragPayload, presenterAvatarId, presenterEdge, replacedPresenterEdges,
-  PRESENTER_CARD_HEIGHT, assetColumnAnchor, castAvatarPosition, leadAvatarPosition, scriptKbNode,
+  avatarVoiceLine, parseAvatarDragPayload,
+  PRESENTER_CARD_HEIGHT, assetColumnAnchor, castAvatarPosition, leadAvatarPosition, scriptKbNode, scriptAvatarNodes,
 } from "../canvas";
 
 const nodes = [
@@ -24,38 +24,6 @@ describe("parseAvatarDragPayload", () => {
     expect(parseAvatarDragPayload('{"images":[]}')).toBeNull();
     expect(parseAvatarDragPayload('{"avatarId":""}')).toBeNull();
     expect(parseAvatarDragPayload('{"avatarId":7}')).toBeNull();
-  });
-});
-
-describe("presenterEdge", () => {
-  it("is the newest avatar edge into the script — the last one added", () => {
-    const edges = [edge("e1", "v1", "s"), edge("e2", "f", "s"), edge("e3", "v2", "s")];
-    expect(presenterEdge("s", nodes, edges)?.id).toBe("e3");
-    expect(presenterAvatarId("s", nodes, edges)).toBe("a2");
-  });
-  it("ignores edges from other node types and into other scripts", () => {
-    const edges = [edge("e1", "f", "s"), edge("e2", "v1", "s2")];
-    expect(presenterEdge("s", nodes, edges)).toBeNull();
-    expect(presenterAvatarId("s", nodes, edges)).toBeNull();
-  });
-});
-
-describe("replacedPresenterEdges", () => {
-  it("returns the script's other avatar edges when another avatar connects", () => {
-    const edges = [edge("e1", "v1", "s"), edge("e2", "f", "s")];
-    expect(replacedPresenterEdges(nodes, edges, "v2", "s").map((e) => e.id)).toEqual(["e1"]);
-  });
-  it("leaves other scripts' presenters alone", () => {
-    const edges = [edge("e1", "v1", "s2")];
-    expect(replacedPresenterEdges(nodes, edges, "v2", "s")).toEqual([]);
-  });
-  it("replaces nothing when the connection is not avatar → script", () => {
-    const edges = [edge("e1", "v1", "s")];
-    expect(replacedPresenterEdges(nodes, edges, "f", "s")).toEqual([]);
-  });
-  it("does not count the same avatar re-connecting as a replacement", () => {
-    const edges = [edge("e1", "v1", "s")];
-    expect(replacedPresenterEdges(nodes, edges, "v1", "s")).toEqual([]);
   });
 });
 
@@ -109,5 +77,12 @@ describe("the avatar stack under the Brand KB (D479)", () => {
     expect(assetColumnAnchor(script, null, [], 40)).toEqual({ right: 320, top: 120 });
     const avatar = { type: "avatar" as const, position: { x: 40, y: 120 } };
     expect(assetColumnAnchor(script, null, [avatar], 40)).toEqual({ right: 0, top: 120 });
+  });
+});
+
+describe("scriptAvatarNodes (D687)", () => {
+  it("lists every avatar connected to the script, newest edge first", () => {
+    const edges = [edge("e1", "v1", "s"), edge("e2", "f", "s"), edge("e3", "v2", "s"), edge("e4", "v1", "s2")];
+    expect(scriptAvatarNodes("s", nodes, edges)).toEqual([{ avatarNodeId: "v2", avatarId: "a2" }, { avatarNodeId: "v1", avatarId: "a1" }]);
   });
 });

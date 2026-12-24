@@ -1,0 +1,219 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { reelsService, type DrawBody, type ShotTextChange, type StartReelsBody } from "@/services/reels.service";
+import { paramDefaults, type VideoModels } from "@/lib/ai-models/model-lists";
+import { estimateAvatarImageCredits } from "@/lib/avatars/generation";
+import { AVATAR_FRONT_ASPECT, SEEDANCE_FACE_MODEL_ID } from "@/lib/avatars/constants";
+import { CLIP_MODEL_IDS, CLIP_SHAPES, type ClipModelId } from "@/lib/reels/clip/models";
+import { clipCredits } from "@/lib/reels/clip/cost";
+import { asResolutionString, isVideoAudioEnabled } from "@/lib/video-gen/cost";
+import { sketchCredits } from "@/lib/reels/cost";
+import { isIdeasLive } from "@/lib/reels/ideas/view";
+import type { IdeasJobInput } from "@/lib/reels/ideas/types";
+import { isReelLive } from "@/lib/reels/rules";
+import type { ClipShape, ClipStatus, MakeClipBody, Reel, ReelRow } from "@/lib/reels/schema";
+import { PANEL_MODEL_ID } from "@/lib/scripts/visualise/constants";
+import { useCreditSettings, useImageModels, useModelPrice, useVideoModels } from "./ai-models";
+import { avatarKeys } from "./avatars";
+import { pollWhileLive, retryDraftStatus } from "./template-drafts";
+
+// Reels from a template through TanStack Query (D300). The keys are built here and nowhere else.
+export const reelKeys = {
+  ideas: (clientId: string, jobId: string) => ["reels", clientId, "ideas", jobId] as const,
+  list: (clientId: string) => ["reels", clientId, "list"] as const,
+  all: () => ["reels", "all"] as const,
+  batch: (clientId: string, batchId: string) => ["reels", clientId, "batch", batchId] as const,
+};
+
+/** How often a screen with a reel being written or drawn looks again. */
+export const REELS_POLL_MS = 4000;
+
+type Pollable = { status: Reel["status"]; clips?: readonly { status: ClipStatus }[]; clip?: ClipStatus | null };
+
+/** When to look again: only while something on screen is still being written, drawn or made as a
+ *  clip. A board carries its `clips`; a list row carries its newest `clip`. */
+export function reelsPollMs(reels: readonly Pollable[] | undefined): number | false {
+  const live = (r: Pollable) => isReelLive(r) || r.clip === "making" || (r.clips?.some((c) => c.status === "making") ?? false);
+  return reels?.some(live) ? REELS_POLL_MS : false;
+}
+
+export function useStartIdeas(clientId: string) {
+  return useMutation({ mutationFn: (body: IdeasJobInput) => reelsService.startIdeas(clientId, body) });
+}
+
+/** A writing's status, line and (once it succeeds) ideas. Polled until the writing ends. */
+export function useIdeasStatus(clientId: string, jobId: string | null) {
+  return useQuery({
+    queryKey: reelKeys.ideas(clientId, jobId ?? ""),
+    queryFn: () => reelsService.ideasStatus(clientId, jobId!),
+    enabled: Boolean(jobId),
+    refetchInterval: (q) => pollWhileLive(isIdeasLive(q.state.data), q.state.error),
+    retry: retryDraftStatus,
+  });
+}
+
+export function useStartReels(clientId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: StartReelsBody) => reelsService.start(clientId, body),
+    onSuccess: ({ batchId }) => {
+      void queryClient.invalidateQueries({ queryKey: reelKeys.list(clientId) });
+      void queryClient.invalidateQueries({ queryKey: reelKeys.all() });
+      return queryClient.invalidateQueries({ queryKey: reelKeys.batch(clientId, batchId) });
+    },
+  });
+}
+
+export function useReels(clientId: string, { enabled = true, initialData }: { enabled?: boolean; initialData?: ReelRow[] } = {}) {
+  return useQuery({
+    queryKey: reelKeys.list(clientId),
+    queryFn: async () => (await reelsService.list(clientId)).reels,
+    enabled,
+    initialData,
+    refetchInterval: (q) => reelsPollMs(q.state.data),
+  });
+}
+
+export function useAllReels({ enabled = true, initialData }: { enabled?: boolean; initialData?: ReelRow[] } = {}) {
+  return useQuery({
+    queryKey: reelKeys.all(),
+    queryFn: async () => (await reelsService.listAll()).reels,
+    enabled,
+    initialData,
+    refetchInterval: (q) => reelsPollMs(q.state.data),
+  });
+}
+
+/** The reels started together, with their shots. Followed while any is being written or drawn. */
+export function useBatch(clientId: string, batchId: string, initialData?: Reel[]) {
+  return useQuery({
+    queryKey: reelKeys.batch(clientId, batchId),
+    queryFn: async () => (await reelsService.batch(clientId, batchId)).reels,
+    initialData,
+    refetchInterval: (q) => reelsPollMs(q.state.data),
+  });
+}
+
+/** Puts one change of a shot's words into a page of reels. The same array back when nothing changed. */
+export function withShotText(reels: Reel[], change: ShotTextChange): Reel[] {
+  const reel = reels.find((r) => r.id === change.reelId);
+  const shot = reel?.shots.find((s) => s.id === change.shotId);
+  if (!reel || !shot || shot.text[change.key] === change.value) return reels;
+  return reels.map((r) => r !== reel ? r : {
+    ...r, shots: r.shots.map((s) => (s !== shot ? s : { ...s, text: { ...s.text, [change.key]: change.value } })),
+  });
+}
+
+/** Saves one of a shot's words. Shown at once; put back if the save fails. */
+export function useSaveShotText(clientId: string, batchId: string) {
+  const queryClient = useQueryClient();
+  const key = reelKeys.batch(clientId, batchId);
+  return useMutation({
+    mutationFn: (change: ShotTextChange) => reelsService.saveShotText(clientId, change),
+    onMutate: async (change) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<Reel[]>(key);
+      if (before) queryClient.setQueryData<Reel[]>(key, withShotText(before, change));
+      return { before };
+    },
+    onError: (_e, _change, context) => {
+      if (context?.before) queryClient.setQueryData<Reel[]>(key, context.before);
+    },
+  });
+}
+
+export function useDrawReel(clientId: string, batchId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reelId, ...body }: DrawBody & { reelId: string }) => reelsService.draw(clientId, reelId, body),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: reelKeys.batch(clientId, batchId) }),
+  });
+}
+
+/** Removes a reel: from its page, and from both lists. */
+export function useRemoveReel(clientId: string, batchId?: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reelId: string) => reelsService.remove(clientId, reelId),
+    onSuccess: (_data, reelId) => {
+      // Its page loses it at once, without asking again: a page left with no reel would read as not found.
+      if (batchId) queryClient.setQueryData<Reel[]>(reelKeys.batch(clientId, batchId), (reels: Reel[] | undefined) => reels?.filter((r) => r.id !== reelId));
+      void queryClient.invalidateQueries({ queryKey: reelKeys.list(clientId) });
+      return queryClient.invalidateQueries({ queryKey: reelKeys.all() });
+    },
+  });
+}
+
+/** One sketch's credits for a product with this many pictures, from the session's one catalog
+ *  query. Null while the price is not known. */
+export function useSketchCredits(pictureCount: number): number | null {
+  const images = useImageModels();
+  const { price } = useModelPrice(PANEL_MODEL_ID);
+  const settings = useCreditSettings();
+  return sketchCredits(images, price, settings, pictureCount);
+}
+
+/** Makes a reel's clip. The board, and both lists, look again whether it started or not. */
+export function useMakeClip(clientId: string, batchId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reelId, ...body }: MakeClipBody & { reelId: string }) => reelsService.makeClip(clientId, reelId, body),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: reelKeys.list(clientId) });
+      void queryClient.invalidateQueries({ queryKey: reelKeys.all() });
+      return queryClient.invalidateQueries({ queryKey: reelKeys.batch(clientId, batchId) });
+    },
+  });
+}
+
+/** Makes a brand avatar from a reel's Who. The brand's avatar list is read again. */
+export function useCreateReelAvatar(clientId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reelId: string) => reelsService.createAvatar(clientId, reelId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: avatarKeys.list(clientId) }),
+  });
+}
+
+export type ClipModelOption = { id: ClipModelId; label: string; limits: { min: number; max: number }; shapes: ClipShape[] };
+
+/** The clip models of the catalog, in clip order: the seconds each makes and the shapes it offers.
+ *  The same reading the server prices with (clipPrice). */
+export function clipModelsFrom(videoModels: Pick<VideoModels, "all">): ClipModelOption[] {
+  return CLIP_MODEL_IDS.flatMap((id) => {
+    const spec = videoModels.all.find((m) => m.id === id);
+    if (!spec) return [];
+    const duration = spec.params.find((p) => p.name === "duration")?.constraints;
+    const limits = duration?.type === "slider" ? { min: duration.min, max: duration.max } : { min: 1, max: spec.maxDurationSeconds };
+    const ratio = spec.params.find((p) => p.name === "ratio" || p.name === "aspect_ratio")?.constraints;
+    const options = ratio?.type === "select" ? ratio.options : [];
+    return [{ id, label: spec.label, limits, shapes: CLIP_SHAPES.map((s) => s.id).filter((s) => options.includes(s)) }];
+  });
+}
+
+export function useClipModels(): ClipModelOption[] {
+  return clipModelsFrom(useVideoModels());
+}
+
+/** A clip's credits, from the session's one catalog query: the model's own resolution and audio,
+ *  the board's seconds and how many pictures go. Null while the price is not known. */
+export function useClipCredits(modelId: ClipModelId, seconds: number, images: number): number | null {
+  const videoModels = useVideoModels();
+  const { price } = useModelPrice(modelId);
+  const settings = useCreditSettings();
+  const spec = videoModels.get(modelId);
+  if (!spec) return null;
+  const defaults = paramDefaults(spec.params);
+  return clipCredits(price, settings, {
+    seconds, resolution: asResolutionString(defaults.resolution), audioEnabled: isVideoAudioEnabled(defaults.audio), images,
+  });
+}
+
+/** What making a reel's avatar costs: one front image on the Seedance-safe model. */
+export function useAvatarCredits(): number | null {
+  const images = useImageModels();
+  const { price } = useModelPrice(SEEDANCE_FACE_MODEL_ID);
+  const settings = useCreditSettings();
+  return estimateAvatarImageCredits(images, price, { modelId: SEEDANCE_FACE_MODEL_ID, aspect: AVATAR_FRONT_ASPECT, referenceCount: 0 }, settings);
+}

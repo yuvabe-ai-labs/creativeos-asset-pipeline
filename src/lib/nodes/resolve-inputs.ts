@@ -1,8 +1,9 @@
 import "server-only";
 import { getNodeActiveKB, getNodeData, getScriptNodeShots, getUpstreamOutputs } from "@/lib/db/nodes";
-import { getScriptPeople } from "@/lib/db/scripts";
+import { getScriptPeople, type ScriptPeople } from "@/lib/db/scripts";
+import { castBlock, linesBlock, type DialogueLine, type DialoguePerson } from "@/lib/dialogue/lines";
 import { EMPTY_STORY, foodBlock, onScreenLine, placeSequenceVoiceover, reelTypeBlock, scriptShotLine, storyBlock, storyForCuts, type MultishotStory } from "@/lib/nodes/multishot-story";
-import { getImageGenUpstream, getPromptUpstream } from "@/lib/avatars/presenter-server";
+import { getImageGenUpstream, getPromptUpstream, getPromptUpstreamWithPeople, type ShotPersonWithAvatar } from "@/lib/avatars/presenter-server";
 import { buildParseContext, normalizeSlices, type KBSliceKey } from "@/lib/kb/parse-context";
 import { getNodeOutput, renderShotForImage } from "@/lib/nodes/node-output";
 import { renderShotForVideo } from "@/lib/nodes/render-shot-for-video";
@@ -10,6 +11,7 @@ import { SINGLE_TAKE_LINE } from "@/prompts/video-prompt-generate";
 import { selectImageUpstreams } from "@/lib/nodes/shot-compose";
 import type { ReelScript, VoLine } from "@/lib/nodes/reel-script";
 import type { MultishotCut } from "@/lib/nodes/multishot-cuts";
+import { multishotCameraProse } from "@/lib/nodes/multishot-camera";
 import { describeVoLineForWriter, multishotVoiceover } from "@/lib/nodes/voiceover";
 import { isGeneratedImageType } from "@/lib/nodes/image-node-types";
 import { scriptAssetTagOf } from "@/lib/scripts/asset-nodes";
@@ -291,7 +293,15 @@ export type ResolvedMultishotInputs = {
   story: MultishotStory;
   /** D286 — the upstream Multishot node's lines spanning every shot. */
   sequenceVoiceover?: VoLine[];
+  /** D687 — the saved script the shots came from, its cast and on-screen lists, and which script
+   *  shot each cut is (by position). Null when the Multishot did not come from a saved script. */
+  script?: MultishotScript | null;
+  /** D687 — the avatars on the script and whether each is in this clip (plan 1's People list). */
+  people?: ShotPersonWithAvatar[];
 };
+
+/** D687 — what a Multishot write knows of the saved script behind its shots. */
+export type MultishotScript = { scriptId: string; people: ScriptPeople; shotIndexes: number[] };
 
 /**
  * Inputs for the Multishot Prompt node. Sibling of `resolveVideoPromptInputs`, and separate for
@@ -308,7 +318,7 @@ export async function resolveMultishotPromptInputs(
   const slices = normalizeSlices(slicesInput);
   const clientContext = kbCtx.kb ? buildParseContext(kbCtx.kb, slices) : "";
 
-  const ups = await getPromptUpstream(nodeId);
+  const { ups, people } = await getPromptUpstreamWithPeople(nodeId);
   const upstream = ups.map((u) => mapUpstreamForVideo(u));
   const source = ups.find((u) => u.type === "multishot");
   // Beyond `id` truthiness, also require the two fields buildMultishotUserTurn reads
@@ -324,7 +334,7 @@ export async function resolveMultishotPromptInputs(
   const script = source?.data.script as ReelScript | undefined;
   const notes = script?.visual_script?.execution_refinement;
   const scriptNotes = typeof notes === "string" ? notes : "";
-  const story = await loadMultishotStory(source?.data, cuts.map((c) => c.id), script, kbCtx.clientId);
+  const { story, script: savedScript } = await loadMultishotScript(source?.data, cuts.map((c) => c.id), script, kbCtx.clientId);
 
   return {
     clientContext,
@@ -338,6 +348,8 @@ export async function resolveMultishotPromptInputs(
     // D307 — the Multishot's one voiceover list, with any lines an older node left on its cuts.
     // D629 — a speaker the script keeps out of every shot is told to the writer as off-screen.
     sequenceVoiceover: source ? placeSequenceVoiceover(multishotVoiceover(source.data), story, cuts.map((c) => c.id)) : undefined,
+    script: savedScript,
+    people,
   };
 }
 
@@ -351,18 +363,32 @@ export async function loadMultishotStory(
   script: ReelScript | undefined,
   clientId: string,
 ): Promise<MultishotStory> {
+  return (await loadMultishotScript(data, cutIds, script, clientId)).story;
+}
+
+/** D687 — the story, and the saved script it was read from, from the same two reads. */
+export async function loadMultishotScript(
+  data: Record<string, unknown> | undefined,
+  cutIds: string[],
+  script: ReelScript | undefined,
+  clientId: string,
+): Promise<{ story: MultishotStory; script: MultishotScript | null }> {
   const purpose = typeof script?.strategic_objective === "string" ? script.strategic_objective : "";
+  const none = { story: { ...EMPTY_STORY, purpose: purpose.trim() }, script: null };
   const seeded = data?.seededFrom as { scriptNodeId?: unknown; shotIndexes?: unknown } | undefined;
-  if (typeof seeded?.scriptNodeId !== "string") return { ...EMPTY_STORY, purpose: purpose.trim() };
+  if (typeof seeded?.scriptNodeId !== "string") return none;
   try {
     const node = await getScriptNodeShots(seeded.scriptNodeId, clientId);
-    if (!node) return { ...EMPTY_STORY, purpose: purpose.trim() };
+    if (!node) return none;
     const people = node.scriptId ? await getScriptPeople(clientId, node.scriptId) : null;
     const shotIndexes = Array.isArray(seeded.shotIndexes) ? seeded.shotIndexes.filter((i): i is number => typeof i === "number") : [];
-    return storyForCuts({ cutIds, shotIndexes, scriptShots: node.shots, purpose, people });
+    return {
+      story: storyForCuts({ cutIds, shotIndexes, scriptShots: node.shots, purpose, people }),
+      script: node.scriptId && people ? { scriptId: node.scriptId, people, shotIndexes } : null,
+    };
   } catch (e) {
     console.error("[multishot-story]", e instanceof Error ? e.message : e);
-    return { ...EMPTY_STORY, purpose: purpose.trim() };
+    return none;
   }
 }
 
@@ -392,6 +418,11 @@ export function buildMultishotUserTurn(args: {
   rules?: string;
   /** D621 — who the shots follow. Optional so a caller with none need not pass it. */
   story?: MultishotStory;
+  /** D652 — the camera move the operator chose per shot (VIDEO_CONTROLS value), by cut id. */
+  cameras?: Record<string, string>;
+  /** D687 — the people of the clip and the lines by id, which the writer places shot by shot. With
+   *  lines, they replace the sequence voiceover block. */
+  dialogue?: { people: DialoguePerson[]; lines: DialogueLine[] };
 }): string {
   const blocks: string[] = [];
 
@@ -434,6 +465,13 @@ export function buildMultishotUserTurn(args: {
       if (onScreen) lines.push(onScreen);
       const steer = (args.cutInstructions[cut.id] ?? "").trim();
       if (steer) lines.push(`  Operator's order for THIS shot (write it into this beat): ${steer}`);
+      // D652 — code adds the chosen move to the beat, so the writer must not write a second one.
+      const camera = multishotCameraProse(args.cameras?.[cut.id]);
+      if (camera) {
+        lines.push(
+          `  Camera chosen by the operator (added to this beat for you): ${camera}. Write no camera move, framing change or zoom in this beat.`,
+        );
+      }
 
       // D307 — no voiceover rides a cut; every line is in the sequence block below.
 
@@ -442,10 +480,15 @@ export function buildMultishotUserTurn(args: {
     .join("\n\n");
 
   // D286 — WHAT is spoken across the whole clip, so the writer keeps faces silent for narration
-  // (MULTISHOT_VOICEOVER, multishot-prompt-generate.ts). Never an instruction to write the words — renderPlan puts them on the
+  // (MULTISHOT_LINES, multishot-prompt-generate.ts). Never an instruction to write the words — renderPlan puts them on the
   // wire once, above the ladder.
   const spanning = (args.sequenceVoiceover ?? []).filter((l) => l.text.trim());
-  if (spanning.length > 0) {
+  if (args.dialogue && args.dialogue.lines.length > 0) {
+    // D687 — the writer places each line by id; renderPlan puts the words in the shot it chose.
+    const cast = castBlock(args.dialogue.people);
+    if (cast) blocks.push(cast);
+    blocks.push(linesBlock(args.dialogue.lines, args.dialogue.people));
+  } else if (spanning.length > 0) {
     blocks.push(
       "Voiceover across the whole sequence — it plays over every shot below, not over any one of them. Do not write these words into any beat:\n" +
         spanning.map((l) => `  ${describeVoLineForWriter(l)}`).join("\n"),

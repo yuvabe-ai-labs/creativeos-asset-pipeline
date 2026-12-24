@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   matchingVoiceReference, namedVoiceSampleKey, presenterInShot, presenterUpstreamRow,
   avatarAutoVoiceMissing, presenterDefaultVoiceId, presenterVideoNotes, seedanceVoiceText, seedingScriptId,
-  presenterUpstreamRows, unavailableModelsFor, withAvatarAsSpeaker,
+  presenterUpstreamRows, unavailableModelsFor, withAvatarAsSpeaker, seededShots,
 } from "../presenter";
 import { GEMINI_OMNI_MODEL_ID, SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
 import { makeAvatar, makeImage, GENERATED } from "./fixtures";
@@ -235,5 +235,19 @@ describe("presenterUpstreamRows (D308)", () => {
 
   it("is nothing without a front image", () => {
     expect(presenterUpstreamRows("n", makeAvatar({ front: null }))).toEqual([]);
+  });
+});
+
+describe("seededShots (D687)", () => {
+  it("reads a Multishot's script, shot indexes and cut count", () => {
+    expect(seededShots([{ nodeId: "m", type: "multishot", data: { seededFrom: { scriptNodeId: "s", shotIndexes: [4, 5] }, cuts: [{}, {}, {}] } }]))
+      .toEqual({ scriptNodeId: "s", shotIndexes: [4, 5], positions: 3 });
+  });
+  it("reads a Shot's shot indexes as its positions", () => {
+    expect(seededShots([{ nodeId: "x", type: "shot", data: { seededFrom: { scriptNodeId: "s", shotIndexes: [2, 3] } } }]))
+      .toEqual({ scriptNodeId: "s", shotIndexes: [2, 3], positions: 2 });
+  });
+  it("is null when nothing was seeded from a script", () => {
+    expect(seededShots([{ nodeId: "f", type: "file", data: {} }])).toBeNull();
   });
 });

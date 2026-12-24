@@ -2570,3 +2570,165 @@ select id, kind, status from ai_models where id = 'openai:gpt-6.2-sol';
 -- expect 1 row: lines input_token 2e-06, cached_input_token 1e-07, text_output_token 1e-05
 select effective_from, lines from ai_model_prices where model_id = 'openai:gpt-6.2-sol';
 ```
+
+---
+
+## Migration 0119 — reel templates (D657–D659, 2026-12-16)
+
+`supabase/migrations/0119_reel_templates.sql`. Paste into the Supabase SQL editor → Run, after 0118. Adds `template_categories` and `template_concepts`, and seeds the Skin category (switched off) with its 11 fields and 6 concepts. Re-running it never overwrites what a super admin has edited.
+
+**Apply before the code deploys:** Admin › Templates reads both tables on load and shows an error page without them. Nothing else in the app reads them yet.
+
+**Also needed:** a Trigger.dev deploy, for the new `template-concept-draft` task that reads a concept's video. Without it, "Add a concept from a video" fails with a sentence and the form can still be filled in by hand.
+
+**Verify:**
+
+```sql
+-- expect 1 row: skin, false, 8, 11
+select key, active, cardinality(product_types), jsonb_array_length(fields) from template_categories;
+-- expect 6 rows, each 20 s with no clip; beats 6, 6, 6, 6, 5, 7 in sort order
+select name, length_seconds, clip_url, jsonb_array_length(beats), jsonb_array_length(variables) from template_concepts order by sort;
+-- expect true, true
+select relrowsecurity from pg_class where relname in ('template_categories', 'template_concepts');
+```
+
+**Rollback:** `drop table if exists template_concepts, template_categories;` (Admin › Templates then shows its error page; nothing else is affected).
+
+---
+
+## Migration 0128 — a reel's clips are versions (D711, 2026-12-22)
+
+`supabase/migrations/0128_reel_clip_versions.sql`. Paste into the Supabase SQL editor → Run, after 0127. No new table. `node_versions` gains `reel_id` (to `template_reels`, cascade), `node_id` may now be null, and a check says a version has exactly one of the two; an index on `(reel_id, created_at)`. `set_node_version_org_id` also finds the agency through the reel. `generations` gains a unique index that allows one video being made per reel, and the service-role function `template_reel_latest_video(uuid[])` reads each reel's newest video run. No policy changes: the browser never reads a reel's version. No existing row changes. Re-running it changes nothing.
+
+**Apply before the code deploys:** a reel's board reads its clips and its video runs, so the Reels list and the board fail with an error without it.
+
+**Verify:**
+
+```sql
+-- expect 0
+select count(*) from node_versions where node_id is null and reel_id is null;
+-- expect 1 row: the check names node_id and reel_id
+select pg_get_constraintdef(oid) from pg_constraint where conname = 'node_versions_one_owner';
+-- expect 1 row: node_id is_nullable YES
+select column_name, is_nullable from information_schema.columns where table_name = 'node_versions' and column_name = 'node_id';
+-- expect 2 rows
+select indexname from pg_indexes where indexname in ('node_versions_reel_idx', 'generations_one_reel_video_running') order by indexname;
+-- expect 1 row, prosecdef true
+select proname, prosecdef from pg_proc where proname = 'template_reel_latest_video';
+-- expect false, false, true
+select has_function_privilege('anon', 'template_reel_latest_video(uuid[])', 'execute'),
+       has_function_privilege('authenticated', 'template_reel_latest_video(uuid[])', 'execute'),
+       has_function_privilege('service_role', 'template_reel_latest_video(uuid[])', 'execute');
+```
+
+**Rollback:** with the earlier code deployed first: `drop function if exists template_reel_latest_video(uuid[]); drop index if exists generations_one_reel_video_running; drop index if exists node_versions_reel_idx; alter table node_versions drop constraint if exists node_versions_one_owner; update generations set version_id = null where version_id in (select id from node_versions where reel_id is not null); delete from node_versions where reel_id is not null; alter table node_versions drop column if exists reel_id; alter table node_versions alter column node_id set not null;` then restore 0030's `set_node_version_org_id` (the body that finds the agency through `nodes`, `canvases` and `clients` only). Deleting the reels' versions loses every finished clip; `generations.version_id` has no on-delete action, which is why those values are set to null first.
+
+---
+
+## Migration 0127 — a reel made from a template and its shots (D700, D701, 2026-12-22)
+
+`supabase/migrations/0127_template_reels.sql`. Paste into the Supabase SQL editor → Run, after 0126. Adds two tables, `template_reels` and `template_reel_shots`, both service role only, and lets a credit charge belong to a reel: `generations` gains `reel_id` with an index, and `generations_owner_check` is re-made to accept it. Adds one function, `template_reel_credits(uuid[])`, service role only, which sums what each reel has been charged. No existing row changes. Re-running it changes nothing.
+
+**Apply before the code deploys:** the Scripts page and the home page read `template_reels` for their Reels tab, so both fail with an error without it.
+
+**Also needed:** a Trigger.dev deploy, for the new `template-reel-ideas` and `template-reel-board` tasks. Without them Write ideas and Next fail with a sentence.
+
+**Verify:**
+
+```sql
+-- expect 2 rows
+select tablename from pg_tables where tablename in ('template_reels', 'template_reel_shots') order by tablename;
+-- expect 2 rows, both true
+select relname, relrowsecurity from pg_class where relname in ('template_reels', 'template_reel_shots') order by relname;
+-- expect 0 rows (no policies: service role only)
+select policyname from pg_policies where tablename in ('template_reels', 'template_reel_shots');
+-- expect 1 row: reel_id uuid
+select column_name, data_type from information_schema.columns where table_name = 'generations' and column_name = 'reel_id';
+-- expect the check to name reel_id
+select pg_get_constraintdef(oid) from pg_constraint where conname = 'generations_owner_check';
+-- expect 1 row: run_token uuid
+select column_name, data_type from information_schema.columns where table_name = 'template_reels' and column_name = 'run_token';
+-- expect 1 row, prosecdef true
+select proname, prosecdef from pg_proc where proname = 'template_reel_credits';
+-- expect false, false, true
+select has_function_privilege('anon', 'template_reel_credits(uuid[])', 'execute'),
+       has_function_privilege('authenticated', 'template_reel_credits(uuid[])', 'execute'),
+       has_function_privilege('service_role', 'template_reel_credits(uuid[])', 'execute');
+```
+
+**Rollback:** with the earlier code deployed first: `drop function if exists template_reel_credits(uuid[]); alter table generations drop constraint if exists generations_owner_check; alter table generations add constraint generations_owner_check check (node_id is not null or avatar_id is not null or script_id is not null or record_only); drop index if exists generations_reel_id_idx; alter table generations drop column if exists reel_id; drop table if exists template_reel_shots; drop table if exists template_reels;`. Dropping `reel_id` loses which reel each sketch's charge belonged to; the charges themselves stay in `credit_transactions`. If any generation is owned only by a reel, delete or re-own those rows before the old check is added back.
+
+---
+
+## Migration 0126 — a product's page link (D681–D685, 2026-12-22)
+
+`supabase/migrations/0126_product_page_link.sql`. Paste into the Supabase SQL editor → Run, after 0125 (and 0124). Adds `page_url` and `page_job_id` to `client_products`, with an index on `page_job_id`. Rebuilds Skin's details: Can't claim goes, and Who, Moment of use and Visible on camera may be suggested when they are not found. No other category changes. No table is added. Re-running it changes nothing: Skin is rebuilt only while it still has Can't claim, so a tick changed in Admin afterwards is kept.
+
+**Apply before the code deploys:** every read of a product selects the two new columns, so Add product and Choose an existing product fail with an error without them.
+
+**Also needed:** a Trigger.dev deploy, for the new `product-page-read` task that does Get pictures, and a working `APIFY_TOKEN` in the app's and Trigger.dev's environment. Without them Get pictures fails with a sentence and pictures can still be uploaded.
+
+**Verify:**
+
+```sql
+-- expect 2 rows: page_job_id uuid, page_url text
+select column_name, data_type from information_schema.columns
+where table_name = 'client_products' and column_name in ('page_url', 'page_job_id') order by column_name;
+-- expect 1 row
+select indexname from pg_indexes where tablename = 'client_products' and indexname = 'client_products_page_job_idx';
+-- expect 8, 0, 3
+select jsonb_array_length(fields),
+       (select count(*) from jsonb_array_elements(fields) f where f->>'key' = 'cant_claim'),
+       (select count(*) from jsonb_array_elements(fields) f where (f->>'suggest')::boolean)
+from template_categories where key = 'skin';
+```
+
+**Rollback:** `drop index if exists client_products_page_job_idx; alter table client_products drop column if exists page_job_id, drop column if exists page_url;` with the earlier code deployed first. The change to Skin's details is not rolled back: Can't claim can be added again in Admin › Templates, and products keep their old answers to it.
+
+---
+
+## Migration 0125 — the brand's products (D668, 2026-12-17)
+
+`supabase/migrations/0125_client_products.sql`. Paste into the Supabase SQL editor → Run, after 0119 and before 0124. It was written as 0120 and renamed 0125 when the branch met staging, whose 0120 is GPT-6.2 Sol; its place in the order did not change, and it does not depend on 0124 or 0124 on it. Adds `client_products`: a product a brand sells, with its pictures and details as jsonb on the row. Nothing is seeded. Re-running it changes nothing.
+
+**Apply before the code deploys:** Add product and Choose an existing product read and write this table, and fail with an error without it. Nothing else in the app reads it.
+
+**Also needed:** a Trigger.dev deploy, for the new task that does Fill in details. Without it, Fill in details fails with a sentence and the product can still be looked at.
+
+**Verify:**
+
+```sql
+-- expect 0 (no products yet)
+select count(*) from client_products;
+-- expect true
+select relrowsecurity from pg_class where relname = 'client_products';
+-- expect 4 rows: client_products_category_idx, client_products_client_name_idx, client_products_org_idx, client_products_pkey
+select indexname from pg_indexes where tablename = 'client_products' order by indexname;
+```
+
+**Rollback:** `drop table if exists client_products;` (Add product then shows an error; nothing else is affected).
+
+---
+
+## Migration 0124 — the reel templates' shot sheet (D677–D679, 2026-12-18)
+
+`supabase/migrations/0124_reel_templates_shot_sheet.sql`. Paste into the Supabase SQL editor → Run, after 0119. origin/staging holds 0120–0123 (unrelated AI-model migrations), which is why this one is 0124.
+
+Adds `rules` to `template_categories` and `camera_story`, `feel`, `left_out` and `source` to `template_concepts`, rewrites each category's details (`kind` becomes `changes`; Skin drops Skin type and Routine step and gets its five rules) and drops `template_concepts.variables`. **It deletes every concept and switches every category off.** Re-running it after that changes nothing.
+
+**Apply after 0119 and before this code is deployed:** the new code reads the new columns and the new shape of `fields`, and fails without them.
+
+Until 0124 is applied, Admin › Templates and Add product show the app's error page, because the code reads the new columns.
+
+**Also needed:** a Trigger.dev deploy, for the new `template-clip-pull` task that gets and measures a concept's video.
+
+**Verify:**
+
+```sql
+-- expect skin, false, 9, 5
+select key, active, jsonb_array_length(fields), cardinality(rules) from template_categories;
+-- expect 0
+select count(*) from template_concepts;
+```
+
+**Rollback:** not possible for the deleted concepts, and that was decided (D676). The videos of deleted concepts stay in storage, unused.

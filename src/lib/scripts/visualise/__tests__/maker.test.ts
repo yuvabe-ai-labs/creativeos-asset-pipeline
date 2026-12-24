@@ -153,8 +153,8 @@ describe("estimateMakeCredits for the chosen model", () => {
     expect(estimateMakeCredits(images, null, S)).toBeNull();
   });
 
-  it("makes Visualise avatars with GPT Image 2 by default", () => {
-    expect(VISUALISE_AVATAR_MODEL_ID).toBe("openai:gpt-image-2");
+  it("makes Visualise avatars with Nano Banana 3 by default (D691)", () => {
+    expect(VISUALISE_AVATAR_MODEL_ID).toBe("gemini:gemini-nano-banana-3");
   });
 });
 

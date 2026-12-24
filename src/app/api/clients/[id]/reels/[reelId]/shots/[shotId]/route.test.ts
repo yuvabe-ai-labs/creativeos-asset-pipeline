@@ -1,0 +1,70 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
+import { testAccess } from "@/lib/permissions/test-fixtures";
+import type { Access } from "@/lib/permissions/model";
+
+vi.mock("server-only", () => ({}));
+const { callerMock } = vi.hoisted(() => ({ callerMock: vi.fn() }));
+vi.mock("@/lib/dal", () => ({ resolveCallerContext: callerMock, resolveOrgId: vi.fn(async () => "org-1") }));
+vi.mock("@/lib/auth/impersonation", () => ({ resolveImpersonationState: vi.fn(async () => ({ isImpersonating: false })) }));
+vi.mock("@/lib/db/impersonation-audit", () => ({ logImpersonationEvent: vi.fn(async () => undefined) }));
+vi.mock("@/lib/db/clients", () => ({ getClientById: vi.fn(async () => ({ id: "client-1", name: "Acme", org_id: "org-1" })) }));
+const as = (access: Access) => callerMock.mockResolvedValue({ userId: "user-1", orgId: "org-1", access });
+const member = (...permissions: Array<"generate" | "delete">) => as(testAccess({ permissions, clientIds: ["client-1"] }));
+const U = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+
+const m = vi.hoisted(() => ({ saveShotText: vi.fn(), reelClipMaking: vi.fn() }));
+vi.mock("@/lib/db/reels", () => ({ saveShotText: m.saveShotText, reelClipMaking: m.reelClipMaking }));
+
+import { PATCH } from "./route";
+
+const patch = (b: unknown, shotId = U(6)) => PATCH(new NextRequest(`http://localhost/api/clients/client-1/reels/${U(3)}/shots/${shotId}`, { method: "PATCH", body: JSON.stringify(b) }),
+  { params: Promise.resolve({ id: "client-1", reelId: U(3), shotId }) });
+
+beforeEach(() => { vi.clearAllMocks(); member("generate"); m.saveShotText.mockResolvedValue("saved"); m.reelClipMaking.mockResolvedValue(false); });
+
+describe("PATCH /api/clients/[id]/reels/[reelId]/shots/[shotId]", () => {
+  it("changes one of a shot's words, trimmed", async () => {
+    expect(await (await patch({ key: "happens", value: "  She opens the jar " })).json()).toEqual({ ok: true });
+    expect(m.saveShotText).toHaveBeenCalledWith("client-1", U(3), U(6), "happens", "She opens the jar");
+  });
+  it("takes the seconds as a whole number from 1 to 20", async () => {
+    expect((await patch({ key: "seconds", value: 4 })).status).toBe(200);
+    expect(m.saveShotText).toHaveBeenLastCalledWith("client-1", U(3), U(6), "seconds", 4);
+    for (const value of [0, 21, 2.5, "4"]) expect((await patch({ key: "seconds", value })).status).toBe(400);
+  });
+  it("never changes a shot's label, or anything that is not one of its words", async () => {
+    for (const key of ["label", "job", "sketch_url", "id"]) expect((await patch({ key, value: "x" })).status).toBe(400);
+    expect((await patch({ key: "happens", value: 3 })).status).toBe(400);
+    expect((await patch({ key: "happens", value: "x".repeat(601) })).status).toBe(400);
+    expect(m.saveShotText).not.toHaveBeenCalled();
+  });
+  it("refuses with 409 while the reel's script is being written, so the change is not lost without a word", async () => {
+    m.saveShotText.mockResolvedValue("busy");
+    const res = await patch({ key: "happens", value: "x" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("This reel is still being written. Change it once the script is in.");
+  });
+  it("refuses with 409 CLIP_BUSY while a clip of the reel is being made, and saves nothing", async () => {
+    m.reelClipMaking.mockResolvedValue(true);
+    const res = await patch({ key: "happens", value: "x" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("This reel's clip is still being made.");
+    expect(m.reelClipMaking).toHaveBeenCalledWith("client-1", U(3));
+    expect(m.saveShotText).not.toHaveBeenCalled();
+  });
+  it("answers 404 for a reel that is not this brand's, without saving", async () => {
+    m.reelClipMaking.mockResolvedValue(null);
+    expect((await patch({ key: "happens", value: "x" })).status).toBe(404);
+    expect(m.saveShotText).not.toHaveBeenCalled();
+  });
+  it("answers 404 for a shot or a reel that is not this brand's", async () => {
+    m.saveShotText.mockResolvedValue("missing");
+    expect((await patch({ key: "happens", value: "x" })).status).toBe(404);
+    expect((await patch({ key: "happens", value: "x" }, "nope")).status).toBe(404);
+  });
+  it("needs the permission that changing work needs (Generate)", async () => {
+    member("delete");
+    expect((await patch({ key: "happens", value: "x" })).status).toBe(403);
+  });
+});

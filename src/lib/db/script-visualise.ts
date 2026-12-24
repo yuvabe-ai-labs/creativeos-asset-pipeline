@@ -1,4 +1,5 @@
 import "server-only";
+import { hasFiller } from "@/lib/dialogue/portrait-text";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/avatars/utils";
 import { reelLabel } from "@/lib/scripts/utils";
@@ -34,6 +35,42 @@ export async function listScriptsUsingAvatar(clientId: string, avatarId: string)
 
 type Failure = { ok: false; error: string; status: number };
 type DocChange = { ok: true; doc: unknown } | Failure;
+
+/** D688 — fill each named cast member's empty look and voice. Never overwrites a value, at any stage,
+ *  and leaves `updated_at` as it was: it is not an edit anyone made. Conditioned on `updated_at`, so a
+ *  script changed meanwhile is left alone (the next prompt write asks again). */
+export async function fillCastPortraits(
+  clientId: string,
+  scriptId: string,
+  fill: Record<string, { look: string; voice: string }>,
+): Promise<void> {
+  if (!isUuid(scriptId)) return;
+  const supabase = createServerSupabase();
+  const { data: stored, error } = await supabase
+    .from("client_scripts").select("doc, updated_at").eq("id", scriptId).eq("client_id", clientId).maybeSingle();
+  if (error) throw error;
+  if (!stored) return;
+  const row = stored as { doc: { cast?: Array<Record<string, unknown>> } | null; updated_at: string };
+  if (!row.doc || !Array.isArray(row.doc.cast)) return;
+  // D692 — a stored value that only says something is unknown is replaced, never kept.
+  const filled = (have: unknown, want: string) => (typeof have === "string" && have.trim() && !hasFiller(have) ? have : want);
+  let changed = false;
+  const cast = row.doc.cast.map((c) => {
+    const f = typeof c.id === "string" ? fill[c.id] : undefined;
+    if (!f) return c;
+    const look = filled(c.look, f.look);
+    const voice = filled(c.voice, f.voice);
+    if (look === c.look && voice === c.voice) return c;
+    changed = true;
+    return { ...c, look, voice };
+  });
+  if (!changed) return;
+  const { error: upErr } = await supabase
+    .from("client_scripts")
+    .update({ doc: { ...row.doc, cast } })
+    .eq("id", scriptId).eq("client_id", clientId).eq("updated_at", row.updated_at);
+  if (upErr) throw upErr;
+}
 
 /** One write into a Visualise script's doc. Optimistic on `updated_at`: if the script was written
  *  between the read and the write, the write matches nothing and is tried once more on the fresh

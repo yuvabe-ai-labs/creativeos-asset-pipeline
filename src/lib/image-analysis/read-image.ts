@@ -12,7 +12,7 @@ import type { RecordFor } from "@/lib/generations/record-for";
  * an SVG or GIF (which Gemini does not read) into something it does, and keeps a 4 MB upload from
  * costing more than a small one — the model reads at medium resolution either way.
  */
-async function prepare(url: string, fetchImpl: typeof fetch): Promise<string> {
+export async function imageAsJpegBase64(url: string, fetchImpl: typeof fetch = fetch): Promise<string> {
   const res = await fetchImpl(url);
   if (!res.ok) throw new Error(`image download failed: HTTP ${res.status}`);
   const body = Buffer.from(await res.arrayBuffer());
@@ -30,7 +30,7 @@ export async function readImageCard(
   image: { storage_url: string; thumbnail_url: string | null },
   { recordFor, fetchImpl = fetch }: { recordFor?: RecordFor; fetchImpl?: typeof fetch } = {},
 ): Promise<ImageCard> {
-  const data = await prepare(image.thumbnail_url ?? image.storage_url, fetchImpl);
+  const data = await imageAsJpegBase64(image.thumbnail_url ?? image.storage_url, fetchImpl);
   return generateStructured({
     model: imageCardPrompt.model,
     system: imageCardPrompt.system,

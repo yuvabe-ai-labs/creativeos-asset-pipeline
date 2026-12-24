@@ -37,6 +37,11 @@ export type VideoGenInput = {
    */
   referenceAudioUrl?: string;
   /**
+   * D688 — one voice per speaker, in the order the prompt numbers them (@Audio 1, 2…). Seedance only;
+   * sent after `referenceAudioUrl` when both are given (only one is, in practice).
+   */
+  referenceAudioUrls?: string[];
+  /**
    * D483, D651 — edit this stored take instead of generating (Gemini Omni, Kling 4.0, HappyWan
    * and HappyWan Prime). The output has the take's length and shape, and `params.durationSeconds` carries that length for costing.
    */

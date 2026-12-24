@@ -13,6 +13,8 @@ import { useReviewCounts } from "@/hooks/use-review-counts";
 import type { ClientWithCount } from "@/lib/db/clients";
 import type { RecentCanvas } from "@/lib/db/recent-canvas";
 import type { ReviewCounts } from "@/lib/review/queue";
+import type { ReelRow } from "@/lib/reels/schema";
+import { HomeReels } from "@/components/template-reels/reels-list/home-reels";
 
 const triggerClass =
   "flex-none px-0 py-0 font-display text-3xl font-semibold tracking-[-0.02em] text-foreground/40 data-active:text-foreground sm:text-4xl";
@@ -28,7 +30,10 @@ export function ClientsHomeTabs({
   archivedClients,
   recentCanvases,
   reviewCounts,
+  reels = null,
 }: {
+  /** Reels from a template across the person's brands; null when no template category is switched on (no Reels tab then). */
+  reels?: ReelRow[] | null;
   clients: ClientWithCount[];
   archivedClients: ClientWithCount[];
   recentCanvases: RecentCanvas[];
@@ -51,6 +56,11 @@ export function ClientsHomeTabs({
             <TabsTrigger value="recent" className={triggerClass}>
               Recent
             </TabsTrigger>
+            {reels && (
+              <TabsTrigger value="reels" className={triggerClass}>
+                Reels
+              </TabsTrigger>
+            )}
             <TabsTrigger value="archived" className={archivedTriggerClass}>
               <span>Archived</span>
               {archivedClients.length > 0 && (
@@ -88,6 +98,12 @@ export function ClientsHomeTabs({
           <RecentCanvasesTable canvases={recentCanvases} />
         )}
       </TabsContent>
+
+      {reels && (
+        <TabsContent value="reels" className="animate-rise">
+          <HomeReels initial={reels} />
+        </TabsContent>
+      )}
 
       <TabsContent value="archived" className="animate-rise">
         {archivedClients.length === 0 ? (

@@ -176,6 +176,27 @@ describe("buildMultishotUserTurn rules for every shot", () => {
   });
 });
 
+// D652 — a camera the operator chose is added by code, so the writer is told it and told to add none.
+describe("buildMultishotUserTurn chosen cameras", () => {
+  const base = { clientContext: "", upstream: [], cuts, instruction: "", cutInstructions: {} };
+
+  it("names the chosen move under its own shot only, with the no-camera order", () => {
+    const turn = buildMultishotUserTurn({ ...base, cameras: { c2: "static" } });
+    const [shot1, shot2] = turn.split("Shot 2 — cutId: c2");
+    expect(shot1).not.toContain("Camera chosen by the operator");
+    expect(shot2).toContain(
+      "Camera chosen by the operator (added to this beat for you): a locked-off static frame with no camera movement. Write no camera move, framing change or zoom in this beat.",
+    );
+  });
+
+  it("says nothing for no camera, Auto or an unknown value", () => {
+    const cases: (Record<string, string> | undefined)[] = [undefined, {}, { c1: "auto" }, { c1: "dolly-zoom" }];
+    for (const cameras of cases) {
+      expect(buildMultishotUserTurn({ ...base, cameras })).not.toContain("Camera chosen");
+    }
+  });
+});
+
 // D267 (Task 5) — inverts BUG-009's fix. Handing the writer the WHOLE reel's voiceover under
 // "every line must appear exactly once" was unsatisfiable on a short sequence: asked to place six
 // lines into one beat, the writer kept one and dropped the rest — once writing CLIP 6's CTA into
@@ -183,7 +204,7 @@ describe("buildMultishotUserTurn rules for every shot", () => {
 // asked to write the words at all: `renderPlan` (multishot-plan.ts) appends each cut's own
 // voiceover to its beat in code. What the writer still gets is CONTEXT — which shot has a line,
 // spoken by whom, on-screen or off — so it can frame a talking face or leave the scene silent for
-// narration (MULTISHOT_VOICEOVER, multishot-prompt-generate.ts), and (for a model with a per-cut
+// narration (MULTISHOT_LINES, multishot-prompt-generate.ts), and (for a model with a per-cut
 // ceiling) how much room the line leaves in that shot's beat.
 // D307 — cuts carry no voiceover of their own; every line reaches the writer through the
 // sequence block (resolveMultishotPromptInputs folds an older node's cut lines into it).

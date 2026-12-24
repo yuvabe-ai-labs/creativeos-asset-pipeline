@@ -12,8 +12,38 @@ import { renderVoiceover } from "./voiceover";
 import { NO_ON_SCREEN_TEXT_LINE, SHORT_SOUND_LINE_MAX_CHARS } from "@/lib/video-gen/compose-omni-prompt";
 import type { VoLine } from "./reel-script";
 import { asRefRoles, type RefRoleEntry } from "./ref-roles";
+import { isMultishotCamera, withCamera } from "./multishot-camera";
+import type { PlacedLine, StoredLine, StoredPerson } from "@/lib/dialogue/types";
+import { shotSpeech, withoutQuotedLines } from "@/lib/dialogue/render";
 
-export type MultishotBeat = { cutId: string; text: string };
+export type { PlacedLine, StoredLine, StoredPerson };
+
+export type MultishotBeat = {
+  cutId: string;
+  text: string;
+  /**
+   * D652 — the camera move the operator chose for this shot (a VIDEO_CONTROLS camera value), or
+   * absent for "the writer decides". Kept OUT of the text: `renderPlan` adds its sentence when the
+   * prompt is built (`withCamera`), so the writer cannot reword it and no token sits in the prose.
+   */
+  camera?: string;
+  /**
+   * D656 — where the camera chip sits in this shot's text in the editor (an offset into `text`), for
+   * display only: the operator picks the move from the `@` menu at the cursor. Nothing that builds
+   * the prompt reads it; `withCamera` still places the camera sentence per model. Absent = the
+   * start of the shot. Kept only with a `camera`.
+   */
+  cameraAt?: number;
+  /** D687 — the lines said in this shot, as the writer placed them and code checked them. */
+  speech?: PlacedLine[];
+  /** D687 — who the script puts on screen in this shot, by cast id; null when it does not say. */
+  people?: string[] | null;
+};
+
+/** D656 — a stored chip position: a whole, non-negative number, or undefined. */
+function asCameraAt(raw: unknown): number | undefined {
+  return typeof raw === "number" && Number.isInteger(raw) && raw >= 0 ? raw : undefined;
+}
 
 export type MultishotPlan = {
   version: 1;
@@ -52,6 +82,14 @@ export type MultishotPlan = {
    * literal prose, with every guard passing because they all compared against the node instead.
    */
   targetModel?: string;
+  /**
+   * D687 — what each line id meant when the plan was written: its speaker and exact words, as code
+   * filled them in. A plan with lines renders each shot's speech in that shot and no voiceover block
+   * above the shots. Absent on plans written before D687, which render as they always did.
+   */
+  lines?: StoredLine[];
+  /** D687 — the people of this clip when the plan was written: handle, picture, look and voice. */
+  people?: StoredPerson[];
 };
 
 export type PlanParseResult =
@@ -79,6 +117,53 @@ export function asWriterNotes(raw: unknown): string[] {
     .slice(0, 10);
 }
 
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object";
+
+/** D687 — a beat's stored speech, narrowed: entries without a line id are dropped. */
+function asPlacedLines(raw: unknown): PlacedLine[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out = raw.flatMap((x): PlacedLine[] => {
+    if (!isObj(x) || typeof x.lineId !== "string" || !x.lineId) return [];
+    const listeners = Array.isArray(x.listeners)
+      ? x.listeners.flatMap((l) => (isObj(l) && typeof l.who === "string" && l.who ? [{ who: l.who, does: str(l.does) }] : []))
+      : [];
+    return [{
+      lineId: x.lineId, to: str(x.to) || "nobody", onScreen: x.onScreen === true,
+      delivery: str(x.delivery), gesture: str(x.gesture), listeners,
+      runsInto: typeof x.runsInto === "string" && x.runsInto ? x.runsInto : null,
+    }];
+  });
+  return out.length > 0 ? out : undefined;
+}
+
+/** D687 — a beat's on-screen cast ids: a list, null ("the script does not say") or absent. */
+function asOnScreen(raw: unknown): string[] | null | undefined {
+  if (raw === null) return null;
+  return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : undefined;
+}
+
+function asStoredLines(raw: unknown): StoredLine[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out = raw.flatMap((l): StoredLine[] => (isObj(l) && typeof l.id === "string" && typeof l.text === "string"
+    ? [{
+        id: l.id, castId: typeof l.castId === "string" && l.castId ? l.castId : null, speaker: str(l.speaker),
+        narrator: l.narrator === true, text: l.text, delivery: str(l.delivery), language: str(l.language),
+        ...(typeof l.saidBy === "string" ? { saidBy: l.saidBy } : {}),
+        ...(l.edited === true ? { edited: true } : {}),
+      }]
+    : []));
+  return out.length > 0 ? out : undefined;
+}
+
+function asStoredPeople(raw: unknown): StoredPerson[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out = raw.flatMap((x): StoredPerson[] => (isObj(x) && typeof x.castId === "string" && typeof x.handle === "string"
+    ? [{ castId: x.castId, handle: x.handle, name: str(x.name), refId: str(x.refId), look: str(x.look), voice: str(x.voice) }]
+    : []));
+  return out.length > 0 ? out : undefined;
+}
+
 export function parsePlan(raw: unknown, cuts: MultishotCut[]): PlanParseResult {
   if (typeof raw !== "object" || raw === null) {
     return { ok: false, reason: "The writer did not return a plan." };
@@ -97,9 +182,14 @@ export function parsePlan(raw: unknown, cuts: MultishotCut[]): PlanParseResult {
   }
 
   const byId = new Map<string, string>();
+  const cameraById = new Map<string, string>();
+  const cameraAtById = new Map<string, number>();
+  const speechById = new Map<string, PlacedLine[]>();
+  const peopleById = new Map<string, string[] | null>();
   for (const beat of candidate.beats) {
     const cutId = (beat as MultishotBeat)?.cutId;
     const text = (beat as MultishotBeat)?.text;
+    const camera = (beat as MultishotBeat)?.camera;
     if (typeof cutId !== "string" || typeof text !== "string") {
       return { ok: false, reason: "A beat is missing its shot or its text." };
     }
@@ -112,6 +202,19 @@ export function parsePlan(raw: unknown, cuts: MultishotCut[]): PlanParseResult {
       return { ok: false, reason: "The writer referenced a shot that isn't in this node." };
     }
     byId.set(cutId, text);
+    // D652 — copied like the fields below, or every refine round-trip would drop it. A value that
+    // is not one of the moves (Auto, a stale name) is left out, so it can never reach the prompt.
+    if (isMultishotCamera(camera)) {
+      cameraById.set(cutId, camera);
+      // D656 — the chip's place in the editor, copied for the same reason (display only).
+      const at = asCameraAt((beat as MultishotBeat)?.cameraAt);
+      if (at !== undefined) cameraAtById.set(cutId, at);
+    }
+    // D687 — copied for the same reason: every refine round-trips through here.
+    const speech = asPlacedLines((beat as MultishotBeat)?.speech);
+    if (speech) speechById.set(cutId, speech);
+    const onScreen = asOnScreen((beat as MultishotBeat)?.people);
+    if (onScreen !== undefined) peopleById.set(cutId, onScreen);
   }
 
   if (byId.size !== cuts.length) {
@@ -120,6 +223,8 @@ export function parsePlan(raw: unknown, cuts: MultishotCut[]): PlanParseResult {
 
   const refRoles = asRefRoles(candidate.refRoles);
   const writerNotes = asWriterNotes(candidate.writerNotes);
+  const lines = asStoredLines(candidate.lines);
+  const people = asStoredPeople(candidate.people);
 
   // Reordered to CUT order, not rejected: cut order is the edit, and the order the beats happen
   // to arrive in is an artifact of generation.
@@ -136,12 +241,27 @@ export function parsePlan(raw: unknown, cuts: MultishotCut[]): PlanParseResult {
     plan: {
       version: 1,
       look,
-      beats: cuts.map((c) => ({ cutId: c.id, text: byId.get(c.id)! })),
+      beats: cuts.map((c) => {
+        const camera = cameraById.get(c.id);
+        const cameraAt = cameraAtById.get(c.id);
+        const speech = speechById.get(c.id);
+        return {
+          cutId: c.id,
+          text: byId.get(c.id)!,
+          ...(camera ? { camera } : {}),
+          ...(camera && cameraAt !== undefined ? { cameraAt } : {}),
+          ...(speech ? { speech } : {}),
+          ...(peopleById.has(c.id) ? { people: peopleById.get(c.id)! } : {}),
+        };
+      }),
       // D443 — copied for the same reason as the stamp below: a field this does not copy, every
       // refine round-trip silently deletes.
       ...(refRoles ? { refRoles } : {}),
       // D615 — the writer's notes ride every refine round-trip like the roles above.
       ...(writerNotes.length > 0 ? { writerNotes } : {}),
+      // D687 — the lines and people the speech was written against.
+      ...(lines ? { lines } : {}),
+      ...(people ? { people } : {}),
       ...(typeof candidate.targetModel === "string"
         ? { targetModel: candidate.targetModel }
         : {}),
@@ -212,6 +332,37 @@ function withSequenceVoiceover(
   return `${sequenceVoPrefix(totalSeconds)}${text}\n\n${ladder}`;
 }
 
+/** D688 — how a request numbers the speakers' voices: cast id → its @Audio number (Seedance). */
+export type RenderSpeechOptions = {
+  voiceRefs?: Record<string, number>;
+  /** A model with a per-shot character limit gets the short forms (set by renderPlan from the cap). */
+  short?: boolean;
+  /** The shots' lengths, so a shot of two or more lines says when each is said (D693). */
+  cuts?: MultishotCut[];
+};
+
+/**
+ * D687 — a plan with lines, each shot's speech joined to its beat as sent, and `lines` taken off so
+ * it is never joined twice. Speech carries stored picture chips, so everything after this (numbering,
+ * cited and missing pictures, budgets) treats it like the beat's own words. A plan without lines is
+ * returned as it is.
+ */
+export function withSpokenBeats(plan: MultishotPlan, opts?: RenderSpeechOptions): MultishotPlan {
+  if (!plan.lines?.length) return plan;
+  const lines = plan.lines;
+  const people = plan.people ?? [];
+  return {
+    ...plan,
+    lines: undefined,
+    beats: plan.beats.map((b, i) => {
+      const seconds = opts?.cuts?.find((c) => c.id === b.cutId)?.seconds;
+      const own = withoutQuotedLines(b.text, lines.map((l) => l.text));
+      const speech = shotSpeech({ beat: b, prevBeat: plan.beats[i - 1] ?? null, lines, people, voiceRefs: opts?.voiceRefs, short: opts?.short, seconds });
+      return { ...b, text: [own.trim(), speech].filter(Boolean).join(" ") };
+    }),
+  };
+}
+
 /**
  * The compiled prompt: the look, a blank line, then the beats in the target model's own format.
  *
@@ -240,9 +391,13 @@ export function renderPlan(
   cap: MultishotCapability,
   refIds: string[] = [],
   sequenceVoiceover?: VoLine[],
+  opts?: RenderSpeechOptions,
 ): string {
-  plan = renderPlanRefs(plan, cap, refIds);
-  const byId = new Map(plan.beats.map((b) => [b.cutId, b.text]));
+  // D687 — a plan with lines says each line in its own shot, so no block runs above the shots.
+  if (plan.lines?.length) sequenceVoiceover = undefined;
+  plan = renderPlanRefs(withSpokenBeats(plan, { ...opts, short: cap.maxCutChars !== null, cuts }), cap, refIds);
+  // D652 — each beat as sent: the operator's camera sentence placed for this model's format.
+  const byId = new Map(plan.beats.map((b) => [b.cutId, withCamera(b.text, b.camera, cap.shotFormat)]));
   const total = cuts.reduce((n, c) => n + c.seconds, 0);
 
   if (cap.shotFormat === "triple") {
@@ -377,6 +532,15 @@ export function storePlanRefs(
 }
 
 /** Stored ids → positions over `refIds`, keeping the plan's shape (for the writer and renderPlan). */
+/**
+ * D692 — a person named in a shot's words is named by their front picture. The writer sometimes picks
+ * the profile sheet instead, so one person is cited two ways in one prompt. The sheet is still sent.
+ */
+export function frontForSheet(text: string, refIds: string[]): string {
+  return text.replace(/@\[([^\]]*)\]\(([^)\s]+):sheet\)/g, (all, label: string, id: string) =>
+    refIds.length === 0 || refIds.includes(id) ? `@[${label.replace(/\s*(?:profile|character)?\s*sheet$/i, "").trim() || label}](${id})` : all);
+}
+
 export function renderPlanRefs(
   plan: MultishotPlan,
   cap: MultishotCapability,
@@ -385,8 +549,8 @@ export function renderPlanRefs(
   const dialect = dialectForCapability(cap, refIds);
   return {
     ...plan,
-    look: renderRefs(plan.look, dialect).text,
-    beats: plan.beats.map((b) => ({ ...b, text: renderRefs(b.text, dialect).text })),
+    look: renderRefs(frontForSheet(plan.look, refIds), dialect).text,
+    beats: plan.beats.map((b) => ({ ...b, text: renderRefs(frontForSheet(b.text, refIds), dialect).text })),
   };
 }
 
@@ -398,6 +562,8 @@ export function planMissingRefs(
 ): RefEntry[] {
   const dialect = dialectForCapability(cap, refIds);
   const out: RefEntry[] = [];
+  // D687 — a person cited only in a shot's speech is cited all the same.
+  plan = withSpokenBeats(plan);
   for (const text of [plan.look, ...plan.beats.map((b) => b.text)]) {
     for (const m of renderRefs(text, dialect).missing) {
       if (!out.some((o) => o.id === m.id)) out.push(m);
@@ -417,6 +583,8 @@ export function planCitedRefIds(
   refIds: string[],
 ): Set<string> {
   const dialect = dialectForCapability(cap, refIds);
+  // D687 — a person cited only in a shot's speech is sent all the same.
+  plan = withSpokenBeats(plan);
   return new Set(
     [plan.look, ...plan.beats.map((b) => b.text)].flatMap((t) => citedRefIds(t, dialect)),
   );
@@ -439,12 +607,17 @@ export function checkPlanLimits(
   cap: MultishotCapability,
   refIds: string[] = [],
   sequenceVoiceover?: VoLine[],
+  opts?: RenderSpeechOptions,
 ): LadderCheck {
+  // D687 — each shot's speech is sent inside it, so it counts against that shot's budget.
+  if (plan.lines?.length) sequenceVoiceover = undefined;
+  plan = withSpokenBeats(plan, { ...opts, short: cap.maxCutChars !== null, cuts });
   // Measured on what is SENT (BUG-010): a stored `@[Label](id)` is far longer than the `@image_1`
   // it becomes, and the budget is the vendor's, on the request.
   plan = renderPlanRefs(plan, cap, refIds);
   if (cap.maxCutChars !== null) {
-    const byId = new Map(plan.beats.map((b) => [b.cutId, b.text]));
+    // D652 — the camera sentence is sent inside the shot, so it counts against the shot's budget.
+    const byId = new Map(plan.beats.map((b) => [b.cutId, withCamera(b.text, b.camera, cap.shotFormat)]));
     // D484 — on fal a triple-format (Kling) ladder is sent as one entry per shot (providers/
     // kling-fal.ts buildShotList): a short rules line and the look in every shot, plus the sequence
     // voiceover and the speech timing in the first. So a shot's budget is what that entry carries,
@@ -547,8 +720,19 @@ export function planIsDirty(
   if (!saved) return true;
   if (saved.look !== draft.look) return true;
   if (saved.beats.length !== draft.beats.length) return true;
+  // D690 — a line's words or speaker changed on the prompt node, and the timing notes that follow.
+  if (JSON.stringify(saved.lines ?? []) !== JSON.stringify(draft.lines ?? [])) return true;
+  if (JSON.stringify(saved.writerNotes ?? []) !== JSON.stringify(draft.writerNotes ?? [])) return true;
   return saved.beats.some(
-    (b, i) => b.cutId !== draft.beats[i].cutId || b.text !== draft.beats[i].text,
+    (b, i) =>
+      b.cutId !== draft.beats[i].cutId ||
+      b.text !== draft.beats[i].text ||
+      // D652 — a camera the operator picked is an edit to save.
+      (b.camera ?? "") !== (draft.beats[i].camera ?? "") ||
+      // D656 — and so is moving its chip in the text.
+      (b.cameraAt ?? 0) !== (draft.beats[i].cameraAt ?? 0) ||
+      // D687 §8 — and a line's choices or shot, changed with its pickers.
+      JSON.stringify(b.speech ?? []) !== JSON.stringify(draft.beats[i].speech ?? []),
   );
 }
 
@@ -580,6 +764,74 @@ export function setBeatText(
     ...plan,
     beats: plan.beats.map((b) => (b.cutId === cutId ? { ...b, text } : b)),
   };
+}
+
+/**
+ * D652 — set or clear one shot's camera, returning a new plan. Same contract as `setBeatText`: pure,
+ * untouched beats keep their identity, an unknown `cutId` returns the same plan. `null` (or Auto, or
+ * an unknown value) clears it, so the writer decides that shot's camera again.
+ *
+ * D656 — `at` is where its chip sits in the editor (display only); omitted or invalid, none is kept
+ * and the chip shows at the start of the shot.
+ */
+export function setBeatCamera(
+  plan: MultishotPlan,
+  cutId: string,
+  camera: string | null,
+  at?: number | null,
+): MultishotPlan {
+  if (!plan.beats.some((b) => b.cutId === cutId)) return plan;
+  const cameraAt = asCameraAt(at);
+  return {
+    ...plan,
+    beats: plan.beats.map((b) => {
+      if (b.cutId !== cutId) return b;
+      // Everything but the camera is kept (D687: a shot's speech and on-screen people too).
+      const { camera: _camera, cameraAt: _at, ...rest } = b;
+      if (!isMultishotCamera(camera)) return rest;
+      return cameraAt === undefined ? { ...rest, camera } : { ...rest, camera, cameraAt };
+    }),
+  };
+}
+
+/**
+ * D652 — the cameras of `from` laid onto `plan`, shot by shot. A whole write comes back from the
+ * writer with no cameras (they are not in its schema), so the route puts the operator's back.
+ * Only shots still in `plan` get one; a shot with no camera in `from` keeps none.
+ */
+export function withCamerasFrom(plan: MultishotPlan, from: MultishotPlan | null): MultishotPlan {
+  const cameras = beatCameras(from);
+  if (Object.keys(cameras).length === 0) return plan;
+  return {
+    ...plan,
+    beats: plan.beats.map((b) => (cameras[b.cutId] ? { ...b, camera: cameras[b.cutId] } : b)),
+  };
+}
+
+/** D652 — the operator's camera for each shot, by cut id, for the writer's turn. */
+export function beatCameras(plan: MultishotPlan | null): Record<string, string> {
+  if (!plan) return {};
+  return Object.fromEntries(
+    plan.beats.filter((b) => isMultishotCamera(b.camera)).map((b) => [b.cutId, b.camera!]),
+  );
+}
+
+/** D687 — shown on the prompt node and returned by the video request when the lines changed. */
+export const PLAN_LINES_STALE_MESSAGE = "The lines changed in the script. Write the prompt again.";
+
+/**
+ * D687 — the plan was written for other words than the sequence has now. A plan without lines
+ * (written before D687, or for a sequence with none) is never stale: it renders as before. A line
+ * changed on the prompt node (`edited`) is this prompt's own and is not compared (D690).
+ */
+export function planLinesStale(plan: MultishotPlan, current: VoLine[] | undefined): boolean {
+  if (!plan.lines?.length) return false;
+  const now = (current ?? []).filter((l) => l.text.trim());
+  const saidBy = (l: VoLine) => (l.speaker ?? "").trim() || "narrator";
+  return now.length !== plan.lines.length || plan.lines.some((l, i) => !l.edited && (
+    l.text !== now[i].text.trim() ||
+    // D688 — a changed speaker too, on plans that recorded who each line was said by.
+    (l.saidBy !== undefined && l.saidBy !== saidBy(now[i]))));
 }
 
 /**

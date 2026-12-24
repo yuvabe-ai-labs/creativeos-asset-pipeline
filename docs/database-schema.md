@@ -1,7 +1,6 @@
 # Database schema map
 
-Generated from migrations up to **0123** (`supabase/migrations/0001_init.sql` … `0123_ai_fal_video_frames_edit.sql`; 0119 to 0121 are on other branches; GPT-6 Luna's catalog and price rows 0110–0111 follow the canvas copilot's 0108–0109; the model catalog's 0076–0089 follow the copilot journey's 0067, billing's 0090–0100 follow the catalog, the admin agencies list's 0101 follows billing, and Admin's plans and payments reads 0102 follow it, then the plan price moves 0103, the price approvals 0104, the owner credit emails 0105, the owner's Usage page reads 0106, the free-credits-ended email 0107, and the multishot writer's picture cards 0112 (D619), then Nano Banana 3's catalog and price rows 0113–0114 (D628), then the fal video models' catalog and price rows 0115–0116 (D635), then GPT Image 2.6's catalog and price rows 0117–0118 (D641), then the fal models' edit prices 0122 and HappyWan's frames and the edit limits 0123 (D651)). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied. 0063, 0064 and 0065 are pairs too: the permission work's `0063_close_views_and_count_resends`, `0064_lock_node_files_bucket`, `0065_client_scoped_reads`, and the copilot journey's `0063_client_market_status`, `0064_client_copilot_messages`, `0065_kb_review_writes` (then `0066_copilot_turn_traces`). A bare number below means the permission work's file; the copilot journey's are named in full.
-Generated from migrations up to **0121** (`supabase/migrations/0001_init.sql` … `0121_ai_gpt_6_2_sol_price.sql`; GPT-6 Luna's catalog and price rows 0110–0111 follow the canvas copilot's 0108–0109; the model catalog's 0076–0089 follow the copilot journey's 0067, billing's 0090–0100 follow the catalog, the admin agencies list's 0101 follows billing, and Admin's plans and payments reads 0102 follow it, then the plan price moves 0103, the price approvals 0104, the owner credit emails 0105, the owner's Usage page reads 0106, the free-credits-ended email 0107, and the multishot writer's picture cards 0112 (D619), then Nano Banana 3's catalog and price rows 0113–0114 (D628), then the fal video models' catalog and price rows 0115–0116 (D635), then GPT Image 2.6's catalog and price rows 0117–0118 (D641), then GPT-6.2 Sol's catalog and price rows 0120–0121 (D650); 0119 is reserved by another branch). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied. 0063, 0064 and 0065 are pairs too: the permission work's `0063_close_views_and_count_resends`, `0064_lock_node_files_bucket`, `0065_client_scoped_reads`, and the copilot journey's `0063_client_market_status`, `0064_client_copilot_messages`, `0065_kb_review_writes` (then `0066_copilot_turn_traces`). A bare number below means the permission work's file; the copilot journey's are named in full.
+Generated from migrations up to **0128** (`supabase/migrations/0001_init.sql` … `0128_reel_clip_versions.sql`; GPT-6 Luna's catalog and price rows 0110–0111 follow the canvas copilot's 0108–0109; the model catalog's 0076–0089 follow the copilot journey's 0067, billing's 0090–0100 follow the catalog, the admin agencies list's 0101 follows billing, and Admin's plans and payments reads 0102 follow it, then the plan price moves 0103, the price approvals 0104, the owner credit emails 0105, the owner's Usage page reads 0106, the free-credits-ended email 0107, and the multishot writer's picture cards 0112 (D619), then Nano Banana 3's catalog and price rows 0113–0114 (D628), then the fal video models' catalog and price rows 0115–0116 (D635), then GPT Image 2.6's catalog and price rows 0117–0118 (D641), then the reel templates' two tables 0119 (D657–D659), then GPT-6.2 Sol's catalog and price rows 0120–0121 (staging's D650), then the fal models' edit prices 0122 and HappyWan's frames and the edit limits 0123 (staging's D651), then the reel templates' shot-sheet shapes 0124 (D677–D679), and a brand's products 0125 (D668), which was written as 0120 and applied before 0124, then a product's page link 0126 (D681–D685), then a reel made from a template and its shots 0127 (D700, D701), then a reel's clips as versions 0128 (D711)). Two files share the number 0062 (`0062_client_review_versions.sql` from staging and `0062_permission_based_access.sql`); they touch different tables and both are applied. 0063, 0064 and 0065 are pairs too: the permission work's `0063_close_views_and_count_resends`, `0064_lock_node_files_bucket`, `0065_client_scoped_reads`, and the copilot journey's `0063_client_market_status`, `0064_client_copilot_messages`, `0065_kb_review_writes` (then `0066_copilot_turn_traces`). A bare number below means the permission work's file; the copilot journey's are named in full.
 It shows the state after every migration has run: later `alter`/`drop`/`create or replace` are folded in.
 
 - **Access.** The code reads and writes through the service-role client (`createServerSupabase`, `src/lib/supabase/server.ts`), which bypasses RLS. The browser client is used only for Realtime on the tables marked *Realtime* below; their `org isolation` select policy is what lets it receive rows, and since 0065 it lets a person read only the rows of clients they may see (credit transactions: owners only).
@@ -131,13 +130,14 @@ A node on a canvas; `type` is the node kind (`image-gen`, `video-gen`, `editor`,
 
 ### node_versions
 Each run/output of a node, with its approval state. *0001* · org_id · *Realtime*
-- `id` uuid PK · `node_id` → nodes cascade · `inputs_used`, `params_used` jsonb · `model_used` · `output` jsonb · `generated_output` jsonb (0005) · `error`
+- `id` uuid PK · `node_id` → nodes cascade (nullable, 0128) · `reel_id` → template_reels cascade (*0128*) · `inputs_used`, `params_used` jsonb · `model_used` · `output` jsonb · `generated_output` jsonb (0005) · `error`
 - Legacy text: `decision`, `note`, `operator` (fallback maker name), `approved_by` (never read)
 - Approval (0009/0030/0032): `approval_status` check pending/approved/changes_requested · `approved_at` · `approved_by_user_id`, `operator_user_id` → auth.users set null · `approved_seen_at`
 - `org_id` → organizations (nullable; filled by trigger) · `updated_at` (0034)
-- Indexes: `node_id`, `(org_id, approval_status)`, `operator_user_id where not null`
-- RLS: select `org isolation`, limited to the reader's clients (`auth_client_ids()`, 0065).
-- Triggers: `node_versions_touch_canvas` · `node_versions_set_org_id` (before insert)
+- Owner (D711, 0128): a version belongs to a node or to a reel, never both and never neither (`node_versions_one_owner`, `num_nonnulls(node_id, reel_id) = 1`). A reel's version is a finished video clip: `output` is the video address, `params_used.durationSeconds` its length, and `inputs_used.clip` what it was made from. A clip being made or failed is not a version: it is the reel's video row in `generations`.
+- Indexes: `node_id`, `(org_id, approval_status)`, `operator_user_id where not null`, `(reel_id, created_at) where reel_id is not null` (0128)
+- RLS: select `org isolation`, limited to the reader's clients (`auth_client_ids()`, 0065). `node_client_id(null)` is null, so the browser never reads a reel's version, by a query or over Realtime: a reel's versions are read on the server only. The approval queue joins through `nodes.active_version_id`, so it never lists one.
+- Triggers: `node_versions_touch_canvas` (a version with no node changes no canvas) · `node_versions_set_org_id` (before insert; finds the agency through the node, or through the reel, 0128)
 
 ### edges
 A connection between two nodes on the same canvas. *0001*
@@ -179,13 +179,13 @@ The chosen take per shot. *0053*
 ## Generation & credits
 
 ### generations
-One AI generation job (image/video/prompt/…), owned by a node, an avatar or a script. *0007* · org_id · *Realtime*
-- `id` uuid PK · `node_id` → nodes cascade (nullable, 0042) · `avatar_id` → client_avatars cascade · `script_id` → client_scripts cascade · check at least one of the three
+One AI generation job (image/video/prompt/…), owned by a node, an avatar, a script or a template reel. *0007* · org_id · *Realtime*
+- `id` uuid PK · `node_id` → nodes cascade (nullable, 0042) · `avatar_id` → client_avatars cascade · `script_id` → client_scripts cascade · `reel_id` → template_reels cascade (*0127*: a rough sketch's charge belongs to its reel) · check at least one of the four
 - `type` · `status` (running/succeeded/failed) · `provider_job_id` · `model_used` · `params_snapshot`, `inputs_snapshot`, `tokens_used`, `meta` jsonb · `error`
 - `cost_usd` numeric (renamed from credits_consumed, 0019) · `credits_charged` numeric · `output_snapshot` text (0016)
 - `version_id` → node_versions (no on delete action) · `user_id` uuid (no FK) · `org_id` → organizations (not null) · `client_id` → clients (no on delete action, 0016)
 - `model_price_id` → ai_model_prices (the price row the run used) · `provider_bill` jsonb (what the provider says it billed) · `record_only` bool: a free feature's provider call, cost recorded, no credits charged (0076). The owner check also passes for a record-only row with no node, avatar or script (0081).
-- Indexes: `node_id`, `status`, `version_id`, `org_id`, `client_id`, `avatar_id`, `script_id`, `model_price_id`, `(org_id, record_only, created_at)` (0076), `created_at` (0085), `(org_id, created_at)` (0097)
+- Indexes: `node_id`, `status`, `version_id`, `org_id`, `client_id`, `avatar_id`, `script_id`, `model_price_id`, `(org_id, record_only, created_at)` (0076), `created_at` (0085), `(org_id, created_at)` (0097), `reel_id` (0127), unique `(reel_id) where reel_id is not null and type = 'video' and status = 'running'` as `generations_one_reel_video_running` (0128: one clip being made per reel)
 - RLS: select `org isolation`, limited to the reader's clients (`auth_client_ids()`, 0065).
 
 ### credit_transactions
@@ -428,6 +428,52 @@ A picture's kind, short name and one-line description, written once by a model l
 
 ---
 
+## Templates
+
+Platform-wide setup for reels made from a template (D657–D659): no agency or client on a row. Edited only in Admin › Templates.
+
+### template_categories
+A kind of product (Skin first) and what it asks about every product. *0119, reshaped 0124, 0126* · platform-wide
+- `id` · `key` unique, `^[a-z][a-z0-9_]{0,39}$` · `name` · `active` (default false: off while it is set up) · `product_types` text[] · `sort` · `updated_by` → auth.users (set null)
+- `fields` jsonb array, in order: `{key, name, hint, changes, suggest}`, the product details the category asks about. `changes` is true when the detail gives each idea its own angle (D671, D674). `suggest` (*0126*, D683) is true when the app may suggest an answer that neither the product's page nor its pictures give; a detail without the key reads as false. 0126 also takes Can't claim out of Skin (D681). A detail's `key` never changes once saved: products store answers under it.
+- `rules` text[] (*0124*): short rules true of every reel in the category, no limit the page mentions; the app refuses more than 100 as a safety stop (D671, D677).
+- Index: `(sort)`. RLS: service role only.
+
+### template_concepts
+A format of reel within a category, a shot sheet read from one video and saved by a super admin (D658, D670). *0119, reshaped 0124* · platform-wide
+- `id` · `category_id` → template_categories (cascade) · `name` (unique per category) · `idea` · `clip_url` (null until a video is added) · `product_types` text[] (empty = every type the category covers) · `on_screen` check person/hands/none · `sound` check voice/music · `length_seconds` 5–60 (the example clip's length; reels are about 20 s whatever it says, D663) · `active` · `sort` · `updated_by`
+- `beats` jsonb array, the shot sheet, one object per shot with exactly these keys: `label, at, job, begins, camera, light, framing, movement, product, sample`. `at` is seconds into the clip, or null. `begins`, `camera` and `light` are kept in every reel; `framing`, `movement` and `product` are filmed again for each product (D670).
+- *0124* adds `camera_story` and `feel` (text, read from the video), `left_out` text[] (what the reading did not put in the sheet) and `source` jsonb `{url, by, title, description}` or null for an upload (the pin's own words are stored, marked Not used, D678). The old `variables` column is gone.
+- Index: `(category_id, sort)`. RLS: service role only.
+- A draft read from a video is not stored here: it is the `result` of a `background_jobs` row (`kind` `template-concept-draft`) until someone saves it. Getting and measuring a concept's video is a background job of kind `template-clip-pull` (D679).
+
+### client_products
+A product a brand sells, reused by every reel made from a template (D668). *0125, 0126* · org_id
+- `id` · `org_id` → organizations · `client_id` · `category_id` → template_categories (restrict; the category is never changed once the product exists) · `name` (unique per client, case ignored) · `product_type` (one of the category's; can be changed) · `created_by`, `updated_by` → auth.users (set null)
+- Composite FK `(client_id, org_id)` → clients `(id, org_id)` (cascade): a product can only belong to a client of its own agency.
+- `pictures` jsonb array, in order: `{url}`. `details` jsonb object: `fixed` (field key → `{value, source, found}`), `variable` (field key → `{values: [{value, source}], removed}`), `own` (`{name, productType}`: whether the person set them), `maySay` (`{values: [{value, source}], removed}`: what a reel may say about the product, D684). `source` is page, pictures, suggested, you or null; brand_kb is only on products saved before D681.
+- `page_url` text and `page_job_id` → background_jobs (set null) (*0126*, D685): the product page the person gave, and the job that read it. Both null for a product made from pictures alone. The page's words and its pictures are the `result` (`{url, title, text, pictures: [{url, gallery}]}`) of that `background_jobs` row, `kind` `product-page-read`; the pictures there are this app's stored copies, and the words never go to the browser. Once the product is stored, that list is cut to the pictures a product uses and the rest are removed from storage (D686).
+- Indexes: unique `(client_id, lower(name))`, `(category_id)`, `(org_id)`, `(page_job_id)` where not null. RLS: service role only.
+
+### template_reels
+A reel made from a template: one ticked idea of one product, started when Next is pressed (D701). *0127* · org_id
+- `id` · `org_id` → organizations · `client_id`, composite FK `(client_id, org_id)` → clients `(id, org_id)` (cascade) · `batch_id` uuid: the reels started together share it and open as one page of up to three boards · `position`: the order they were ticked in · `product_id` → client_products (no `on delete` action, like the app's other product links: a product is archived, never deleted) · `concept_id` → template_concepts (set null) · `created_by`, `removed_by` → auth.users (set null)
+- Kept as they were at Next, so a later change to the product or the concept never changes a reel already started: `product_name`, `concept_name`, `on_screen` check person/hands/none, `sound` check voice/music, `pictures` jsonb array `{url}`.
+- `idea` jsonb object: `{id, title, angle: [{key, name, value}], place, story}`. `id` is the ticked idea's own id: Next is refused when a live reel already holds one of the ids sent, so a second press never starts and charges the same boards twice.
+- `status` check writing/drawing/ready/failed (default writing) · `error` · `trigger_run_id` · `run_token` uuid: written new each time the reel is started or claimed for a redraw; a background run draws only while it holds the reel's current token, so a run that starts late, after the reel was tried again, does nothing and charges nothing · `updated_at` is written with every change of status: a reel left writing or drawing for 15 minutes reads as failed (its task's own limit), so it can be tried again or removed.
+- `removed_at`: a reel is never deleted by the app. Removing sets it, so the `generations` rows that record what its sketches cost are kept; every read skips a removed reel. A reel can't be removed while it is writing or drawing.
+- Indexes: `(client_id, created_at desc)` and `(org_id, created_at desc)` where not removed, `(batch_id)`, `(product_id)`, `(concept_id)`, `(created_by)`, `(removed_by)`. RLS: service role only.
+- The ideas a person ticks from are not stored here: they are the `result` (`{productId, conceptId, ideas}`) of a `background_jobs` row, `kind` `template-reel-ideas`, read back by id when Next is pressed.
+
+### template_reel_shots
+One shot of a template reel: its words and its rough sketch. A row per shot, so two sketches finishing together never overwrite each other (D701). *0127* · org_id
+- `id` · `org_id` → organizations · `reel_id` → template_reels (cascade) · `position` · unique `(reel_id, position)`
+- `details` jsonb object, the shot's words: `{label, job, begins, camera, light, happens, framing, movement, product, seconds, sound, line, speaker}`. `label`, `job`, `begins`, `camera` and `light` are the concept's; `seconds` is 0 until the script is written.
+- `sketch_status` check none/drawing/ready/failed (default none) · `sketch_url` · `sketch_error` · `sketch_started_at` (a sketch left drawing for 10 minutes reads as failed) · `generation_id` → generations (set null): the run that drew it.
+- Indexes: `(reel_id)`, `(generation_id)`, `(org_id)`. RLS: service role only.
+
+---
+
 ## Views
 
 All three are service role only since 0063 (revoked from anon and authenticated, `security_invoker = true`). Before 0063 they were readable with the anon key across agencies.
@@ -517,6 +563,8 @@ Reservations older than 50 minutes with no consumption or refund. *0021, redefin
 | `admin_price_moves` | → (price_id, next_price_id, state scheduled/waiting/refused, refused, agencies, first_renewal, last_renewal, first_end, last_end, orgs) running plans (active, payment due, and cancelling ones still asked to approve) marked to move, grouped; orgs names the refused ones with their end date. Admin › Plans and prices (D593, D595) | definer, service role | 0103, 0104 |
 | `admin_offer_health` | since → (price_id, agencies, active, ending, due, monthly_minor, paid_count, paid_minor) per price: running plans (active, cancelling, payment due; never created or ended), what the active ones pay a month before GST, and paid payments since then with GST. Admin › Plans and prices and Payments (D592) | definer, service role | 0102 |
 | `admin_payment_totals` | from, to, query → (status, payments, total_minor) payments by status started in [from, to) (null: no bound), for agencies whose name contains the query (caller escapes it); test top-ups left out. Admin › Payments tabs (D592) | definer, service role | 0102 |
+| `template_reel_credits` | reel_ids uuid[] → (reel_id, credits): what each reel has really been charged, its succeeded generations summed in the database so the answer is one row per reel (a plain read of `generations` is cut at the API's row limit) | definer, service_role only | 0127 |
+| `template_reel_latest_video` | reel_ids uuid[] → (id, reel_id, status, error, model_used, params_snapshot, inputs_snapshot, version_id, created_at): each reel's newest video run, one row per reel so the API's row limit never cuts it | definer, service_role only | 0128 |
 
 ### Used by RLS
 - `auth_org_ids()` → setof uuid: the caller's agencies. Definer; executable by `authenticated` and `service_role` (0062).
@@ -529,7 +577,7 @@ Reservations older than 50 minutes with no consumption or refund. *0021, redefin
 | `touch_canvas_updated_at` | `nodes_touch_canvas`, `edges_touch_canvas` | 0008 |
 | `touch_canvas_via_node` | `node_versions_touch_canvas` | 0008 |
 | `enforce_last_owner` | `org_memberships_last_owner` (org_role) | 0012 |
-| `set_node_version_org_id` | `node_versions_set_org_id` | 0030 |
+| `set_node_version_org_id` | `node_versions_set_org_id` | 0030, 0128 (through the reel too) |
 | `set_moodboard_item_org_id` | `moodboard_items_set_org_id` | 0040 |
 | `set_canvas_review_org_id` | `canvas_reviews_set_org_id` | 0047 |
 | `set_editor_edit_org_id` | `editor_edits_set_org_id` | 0059 |

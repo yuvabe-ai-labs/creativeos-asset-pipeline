@@ -122,7 +122,7 @@ describe("the copilot's prompt (D623)", () => {
       expect(task).toContain("plain cuts");
     }
     expect(d).toContain("manner: for the lead of a Founder-led reel");
-    expect(edit).toContain("cast.<id>.<name|description|manner>, scriptType");
+    expect(edit).toContain("cast.<id>.<name|description|manner|look|voice>, scriptType");
     expect(imp).toContain("guessed.scriptType is true");
     expect(scriptCopilotPrompt.version).toBe(18);
   });

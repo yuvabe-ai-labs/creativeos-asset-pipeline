@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   getClientById: vi.fn(async (): Promise<{ id: string; org_id: string } | null> => ({ id: "c1", org_id: "org-1" })),
   updateAvatar: vi.fn(async () => null),
   keepAutoVoice: vi.fn(async (): Promise<string | null> => "auto1"),
+  completeReelClip: vi.fn(async () => undefined),
 }));
 
 // The catalog the pricing helpers hand back with a price (D571: the credit settings come from it).
@@ -39,6 +40,7 @@ vi.mock("@/lib/storage", () => ({
 vi.mock("@/lib/db/clients", () => ({ getClientById: mocks.getClientById }));
 vi.mock("@/lib/db/avatars", () => ({ updateAvatar: mocks.updateAvatar }));
 vi.mock("@/lib/avatars/auto-voice", () => ({ keepAutoVoice: mocks.keepAutoVoice }));
+vi.mock("@/lib/reels/clip/complete", () => ({ completeReelClip: mocks.completeReelClip }));
 vi.mock("@/lib/supabase/server", () => ({
   createServerSupabase: () => ({
     from: () => ({
@@ -734,6 +736,37 @@ describe("completeGeneration — image (D366)", () => {
     await completeGeneration(succeeded);
     expect(mocks.insertVersion).not.toHaveBeenCalled();
     expect(mocks.settleGeneration).not.toHaveBeenCalled();
+  });
+});
+
+describe("completeGeneration — a reel's clip (D711)", () => {
+  const clip: CompleteGenerationInput = { generationId: "g1", status: "succeeded", videoUrl: "https://provider.example/v.mp4", durationSeconds: 10 };
+
+  it("hands a reel's generation to the reel instead of dropping it for having no node", async () => {
+    mocks.generation = { ...mocks.generation, type: "video", node_id: null, reel_id: "r1" };
+    await completeGeneration(clip);
+    expect(mocks.completeReelClip).toHaveBeenCalledTimes(1);
+    expect(mocks.completeReelClip).toHaveBeenCalledWith(mocks.generation, clip, expect.objectContaining({ failAndRefund: expect.any(Function) }));
+    expect(mocks.failGeneration).not.toHaveBeenCalled();
+    expect(mocks.refundReservation).not.toHaveBeenCalled();
+  });
+
+  it("a reel's run that is not a video is dropped and refunded for having no node, never handed to the clip", async () => {
+    mocks.generation = { ...mocks.generation, type: "image", node_id: null, reel_id: "r1" };
+    await completeGeneration(clip);
+    expect(mocks.completeReelClip).not.toHaveBeenCalled();
+    expect(mocks.failGeneration).toHaveBeenCalledWith(expect.objectContaining({ error: expect.stringMatching(/no node/) }));
+    expect(mocks.refundReservation).toHaveBeenCalled();
+  });
+
+  it("settles nothing on a second delivery for a clip that already succeeded", async () => {
+    mocks.generation = { ...mocks.generation, node_id: null, reel_id: "r1", status: "succeeded" };
+    await completeGeneration(clip);
+    expect(mocks.completeReelClip).not.toHaveBeenCalled();
+    expect(mocks.insertVersion).not.toHaveBeenCalled();
+    expect(mocks.settleGeneration).not.toHaveBeenCalled();
+    expect(mocks.succeedGeneration).not.toHaveBeenCalled();
+    expect(mocks.refundReservation).not.toHaveBeenCalled();
   });
 });
 

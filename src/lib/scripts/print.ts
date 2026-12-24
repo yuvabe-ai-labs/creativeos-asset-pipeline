@@ -40,12 +40,23 @@ export function voSpeakerOf(doc: ScriptDoc, shot: ScriptDoc["shots"][number]): s
   return doc.cast.length === 1 ? doc.cast[0].id : null;
 }
 
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Whether `vo` opens with "Narrator:" or a cast member's "Name:" / "Name (…):". */
+function opensWithLabel(doc: ScriptDoc, vo: string): boolean {
+  const names = ["Narrator", ...doc.cast.map((c) => c.name.trim()).filter(Boolean)].map(escapeRe);
+  return new RegExp(`^(?:${names.join("|")})\\s*(?:\\([^)]*\\))?\\s*:`, "i").test(vo);
+}
+
 /** D642 — the VO cell with its speaker named, as the canvas parse reads labels: "Name (to camera):"
  *  where the speaker is on screen in the shot, "Name (voice, off-screen):" where they are not,
  *  "Narrator:" for the narrator. A line nobody is set for prints as written. */
 function voCell(doc: ScriptDoc, shot: ScriptDoc["shots"][number]): string {
   const vo = shot.vo.trim();
   if (!vo) return "";
+  // A line that already opens with a speaker's label (a pasted "James (to Ramya): â€¦ Ramya (to James): â€¦")
+  // prints as written: a second label in front would leave the first one inside the words.
+  if (opensWithLabel(doc, vo)) return cell(vo);
   const who = voSpeakerOf(doc, shot);
   if (!who) return cell(vo);
   if (who === "narrator") return cell(`Narrator: ${vo}`);

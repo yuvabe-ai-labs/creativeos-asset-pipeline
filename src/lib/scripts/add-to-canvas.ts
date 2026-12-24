@@ -6,7 +6,7 @@ import { printScript } from "./print";
 import type { ScriptStoryboard, StoryboardPanel } from "./storyboard";
 import { scriptCanvasAssets, type ScriptCanvasAssets } from "./asset-canvas";
 
-type ScriptNodeFill = { title: string; source: string; storyboard?: ScriptStoryboard; assets?: ScriptCanvasAssets };
+type ScriptNodeFill = { title: string; source: string; scriptId: string; storyboard?: ScriptStoryboard; assets?: ScriptCanvasAssets };
 
 // Spec 1 §5.2 — what happens when an approved script lands on a canvas, as a plain function so
 // every path (including failures) is testable without React. `useAddScriptNode` supplies the
@@ -58,6 +58,7 @@ export async function addScriptToCanvas(scriptId: string, position: XYPosition, 
   const fill: ScriptNodeFill = {
     title: header.title,
     source,
+    scriptId,
     ...(detail.storyboard.length > 0 && { storyboard: { scriptId, panels: detail.storyboard } }),
     ...(assets && { assets }),
   };

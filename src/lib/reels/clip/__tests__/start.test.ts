@@ -1,0 +1,219 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+const m = vi.hoisted(() => ({
+  getReelForRun: vi.fn(), getAiCatalog: vi.fn(), getAvatar: vi.fn(),
+  insertGeneration: vi.fn(), failGeneration: vi.fn(), failStaleReelVideo: vi.fn(),
+  reserveCredits: vi.fn(), refundReservation: vi.fn(), trigger: vi.fn(), availableCredits: vi.fn(),
+}));
+vi.mock("@/lib/billing/available", () => ({ availableCredits: m.availableCredits }));
+vi.mock("@/lib/db/reels", () => ({ getReelForRun: m.getReelForRun }));
+vi.mock("@/lib/ai-models/catalog", () => ({ getAiCatalog: m.getAiCatalog }));
+vi.mock("@/lib/db/avatars", () => ({ getAvatar: m.getAvatar }));
+vi.mock("@/lib/db/generations", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/db/generations")>("@/lib/db/generations");
+  return { isReelVideoBusy: actual.isReelVideoBusy, insertGeneration: m.insertGeneration, failGeneration: m.failGeneration, failStaleReelVideo: m.failStaleReelVideo };
+});
+vi.mock("@/lib/db/credit-transactions", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/db/credit-transactions")>("@/lib/db/credit-transactions");
+  return { CreditLimitError: actual.CreditLimitError, reserveCredits: m.reserveCredits, refundReservation: m.refundReservation };
+});
+vi.mock("@/lib/storage", () => ({
+  isProductPictureUrl: (url: string, clientId: string) => url.startsWith(`https://storage.googleapis.com/b/clients/${clientId}/products/`),
+}));
+
+import { SEEDANCE_MODEL_ID, HAPPY_WAN_MODEL_ID } from "@/lib/ai-models/model-ids";
+import { seededModelCatalog, withPrice } from "@/lib/ai-models/test-catalog";
+import { currentPrice } from "@/lib/ai-models/pricing";
+import { GENERATED, makeAvatar, makeImage } from "@/lib/avatars/__tests__/fixtures";
+import { reel, shot } from "../../__tests__/fixtures";
+import { CLIP_BUSY, CLIP_FAILED } from "../../constants";
+import type { MakeClipBody } from "../../schema";
+import { SEEDANCE_NO_PHOTO } from "../models";
+import { CLIP_REFUSALS } from "../request";
+import { ClipRefused, startClip } from "../start";
+import { creditLimitError } from "@/lib/billing/credit-limit-error";
+
+const CLIENT = "client-1";
+const REEL = "55555555-5555-4555-8555-555555555555";
+const AVATAR = "77777777-7777-4777-8777-777777777777";
+const P1 = "https://x/p1.jpg";
+const P2 = "https://x/p2.jpg";
+const FRONT = "https://storage.googleapis.com/b/clients/client-1/avatars/a1/front/face.png";
+
+const base = seededModelCatalog();
+const catalog = withPrice(base, { ...currentPrice(base, SEEDANCE_MODEL_ID, new Date())!, id: "hw", modelId: HAPPY_WAN_MODEL_ID });
+const theReel = (over: Parameters<typeof reel>[0] = {}) => reel({ id: REEL, clientId: CLIENT, pictures: [P1, P2], ...over });
+const found = (over: Parameters<typeof reel>[0] = {}) => ({ reel: theReel(over), orgId: "org-1", pictures: [P1, P2], createdBy: "u0" });
+const seedreamAvatar = () => makeAvatar({ id: AVATAR, clientId: CLIENT, front: { ...makeImage(GENERATED), url: FRONT } });
+const body = (over: Partial<MakeClipBody> = {}): MakeClipBody =>
+  ({ modelId: SEEDANCE_MODEL_ID, shape: "9:16", avatar: { kind: "avatar", avatarId: AVATAR }, skipped: [], ...over });
+const start = (b: MakeClipBody = body()) =>
+  startClip({ orgId: "org-1", clientId: CLIENT, reelId: REEL, userId: "user-1", userEmail: "a@b.c", body: b }, { trigger: m.trigger as never });
+const refusal = async (p: Promise<unknown>) => {
+  const e = await p.then(() => null, (err: unknown) => err);
+  expect(e).toBeInstanceOf(ClipRefused);
+  return e as ClipRefused;
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  m.getReelForRun.mockResolvedValue(found());
+  m.getAiCatalog.mockResolvedValue(catalog);
+  m.getAvatar.mockResolvedValue(seedreamAvatar());
+  m.insertGeneration.mockResolvedValue({ id: "gen-1", created_at: new Date().toISOString() });
+  m.failGeneration.mockResolvedValue(undefined);
+  m.failStaleReelVideo.mockResolvedValue(null);
+  m.reserveCredits.mockResolvedValue({ ok: true });
+  m.refundReservation.mockResolvedValue(undefined);
+  m.trigger.mockResolvedValue({ id: "run-1" });
+  m.availableCredits.mockResolvedValue(null);
+});
+
+describe("startClip", () => {
+  it("a good press records one video run for the reel, reserves once and starts video-generate once", async () => {
+    expect(await start(body({ skipped: [P2] }))).toEqual({ clipId: "gen-1" });
+    expect(m.insertGeneration).toHaveBeenCalledTimes(1);
+    const g = m.insertGeneration.mock.calls[0][0];
+    expect(g).toMatchObject({ reelId: REEL, orgId: "org-1", clientId: CLIENT, userId: "user-1", userEmail: "a@b.c", type: "video", modelUsed: SEEDANCE_MODEL_ID });
+    expect(g.nodeId).toBeUndefined();
+    expect(g.modelPriceId).toBe(currentPrice(catalog, SEEDANCE_MODEL_ID, new Date())!.id);
+    expect(g.paramsSnapshot).toMatchObject({ duration: 18, ratio: "9:16" });
+    expect(g.inputsSnapshot.referenceUrls).toEqual([P1, FRONT]);
+    expect(g.inputsSnapshot.prompt).toContain("@Image 1 show the product");
+    expect(g.inputsSnapshot.clip).toEqual({
+      shape: "9:16", seconds: 18, avatar: { kind: "avatar", avatarId: AVATAR, url: FRONT }, skipped: [P2], pictures: [P1],
+      shots: theReel().shots.map((s) => s.text),
+    });
+    expect(m.reserveCredits).toHaveBeenCalledTimes(1);
+    expect(m.reserveCredits.mock.calls[0][0]).toBe("org-1");
+    expect(m.reserveCredits.mock.calls[0][1]).toBe("gen-1");
+    expect(m.reserveCredits.mock.calls[0][2]).toBeGreaterThan(0);
+    expect(m.trigger).toHaveBeenCalledTimes(1);
+    expect(m.trigger).toHaveBeenCalledWith("video-generate", {
+      generationId: "gen-1", modelId: SEEDANCE_MODEL_ID, prompt: g.inputsSnapshot.prompt, referenceUrls: [P1, FRONT],
+      params: g.paramsSnapshot, mockMode: false,
+    });
+    expect(m.reserveCredits.mock.invocationCallOrder[0]).toBeLessThan(m.trigger.mock.invocationCallOrder[0]);
+    expect(m.failGeneration).not.toHaveBeenCalled();
+  });
+
+  it("an insert refused by the reel's unique index answers 409 CLIP_BUSY with nothing reserved or started", async () => {
+    m.insertGeneration.mockRejectedValue({ code: "23505", message: 'duplicate key value violates unique constraint "generations_one_reel_video_running"' });
+    const e = await refusal(start());
+    expect(e).toMatchObject({ message: CLIP_BUSY, status: 409 });
+    expect(m.reserveCredits).not.toHaveBeenCalled();
+    expect(m.trigger).not.toHaveBeenCalled();
+    expect(m.failGeneration).not.toHaveBeenCalled();
+    expect(m.refundReservation).not.toHaveBeenCalled();
+  });
+
+  it("too few credits answers 402 with nothing recorded, reserved or started", async () => {
+    m.availableCredits.mockResolvedValue(1);
+    const e = await refusal(start());
+    expect(e.status).toBe(402);
+    expect(e.message).toBe(creditLimitError("short").message);
+    expect(m.availableCredits).toHaveBeenCalledWith("org-1");
+    expect(m.insertGeneration).not.toHaveBeenCalled();
+    expect(m.reserveCredits).not.toHaveBeenCalled();
+    expect(m.trigger).not.toHaveBeenCalled();
+    expect(m.failGeneration).not.toHaveBeenCalled();
+  });
+
+  it("enough credits at the check but a refused reservation (a race) answers 402, fails the run and starts nothing", async () => {
+    m.availableCredits.mockResolvedValue(1_000_000);
+    m.reserveCredits.mockResolvedValue({ ok: false, reason: "short" });
+    const e = await refusal(start());
+    expect(e.status).toBe(402);
+    expect(m.failGeneration).toHaveBeenCalledWith({ generationId: "gen-1", error: CLIP_FAILED });
+    expect(m.refundReservation).toHaveBeenCalledWith({ orgId: "org-1", generationId: "gen-1" });
+    expect(m.trigger).not.toHaveBeenCalled();
+  });
+
+  it("a task that can't be started fails the run with CLIP_FAILED and refunds it", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    m.trigger.mockRejectedValue(new Error("trigger down"));
+    m.failGeneration.mockRejectedValue(new Error("db down"));
+    const e = await refusal(start());
+    expect(e).toMatchObject({ message: CLIP_FAILED, status: 502 });
+    expect(m.failGeneration).toHaveBeenCalledWith({ generationId: "gen-1", error: CLIP_FAILED });
+    expect(m.refundReservation).toHaveBeenCalledWith({ orgId: "org-1", generationId: "gen-1" });
+    expect(logged).toHaveBeenCalledTimes(1);
+    logged.mockRestore();
+  });
+
+  it("refuses a picture that is not this reel's nor this brand's, with nothing recorded", async () => {
+    for (const url of ["https://storage.googleapis.com/b/clients/client-2/products/x.jpg", "https://evil.example/x.jpg"]) {
+      const e = await refusal(start(body({ modelId: HAPPY_WAN_MODEL_ID, avatar: { kind: "picture", url } })));
+      expect(e).toMatchObject({ message: "That can't be used.", status: 400 });
+    }
+    expect(m.insertGeneration).not.toHaveBeenCalled();
+    expect(m.reserveCredits).not.toHaveBeenCalled();
+  });
+
+  it("takes a picture of the reel's, or one uploaded under this brand's product pictures, on HappyWan", async () => {
+    const upload = "https://storage.googleapis.com/b/clients/client-1/products/me.jpg";
+    await start(body({ modelId: HAPPY_WAN_MODEL_ID, shape: "16:9", avatar: { kind: "picture", url: upload } }));
+    const g = m.insertGeneration.mock.calls[0][0];
+    expect(g.inputsSnapshot.referenceUrls).toEqual([P1, P2, upload]);
+    expect(g.inputsSnapshot.clip.avatar).toEqual({ kind: "picture", url: upload });
+    expect(g.paramsSnapshot).toMatchObject({ aspect_ratio: "16:9", duration: 18 });
+  });
+
+  it("a board longer than Seedance makes answers 409 with nothing recorded", async () => {
+    const long = [6, 5, 5, 5, 5, 5].map((s, i) => shot(i + 1, {}, { seconds: s }));
+    m.getReelForRun.mockResolvedValue(found({ shots: long }));
+    const e = await refusal(start());
+    expect(e.status).toBe(409);
+    expect(e.message).toBe(CLIP_REFUSALS.tooLong("Seedance 2.5", 30));
+    expect(m.insertGeneration).not.toHaveBeenCalled();
+    expect(m.failStaleReelVideo).not.toHaveBeenCalled();
+  });
+
+  it("Seedance with every picture unticked answers 409; a skipped address that is not the reel's is ignored", async () => {
+    const e = await refusal(start(body({ skipped: [P1, P2] })));
+    expect(e).toMatchObject({ message: CLIP_REFUSALS.noPicture, status: 409 });
+    await start(body({ skipped: [P1, "https://x/other.jpg", "https://x/other2.jpg"] }));
+    expect(m.insertGeneration.mock.calls[0][0].inputsSnapshot.clip.skipped).toEqual([P1]);
+  });
+
+  it("a photo on Seedance answers 400", async () => {
+    const e = await refusal(start(body({ avatar: { kind: "picture", url: P1 } })));
+    expect(e).toMatchObject({ message: SEEDANCE_NO_PHOTO, status: 400 });
+    m.getAvatar.mockResolvedValue(makeAvatar({ id: AVATAR, clientId: CLIENT })); // an uploaded front: a real person
+    expect(await refusal(start())).toMatchObject({ message: SEEDANCE_NO_PHOTO, status: 400 });
+    expect(m.insertGeneration).not.toHaveBeenCalled();
+  });
+
+  it("a brand avatar with no front, archived, or not found answers 400", async () => {
+    for (const a of [makeAvatar({ id: AVATAR, front: null }), makeAvatar({ id: AVATAR, archivedAt: "2026-12-01T00:00:00Z" }), null]) {
+      m.getAvatar.mockResolvedValue(a);
+      expect(await refusal(start())).toMatchObject({ message: "That can't be used.", status: 400 });
+    }
+    expect(m.getAvatar).toHaveBeenCalledWith(CLIENT, AVATAR);
+    expect(m.insertGeneration).not.toHaveBeenCalled();
+  });
+
+  it("a reel that is missing or another brand's answers 404", async () => {
+    m.getReelForRun.mockResolvedValue(null);
+    expect((await refusal(start())).status).toBe(404);
+    m.getReelForRun.mockResolvedValue(found({ clientId: "client-2" }));
+    expect((await refusal(start())).status).toBe(404);
+    expect(m.insertGeneration).not.toHaveBeenCalled();
+  });
+
+  it("a run of the reel still going past CLIP_STUCK_MS is failed and refunded before the new one is recorded", async () => {
+    m.failStaleReelVideo.mockResolvedValue({ generationId: "gen-old", orgId: "org-1" });
+    await start();
+    expect(m.failStaleReelVideo).toHaveBeenCalledWith(REEL);
+    expect(m.refundReservation).toHaveBeenCalledWith({ orgId: "org-1", generationId: "gen-old" });
+    expect(m.refundReservation.mock.invocationCallOrder[0]).toBeLessThan(m.insertGeneration.mock.invocationCallOrder[0]);
+    expect(m.refundReservation).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes mock through to the task", async () => {
+    await startClip({ orgId: "org-1", clientId: CLIENT, reelId: REEL, userId: "user-1", userEmail: null, body: body(), mock: true }, { trigger: m.trigger as never });
+    expect(m.trigger.mock.calls[0][1].mockMode).toBe(true);
+  });
+});
