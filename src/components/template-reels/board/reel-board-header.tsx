@@ -45,6 +45,10 @@ export function ReelBoardHeader({ reel, number, open, onToggle, busy, making, ma
         <Button variant="outline" size="sm" nativeButton={false} render={<Link href={makeHref} />}>Making the clip</Button>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
+          {/* The link that said "Making the clip" stays once it is made: it is the way to the clip. */}
+          {reel.clips.length > 0 && (
+            <Button variant="outline" size="sm" nativeButton={false} render={<Link href={makeHref} />}>See the clip</Button>
+          )}
           <Button variant="link" size="sm" aria-expanded={open} onClick={onToggle}>{open ? "Hide shot details" : "Show shot details"}</Button>
           <GatedButton allowed={mayGenerate} variant="outline" size="sm" disabled={busy || boardCost === null} onClick={onRedrawBoard}>
             Redraw board
