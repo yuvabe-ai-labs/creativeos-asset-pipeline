@@ -23,8 +23,9 @@ export function reelPersonDescription(reel: Pick<Reel, "angle" | "place" | "shot
     .map((s) => [s.text.happens, s.text.movement].map((t) => t.trim().replace(/\.+$/, "")).filter(Boolean).join(". "))
     .filter(Boolean);
   return [
-    // Indian unless the person says otherwise: it is in the words, so it can be changed in the box.
-    "A portrait of the one person who appears in a short product reel. The person is Indian.",
+    // Indian unless something says otherwise: who the reel is for, its shots, or the person, who can
+    // change these words in the box.
+    "A portrait of the one person who appears in a short product reel. The person is Indian, unless what follows names another ethnicity.",
     who ? `The reel is for: ${who}. This person is an ordinary, healthy-looking one of them.` : `The reel is set in: ${reel.place}.`,
     seen.length
       ? `What this person does in the reel, to tell their gender and age from (draw none of it): ${seen.join("; ")}.`

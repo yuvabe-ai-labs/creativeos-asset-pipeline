@@ -58,8 +58,8 @@ describe("reelAvatarPrompt", () => {
     const p = reelAvatarPrompt({ angle: who("People with dry skin"), place: "a bathroom", shots: [] });
     expect(p).toContain("Fully dressed");
     expect(p).toContain("shoulders, chest and stomach covered");
-    // Indian by default, stated in the words so the person can change it in the box.
-    expect(p).toContain("The person is Indian.");
+    // Indian unless the reel says otherwise; stated in the words, so the person can change it in the box.
+    expect(p).toContain("The person is Indian, unless what follows names another ethnicity.");
   });
 
   it("gives the shots as the source for who the person is, and says to draw none of them", () => {
