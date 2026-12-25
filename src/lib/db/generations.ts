@@ -386,7 +386,7 @@ export async function getLatestAvatarVoicePreviews(avatarIds: string[]): Promise
 
 /** Credits actually charged for this avatar — its images and voice previews — the ledger's
  *  settled amounts. An avatar created from a template reel was paid for by that reel: its run
- *  counts in the reel's credits and not here (D712). */
+ *  counts in the reel's credits and not here (D713). */
 export async function sumAvatarCredits(avatarId: string): Promise<number> {
   if (!isUuid(avatarId)) return 0;
   const supabase = createServerSupabase();
@@ -425,7 +425,7 @@ export async function sumScriptingCredits(clientId: string): Promise<number> {
  * profile sheet, edits, voice previews), across all its avatars. The brand total shown on the
  * Avatars page, beside the scripting total on the Scripts page (D653). A run has one owner, so an
  * avatar made while scripting counts here and never under scripting. The one run with two owners
- * is an avatar created from a template reel: it counts in the reel's credits only (D712).
+ * is an avatar created from a template reel: it counts in the reel's credits only (D713).
  */
 export async function sumClientAvatarCredits(clientId: string): Promise<number> {
   const supabase = createServerSupabase();

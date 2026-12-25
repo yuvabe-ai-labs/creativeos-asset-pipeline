@@ -19,7 +19,7 @@ clicked through: video only finishes on staging.
 **The decisions were renumbered at the merge.** `origin/staging` had taken D687–D695 for the
 multi-character dialogue work, so this branch's D687–D702 became **D696–D711** (each up by nine),
 everywhere but the comments of the applied migrations `0127` and `0128`, which still say D691,
-D692 and D702. Next ADR **D714** (check `origin/staging` first).
+D692 and D702. Next ADR **D715** (check `origin/staging` first).
 
 **Owed, all Cyril's decisions:**
 
@@ -486,10 +486,10 @@ Files, by place:
   picture was made and charged, but could not be set. Open it in Avatars to use it." It shows when
   the paid picture was made but saving it on the avatar failed; the avatar is kept. A credit-limit
   refusal shows its own message, not "could not make the avatar".
-- **An avatar created from a reel is counted in the reel's credits only (Cyril, 2026-12-23, D712).**
+- **An avatar created from a reel is counted in the reel's credits only (Cyril, 2026-12-23, D713).**
   Its run is left out of the Avatars page's brand total and out of the avatar's own figure. Built
   after the merge; see "Slice 4: where it stands" for whether it is pushed.
-- **Create again (Cyril, 2026-12-25, D713).** The first avatar came back as a man with no shirt: the
+- **Create again (Cyril, 2026-12-25, D714).** The first avatar came back as a man with no shirt: the
   request was only the reel's "Who" answer. The avatar now gets a short avatar description, as the
   Avatars studio's are: Indian unless who the reel is for names another ethnicity, a woman or a man
   read from the reel's words, an age, a plain look and clothes, and always dressed

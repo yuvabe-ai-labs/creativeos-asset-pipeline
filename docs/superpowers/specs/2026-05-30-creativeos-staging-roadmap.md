@@ -11365,7 +11365,7 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Originated →** `2026-12-22-template-reels-make-it-design.md`; plan `2026-12-22-template-reels-4-make-it.md`, Task 1.
 
-### D712 — An avatar created from a reel is counted in the reel's credits only *(recorded 2026-12-23; refines D706, and D654 "Avatar credits are a brand total")*
+### D713 — An avatar created from a reel is counted in the reel's credits only *(recorded 2026-12-23; refines D706, and D654 "Avatar credits are a brand total")*
 
 **Decision.** The run that makes an avatar from a template reel's Make it row shows in that reel's "credits so far" and nowhere else. It is left out of the brand's avatar total on the Avatars page and out of the avatar's own figure in its studio. The avatar itself is still kept in the brand's avatars. Later runs on that avatar (an edit, a profile sheet, a voice preview) are the avatar's, and count there as before.
 
@@ -11376,7 +11376,7 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Originated →** the merge of `feat/template-reels` into staging, 2026-12-23.
 
 
-### D713 — A reel's avatar can be created again from words the person can change *(recorded 2026-12-25; refines D706)*
+### D714 — A reel's avatar can be created again from words the person can change *(recorded 2026-12-25; refines D706)*
 
 **Decision.** Under the avatar on a reel's Make it section sits a box holding the description the avatar was made from, and a button with its cost, laid out as a sketch's Redraw is. Create avatar reads the box; once this reel has made an avatar the button reads Create again and makes a new picture on that same avatar, from the words now in the box. An empty box means the reel's own description. The description is an avatar description, as one is written in the Avatars studio: who the person is and how they look, in a few plain sentences ("An Indian woman in her late twenties, with a friendly, natural look. …"). The person is Indian unless who the reel is for names another ethnicity; a woman or a man when the reel's words say so; the age is the one who the reel is for names, else late twenties. Nothing of what the reel is about (its product, a skin concern, what happens in its shots) is in it, and the "Who" answer is never sent. A line saying the person is fully dressed follows every description, whatever is written in the box. An avatar made in the Avatars studio can only be chosen on a reel, never changed from one: with it chosen, the button creates a new avatar. The Make it section is three titled groups (Select a model and aspect ratio, Select product pictures, Select an avatar), the first two in one row and the avatar full width under them. **It is the same on every video model** (Cyril, 2026-12-25): every model has the tick on each product picture, and an unticked picture is not sent, whichever the model; every model has Create avatar. The models that take a photo also offer one of the product's pictures or an upload. This changes D706, where Create avatar was Seedance's only and the other two sent every product picture.
 

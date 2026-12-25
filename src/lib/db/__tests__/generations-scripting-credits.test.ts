@@ -64,7 +64,7 @@ describe("sumClientAvatarCredits", () => {
       ["eq", "client_id", "client-1"],
       ["not", "avatar_id", "is", null],
       ["is", "node_id", null],
-      // D712: an avatar created from a template reel counts in the reel's credits only.
+      // D713: an avatar created from a template reel counts in the reel's credits only.
       ["is", "reel_id", null],
       ["eq", "status", "succeeded"],
       ["eq", "record_only", false],
@@ -76,7 +76,7 @@ describe("sumClientAvatarCredits", () => {
     expect(await sumClientAvatarCredits("client-1")).toBe(42);
   });
 
-  it("one avatar's own figure leaves out the run a template reel paid for (D712)", async () => {
+  it("one avatar's own figure leaves out the run a template reel paid for (D713)", async () => {
     const avatarId = "11111111-1111-4111-8111-111111111111";
     await sumAvatarCredits(avatarId);
     expect(calls).toEqual([
