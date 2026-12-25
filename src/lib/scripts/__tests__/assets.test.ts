@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { scriptDocSchema, type ScriptDoc } from "../schema";
-import { MAX_LOCATION_VERSIONS } from "../schema";
+import { MAX_LOCATION_VERSIONS, MAX_PRODUCTS } from "../schema";
 import { applyAssetOp, docImageUrls, locationVersions, withoutLocationVersions, type AssetOp } from "../assets";
 import reel01 from "../fixtures/reel-01.json";
 
@@ -156,8 +156,8 @@ describe("applyAssetOp", () => {
     expect(applyAssetOp(base(), { op: "set_shot_assets", shotId: "nope", products: [], location: null }).ok).toBe(false);
     expect(applyAssetOp(base(), { op: "set_shot_assets", shotId: base().shots[0].id, products: ["ghost"], location: null }).ok).toBe(false);
     let doc = base();
-    for (let i = 0; i < 8; i++) doc = run(doc, { op: "add_product", name: `P${i}` });
+    for (let i = 0; i < MAX_PRODUCTS; i++) doc = run(doc, { op: "add_product", name: `P${i}` });
     const ninth = applyAssetOp(doc, { op: "add_product", name: "P9" });
-    expect(ninth).toEqual({ ok: false, error: "A script can have up to 8 products." });
+    expect(ninth).toEqual({ ok: false, error: `A script can have up to ${MAX_PRODUCTS} products.` });
   });
 });

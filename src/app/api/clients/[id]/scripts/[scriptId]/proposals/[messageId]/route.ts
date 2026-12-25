@@ -47,7 +47,7 @@ export async function POST(req: Request, { params }: Ctx) {
         await insertScriptMessages(clientId, scriptId, null, [{ role: "assistant", content: outcome.result.reply, card: null }]);
       } else {
         const avatarIds = new Set((await listCopilotAvatars(clientId)).map((a) => a.id));
-        const outcome = await change(clientId, scriptId, (current) => acceptProposal(current, card, { newShotId, avatarIds }));
+        const outcome = await change(clientId, scriptId, (current) => acceptProposal(current, card, { newShotId, avatarIds }, messages));
         if ("error" in outcome) {
           // Nothing was applied: put the card back so it can be tried again.
           await setMessageCard(clientId, scriptId, messageId, card);

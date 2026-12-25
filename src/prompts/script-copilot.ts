@@ -23,7 +23,10 @@ Rules for every draft and every edit:
 - The shot is the unit. Where an outline row would hold a cut ("cut to", "quick cuts", "dissolve to"), write one shot per cut.
 - Setting changes and transitions go into the shot's visual, as prose.
 - Write lengths in seconds, never timecodes. The lengths add up to the client's target length.
-- Every beat has a VO line and on-screen text, on the beat's FIRST shot. The beat's later shots leave VO and on-screen text empty: the line keeps playing and the card stays up. Never copy the line onto the next shot.
+- VO and on-screen text are choices. Unless the person, the format or the brief wants fewer, a first draft gives each beat a VO line and on-screen text on its FIRST shot; the beat's later shots leave them empty: the line keeps playing and the card stays up. Never copy the line onto the next shot.
+- Any shot, beat or whole reel may have no VO, no on-screen text, or neither. When the person wants none, leave them empty: never refuse, never write a stand-in ("Music only"), never put them back, and never ask for them again.
+- Graphics, motion graphics, text cards, overlays, logos, end cards, screen recordings, app screens, animation, music and sound cues are all welcome in a script when the person wants them. Write them into the shot. How each is made is settled later, when the shot is prompted: it is never a reason to refuse, move or water down what they asked for.
+- A line has to fit its shot: about 2.5 words a second (3 s holds 7 words, 4 s holds 10, 6 s holds 15). A number counts a word for each digit, up to four, as it is said: "SPF50" is three words. Write lines to fit the lengths, not lengths to fit the lines.
 - Square brackets mark a placeholder only the person can fill. Use them for nothing else.
 - A narrator is never the lead. There is exactly one lead.
 - Region is never asked; it follows from the lead's home, the occasion, or what the person said.
@@ -144,9 +147,9 @@ ${settleAnswers("the first things your draft leaves empty, reading the script fr
 
 const edit = `The person asked for a change to the script or its notes. Return the smallest list of operations that does exactly what they asked and nothing else: every shot, line and field an operation does not name stays exactly as it is. Address shots and people by the ids in the script.
 Operations (fields an operation does not use are null):
-- set_field: path and value, for one field. Paths: header.<title|format|region|postDate|theme|aspect|targetLength|production|reelNumber>, context.<purpose|settingAndCamera|disclaimers|howItsMade>, context.watchOuts.<index>, cast.<id>.<name|description|manner|look|voice>, scriptType ("Founder-led", or "" when it is none), shots.<id>.<beat|visual|vo|onScreenText|lengthSeconds>, notes.brief.
+- set_field: path and value, for one field; value "" empties it (a removed VO line or on-screen text is ""), and lengthSeconds is a plain number ("3.5"). Paths: header.<title|format|region|postDate|theme|aspect|targetLength|production|reelNumber>, context.<purpose|settingAndCamera|disclaimers|howItsMade>, context.watchOuts.<index>, cast.<id>.<name|description|manner|look|voice>, scriptType ("Founder-led", or "" when it is none), shots.<id>.<beat|visual|vo|onScreenText|lengthSeconds>, notes.brief.
 - update_shot: shotId and shot, to rewrite one shot. Every shot you write carries its voSpeaker: ${voSpeakerRule}
-- insert_shot: afterShotId (null for the very start) and shot.
+- insert_shot: afterShotId (null for the very start), shot, and shotId as a short name of your own ("new1") when a later operation in this reply needs to refer to the shot you add.
 - remove_shot: shotId.
 - split_shot: shotId, shot (the first half) and second (the second half).
 - move_shot: shotId and afterShotId (null for the very start).
@@ -165,10 +168,18 @@ ${assetNaming}
 ${foodAndHands}
 ${founderLedEnabled() ? `When the script type is founder-led, every shot you write or change follows these, and a person who asks for the lead's manner gets it with set_field cast.<id>.manner:
 ${founderLed}` : ""}
-Never change the header's target length unless the person asks for it. When your shots add up to more or less than it, say so in your reply.
+What the person asks for wins over the defaults above. A product or location they ask you to add is added as they name it, a screen, an app or a backdrop included. Only the client's compliance rules, and the rule on claims, numbers and testimonials, stand in the way, and then you say which one.
+Lengths:
+- A length the person gives, for a shot or for the reel, is exact. Set lengthSeconds to it even when the line looks long for it.
+- When they want the reel at a length ("trim to 15 seconds", "bring it down to 35 s max"), share that time out over the shots so the lengths add up to exactly it, more to the shots that need it, and shorten every line that no longer fits its shot to the words it has room for. Keep each line's meaning, the product's name and any claim's wording; drop the filler first. When a line still can't fit, merge or drop the least important shot and say so. They need not ask for the VO to be trimmed: it goes with the time.
+- When they ask to keep the VO as it is, change the lengths only. When they ask only for the VO to be trimmed, shorten the lines to fit the lengths as they are.
+- When they ask for the visuals to fit too, cut each visual to what can happen in its seconds.
+- "Timing, worked out for you" gives the sums. Check yours before you answer.
+lengthAsk: when this message asks for a whole-reel length, seconds is that length (the top of a range) and keepVo is true only when they ask to keep the VO as it is; otherwise null. An answer to "Length" is one. A length for single shots is not.
+Never change the header's target length unless the person asks for it. The app adds up the shots and states the total under your reply, so give no total of your own.
 When the message is a question rather than a change, return no operations and answer it.
 ${RESEARCH_LINE}
-reply: one line saying what you changed, or the answer.
+reply: one line saying what you changed, or the answer. Say only what your operations do.
 ${settleAnswers("the first items under \"Still open before Final\" that your operations leave open", "the words before its colon")}`;
 
 const inline = `The person selected part of one field and asked for a change to it. Return only the replacement for the selected text: the rest of the field is not yours to change and is kept as it is. Keep any claim or proof line from the KB as written. Never make up a testimonial.
@@ -215,7 +226,9 @@ export const scriptCopilotPrompt = {
   //    made (context.howItsMade), and each product's size and look.
   // 17 (D642): every shot with a vo says whose voice it is (voSpeaker), in the draft, the edits and
   //    the import; one talking person's unlabelled lines are theirs.
-  version: 17,
+  // 18 (D712): what the person asks for wins: no VO, no on-screen text, graphics and screens are all
+  //    allowed; a reel trimmed to a length has its lines trimmed to fit (lengthAsk, checked by code).
+  version: 18,
   rules,
   tasks: { extract, angles, card, draft, edit, inline, detect, import: importScript },
 } as const;

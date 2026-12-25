@@ -1,6 +1,5 @@
 import type { ScriptDoc } from "../schema";
 import { totalSeconds } from "../timeline";
-import { groupByBeat, timeShots } from "../timeline";
 import { HEADER_LABEL } from "./fields";
 import { liveScriptType } from "../script-types";
 import type { OpenItem, ScriptNotes } from "./schema";
@@ -82,16 +81,13 @@ export function fillToFinal(doc: ScriptDoc | null, notes: ScriptNotes): OpenItem
     else placeholder(`cast.${c.id}.description`, `Character: ${c.name}`, c.description);
   }
 
-  const firstOfBeat = new Set(groupByBeat(timeShots(doc.shots)).map((g) => g.shots[0].shot.id));
+  // D712 — a VO line and on-screen text are choices, never gaps: a shot, a beat or a whole reel may
+  // have none, and nothing asks for them.
   doc.shots.forEach((s, i) => {
     const where = `${s.beat.trim() || "The shot"} (S${i + 1})`;
     if (!s.beat.trim()) add(`shots.${s.id}.beat`, `S${i + 1}: beat`, `Which beat is S${i + 1}?`);
     else placeholder(`shots.${s.id}.beat`, `S${i + 1}: beat`, s.beat);
     if (!s.visual.trim()) add(`shots.${s.id}.visual`, `S${i + 1}: visual`, `What do we see in S${i + 1}?`);
-    if (firstOfBeat.has(s.id)) {
-      if (!s.vo.trim()) add(`shots.${s.id}.vo`, `${where}: VO line`, `What's the VO line for ${where}?`);
-      if (!s.onScreenText.trim()) add(`shots.${s.id}.onScreenText`, `${where}: on-screen text`, `What's the on-screen card for ${where}?`);
-    }
     // One item per shot naming every placeholder in it: a card that repeats the VO line listed the
     // same one twice, and only the first of several in a line was named (D623 test, Reel 41).
     const fields = [["visual", s.visual], ["vo", s.vo], ["onScreenText", s.onScreenText]] as const;

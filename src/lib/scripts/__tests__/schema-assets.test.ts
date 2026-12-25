@@ -61,18 +61,18 @@ describe("script products and locations", () => {
   });
 
   it("caps products, images per product and locations", () => {
-    expect(MAX_PRODUCTS).toBe(8);
+    expect(MAX_PRODUCTS).toBe(20);
     expect(MAX_PRODUCT_IMAGES).toBe(6);
-    expect(MAX_LOCATIONS).toBe(6);
+    expect(MAX_LOCATIONS).toBe(12);
     const many = (n: number, f: (i: number) => object) => Array.from({ length: n }, (_, i) => f(i));
     expect(parsed(withAssets((d) => {
-      d.products = many(9, (i) => ({ ...pouch, id: `p${i}` })) as ScriptDoc["products"];
+      d.products = many(MAX_PRODUCTS + 1, (i) => ({ ...pouch, id: `p${i}` })) as ScriptDoc["products"];
     })).success).toBe(false);
     expect(parsed(withAssets((d) => {
       d.products[0].images = many(7, (i) => ({ url: `https://x/${i}.png`, source: "upload" })) as ScriptDoc["products"][0]["images"];
     })).success).toBe(false);
     expect(parsed(withAssets((d) => {
-      d.locations = many(7, (i) => ({ ...set, id: `l${i}` })) as ScriptDoc["locations"];
+      d.locations = many(MAX_LOCATIONS + 1, (i) => ({ ...set, id: `l${i}` })) as ScriptDoc["locations"];
     })).success).toBe(false);
   });
 

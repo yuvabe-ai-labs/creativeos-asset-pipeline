@@ -6,7 +6,7 @@ import { newShotId as randomShotId, toScriptDoc } from "./draft";
 import { fieldLabel, parseFieldPath, readField, writeField } from "./fields";
 import { fillToFinal } from "./fill-to-final";
 import { cleanAnswerGroups } from "./answer-groups";
-import { MAX_MESSAGE_CHARS, RESEARCH_HANDED } from "./constants";
+import { DRAFT_REPLY_PREFIX, MAX_MESSAGE_CHARS, RESEARCH_HANDED } from "./constants";
 import { streamDraftCall } from "./draft-call";
 import { mightBeScript } from "./import";
 import { SCRIPTS_LOCKED_MESSAGE } from "@/lib/journey/stages";
@@ -14,7 +14,8 @@ import { prepareImport } from "./import-turn";
 import { anglesPrompt, cardPrompt, detectPrompt, draftPrompt, editPrompt, extractPrompt, inlinePrompt, type CopilotBase } from "./messages";
 import type { StreamingCall, StructuredCall } from "./model";
 import type { PartialDraft } from "./partial-draft";
-import { applyOps, beforeAfter, staleTargets, type OpsGen } from "./ops";
+import { applyOps, beforeAfter, changesNothing, staleTargets, type OpsGen } from "./ops";
+import { callEdit, lengthFacts } from "./edit-check";
 import { anglesOutputSchema, cardOutputSchema, detectOutputSchema, draftOutputSchema, editTurnSchema, extractionSchema, inlineOutputSchema } from "./output";
 import { nextReelNumber, renderAvatars, renderLibrary, renderSignalBrief } from "./prompt-context";
 import { formatFor, renderFormatMenu, SCRIPT_FORMATS } from "./formats";
@@ -26,7 +27,7 @@ import { routeVisualiseOps, VISUALISE_REFUSALS } from "./visualise-edits";
 import { renderConversation } from "./conversation";
 import {
   anglesSignals, angleText, applyAngle, builtFromSignals, cardToNotes, mergeExtraction, nextStep, normalizeAngles, normalizeCard,
-  openItemsLine, questionFor, type Step,
+  askedBefore, openItemsLine, questionFor, type Step,
 } from "./brief";
 
 // Spec 2 §5–§9 — one copilot turn. Model calls first (async), then a pure change that
@@ -83,6 +84,10 @@ function baseFor(ctx: CopilotContext, format: string): CopilotBase {
     today: ctx.today, signalDigest: ctx.signals.digest, formatMenu: renderFormatMenu(format),
   };
 }
+
+/** D712 — a rewrite that leaves everything as it was is said plainly, never claimed as done. */
+const NOTHING_CHANGED = "The script already reads that way, so nothing was changed. Tell me what you'd like different, or type it straight into the script.";
+const paragraphs = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
 
 export async function prepareTurn(input: TurnInput, deps: TurnDeps): Promise<Apply> {
   const format = input.script.doc?.header.format ?? input.script.brief.format.value;
@@ -218,7 +223,7 @@ async function prepareBrief(input: TurnInput, deps: TurnDeps, base: CopilotBase)
       brief = { ...brief, phase: "written" };
       const open = fillToFinal(doc, notes);
       answers = cleanAnswerGroups(out.answers, open);
-      say(`The first draft is in: ${shotSummary(doc)}. ${out.summary.trim()}\n\n${openItemsLine(open, answers.length > 0)}`);
+      say(`${DRAFT_REPLY_PREFIX}: ${shotSummary(doc)}. ${out.summary.trim()}\n\n${openItemsLine(open, answers.length > 0)}`);
       chips = out.suggestions ?? [];
       break;
     }
@@ -243,19 +248,20 @@ async function prepareBrief(input: TurnInput, deps: TurnDeps, base: CopilotBase)
 async function prepareEdit(input: TurnInput, deps: TurnDeps, base: CopilotBase, doc: ScriptDoc): Promise<Apply> {
   const { script, ctx, text } = input;
   const conversation = renderConversation(input.history);
-  const out = await deps.call({
+  const gen: OpsGen = { newShotId: deps.newShotId ?? randomShotId, avatarIds: new Set(ctx.avatars.map((a) => a.id)) };
+  const out = await callEdit(deps.call<typeof editTurnSchema>, {
     name: "script_edit",
     ...editPrompt(base, { doc, notes: script.notes, openItems: fillToFinal(doc, script.notes), conversation, text, builtFrom: builtFromText(input) }),
     schema: editTurnSchema,
-  });
-  const gen: OpsGen = { newShotId: deps.newShotId ?? randomShotId, avatarIds: new Set(ctx.avatars.map((a) => a.id)) };
+  }, { doc, notes: script.notes }, gen);
   const handed = handOff(deps, out.research);
   const reply = [out.reply.trim() || (handed ? "" : "Done."), handed].filter(Boolean).join("\n\n");
   const suggestions = cleanSuggestions(out.suggestions ?? []);
   const answer = (content: string, card: MessageCard | null = null, answers: AnswerGroup[] = []): Reply[] =>
     [{ content, card, suggestions, ...(answers.length ? { answers } : {}) }];
-  // D613 — only for items open once the change is made: a group never asks what is settled.
-  const groupsFor = (open: ReturnType<typeof fillToFinal>) => cleanAnswerGroups(out.answers, open);
+  // D613 — only for items open once the change is made: a group never asks what is settled. D712 —
+  // nor what the thread has already asked.
+  const groupsFor = (open: ReturnType<typeof fillToFinal>) => cleanAnswerGroups(out.answers, open.filter((o) => !askedBefore(o, input.history)));
   return (current) => {
     if (out.ops.length === 0) return { patch: null, result: answer(reply, null, current.doc ? groupsFor(fillToFinal(current.doc, current.notes)) : []) };
     if (!current.doc) return { error: "There's no draft to change.", status: 409 };
@@ -266,13 +272,15 @@ async function prepareEdit(input: TurnInput, deps: TurnDeps, base: CopilotBase, 
     }
     const r = applyOps(current.doc, current.notes, out.ops, gen);
     if (!r.ok) return { patch: null, result: answer(`I couldn't make that change: ${r.error} Nothing was changed.`) };
+    if (changesNothing(current.doc, current.notes, r)) return { patch: null, result: answer(paragraphs(NOTHING_CHANGED, handed ?? "")) };
+    const facts = lengthFacts(current.doc, r.doc, r.touchedShotIds, out.lengthAsk);
     if (r.touchedShotIds.length > 1) {
       const card: ProposalCard = { kind: "proposal", status: "pending", summary: reply, ops: out.ops, ...beforeAfter(current.doc, r.doc, r.touchedShotIds) };
-      return { patch: null, result: answer(`${reply} It touches ${r.touchedShotIds.length} shots, so here it is before and after.`, card) };
+      return { patch: null, result: answer(paragraphs(reply, facts, `It changes ${r.touchedShotIds.length} shots. Here they are before and after; nothing changes until you accept it.`), card) };
     }
     const open = fillToFinal(r.doc, r.notes);
     const answers = groupsFor(open);
-    return { patch: { doc: r.doc, notes: r.notes }, result: answer(`${reply}\n\n${openItemsLine(open, answers.length > 0)}`, null, answers) };
+    return { patch: { doc: r.doc, notes: r.notes }, result: answer(paragraphs(reply, facts, openItemsLine(open, answers.length > 0, input.history)), null, answers) };
   };
 }
 
@@ -302,15 +310,15 @@ function shownShots(ops: EditOp[], doc: ScriptDoc, touched: string[]): string[] 
  *  panel versions and offer one button (draw, send, reopen) that the person presses. */
 async function prepareVisualiseEdit(input: TurnInput, deps: TurnDeps, base: CopilotBase, doc: ScriptDoc, board: BoardFacts): Promise<Apply> {
   const { script, ctx, text } = input;
-  const out = await deps.call({
+  const gen: OpsGen = { newShotId: deps.newShotId ?? randomShotId, avatarIds: new Set(ctx.avatars.map((a) => a.id)) };
+  const out = await callEdit(deps.call<typeof visualiseTurnSchema>, {
     name: "script_visualise_edit",
     ...editPrompt(base, {
       doc, notes: script.notes, openItems: fillToFinal(doc, script.notes), conversation: renderConversation(input.history), text,
       board: boardText(board), builtFrom: builtFromText(input),
     }),
     schema: visualiseTurnSchema,
-  });
-  const gen: OpsGen = { newShotId: deps.newShotId ?? randomShotId, avatarIds: new Set(ctx.avatars.map((a) => a.id)) };
+  }, { doc, notes: script.notes }, gen);
   const handed = handOff(deps, out.research);
   const reply = [out.reply.trim() || (handed ? "" : "Done."), handed].filter(Boolean).join("\n\n");
   const suggestions = cleanSuggestions(out.suggestions ?? []);
@@ -333,16 +341,19 @@ async function prepareVisualiseEdit(input: TurnInput, deps: TurnDeps, base: Copi
     // Final review, Important 4 — the board's rule for casting (withCastAvatar): one avatar, one character.
     const twice = sharedAvatar(current.doc, r.doc);
     if (twice) return { patch: null, result: answer(`${twice} already has this avatar in this script.`, null, false) };
+    if (changesNothing(current.doc, current.notes, r)) return { patch: null, result: answer(paragraphs(NOTHING_CHANGED, handed ?? ""), offer) };
+    const facts = lengthFacts(current.doc, r.doc, r.touchedShotIds, out.lengthAsk);
     if (routeVisualiseOps(out.ops, r.touchedShotIds).kind === "card") {
       const shown = shownShots(out.ops, current.doc, r.touchedShotIds);
       const card: ProposalCard = { kind: "proposal", status: "pending", summary: reply, ops: out.ops, ...beforeAfter(current.doc, r.doc, shown) };
-      return { patch: null, result: answer(`${reply} Here it is before and after; nothing changes until you accept it.`, card, false) };
+      return { patch: null, result: answer(paragraphs(reply, facts, "Here it is before and after; nothing changes until you accept it."), card, false) };
     }
-    return { patch: { doc: r.doc }, result: answer(reply, offer) };
+    return { patch: { doc: r.doc }, result: answer(paragraphs(reply, facts), offer) };
   };
 }
 
-export function acceptProposal(current: GenerateScript, card: ProposalCard, gen: OpsGen): Change<{ card: ProposalCard; reply: string }> {
+/** `history`: the thread so far, so the line after it asks nothing twice (D712). */
+export function acceptProposal(current: GenerateScript, card: ProposalCard, gen: OpsGen, history: readonly ScriptMessage[] = []): Change<{ card: ProposalCard; reply: string }> {
   if (card.status !== "pending") return { error: "That change was already settled.", status: 409 };
   if (!current.doc) return { error: "There's no draft to change.", status: 409 };
   // A card left pending from Generate keeps the Visualise rules: the notes stay behind a reopen.
@@ -358,12 +369,17 @@ export function acceptProposal(current: GenerateScript, card: ProposalCard, gen:
   if (!r.ok) {
     return { patch: null, result: { card: { ...card, status: "stale" }, reply: "The script changed since I proposed that, so nothing was applied. Ask me again." } };
   }
+  // D712 — a card made before lengths were kept as asked can hold a change that is no change.
+  if (changesNothing(current.doc, current.notes, r)) {
+    return { patch: null, result: { card: { ...card, status: "stale" }, reply: "The script already reads that way, so nothing was changed." } };
+  }
+  const facts = lengthFacts(current.doc, r.doc, r.touchedShotIds);
   return {
     patch: { doc: r.doc, notes: r.notes },
     // At Visualise the script is final: there are no open items to point at (piece 5.1).
     result: {
       card: { ...card, status: "accepted" },
-      reply: current.stage === "visualise" ? `Applied: ${card.summary}` : `Applied: ${card.summary}\n\n${openItemsLine(fillToFinal(r.doc, r.notes))}`,
+      reply: paragraphs(`Applied: ${card.summary}`, facts, current.stage === "visualise" ? "" : openItemsLine(fillToFinal(r.doc, r.notes), false, history)),
     },
   };
 }

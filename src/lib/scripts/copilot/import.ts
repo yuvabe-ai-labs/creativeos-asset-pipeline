@@ -3,9 +3,10 @@ import { formatSeconds, totalSeconds } from "../timeline";
 import { reelLabel, shotSummary } from "../utils";
 import { SCRIPT_TYPE_LABEL } from "../script-types";
 import { openItemsLine } from "./brief";
+import { tightLinesText } from "./edit-check";
 import { IMPORT_REPLY_PREFIX, MAX_MESSAGE_CHARS, NARRATOR } from "./constants";
 import { toScriptDoc } from "./draft";
-import { fitSpeakingLengthsReport, speakingSeconds } from "./speaking-length";
+import { speakingSeconds, tightLines } from "./speaking-length";
 import { formatFor } from "./formats";
 import { fillToFinal } from "./fill-to-final";
 import { stripFormatting, unmatchedShots } from "./import-check";
@@ -142,11 +143,8 @@ export function buildImport(
   const shotName = (i: number) => `S${i + 1}`;
   const guesses: Guess[] = [];
   const questions: string[] = [];
-  // D642 — a pasted timing too short to say its line is lengthened, and said so: Reel 45's outro
-  // came pasted as 3 s for a 10-word line and was cut off.
-  const fitted = fitSpeakingLengthsReport(doc);
-  doc = fitted.doc;
-  const tooShort = fitted.raised.filter((id) => !untimed.includes(doc.shots.findIndex((s) => s.id === id)));
+  // D712 — a pasted timing is kept as written; a line that may not fit it is only named.
+  const tight = tightLines(doc).filter((t) => !untimed.includes(t.index));
 
   if (untimed.length > 0) {
     const paths = untimed.map((i) => `shots.${doc.shots[i].id}.lengthSeconds`);
@@ -162,8 +160,8 @@ export function buildImport(
   }
   if (out.guessed.beats) {
     const beats = [...new Set(doc.shots.map((s) => s.beat).filter(Boolean))];
-    guesses.push({ text: "The beat labels were added by the copilot.", paths: doc.shots.map((s) => `shots.${s.id}.beat`) });
-    questions.push(`Are the beat labels right? The paste had none, so I labelled the shots ${listOf(beats)}.`);
+    // D712 — said, not asked: a label is on the page to change, and nothing waits on it.
+    questions.push(`The paste had no beat labels, so I labelled the shots ${listOf(beats)}. Change any on the script.`);
   }
   // D623 — a type read from how the reel is made, not named by the paste, is used and asked about.
   if (doc.scriptType && out.guessed.scriptType) {
@@ -217,11 +215,6 @@ export function buildImport(
   const keptText = keptTexts.length > 0 ? `From the pasted script:\n\n${keptTexts.join("\n\n")}` : "";
   const keptCut = keptText.length > NOTES_BRIEF_MAX;
   if (keptCut) guesses.push({ text: "Some of the kept text didn't fit in the notes. Copy the rest from the paste.", paths: [] });
-  // D642 — after the paste's own checks: the shots made longer so their lines can be said.
-  if (tooShort.length > 0) {
-    const names = listOf(tooShort.map((id) => shotName(doc.shots.findIndex((s) => s.id === id))));
-    guesses.push({ text: `${names} ${tooShort.length === 1 ? "was" : "were"} too short to say ${tooShort.length === 1 ? "its line" : "their lines"}, so ${tooShort.length === 1 ? "it was" : "they were"} lengthened.`, paths: tooShort.map((id) => `shots.${id}.lengthSeconds`) });
-  }
 
   const notes: ScriptNotes = {
     brief: keptText.slice(0, NOTES_BRIEF_MAX),
@@ -237,6 +230,6 @@ export function buildImport(
     const one = mismatches.length === 1;
     head.push(`${listOf(mismatches.map((m) => shotName(m.index)))} ${one ? "doesn't" : "don't"} match the paste word for word, so ${one ? "it's" : "they're"} listed to check.`);
   }
-  const reply = [head.join(" "), ...questions, openItemsLine(fillToFinal(doc, notes))].join("\n\n");
+  const reply = [head.join(" "), tightLinesText(tight), ...questions, openItemsLine(fillToFinal(doc, notes))].filter(Boolean).join("\n\n");
   return { doc, notes, reply };
 }

@@ -137,7 +137,8 @@ export function writeField(doc: ScriptDoc | null, notes: ScriptNotes, t: FieldTa
       if (!doc.shots.some((s) => s.id === t.shotId)) return { error: "That shot is gone." };
       let v: string | number = value;
       if (t.field === "lengthSeconds") {
-        const n = Number(value.trim().replace(/s$/i, "").trim());
+        // "3", "3s", "3 sec", "3 seconds": however a person writes it.
+        const n = Number(value.trim().replace(/\s*(s|secs?|seconds?)\.?$/i, "") || NaN);
         if (!Number.isFinite(n) || n < 0.1 || n > 60) return { error: "A shot's length is a number of seconds, from 0.1 to 60." };
         v = Math.round(n * 10) / 10;
       }
