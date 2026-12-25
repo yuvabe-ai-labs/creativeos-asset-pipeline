@@ -89,6 +89,12 @@ describe("ReelBoard", () => {
     expect(text(render(board()))).toMatch(/Make it\s*·?\s*90\s*credits/);
     for (const status of ["writing", "drawing", "failed"] as const) expect(render(board({ status }))).not.toContain('aria-label="Make this reel"');
   });
+  it("once a clip is made the header still links to it, as See the clip; a reel with no clip has no such link", () => {
+    const made: ReelClip = { id: "run-1", status: "ready", error: null, modelId: "seedance:seedance-2-5", shape: "9:16", seconds: 18,
+      videoUrl: "https://x/v.mp4", avatar: null, skipped: [], version: 1, createdAt: "2026-12-22T10:00:00.000Z" };
+    expect(header(render(board({ clips: [made] })))).toMatch(/<a[^>]*href="[^"]*\/make#reel-[^"]*"[^>]*>See the clip<\/a>/);
+    expect(header(render(board()))).not.toContain("See the clip");
+  });
   it("while its clip is made: the header links to the clip, the Make it section stays locked and says so, and the words can't be changed", () => {
     const making: ReelClip = { id: "run-1", status: "making", error: null, modelId: "seedance:seedance-2-5", shape: "9:16", seconds: 18,
       videoUrl: null, avatar: null, skipped: [], version: null, createdAt: "2026-12-22T10:00:00.000Z" };
