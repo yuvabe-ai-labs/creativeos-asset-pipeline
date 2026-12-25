@@ -8,7 +8,7 @@ vi.mock("@/lib/db/reels", () => ({ getReelForRun: m.getReelForRun }));
 vi.mock("@/lib/db/avatars", () => ({ createDraftAvatar: m.createDraftAvatar, getAvatar: m.getAvatar, updateAvatar: m.updateAvatar, archiveAvatar: m.archiveAvatar }));
 vi.mock("@/lib/avatars/generate", () => ({ runAvatarGeneration: m.runAvatarGeneration }));
 
-import { AVATAR_FRAMING_CLAUSE, AVATAR_FRONT_ASPECT, SEEDANCE_FACE_MODEL_ID } from "@/lib/avatars/constants";
+import { AVATAR_FRAMING_CLAUSE, AVATAR_FRONT_ASPECT, AVATAR_STYLES, SEEDANCE_FACE_MODEL_ID } from "@/lib/avatars/constants";
 import { makeAvatar } from "@/lib/avatars/__tests__/fixtures";
 import { reel } from "../../__tests__/fixtures";
 import { CreditLimitError } from "@/lib/db/credit-transactions";
@@ -45,45 +45,56 @@ describe("reelAvatarName", () => {
   });
 });
 
-describe("reelAvatarPrompt", () => {
-  const shot = (happens: string, movement: string) => ({ text: { happens, movement } }) as never;
+describe("reelPersonDescription", () => {
+  const shot = (happens: string, movement = "", speaker = "") => ({ text: { happens, movement, speaker } }) as never;
 
-  it("holds the who answer and the framing clause", () => {
-    const p = reelAvatarPrompt({ angle: who("A busy mother"), place: "a kitchen", shots: [] });
-    expect(p).toContain("A busy mother");
-    expect(p).toContain(AVATAR_FRAMING_CLAUSE);
-  });
-
-  it("always asks for a dressed person, whatever the who answer says", () => {
-    const p = reelAvatarPrompt({ angle: who("People with dry skin"), place: "a bathroom", shots: [] });
-    expect(p).toContain("Fully dressed");
-    expect(p).toContain("shoulders, chest and stomach covered");
-    // Indian unless the reel says otherwise; stated in the words, so the person can change it in the box.
-    expect(p).toContain("The person is Indian, unless what follows names another ethnicity.");
-  });
-
-  it("gives the shots as the source for who the person is, and says to draw none of them", () => {
-    const p = reelAvatarPrompt({
-      angle: who("People with dry skin"), place: "a bathroom",
-      shots: [shot("She washes her face at the sink", "She smiles"), shot("She pats her face dry", "")],
+  it("describes a person the way the Avatars studio does, and nothing of what the reel is about", () => {
+    const d = reelPersonDescription({
+      angle: who("People with dry to normal, sensitive skin"),
+      shots: [shot("Woman inspects dry, flaky patches on her cheek", "She rubs a thumb over a dry zone"), shot("The cleanser flows into her palm")],
     });
-    expect(p).toContain("She washes her face at the sink. She smiles");
-    expect(p).toContain("She pats her face dry");
-    expect(p).toContain("draw none of it");
+    expect(d).toBe("An Indian woman in her late twenties, with a friendly, natural look. Dark hair worn simply, minimal make-up. Healthy, clear skin. Wearing a plain everyday top with sleeves, in a soft neutral colour.");
+    for (const word of ["dry", "sensitive", "cleanser", "reel", "flaky"]) expect(d).not.toContain(word);
   });
 
-  it("with no who answer, still describes a dressed person in the reel's place", () => {
-    const p = reelAvatarPrompt({ angle: [], place: "a kitchen", shots: [] });
-    expect(p).toContain("a kitchen");
-    expect(p).toContain("Fully dressed");
+  it("is a man when the reel's words say so, and a person when they say neither", () => {
+    expect(reelPersonDescription({ angle: who("Runners"), shots: [shot("He laces his shoes", "He stretches")] })).toContain("An Indian man in his late twenties");
+    expect(reelPersonDescription({ angle: who("Runners"), shots: [shot("Hands lace the shoes")] })).toContain("An Indian person in their late twenties");
+  });
+
+  it("is Indian unless who the reel is for names another ethnicity", () => {
+    expect(reelPersonDescription({ angle: who("Korean women in their 30s"), shots: [] })).toContain("A Korean woman in her 30s");
+    expect(reelPersonDescription({ angle: [], shots: [] })).toContain("An Indian person");
+  });
+
+  it("takes the age from who the reel is for, when it names one", () => {
+    expect(reelPersonDescription({ angle: who("Teen girls with oily skin"), shots: [] })).toContain("in her late teens");
+    expect(reelPersonDescription({ angle: who("Men in their 40s"), shots: [] })).toContain("in his 40s");
+  });
+});
+
+describe("reelAvatarPrompt", () => {
+  it("is the description, then the dressed line, the style and the framing", () => {
+    const reelOf = { angle: who("A busy mother"), shots: [] };
+    const p = reelAvatarPrompt(reelOf);
+    expect(p.startsWith(reelPersonDescription(reelOf))).toBe(true);
+    expect(p).toContain("Fully dressed, shoulders, chest and stomach covered.");
+    expect(p.endsWith(AVATAR_FRAMING_CLAUSE)).toBe(true);
+  });
+
+  it("says the dressed line after a person's own words too", () => {
+    expect(reelAvatarPromptFor("A man in his 50s")).toContain("A man in his 50s Fully dressed, shoulders, chest and stomach covered.");
   });
 });
 
 describe("descriptionOfReelAvatarPrompt", () => {
   it("gives back the description a reel avatar's prompt was built from", () => {
-    const d = reelPersonDescription({ angle: who("People with dry skin"), place: "a bathroom", shots: [] });
+    const d = reelPersonDescription({ angle: who("People with dry skin"), shots: [] });
     expect(descriptionOfReelAvatarPrompt(reelAvatarPromptFor(d))).toBe(d);
     expect(descriptionOfReelAvatarPrompt(reelAvatarPromptFor("People with dry skin"))).toBe("People with dry skin");
+  });
+  it("reads back a prompt made before the dressed line was added", () => {
+    expect(descriptionOfReelAvatarPrompt(`People with dry skin ${AVATAR_STYLES[0].phrase} ${AVATAR_FRAMING_CLAUSE}`)).toBe("People with dry skin");
   });
   it("gives a prompt built another way whole", () => {
     expect(descriptionOfReelAvatarPrompt("A studio prompt.")).toBe("A studio prompt.");

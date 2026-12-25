@@ -490,8 +490,10 @@ Files, by place:
   Its run is left out of the Avatars page's brand total and out of the avatar's own figure. Built
   after the merge; see "Slice 4: where it stands" for whether it is pushed.
 - **Create again (Cyril, 2026-12-25, D713).** The first avatar came back as a man with no shirt: the
-  request was only the reel's "Who" answer. The avatar is now described from the reel's shots, always
-  dressed (`src/lib/reels/clip/avatar-description.ts`). Under the avatar a box holds that description
+  request was only the reel's "Who" answer. The avatar now gets a short avatar description, as the
+  Avatars studio's are: Indian unless who the reel is for names another ethnicity, a woman or a man
+  read from the reel's words, an age, a plain look and clothes, and always dressed
+  (`src/lib/reels/clip/avatar-description.ts`; no model call, so the box is filled at once). Under the avatar a box holds that description
   and the button creates the avatar, or creates it again on the same avatar when this reel made it
   (`Reel.madeAvatarIds`, one more read per page of reels). The Make it section is now three titled
   groups (`make/choice-group.tsx`), the same on every video model: product pictures can be unticked

@@ -44,7 +44,7 @@ describe("MakeItRow", () => {
     const markup = render(reel());
     expect(text(markup)).toMatch(/Create avatar\s*·\s*6\s*credits/);
     // The box under the tile starts with the description the avatar will be made from.
-    expect(markup).toMatch(/<textarea[^>]*aria-label="Describe the avatar \(optional\)"[^>]*>A portrait of the one person/);
+    expect(markup).toMatch(/<textarea[^>]*aria-label="Describe the avatar \(optional\)"[^>]*>An Indian woman in her late twenties/);
     expect(text(markup)).toContain("Select a model and aspect ratio");
     expect(text(markup)).toContain("Select product pictures");
     expect(text(markup)).toContain("Select an avatar");
@@ -106,7 +106,7 @@ describe("MakeItRow", () => {
     expect(text(markup)).toMatch(/Create avatar\s*·\s*6\s*credits/);
     expect(text(markup)).not.toContain("Create again");
     // The box holds the reel's own description, not the studio avatar's.
-    expect(markup).toMatch(/<textarea[^>]*>A portrait of the one person/);
+    expect(markup).toMatch(/<textarea[^>]*>An Indian woman in her late twenties/);
   });
   it("a reel with no person on screen has no avatar part", () => {
     const markup = render(reel({ onScreen: "hands" }));
