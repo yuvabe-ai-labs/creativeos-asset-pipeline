@@ -161,9 +161,8 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
     making: makeClip.isPending,
     createAvatar,
     creatingAvatar: createReelAvatar.isPending,
-    /** Create avatar, or Create again, is offered: on Seedance, with no avatar yet or one this reel made. */
-    canCreateAvatar: !takesPhoto(choice.modelId) && (avatar === null || made !== null),
-    /** The avatar on the tile is one this reel made, so the button creates it again. */
+    /** The avatar on the tile is one this reel made, so the button makes a new picture on it (Create
+     *  again). With any other avatar, or none, the button creates a new avatar. */
     createsAgain: made !== null,
     /** What the box starts with: the description the avatar was made from, else the reel's own. */
     avatarDescription: madeFrom ?? reelPersonDescription(reel),

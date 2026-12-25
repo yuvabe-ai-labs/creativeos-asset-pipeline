@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -11,15 +12,17 @@ export type PictureChoice = { key: string; url: string; name: string; caption?: 
 /** A row of pictures, under a label when its group's title does not already say what they are. `tick`: each has a tick, as on the Add product page's
  *  pictures, and an unticked one reads faded. `pick`: each is pressed to choose it, and the chosen one
  *  has the primary border. */
-export function PictureChoices({ label, note, kind, pictures, isOn, onPress }: {
+export function PictureChoices({ label, note, kind, pictures, isOn, onPress, extra }: {
   label?: string;
   note?: string;
   kind: "tick" | "pick";
   pictures: PictureChoice[];
   isOn: (key: string) => boolean;
   onPress: (key: string) => void;
+  /** One more tile at the end of the row (Upload). With it the row shows even with no pictures. */
+  extra?: ReactNode;
 }) {
-  if (pictures.length === 0) return null;
+  if (pictures.length === 0 && !extra) return null;
   return (
     <div className="flex flex-col gap-1.5">
       {label && <span className="text-xs font-semibold text-muted-foreground">{label}</span>}
@@ -46,6 +49,7 @@ export function PictureChoices({ label, note, kind, pictures, isOn, onPress }: {
             </span>
           );
         })}
+        {extra}
       </div>
     </div>
   );

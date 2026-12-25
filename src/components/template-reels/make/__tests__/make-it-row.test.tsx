@@ -61,15 +61,27 @@ describe("MakeItRow", () => {
     const skipped = render(reel({ clips: [failed({ skipped: ["https://x/p1.jpg"] })] }));
     expect(skipped.match(/role="checkbox"[^>]*aria-checked="true"/g)).toHaveLength(1);
     const happy = render(reel({ clips: [failed({ modelId: HAPPY_WAN_MODEL_ID, avatar: { kind: "picture", url: "https://x/p2.jpg" } })] }));
-    expect(text(happy)).toContain("Choose one of the product's pictures for the avatar");
-    expect(text(happy)).toContain("Or one of the brand's avatars");
+    expect(text(happy)).toContain("Or use a photo: one of the product's pictures, or your own");
+    expect(text(happy)).toContain("Or use one of the brand's avatars");
     expect(happy).toContain('aria-label="Anita"');
     expect(happy).toMatch(/aria-pressed="true"[^>]*aria-label="Use picture 2 for the avatar"/);
     expect(happy).toContain('alt="The avatar"');
-    expect(text(happy)).not.toContain("Upload"); // a set avatar shows its picture, no button
+    expect(text(happy)).toContain("Upload"); // another photo can always be uploaded
   });
-  it("on the other two, an empty tile offers Upload", () => {
-    expect(text(render(reel({ clips: [failed({ modelId: HAPPY_WAN_MODEL_ID })] })))).toContain("Upload");
+  it("every model has the same three groups, the tick on each product picture, and Create avatar", () => {
+    const seedance = render(reel());
+    const happy = render(reel({ clips: [failed({ modelId: HAPPY_WAN_MODEL_ID })] }));
+    for (const markup of [seedance, happy]) {
+      for (const title of ["Select a model and aspect ratio", "Select product pictures", "Select an avatar"]) expect(text(markup)).toContain(title);
+      expect(markup.match(/role="checkbox"/g)).toHaveLength(2);
+      expect(text(markup)).toMatch(/Create avatar\s*·\s*6\s*credits/);
+      expect(markup).toContain("<textarea");
+    }
+    // Only the models that take a photo offer one: a product picture or an upload.
+    expect(text(happy)).toContain("Upload");
+    expect(text(seedance)).not.toContain("Upload");
+    expect(text(seedance)).toContain("Seedance can't use a real person's photo.");
+    expect(text(happy)).not.toContain("Seedance can't use");
   });
   it("Make it shows its cost and is off, with the reason, until there is an avatar", () => {
     const markup = render(reel());
@@ -87,12 +99,14 @@ describe("MakeItRow", () => {
     expect(text(markup)).toMatch(/Create again\s*·\s*6\s*credits/);
     expect(markup).toMatch(/<textarea[^>]*>A woman in her 30s, green jumper<\/textarea>/);
   });
-  it("an avatar made in the Avatars studio is only chosen: no box, no Create again", () => {
+  it("with an avatar made in the Avatars studio chosen, the button creates a new avatar and never changes that one", () => {
     const chosen = failed({ avatar: { kind: "avatar", avatarId: "a1", url: "https://x/a1.png" } });
     const markup = render(reel({ clips: [chosen] }));
     expect(markup).toContain('alt="The avatar"');
-    expect(markup).not.toContain("<textarea");
-    expect(text(markup)).not.toMatch(/Create (again|avatar)/);
+    expect(text(markup)).toMatch(/Create avatar\s*·\s*6\s*credits/);
+    expect(text(markup)).not.toContain("Create again");
+    // The box holds the reel's own description, not the studio avatar's.
+    expect(markup).toMatch(/<textarea[^>]*>A portrait of the one person/);
   });
   it("a reel with no person on screen has no avatar part", () => {
     const markup = render(reel({ onScreen: "hands" }));

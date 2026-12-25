@@ -494,7 +494,9 @@ Files, by place:
   dressed (`src/lib/reels/clip/avatar-description.ts`). Under the avatar a box holds that description
   and the button creates the avatar, or creates it again on the same avatar when this reel made it
   (`Reel.madeAvatarIds`, one more read per page of reels). The Make it section is now three titled
-  groups in columns (`make/choice-group.tsx`); board 3a on the canvas does not show this yet.
+  groups (`make/choice-group.tsx`), the same on every video model: product pictures can be unticked
+  on every model, and every model has Create avatar (both were Seedance's only). Board 3a on the
+  canvas does not show this yet.
   Not seen in a browser by me: Cyril is checking it locally.
 - **A clip whose run is still running after 70 minutes reads as failed**, with "This clip stopped.
   Nothing was charged. Try again." This covers a run that died before it reserved anything, which
