@@ -2,17 +2,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const m = vi.hoisted(() => ({
-  getReelForRun: vi.fn(), createDraftAvatar: vi.fn(), updateAvatar: vi.fn(), archiveAvatar: vi.fn(), runAvatarGeneration: vi.fn(),
+  getReelForRun: vi.fn(), createDraftAvatar: vi.fn(), getAvatar: vi.fn(), updateAvatar: vi.fn(), archiveAvatar: vi.fn(), runAvatarGeneration: vi.fn(),
 }));
 vi.mock("@/lib/db/reels", () => ({ getReelForRun: m.getReelForRun }));
-vi.mock("@/lib/db/avatars", () => ({ createDraftAvatar: m.createDraftAvatar, updateAvatar: m.updateAvatar, archiveAvatar: m.archiveAvatar }));
+vi.mock("@/lib/db/avatars", () => ({ createDraftAvatar: m.createDraftAvatar, getAvatar: m.getAvatar, updateAvatar: m.updateAvatar, archiveAvatar: m.archiveAvatar }));
 vi.mock("@/lib/avatars/generate", () => ({ runAvatarGeneration: m.runAvatarGeneration }));
 
 import { AVATAR_FRAMING_CLAUSE, AVATAR_FRONT_ASPECT, SEEDANCE_FACE_MODEL_ID } from "@/lib/avatars/constants";
 import { makeAvatar } from "@/lib/avatars/__tests__/fixtures";
 import { reel } from "../../__tests__/fixtures";
 import { CreditLimitError } from "@/lib/db/credit-transactions";
-import { AVATAR_FAILED, AVATAR_NOT_SET, createReelAvatar, reelAvatarName, reelAvatarPrompt } from "../avatar";
+import { AVATAR_FAILED, AVATAR_NOT_SET, createReelAvatar, reelAvatarName } from "../avatar";
+import { descriptionOfReelAvatarPrompt, reelAvatarPrompt, reelAvatarPromptFor, reelPersonDescription } from "../avatar-description";
 import { ClipRefused } from "../refused";
 
 const REEL = "55555555-5555-4555-8555-555555555555";
@@ -76,6 +77,17 @@ describe("reelAvatarPrompt", () => {
   });
 });
 
+describe("descriptionOfReelAvatarPrompt", () => {
+  it("gives back the description a reel avatar's prompt was built from", () => {
+    const d = reelPersonDescription({ angle: who("People with dry skin"), place: "a bathroom", shots: [] });
+    expect(descriptionOfReelAvatarPrompt(reelAvatarPromptFor(d))).toBe(d);
+    expect(descriptionOfReelAvatarPrompt(reelAvatarPromptFor("People with dry skin"))).toBe("People with dry skin");
+  });
+  it("gives a prompt built another way whole", () => {
+    expect(descriptionOfReelAvatarPrompt("A studio prompt.")).toBe("A studio prompt.");
+  });
+});
+
 describe("createReelAvatar", () => {
   it("makes one draft, one billed picture owned by avatar and reel, and sets it as the front", async () => {
     const avatar = await createReelAvatar(args);
@@ -120,6 +132,46 @@ describe("createReelAvatar", () => {
     expect((e as ClipRefused).status).toBe(404);
     expect(m.createDraftAvatar).not.toHaveBeenCalled();
   });
+  it("sends the person's own description when one is given, else the reel's", async () => {
+    await createReelAvatar({ ...args, description: "  A woman in her 30s, green jumper  " });
+    expect(m.runAvatarGeneration.mock.calls[0][0].prompt).toBe(reelAvatarPromptFor("A woman in her 30s, green jumper"));
+    await createReelAvatar({ ...args, description: "   " });
+    const own = reel({ id: REEL, clientId: "client-1", angle: who("A busy mother of two") });
+    expect(m.runAvatarGeneration.mock.calls[1][0].prompt).toBe(reelAvatarPrompt(own));
+  });
+
+  describe("create again", () => {
+    const made = makeAvatar({ id: "a7", clientId: "client-1" });
+    beforeEach(() => {
+      m.getReelForRun.mockResolvedValue({ reel: reel({ id: REEL, clientId: "client-1", madeAvatarIds: ["a7"] }), orgId: "org-1", pictures: [], createdBy: "u0" });
+      m.getAvatar.mockResolvedValue(made);
+    });
+    it("makes a new picture on the avatar this reel made, and no new avatar", async () => {
+      await createReelAvatar({ ...args, avatarId: "a7" });
+      expect(m.createDraftAvatar).not.toHaveBeenCalled();
+      expect(m.runAvatarGeneration).toHaveBeenCalledWith(expect.objectContaining({ avatarId: "a7", reelId: REEL }));
+      expect(m.updateAvatar).toHaveBeenCalledWith("client-1", "a7", expect.objectContaining({ front: expect.objectContaining({ url: IMAGE_URL }) }));
+    });
+    it("keeps the avatar, with the picture it had, when the new picture fails", async () => {
+      m.runAvatarGeneration.mockRejectedValue(new Error("provider down"));
+      await expect(createReelAvatar({ ...args, avatarId: "a7" })).rejects.toThrow(AVATAR_FAILED);
+      expect(m.archiveAvatar).not.toHaveBeenCalled();
+      expect(m.updateAvatar).not.toHaveBeenCalled();
+    });
+    it("refuses an avatar this reel did not make, without reading it or charging", async () => {
+      const e = await createReelAvatar({ ...args, avatarId: "a-studio" }).then(() => null, (err: unknown) => err);
+      expect(e).toBeInstanceOf(ClipRefused);
+      expect((e as ClipRefused).status).toBe(404);
+      expect(m.getAvatar).not.toHaveBeenCalled();
+      expect(m.runAvatarGeneration).not.toHaveBeenCalled();
+    });
+    it("refuses an archived avatar", async () => {
+      m.getAvatar.mockResolvedValue({ ...made, archivedAt: "2026-12-24T00:00:00Z" });
+      await expect(createReelAvatar({ ...args, avatarId: "a7" })).rejects.toBeInstanceOf(ClipRefused);
+      expect(m.runAvatarGeneration).not.toHaveBeenCalled();
+    });
+  });
+
   it("is a 404 for a reel that is not found", async () => {
     m.getReelForRun.mockResolvedValue(null);
     await expect(createReelAvatar(args)).rejects.toBeInstanceOf(ClipRefused);

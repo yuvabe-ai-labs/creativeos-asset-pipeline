@@ -167,12 +167,16 @@ export function useMakeClip(clientId: string, batchId: string) {
   });
 }
 
-/** Makes a brand avatar from a reel's Who. The brand's avatar list is read again. */
-export function useCreateReelAvatar(clientId: string) {
+/** Makes a brand avatar from a reel, or a new picture on one the reel made. The brand's avatar list
+ *  is read again, and the page's reels with it: their cost and the avatars they made have changed. */
+export function useCreateReelAvatar(clientId: string, batchId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (reelId: string) => reelsService.createAvatar(clientId, reelId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: avatarKeys.list(clientId) }),
+    mutationFn: ({ reelId, ...body }: { reelId: string; avatarId?: string; description?: string }) => reelsService.createAvatar(clientId, reelId, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: reelKeys.batch(clientId, batchId) });
+      return queryClient.invalidateQueries({ queryKey: avatarKeys.list(clientId) });
+    },
   });
 }
 

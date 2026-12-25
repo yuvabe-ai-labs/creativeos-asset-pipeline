@@ -1,5 +1,5 @@
 import "server-only";
-import { latestReelVideoRuns } from "@/lib/db/generations";
+import { latestReelVideoRuns, reelMadeAvatarIds } from "@/lib/db/generations";
 import { resolveDisplayNames } from "@/lib/db/profiles";
 import { listReelVersions } from "@/lib/db/versions";
 import { clipStateOf, toReelClips } from "@/lib/reels/clip/rows";
@@ -96,7 +96,7 @@ async function withShots(rows: Row[]): Promise<Reel[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id as string);
   const supabase = createServerSupabase();
-  const [shots, credits, versions, runs] = await Promise.all([
+  const [shots, credits, versions, runs, madeAvatars] = await Promise.all([
     supabase.from(SHOTS).select(SHOT_COLUMNS).in("reel_id", ids).then(({ data, error }) => {
       if (error) throw error;
       return (data ?? []) as Row[];
@@ -104,10 +104,11 @@ async function withShots(rows: Row[]): Promise<Reel[]> {
     reelCredits(ids),
     listReelVersions(ids),
     latestReelVideoRuns(ids),
+    reelMadeAvatarIds(ids),
   ]);
   const now = Date.now();
   return rows.map((r) => toReel(r, shots.filter((s) => s.reel_id === r.id), credits.get(r.id as string) ?? 0, now,
-    toReelClips(versions.filter((v) => v.reel_id === r.id), runs.get(r.id as string) ?? null, now)));
+    toReelClips(versions.filter((v) => v.reel_id === r.id), runs.get(r.id as string) ?? null, now), madeAvatars.get(r.id as string) ?? []));
 }
 
 export async function getReel(clientId: string, reelId: string): Promise<Reel | null> {

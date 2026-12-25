@@ -502,6 +502,25 @@ export async function latestReelVideoRuns(reelIds: string[]): Promise<Map<string
   return runs;
 }
 
+/** The brand avatars created from each reel: the avatars of its settled picture runs (a run made by
+ *  Create avatar carries the avatar and the reel). One read for a page of reels. */
+export async function reelMadeAvatarIds(reelIds: string[]): Promise<Map<string, string[]>> {
+  const made = new Map<string, string[]>();
+  if (reelIds.length === 0) return made;
+  const { data, error } = await createServerSupabase()
+    .from("generations")
+    .select("reel_id, avatar_id")
+    .in("reel_id", reelIds)
+    .not("avatar_id", "is", null)
+    .eq("status", "succeeded");
+  if (error) throw error;
+  for (const row of (data ?? []) as { reel_id: string; avatar_id: string }[]) {
+    const ids = made.get(row.reel_id) ?? [];
+    if (!ids.includes(row.avatar_id)) made.set(row.reel_id, [...ids, row.avatar_id]);
+  }
+  return made;
+}
+
 /** True when the insert failed on `generations_one_reel_video_running`: a clip is already being made for the reel. */
 export function isReelVideoBusy(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;

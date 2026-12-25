@@ -11374,3 +11374,14 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Rejected.** Showing it in both places (reads as charged twice). Counting it under avatars only (the reel's cost line would then miss part of what making that reel cost).
 
 **Originated →** the merge of `feat/template-reels` into staging, 2026-12-23.
+
+
+### D713 — A reel's avatar can be created again from words the person can change *(recorded 2026-12-25; refines D706)*
+
+**Decision.** Under the avatar on a reel's Make it section sits a box holding the description the avatar was made from, and a button with its cost, laid out as a sketch's Redraw is. Create avatar reads the box; once this reel has made an avatar the button reads Create again and makes a new picture on that same avatar, from the words now in the box. An empty box means the reel's own description. The description is built from the reel's shots and who it is for, and always states the clothes; the "Who" answer alone is never sent. An avatar made in the Avatars studio can only be chosen on a reel, never created again from one. The Make it section is three titled groups side by side: Select a model and aspect ratio, Select product pictures, Select an avatar.
+
+**Why.** Cyril, 2026-12-25, after the first avatar came back as a man with no shirt for a board about a woman: the request had been the reel's "Who" answer ("People with dry skin"), an audience and not a look. A person needs to see what was asked for and change it. The same avatar is used again so a bad picture leaves the tile and the brand's list and stays only in that avatar's history. A studio avatar is left alone because other reels and canvases use it.
+
+**Rejected.** A new avatar on every press (bad ones pile up in the brand's avatars). A box that holds only a note of what to change (the sketch's way: it needs a second model call to rewrite the description). Sending a sketch as a reference picture (left for later; it may change the avatar's cost).
+
+**Originated →** Cyril's local click-through of slice 4, 2026-12-25.

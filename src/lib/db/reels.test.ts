@@ -81,17 +81,22 @@ describe("reel db access", () => {
     expect(many.calls).toContainEqual(["is", "removed_at", null]);
     expect(many.calls).toContainEqual(["eq", "batch_id", "b1"]);
   });
-  it("reads a page of reels in five queries whatever their number, clips included", async () => {
+  it("reads a page of reels in six queries whatever their number, clips and made avatars included", async () => {
     const reels = chain({ data: [row(), row({ id: "r2" })] });
     const shots = chain({ data: [{ id: "s1", reel_id: "r2", position: 0, details: {}, sketch_status: "ready", sketch_url: "u" }] });
     const versions = chain({ data: [{ id: "v1", reel_id: "r1", inputs_used: {}, params_used: { durationSeconds: 8 }, model_used: "m", output: "https://x/v.mp4", created_at: "2026-12-22T10:00:00Z" }] });
     charged(["r1", 24]);
     mockRpc.mockResolvedValueOnce({ data: [{ id: "g2", reel_id: "r2", status: "running", error: null, model_used: "m", params_snapshot: {}, inputs_snapshot: {}, version_id: null, created_at: "2026-12-22T10:20:00Z" }], error: null });
-    queue(reels, shots, versions);
+    // The avatars each reel made (Create avatar): one read for the page, a repeated avatar counted once.
+    const made = chain({ data: [{ reel_id: "r1", avatar_id: "a7" }, { reel_id: "r1", avatar_id: "a7" }] });
+    queue(reels, shots, versions, made);
     const out = await listBatch("c1", "b1");
+    expect(out.map((r) => r.madeAvatarIds)).toEqual([["a7"], []]);
+    expect(made.calls).toContainEqual(["in", "reel_id", ["r1", "r2"]]);
+    expect(made.calls).toContainEqual(["eq", "status", "succeeded"]);
     expect(out.map((r) => [r.id, r.shots.length, r.credits])).toEqual([["r1", 0, 24], ["r2", 1, 0]]);
     expect(out.map((r) => r.clips.map((c) => [c.id, c.status]))).toEqual([[["v1", "ready"]], [["g2", "making"]]]);
-    expect(mockFrom.mock.calls.length + mockRpc.mock.calls.length).toBe(5);
+    expect(mockFrom.mock.calls.length + mockRpc.mock.calls.length).toBe(6);
   });
   it("removes a reel that is ready or failed, hidden and not erased", async () => {
     const q = chain({ data: [{ id: "r1" }] });

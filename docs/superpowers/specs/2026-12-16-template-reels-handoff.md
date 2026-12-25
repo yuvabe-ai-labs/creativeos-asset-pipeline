@@ -19,7 +19,7 @@ clicked through: video only finishes on staging.
 **The decisions were renumbered at the merge.** `origin/staging` had taken D687–D695 for the
 multi-character dialogue work, so this branch's D687–D702 became **D696–D711** (each up by nine),
 everywhere but the comments of the applied migrations `0127` and `0128`, which still say D691,
-D692 and D702. Next ADR **D712** (check `origin/staging` first).
+D692 and D702. Next ADR **D714** (check `origin/staging` first).
 
 **Owed, all Cyril's decisions:**
 
@@ -489,6 +489,13 @@ Files, by place:
 - **An avatar created from a reel is counted in the reel's credits only (Cyril, 2026-12-23, D712).**
   Its run is left out of the Avatars page's brand total and out of the avatar's own figure. Built
   after the merge; see "Slice 4: where it stands" for whether it is pushed.
+- **Create again (Cyril, 2026-12-25, D713).** The first avatar came back as a man with no shirt: the
+  request was only the reel's "Who" answer. The avatar is now described from the reel's shots, always
+  dressed (`src/lib/reels/clip/avatar-description.ts`). Under the avatar a box holds that description
+  and the button creates the avatar, or creates it again on the same avatar when this reel made it
+  (`Reel.madeAvatarIds`, one more read per page of reels). The Make it section is now three titled
+  groups in columns (`make/choice-group.tsx`); board 3a on the canvas does not show this yet.
+  Not seen in a browser by me: Cyril is checking it locally.
 - **A clip whose run is still running after 70 minutes reads as failed**, with "This clip stopped.
   Nothing was charged. Try again." This covers a run that died before it reserved anything, which
   the stuck-video sweep can't see; without it the reel would stay locked. (The provider's own limit

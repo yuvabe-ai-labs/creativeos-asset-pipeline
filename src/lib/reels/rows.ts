@@ -55,14 +55,14 @@ function pictureUrls(v: unknown): string[] {
   return (Array.isArray(v) ? v : []).flatMap((p) => (isObj(p) && typeof p.url === "string" ? [p.url] : []));
 }
 
-export function toReel(row: Row, shots: Row[], credits: number, now: number, clips: ReelClip[] = []): Reel {
+export function toReel(row: Row, shots: Row[], credits: number, now: number, clips: ReelClip[] = [], madeAvatarIds: string[] = []): Reel {
   const idea = isObj(row.idea) ? row.idea : {};
   return {
     id: str(row.id), clientId: str(row.client_id), batchId: str(row.batch_id), productId: str(row.product_id),
     productName: str(row.product_name), conceptName: str(row.concept_name), onScreen: row.on_screen as OnScreen, sound: row.sound as Sound,
     title: str(idea.title), angle: toAngle(idea.angle), place: str(idea.place), story: orNull(idea.story),
     ...stateNow(row, now), credits, pictureCount: Array.isArray(row.pictures) ? row.pictures.length : 0,
-    clips, pictures: pictureUrls(row.pictures),
+    clips, pictures: pictureUrls(row.pictures), madeAvatarIds,
     shots: shots.map((s) => toReelShot(s, now)).sort((a, b) => a.position - b.position),
   };
 }

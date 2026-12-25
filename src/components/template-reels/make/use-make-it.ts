@@ -9,6 +9,7 @@ import { pictureProblem } from "@/lib/products/read/view";
 import {
   CLIP_DEFAULT_MODEL, CLIP_DEFAULT_SHAPE, CLIP_SHAPES, avatarFits, isClipModel, madeWithSeedream, takesPhoto, type ClipModelId,
 } from "@/lib/reels/clip/models";
+import { descriptionOfReelAvatarPrompt, reelPersonDescription } from "@/lib/reels/clip/avatar-description";
 import { clipReferences, clipRefusal, clipSeconds, needsAvatar } from "@/lib/reels/clip/request";
 import { latestClip } from "@/lib/reels/rules";
 import type { ClipAvatar, ClipShape, MakeClipBody, Reel } from "@/lib/reels/schema";
@@ -70,7 +71,9 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
   const [choice, setChoice] = useState(() => initialChoice(reel, avatars));
   const models = useClipModels();
   const makeClip = useMakeClip(clientId, batchId);
-  const createReelAvatar = useCreateReelAvatar(clientId);
+  const createReelAvatar = useCreateReelAvatar(clientId, batchId);
+  // Avatars created here since the page was read: the reel's own list catches up on its next read.
+  const [justMade, setJustMade] = useState<string[]>([]);
   const uploadPicture = useUploadProductPicture(clientId);
   const list = avatars ?? [];
 
@@ -87,6 +90,12 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
   }) : null;
   const brandAvatars = brandAvatarChoices(list, choice.modelId);
 
+  // The chosen avatar, when this reel made it: only such an avatar can be created again here. One the
+  // brand made in the Avatars studio is used by other work, so it is only ever chosen.
+  const made = avatar?.kind === "avatar" && (reel.madeAvatarIds.includes(avatar.avatarId) || justMade.includes(avatar.avatarId))
+    ? list.find((a) => a.id === avatar.avatarId) ?? null : null;
+  const madeFrom = made?.front?.source.kind === "generated" ? descriptionOfReelAvatarPrompt(made.front.source.prompt) : null;
+
   // Every way an avatar is set goes through withAvatar, checked against the model chosen when it lands.
   const setAvatar = (next: ClipAvatar, seedream: boolean) => setChoice((c) => withAvatar(c, next, seedream));
 
@@ -98,10 +107,14 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
     );
   }
 
-  function createAvatar() {
-    createReelAvatar.mutate(reel.id, {
+  /** Creates the avatar, or a new picture on the one this reel made, from the words in the box. */
+  function createAvatar(description: string) {
+    createReelAvatar.mutate({ reelId: reel.id, avatarId: made?.id, description: description.trim() || undefined }, {
       // Made on the Seedance-safe model, so it fits every model.
-      onSuccess: ({ avatar: made }) => { if (made.front) setAvatar({ kind: "avatar", avatarId: made.id, url: made.front.url }, madeWithSeedream(made.front.source)); },
+      onSuccess: ({ avatar: next }) => {
+        setJustMade((ids) => (ids.includes(next.id) ? ids : [...ids, next.id]));
+        if (next.front) setAvatar({ kind: "avatar", avatarId: next.id, url: next.front.url }, madeWithSeedream(next.front.source));
+      },
       onError: (e) => toast.error(refusalMessage(e)),
     });
   }
@@ -148,6 +161,12 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
     making: makeClip.isPending,
     createAvatar,
     creatingAvatar: createReelAvatar.isPending,
+    /** Create avatar, or Create again, is offered: on Seedance, with no avatar yet or one this reel made. */
+    canCreateAvatar: !takesPhoto(choice.modelId) && (avatar === null || made !== null),
+    /** The avatar on the tile is one this reel made, so the button creates it again. */
+    createsAgain: made !== null,
+    /** What the box starts with: the description the avatar was made from, else the reel's own. */
+    avatarDescription: madeFrom ?? reelPersonDescription(reel),
     upload,
     uploading: uploadPicture.isPending,
   };
