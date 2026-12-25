@@ -16,7 +16,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("../credit-transactions", () => ({ getReservationAmounts: async () => new Map() }));
 
-import { sumClientAvatarCredits, sumScriptingCredits } from "../generations";
+import { sumAvatarCredits, sumClientAvatarCredits, sumScriptingCredits } from "../generations";
 
 beforeEach(() => {
   calls.length = 0;
@@ -64,6 +64,8 @@ describe("sumClientAvatarCredits", () => {
       ["eq", "client_id", "client-1"],
       ["not", "avatar_id", "is", null],
       ["is", "node_id", null],
+      // D713: an avatar created from a template reel counts in the reel's credits only.
+      ["is", "reel_id", null],
       ["eq", "status", "succeeded"],
       ["eq", "record_only", false],
     ]);
@@ -72,6 +74,18 @@ describe("sumClientAvatarCredits", () => {
   it("adds up the charged credits, reading a missing amount as 0", async () => {
     result = { data: [{ credits_charged: 12 }, { credits_charged: null }, { credits_charged: 30 }], error: null };
     expect(await sumClientAvatarCredits("client-1")).toBe(42);
+  });
+
+  it("one avatar's own figure leaves out the run a template reel paid for (D713)", async () => {
+    const avatarId = "11111111-1111-4111-8111-111111111111";
+    await sumAvatarCredits(avatarId);
+    expect(calls).toEqual([
+      ["from", "generations"],
+      ["select", "credits_charged"],
+      ["eq", "avatar_id", avatarId],
+      ["is", "reel_id", null],
+      ["eq", "status", "succeeded"],
+    ]);
   });
 
   it("throws a failed read rather than reading it as 0", async () => {

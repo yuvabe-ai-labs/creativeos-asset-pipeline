@@ -11380,3 +11380,24 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Rejected.** Lowering the 5 s minimum: any minimum applied after the reply can still contradict it. Raising lengths and explaining it in the reply: the person asked for a length and must get it. Correcting in a loop until it fits: each try is a paid writer call.
 
 **Originated →** this entry.
+
+### D713 — An avatar created from a reel is counted in the reel's credits only *(recorded 2026-12-23; refines D706, and D654 "Avatar credits are a brand total")*
+
+**Decision.** The run that makes an avatar from a template reel's Make it row shows in that reel's "credits so far" and nowhere else. It is left out of the brand's avatar total on the Avatars page and out of the avatar's own figure in its studio. The avatar itself is still kept in the brand's avatars. Later runs on that avatar (an edit, a profile sheet, a voice preview) are the avatar's, and count there as before.
+
+**Why.** Cyril chose it on 2026-12-23. This run is the only one with two owners (the avatar and the reel), and the Avatars total (D654), which arrived on staging while slice 4 was local, counted it a second time on screen. It was charged once; a person adding the two totals would have read it as two charges. Both avatar figures follow the same rule so the brand total stays the sum of its avatars.
+
+**Rejected.** Showing it in both places (reads as charged twice). Counting it under avatars only (the reel's cost line would then miss part of what making that reel cost).
+
+**Originated →** the merge of `feat/template-reels` into staging, 2026-12-23.
+
+
+### D714 — A reel's avatar can be created again from words the person can change *(recorded 2026-12-25; refines D706)*
+
+**Decision.** Under the avatar on a reel's Make it section sits a box holding the description the avatar was made from, and a button with its cost, laid out as a sketch's Redraw is. Create avatar reads the box; once this reel has made an avatar the button reads Create again and makes a new picture on that same avatar, from the words now in the box. An empty box means the reel's own description. The description is an avatar description, as one is written in the Avatars studio: who the person is and how they look, in a few plain sentences ("An Indian woman in her late twenties, with a friendly, natural look. …"). The person is Indian unless who the reel is for names another ethnicity; a woman or a man when the reel's words say so; the age is the one who the reel is for names, else late twenties. Nothing of what the reel is about (its product, a skin concern, what happens in its shots) is in it, and the "Who" answer is never sent. A line saying the person is fully dressed follows every description, whatever is written in the box. An avatar made in the Avatars studio can only be chosen on a reel, never changed from one: with it chosen, the button creates a new avatar. The Make it section is three titled groups (Select a model and aspect ratio, Select product pictures, Select an avatar), the first two in one row and the avatar full width under them. **It is the same on every video model** (Cyril, 2026-12-25): every model has the tick on each product picture, and an unticked picture is not sent, whichever the model; every model has Create avatar. The models that take a photo also offer one of the product's pictures or an upload. This changes D706, where Create avatar was Seedance's only and the other two sent every product picture.
+
+**Why.** Cyril, 2026-12-25, after the first avatar came back as a man with no shirt for a board about a woman: the request had been the reel's "Who" answer ("People with dry skin"), an audience and not a look. A person needs to see what was asked for and change it. The same avatar is used again so a bad picture leaves the tile and the brand's list and stays only in that avatar's history. A studio avatar is left alone because other reels and canvases use it.
+
+**Rejected.** A new avatar on every press (bad ones pile up in the brand's avatars). A box that holds only a note of what to change (the sketch's way: it needs a second model call to rewrite the description). Sending a sketch as a reference picture (left for later; it may change the avatar's cost).
+
+**Originated →** Cyril's local click-through of slice 4, 2026-12-25.

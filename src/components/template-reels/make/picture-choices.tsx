@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -8,22 +9,24 @@ import { cn } from "@/lib/utils";
 /** `name` is what a screen reader hears; `caption`, when given, is written under the picture. */
 export type PictureChoice = { key: string; url: string; name: string; caption?: string };
 
-/** A row of pictures under a label (board 3a). `tick`: each has a tick, as on the Add product page's
+/** A row of pictures, under a label when its group's title does not already say what they are. `tick`: each has a tick, as on the Add product page's
  *  pictures, and an unticked one reads faded. `pick`: each is pressed to choose it, and the chosen one
  *  has the primary border. */
-export function PictureChoices({ label, note, kind, pictures, isOn, onPress }: {
-  label: string;
+export function PictureChoices({ label, note, kind, pictures, isOn, onPress, extra }: {
+  label?: string;
   note?: string;
   kind: "tick" | "pick";
   pictures: PictureChoice[];
   isOn: (key: string) => boolean;
   onPress: (key: string) => void;
+  /** One more tile at the end of the row (Upload). With it the row shows even with no pictures. */
+  extra?: ReactNode;
 }) {
-  if (pictures.length === 0) return null;
+  if (pictures.length === 0 && !extra) return null;
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
-      {note && <p className="text-[0.8125rem] text-foreground/80">{note}</p>}
+      {label && <span className="text-xs font-semibold text-muted-foreground">{label}</span>}
+      {note && <p className="max-w-prose text-xs text-muted-foreground">{note}</p>}
       <div className="flex flex-wrap gap-2">
         {pictures.map((p) => {
           const on = isOn(p.key);
@@ -42,10 +45,11 @@ export function PictureChoices({ label, note, kind, pictures, isOn, onPress }: {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.url} alt="" loading="lazy" className="size-full object-cover" />
               </Button>
-              {p.caption && <span className="truncate text-xs text-muted-foreground">{p.caption}</span>}
+              {p.caption && <span title={p.caption} className="line-clamp-2 text-xs leading-snug text-muted-foreground">{p.caption}</span>}
             </span>
           );
         })}
+        {extra}
       </div>
     </div>
   );

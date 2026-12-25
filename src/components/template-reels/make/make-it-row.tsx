@@ -7,14 +7,20 @@ import type { Avatar } from "@/lib/avatars/schema";
 import { SEEDANCE_NO_PHOTO } from "@/lib/reels/clip/models";
 import type { Reel } from "@/lib/reels/schema";
 import { AvatarTile } from "./avatar-tile";
+import { ChoiceGroup } from "./choice-group";
 import { PictureChoices } from "./picture-choices";
+import { UploadPhotoTile } from "./upload-photo-tile";
 import { useMakeIt } from "./use-make-it";
 
 const field = "flex flex-col gap-1.5";
 const fieldLabel = "text-xs font-semibold text-muted-foreground";
 
-/** Under a ready board (board 3a), laid out like a shot row with the avatar where the sketch is:
- *  the video model, the shape, the pictures and the avatar, and Make it, pressed once. */
+/** Under a ready board: what the clip is made with, then Make it, pressed once. The same three titled
+ *  groups on every video model, in two rows sized to what they hold (stacked on a narrow screen):
+ *  - the video model and the shape, beside the product pictures to send;
+ *  - the avatar, full width: its picture and the description it is created from, and beside them the
+ *    other ways to set it (one of the brand's avatars; on the models that take a photo, also one of
+ *    the product's pictures or an upload). A reel with nobody on screen has no avatar group. */
 export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate }: {
   reel: Reel;
   clientId: string;
@@ -25,60 +31,72 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate }: {
 }) {
   const m = useMakeIt(reel, clientId, batchId, avatars);
   const pictures = reel.pictures.map((url, i) => ({ key: url, url, n: i + 1 }));
+  const hasOthers = m.takesPhoto || m.brandAvatars.length > 0;
 
   return (
-    <div role="group" aria-label="Make this reel" className="grid gap-5 border-t pt-4 sm:grid-cols-[150px_minmax(0,1fr)]">
-      {m.hasAvatarPart ? (
-        <AvatarTile
-          avatar={m.choice.avatar} takesPhoto={m.takesPhoto} mayGenerate={mayGenerate}
-          creating={m.creatingAvatar} uploading={m.uploading} onCreate={m.createAvatar} onUpload={m.upload}
-        />
-      ) : <div aria-hidden />}
-      <div className="flex min-w-0 flex-col gap-3">
-        <p className="text-[0.8125rem] font-semibold uppercase text-foreground">Make it</p>
-        <div className="flex flex-wrap gap-7">
+    <div role="group" aria-label="Make this reel" className="flex flex-col gap-3 rounded-2xl bg-muted/50 p-4">
+      <h3 className="font-display text-base font-semibold text-foreground">Make it</h3>
+      <div className="grid gap-3 lg:grid-cols-[auto_minmax(0,1fr)]">
+        <ChoiceGroup title="Select a model and aspect ratio">
           <div className={field}>
             <span className={fieldLabel}>Video model</span>
-            <EditorChoiceToggle label="Video model" className="w-auto" value={m.choice.modelId} options={m.modelOptions} onChange={m.setModel} />
+            <EditorChoiceToggle fit label="Video model" className="w-auto max-w-full flex-wrap self-start" value={m.choice.modelId} options={m.modelOptions} onChange={m.setModel} />
           </div>
           <div className={field}>
             <span className={fieldLabel}>Shape</span>
-            <EditorChoiceToggle label="Shape" className="w-auto" value={m.choice.shape} options={m.shapeOptions} onChange={m.setShape} />
+            <EditorChoiceToggle fit label="Shape" className="w-auto max-w-full flex-wrap self-start" value={m.choice.shape} options={m.shapeOptions} onChange={m.setShape} />
           </div>
-        </div>
-        {m.takesPhoto ? (
-          m.hasAvatarPart && (
-            <PictureChoices
-              label="Choose one of the product's pictures for the avatar" kind="pick"
-              pictures={pictures.map((p) => ({ ...p, name: `Use picture ${p.n} for the avatar` }))}
-              isOn={(url) => m.chosenPicture === url}
-              onPress={m.pickPicture}
-            />
-          )
-        ) : (
+        </ChoiceGroup>
+
+        <ChoiceGroup title="Select product pictures">
           <PictureChoices
-            label="Product pictures to send" note={`${SEEDANCE_NO_PHOTO} Untick any picture that shows a person.`} kind="tick"
+            note={m.takesPhoto ? "Untick any picture the clip should not be made from." : `${SEEDANCE_NO_PHOTO} Untick any picture that shows a person.`}
+            kind="tick"
             pictures={pictures.map((p) => ({ ...p, name: `Send picture ${p.n}` }))}
             isOn={m.isSent}
             onPress={m.toggleSkipped}
           />
-        )}
-        {m.hasAvatarPart && (
-          <PictureChoices
-            label={m.takesPhoto ? "Or one of the brand's avatars" : "Or use one of the brand's avatars"} kind="pick"
-            pictures={m.brandAvatars.map((a) => ({ key: a.id, url: a.url, name: a.name, caption: a.name }))}
-            isOn={(id) => m.chosenBrandAvatar === id}
-            onPress={m.pickBrandAvatar}
-          />
-        )}
-        <div className="flex justify-end">
-          <GatedButton allowed={mayGenerate} disabled={m.makeReason !== null || m.making} disabledReason={m.makeReason} onClick={m.make}>
-            Make it
-            {m.cost !== null && <span aria-hidden>·</span>}
-            <AvatarCreditCost credits={m.cost} />
-            {m.cost !== null && "credits"}
-          </GatedButton>
-        </div>
+        </ChoiceGroup>
+      </div>
+
+      {m.hasAvatarPart && (
+        <ChoiceGroup title="Select an avatar">
+          <div className="flex flex-wrap gap-x-6 gap-y-4">
+            <AvatarTile
+              key={m.avatarDescription}
+              avatar={m.choice.avatar} mayGenerate={mayGenerate} again={m.createsAgain}
+              description={m.avatarDescription} creating={m.creatingAvatar} onCreate={m.createAvatar}
+            />
+            {hasOthers && (
+              <div className="flex min-w-0 flex-1 basis-64 flex-col gap-4 lg:border-l lg:pl-6">
+                {m.takesPhoto && (
+                  <PictureChoices
+                    label="Or use a photo: one of the product's pictures, or your own" kind="pick"
+                    pictures={pictures.map((p) => ({ ...p, name: `Use picture ${p.n} for the avatar` }))}
+                    isOn={(url) => m.chosenPicture === url}
+                    onPress={m.pickPicture}
+                    extra={<UploadPhotoTile uploading={m.uploading} onUpload={m.upload} />}
+                  />
+                )}
+                <PictureChoices
+                  label="Or use one of the brand's avatars" kind="pick"
+                  pictures={m.brandAvatars.map((a) => ({ key: a.id, url: a.url, name: a.name, caption: a.name }))}
+                  isOn={(id) => m.chosenBrandAvatar === id}
+                  onPress={m.pickBrandAvatar}
+                />
+              </div>
+            )}
+          </div>
+        </ChoiceGroup>
+      )}
+
+      <div className="flex justify-end">
+        <GatedButton allowed={mayGenerate} disabled={m.makeReason !== null || m.making} disabledReason={m.makeReason} onClick={m.make}>
+          Make it
+          {m.cost !== null && <span aria-hidden>·</span>}
+          <AvatarCreditCost credits={m.cost} />
+          {m.cost !== null && "credits"}
+        </GatedButton>
       </div>
     </div>
   );

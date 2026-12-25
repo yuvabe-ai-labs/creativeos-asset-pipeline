@@ -44,7 +44,9 @@ export type Reel = { id: string; clientId: string; batchId: string; productId: s
   /** The ready clips oldest first, then the one being made or failed, if any. */
   clips: ReelClip[];
   /** The product's pictures as they were at Next. */
-  pictures: string[] };
+  pictures: string[];
+  /** The brand avatars created from this reel (Create avatar): only these can be created again here. */
+  madeAvatarIds: string[] };
 /** A reel as a line of the Reels list. */
 export type ReelRow = { id: string; batchId: string; clientId: string; clientName: string; clientSlug: string;
   title: string; productName: string; conceptName: string; status: ReelStatus; error: string | null;

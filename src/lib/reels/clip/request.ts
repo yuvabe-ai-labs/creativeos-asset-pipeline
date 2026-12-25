@@ -1,5 +1,4 @@
 import type { OnScreen } from "@/lib/templates/schema";
-import { SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
 import type { ClipAvatar, Reel } from "../schema";
 import type { ClipModelId } from "./models";
 
@@ -29,22 +28,22 @@ export function clipRefusal(args: {
   reel: Pick<Reel, "status" | "onScreen" | "shots">; modelId: ClipModelId; label: string;
   limits: { min: number; max: number }; avatar: ClipAvatar | null; pictureCount: number; skipped: readonly string[];
 }): string | null {
-  const { reel, modelId, label, limits, avatar, pictureCount, skipped } = args;
+  const { reel, label, limits, avatar, pictureCount, skipped } = args;
   if (reel.status !== "ready") return CLIP_REFUSALS.notReady;
   if (needsAvatar(reel.onScreen) && !avatar) return CLIP_REFUSALS.noAvatar;
-  if (modelId === SEEDANCE_MODEL_ID && pictureCount - skipped.length < 1) return CLIP_REFUSALS.noPicture;
+  if (pictureCount - skipped.length < 1) return CLIP_REFUSALS.noPicture;
   const seconds = clipSeconds(reel.shots);
   if (seconds > limits.max) return CLIP_REFUSALS.tooLong(label, limits.max);
   if (seconds < limits.min) return CLIP_REFUSALS.tooShort(label, limits.min);
   return null;
 }
 
-/** The pictures sent, in order: the product's pictures minus `skipped` (Seedance only; the other
- *  two send all), then the avatar's picture last. */
+/** The pictures sent, in order: the product's pictures minus `skipped` (the ones unticked, on every
+ *  model), then the avatar's picture last. */
 export function clipReferences(args: {
   modelId: ClipModelId; pictures: readonly string[]; skipped: readonly string[]; avatar: ClipAvatar | null;
 }): { urls: string[]; avatarIndex: number | null } {
-  const dropped = args.modelId === SEEDANCE_MODEL_ID ? new Set(args.skipped) : new Set<string>();
+  const dropped = new Set(args.skipped);
   const urls = args.pictures.filter((u) => !dropped.has(u));
   if (!args.avatar) return { urls, avatarIndex: null };
   urls.push(args.avatar.url);

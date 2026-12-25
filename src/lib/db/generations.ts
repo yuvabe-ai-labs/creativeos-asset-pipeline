@@ -385,7 +385,8 @@ export async function getLatestAvatarVoicePreviews(avatarIds: string[]): Promise
 }
 
 /** Credits actually charged for this avatar — its images and voice previews — the ledger's
- *  settled amounts. */
+ *  settled amounts. An avatar created from a template reel was paid for by that reel: its run
+ *  counts in the reel's credits and not here (D713). */
 export async function sumAvatarCredits(avatarId: string): Promise<number> {
   if (!isUuid(avatarId)) return 0;
   const supabase = createServerSupabase();
@@ -393,6 +394,7 @@ export async function sumAvatarCredits(avatarId: string): Promise<number> {
     .from("generations")
     .select("credits_charged")
     .eq("avatar_id", avatarId)
+    .is("reel_id", null)
     .eq("status", "succeeded");
   if (error) throw error;
   return sumCharged(data);
@@ -422,7 +424,8 @@ export async function sumScriptingCredits(clientId: string): Promise<number> {
  * D654 — what avatars have cost this client: every settled run owned by one of its avatars (face,
  * profile sheet, edits, voice previews), across all its avatars. The brand total shown on the
  * Avatars page, beside the scripting total on the Scripts page (D653). A run has one owner, so an
- * avatar made while scripting counts here and never under scripting.
+ * avatar made while scripting counts here and never under scripting. The one run with two owners
+ * is an avatar created from a template reel: it counts in the reel's credits only (D713).
  */
 export async function sumClientAvatarCredits(clientId: string): Promise<number> {
   const supabase = createServerSupabase();
@@ -432,6 +435,7 @@ export async function sumClientAvatarCredits(clientId: string): Promise<number> 
     .eq("client_id", clientId)
     .not("avatar_id", "is", null)
     .is("node_id", null)
+    .is("reel_id", null)
     .eq("status", "succeeded")
     .eq("record_only", false);
   if (error) throw error;
@@ -496,6 +500,25 @@ export async function latestReelVideoRuns(reelIds: string[]): Promise<Map<string
   if (error) throw error;
   for (const row of (data ?? []) as ReelVideoRun[]) runs.set(row.reel_id, row);
   return runs;
+}
+
+/** The brand avatars created from each reel: the avatars of its settled picture runs (a run made by
+ *  Create avatar carries the avatar and the reel). One read for a page of reels. */
+export async function reelMadeAvatarIds(reelIds: string[]): Promise<Map<string, string[]>> {
+  const made = new Map<string, string[]>();
+  if (reelIds.length === 0) return made;
+  const { data, error } = await createServerSupabase()
+    .from("generations")
+    .select("reel_id, avatar_id")
+    .in("reel_id", reelIds)
+    .not("avatar_id", "is", null)
+    .eq("status", "succeeded");
+  if (error) throw error;
+  for (const row of (data ?? []) as { reel_id: string; avatar_id: string }[]) {
+    const ids = made.get(row.reel_id) ?? [];
+    if (!ids.includes(row.avatar_id)) made.set(row.reel_id, [...ids, row.avatar_id]);
+  }
+  return made;
 }
 
 /** True when the insert failed on `generations_one_reel_video_running`: a clip is already being made for the reel. */

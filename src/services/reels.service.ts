@@ -60,7 +60,8 @@ export const reelsService = {
     return readJson(await post(`${base(clientId)}/${reelId}/clip`, body), "Could not make the clip. Try again.");
   },
 
-  async createAvatar(clientId: string, reelId: string): Promise<{ avatar: Avatar }> {
-    return readJson(await post(`${base(clientId)}/${reelId}/avatar`, {}), "Could not create the avatar. Try again.");
+  /** `avatarId`: create again on an avatar this reel made. `description`: the person, in the person's own words. */
+  async createAvatar(clientId: string, reelId: string, body: { avatarId?: string; description?: string } = {}): Promise<{ avatar: Avatar }> {
+    return readJson(await post(`${base(clientId)}/${reelId}/avatar`, body), "Could not create the avatar. Try again.");
   },
 };

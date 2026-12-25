@@ -76,8 +76,8 @@ describe("clipReferences", () => {
     expect(clipReferences({ modelId: SEEDANCE_MODEL_ID, pictures, skipped: ["p2"], avatar })).toEqual({ urls: ["p1", "p3", "https://x/a.jpg"], avatarIndex: 2 });
     expect(clipReferences({ modelId: SEEDANCE_MODEL_ID, pictures, skipped: [], avatar: null })).toEqual({ urls: pictures, avatarIndex: null });
   });
-  it("HappyWan ignores skipped", () => {
-    expect(clipReferences({ modelId: HAPPY_WAN_MODEL_ID, pictures, skipped: ["p2"], avatar }).urls).toEqual([...pictures, "https://x/a.jpg"]);
+  it("an unticked picture is left out on every model", () => {
+    expect(clipReferences({ modelId: HAPPY_WAN_MODEL_ID, pictures, skipped: ["p2"], avatar }).urls).toEqual(["p1", "p3", "https://x/a.jpg"]);
   });
 });
 
@@ -93,7 +93,8 @@ describe("clipRefusal", () => {
     expect(clipRefusal({ ...base, avatar: null })).toBe(CLIP_REFUSALS.noAvatar);
     expect(clipRefusal({ ...base, reel: { ...base.reel, onScreen: "hands" }, avatar: null })).toBeNull();
     expect(clipRefusal({ ...base, skipped: ["a", "b"] })).toBe(CLIP_REFUSALS.noPicture);
-    expect(clipRefusal({ ...base, modelId: HAPPY_WAN_MODEL_ID, skipped: ["a", "b"] })).toBeNull();
+    // The same on every model: a clip is made from at least one product picture.
+    expect(clipRefusal({ ...base, modelId: HAPPY_WAN_MODEL_ID, skipped: ["a", "b"] })).toBe(CLIP_REFUSALS.noPicture);
     expect(clipRefusal({ ...base, limits: { min: 4, max: 29 } })).toBe(CLIP_REFUSALS.tooLong("Seedance 2.5", 29));
     expect(clipRefusal({ ...base, limits: { min: 31, max: 40 } })).toBe(CLIP_REFUSALS.tooShort("Seedance 2.5", 31));
     expect(needsAvatar("person")).toBe(true);
