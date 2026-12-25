@@ -26,8 +26,31 @@ export function reelAvatarName(reel: Pick<Reel, "angle" | "title">): string {
   return (whoOf(reel.angle) || reel.title).slice(0, NAME_MAX);
 }
 
-export function reelAvatarPrompt(reel: Pick<Reel, "angle" | "place">): string {
-  return buildAvatarFrontPrompt({ description: whoOf(reel.angle) || reel.place, attributes: {}, styleId: AVATAR_STYLES[0].id });
+/** How many shots the picture model reads to tell who the person is. */
+const SHOTS_READ = 6;
+
+/** The person of this reel, described for a portrait. The "who" answer is an audience ("People with
+ *  dry skin"), not a look: sent alone it gave a person of any gender, undressed to show the skin. So
+ *  it goes in as who the reel is for, the shots say who the person is (their gender and age come
+ *  from "She smiles"), and the clothes are always stated. */
+function reelPersonDescription(reel: Pick<Reel, "angle" | "place" | "shots">): string {
+  const who = whoOf(reel.angle);
+  const seen = reel.shots.slice(0, SHOTS_READ)
+    .map((s) => [s.text.happens, s.text.movement].map((t) => t.trim().replace(/\.+$/, "")).filter(Boolean).join(". "))
+    .filter(Boolean);
+  return [
+    "A portrait of the one person who appears in a short product reel.",
+    who ? `The reel is for: ${who}. This person is an ordinary, healthy-looking one of them.` : `The reel is set in: ${reel.place}.`,
+    seen.length
+      ? `What this person does in the reel, to tell their gender and age from (draw none of it): ${seen.join("; ")}.`
+      : "",
+    "Fully dressed in plain everyday clothes, a simple top with sleeves, shoulders, chest and stomach covered.",
+    "No product, no skin condition shown.",
+  ].filter(Boolean).join(" ");
+}
+
+export function reelAvatarPrompt(reel: Pick<Reel, "angle" | "place" | "shots">): string {
+  return buildAvatarFrontPrompt({ description: reelPersonDescription(reel), attributes: {}, styleId: AVATAR_STYLES[0].id });
 }
 
 /** One draft avatar and one paid picture, charged to the avatar and the reel. If the picture fails the

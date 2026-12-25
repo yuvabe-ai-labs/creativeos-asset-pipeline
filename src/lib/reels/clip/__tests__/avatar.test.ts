@@ -45,10 +45,34 @@ describe("reelAvatarName", () => {
 });
 
 describe("reelAvatarPrompt", () => {
+  const shot = (happens: string, movement: string) => ({ text: { happens, movement } }) as never;
+
   it("holds the who answer and the framing clause", () => {
-    const p = reelAvatarPrompt({ angle: who("A busy mother"), place: "a kitchen" });
+    const p = reelAvatarPrompt({ angle: who("A busy mother"), place: "a kitchen", shots: [] });
     expect(p).toContain("A busy mother");
     expect(p).toContain(AVATAR_FRAMING_CLAUSE);
+  });
+
+  it("always asks for a dressed person, whatever the who answer says", () => {
+    const p = reelAvatarPrompt({ angle: who("People with dry skin"), place: "a bathroom", shots: [] });
+    expect(p).toContain("Fully dressed");
+    expect(p).toContain("shoulders, chest and stomach covered");
+  });
+
+  it("gives the shots as the source for who the person is, and says to draw none of them", () => {
+    const p = reelAvatarPrompt({
+      angle: who("People with dry skin"), place: "a bathroom",
+      shots: [shot("She washes her face at the sink", "She smiles"), shot("She pats her face dry", "")],
+    });
+    expect(p).toContain("She washes her face at the sink. She smiles");
+    expect(p).toContain("She pats her face dry");
+    expect(p).toContain("draw none of it");
+  });
+
+  it("with no who answer, still describes a dressed person in the reel's place", () => {
+    const p = reelAvatarPrompt({ angle: [], place: "a kitchen", shots: [] });
+    expect(p).toContain("a kitchen");
+    expect(p).toContain("Fully dressed");
   });
 });
 
