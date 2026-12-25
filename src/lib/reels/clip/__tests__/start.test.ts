@@ -20,6 +20,8 @@ vi.mock("@/lib/db/credit-transactions", async () => {
   return { CreditLimitError: actual.CreditLimitError, reserveCredits: m.reserveCredits, refundReservation: m.refundReservation };
 });
 vi.mock("@/lib/storage", () => ({
+  isOwnStoredUrl: (url: string) => url.startsWith("https://storage.googleapis.com/b/"),
+  uploadProductPicture: vi.fn(),
   isProductPictureUrl: (url: string, clientId: string) => url.startsWith(`https://storage.googleapis.com/b/clients/${clientId}/products/`),
 }));
 
@@ -215,5 +217,28 @@ describe("startClip", () => {
   it("passes mock through to the task", async () => {
     await startClip({ orgId: "org-1", clientId: CLIENT, reelId: REEL, userId: "user-1", userEmail: null, body: body(), mock: true }, { trigger: m.trigger as never });
     expect(m.trigger.mock.calls[0][1].mockMode).toBe(true);
+  });
+});
+
+describe("startClip: pictures the model can't take", () => {
+  const COPY = "https://storage.googleapis.com/b/copy/p1.jpg";
+
+  it("sends the made-ready pictures to the model, and keeps the reel's own pictures on the clip", async () => {
+    const sendable = vi.fn(async (urls: readonly string[]) => urls.map((u) => (u === P1 ? COPY : u)));
+    await startClip({ orgId: "org-1", clientId: CLIENT, reelId: REEL, userId: "user-1", userEmail: null, body: body({ skipped: [P2] }) }, { trigger: m.trigger as never, sendable });
+    expect(sendable).toHaveBeenCalledWith([P1, FRONT], CLIENT);
+    const g = m.insertGeneration.mock.calls[0][0];
+    expect(g.inputsSnapshot.referenceUrls).toEqual([COPY, FRONT]);
+    expect(g.inputsSnapshot.clip.pictures).toEqual([P1]);
+    expect(m.trigger.mock.calls[0][1].referenceUrls).toEqual([COPY, FRONT]);
+  });
+
+  it("a picture that can't be made ready refuses the press: nothing recorded, nothing reserved", async () => {
+    const sendable = vi.fn(async () => { throw new ClipRefused("A product picture couldn't be prepared for the clip. Try again, or untick it.", 502); });
+    const e = await refusal(startClip({ orgId: "org-1", clientId: CLIENT, reelId: REEL, userId: "user-1", userEmail: null, body: body() }, { trigger: m.trigger as never, sendable }));
+    expect(e.status).toBe(502);
+    expect(m.insertGeneration).not.toHaveBeenCalled();
+    expect(m.reserveCredits).not.toHaveBeenCalled();
+    expect(m.trigger).not.toHaveBeenCalled();
   });
 });

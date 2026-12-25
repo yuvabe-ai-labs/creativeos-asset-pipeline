@@ -108,6 +108,11 @@ describe("MakeItRow", () => {
     // The box holds the reel's own description, not the studio avatar's.
     expect(markup).toMatch(/<textarea[^>]*>An Indian woman in her late twenties/);
   });
+  it("a failed clip says why on the board, beside Make it", () => {
+    const markup = render(reel({ clips: [failed({ error: "Seedance refused a picture of a person." })] }));
+    expect(markup).toMatch(/role="alert"[^>]*>Seedance refused a picture of a person\./);
+    expect(render(reel())).not.toContain('role="alert"');
+  });
   it("a reel with no person on screen has no avatar part", () => {
     const markup = render(reel({ onScreen: "hands" }));
     expect(text(markup)).not.toContain("Create avatar");

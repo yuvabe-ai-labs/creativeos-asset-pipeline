@@ -6,6 +6,7 @@ import { videoDownloadHeaders } from "@/lib/video-gen/download-headers";
 import { isVideoSucceeded, settleFinishedVideo, type CompleteGenerationInput } from "@/lib/generations/complete";
 import { CLIP_FAILED, CLIP_PERSON_REFUSED } from "@/lib/reels/constants";
 import type { GenerationRow } from "@/lib/db/types";
+import { logClip } from "./log";
 
 // explainSeedanceError's words for a reference Seedance refused as a real person.
 const PERSON_REFUSED_WORDS = "appear to show a real person";
@@ -26,29 +27,31 @@ export async function completeReelClip(
   const { failAndRefund } = deps;
   const generationId = input.generationId;
   const reelId = generation.reel_id;
+  logClip("6 result arrived from the video provider", { reelId, generationId, status: input.status });
   const found = reelId ? await getReelForRun(reelId) : null;
   // The same backstop as the node path (D79): the agency that paid must still own the reel.
   if (!reelId || !found || found.orgId !== generation.org_id) {
-    console.error("[completeReelClip] reel missing or of another agency — dropping", {
+    console.error("[reel-clip] the reel is gone or of another agency: dropped and refunded", {
       generationId,
       reelId,
       recordedOrgId: generation.org_id,
       currentOrgId: found?.orgId ?? null,
     });
     await failAndRefund(generationId, generation.org_id, "Dropped: the reel is gone or no longer in the agency that paid").catch((e) => {
-      console.error("[completeReelClip] failAndRefund failed on the dropped path", { error: e });
+      console.error("[reel-clip] could not fail and refund the dropped run", { error: e });
     });
     return;
   }
 
   // A failed generation is the failed clip: nothing else is written.
   if (input.status === "failed") {
-    console.error("[completeReelClip] clip failed", { generationId, error: input.error });
+    // The provider's own reason, whole: the person is shown a plain sentence in its place.
+    console.error("[reel-clip] the provider failed the clip: failed and refunded", { reelId, generationId, error: input.error });
     await failAndRefund(generationId, generation.org_id, plainClipFailure(input.error));
     return;
   }
   if (!isVideoSucceeded(input)) {
-    console.error("[completeReelClip] a result that is not a plain video", { generationId, kind: input.kind });
+    console.error("[reel-clip] a result that is not a plain video: failed and refunded", { generationId, kind: input.kind });
     await failAndRefund(generationId, generation.org_id, CLIP_FAILED);
     return;
   }
@@ -59,8 +62,9 @@ export async function completeReelClip(
     if (!response.ok) throw new Error(`Failed to download video from provider: ${response.status}`);
     const body = Buffer.from(await response.arrayBuffer());
     storedVideoUrl = (await uploadReelClip({ clientId: found.reel.clientId, reelId, generationId, body, contentType: "video/mp4" })).url;
+    logClip("7 video stored", { reelId, generationId, bytes: body.length });
   } catch (e) {
-    console.error("[completeReelClip] could not store the clip", { generationId, error: e instanceof Error ? e.message : e });
+    console.error("[reel-clip] could not store the clip: failed and refunded", { reelId, generationId, error: e instanceof Error ? e.message : e });
     await failAndRefund(generationId, generation.org_id, CLIP_FAILED);
     return;
   }
@@ -74,5 +78,7 @@ export async function completeReelClip(
     modelUsed: generation.model_used,
     output: storedVideoUrl,
   });
+  logClip("8 kept as a version of the reel", { reelId, generationId, versionId: version.id });
   await settleFinishedVideo({ generation, input, storedVideoUrl, versionId: version.id });
+  logClip("9 done: the run is settled and charged", { reelId, generationId });
 }

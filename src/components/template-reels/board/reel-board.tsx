@@ -17,7 +17,8 @@ import { ShotRow } from "./shot-row";
 import { ShotSketch } from "./shot-sketch";
 
 /** One reel's rough board (board 3a): its header, then every shot with its sketch and words, or
- *  only the row of sketches when the details are hidden, then the Make it row once it is ready. */
+ *  only the row of sketches when the details are hidden, then the Make it section once it is ready
+ *  (locked while its clip is made). */
 export function ReelBoard({ reel, number, clientId, clientSlug, batchId, perSketch, avatars }: {
   reel: Reel;
   /** Its place on the page, from 1. */
@@ -117,8 +118,9 @@ export function ReelBoard({ reel, number, clientId, clientSlug, batchId, perSket
         </ol>
       )}
 
-      {reel.status === "ready" && !making && (
-        <MakeItRow reel={reel} clientId={clientId} batchId={batchId} avatars={avatars} mayGenerate={mayGenerate} />
+      {/* It stays while the clip is made, locked, its button saying so: nothing a person pressed disappears. */}
+      {reel.status === "ready" && (
+        <MakeItRow reel={reel} clientId={clientId} batchId={batchId} avatars={avatars} mayGenerate={mayGenerate} making={making} />
       )}
     </section>
   );

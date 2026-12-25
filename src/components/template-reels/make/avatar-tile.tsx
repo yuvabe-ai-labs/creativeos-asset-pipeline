@@ -14,7 +14,7 @@ import { COST_PENDING } from "./use-make-it";
  *  beside it the description it is made from, with the button that creates it and its cost. Until an
  *  avatar is set the picture is a dashed tile. The parent keys this by `description`, so the box
  *  starts again from the words of the avatar now on the tile. */
-export function AvatarTile({ avatar, mayGenerate, again, description, creating, onCreate }: {
+export function AvatarTile({ avatar, mayGenerate, again, description, creating, locked = false, onCreate }: {
   avatar: ClipAvatar | null;
   mayGenerate: boolean;
   /** The avatar on the tile is one this reel made: the button makes a new picture on it. */
@@ -22,6 +22,8 @@ export function AvatarTile({ avatar, mayGenerate, again, description, creating, 
   /** What the box starts with: the description the avatar was made from, else the reel's own. */
   description: string;
   creating: boolean;
+  /** A clip is being made with this avatar: it is not created again until that is over. */
+  locked?: boolean;
   onCreate: (description: string) => void;
 }) {
   const cost = useAvatarCredits();
@@ -52,14 +54,14 @@ export function AvatarTile({ avatar, mayGenerate, again, description, creating, 
             onChange={(e) => setText(e.target.value)}
             maxLength={AVATAR_DESCRIPTION_MAX}
             rows={6}
-            disabled={creating}
+            disabled={creating || locked}
             aria-label="Describe the avatar (optional)"
             placeholder="Describe the avatar (optional)"
             className="min-h-0 flex-1 px-2.5 py-2 text-xs leading-relaxed md:text-xs"
           />
         )}
         <GatedButton
-          allowed={mayGenerate} variant="outline" size="sm" disabled={creating || cost === null} disabledReason={cost === null ? COST_PENDING : null}
+          allowed={mayGenerate} variant="outline" size="sm" disabled={creating || locked || cost === null} disabledReason={cost === null ? COST_PENDING : null}
           triggerClassName="self-start" onClick={() => onCreate(text)}
         >
           {creating ? "Creating…" : again ? "Create again" : "Create avatar"}

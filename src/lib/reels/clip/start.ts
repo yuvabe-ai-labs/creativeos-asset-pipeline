@@ -15,7 +15,9 @@ import { avatarFits, SEEDANCE_NO_PHOTO, madeWithSeedream } from "./models";
 import { clipPrice } from "./price";
 import { clipPrompt } from "./prompt";
 import { ClipRefused } from "./refused";
+import { logClip } from "./log";
 import { clipReferences, clipRefusal, clipSeconds, needsAvatar } from "./request";
+import { sendablePictures } from "./sendable";
 
 export { ClipRefused } from "./refused";
 
@@ -23,7 +25,7 @@ export { ClipRefused } from "./refused";
 // before the run is recorded, so a refusal records and reserves nothing. Two presses at once are
 // decided by the database: only one running video run per reel (generations_one_reel_video_running).
 
-type Deps = { trigger?: typeof tasks.trigger };
+type Deps = { trigger?: typeof tasks.trigger; sendable?: typeof sendablePictures };
 
 export const CLIP_CANT_USE = "That can't be used.";
 
@@ -51,6 +53,7 @@ export async function startClip(args: {
 }, deps: Deps = {}): Promise<{ clipId: string }> {
   const trigger = deps.trigger ?? tasks.trigger;
   const { orgId, clientId, reelId, userId, userEmail, body } = args;
+  logClip("1 asked", { reelId, model: body.modelId, shape: body.shape, avatar: body.avatar?.kind ?? "none", unticked: body.skipped.length, mock: args.mock === true });
 
   const [found, catalog, brandAvatar, left] = await Promise.all([
     getReelForRun(reelId),
@@ -73,6 +76,7 @@ export async function startClip(args: {
   const seconds = clipSeconds(reel.shots);
   const priced = await clipPrice(body.modelId, { seconds, images: refs.urls.length, shape: body.shape }, catalog);
   if (priced instanceof ClipRefused) throw priced;
+  logClip("2 priced", { reelId, seconds, picturesSent: refs.urls.length, credits: priced.credits, creditsLeft: left });
 
   const refusal = clipRefusal({ reel, modelId: body.modelId, label: priced.label, limits: priced.limits, avatar, pictureCount: pictures.length, skipped });
   if (refusal) throw new ClipRefused(refusal, 409);
@@ -80,9 +84,15 @@ export async function startClip(args: {
   // clip. The reservation below stays the backstop for a press that races another spend.
   if (left !== null && priced.credits > left) throw new ClipRefused(creditLimitError("short").message, 402);
 
+  // Still nothing recorded: a picture that can't be made ready refuses the press, it never fails a run.
+  const sentUrls = await (deps.sendable ?? sendablePictures)(refs.urls, clientId);
+
   // A run that died without a word (past CLIP_STUCK_MS) is failed here and given back, so this press can start.
   const stale = await failStaleReelVideo(reelId);
-  if (stale) await refundReservation({ orgId: stale.orgId, generationId: stale.generationId });
+  if (stale) {
+    logClip("an older run that never finished was failed and refunded", { reelId, generationId: stale.generationId });
+    await refundReservation({ orgId: stale.orgId, generationId: stale.generationId });
+  }
 
   const sent = refs.avatarIndex === null ? refs.urls : refs.urls.slice(0, refs.avatarIndex);
   const prompt = clipPrompt({ modelId: body.modelId, reel, pictureCount: sent.length, avatarIndex: refs.avatarIndex });
@@ -92,25 +102,33 @@ export async function startClip(args: {
   try {
     const generation = await insertGeneration({
       reelId, orgId, clientId, userId, userEmail, type: "video", modelUsed: body.modelId, modelPriceId: priced.price.id,
-      paramsSnapshot: priced.params, inputsSnapshot: { prompt, referenceUrls: refs.urls, clip },
+      paramsSnapshot: priced.params, inputsSnapshot: { prompt, referenceUrls: sentUrls, clip },
     });
     generationId = generation.id;
+    logClip("3 recorded", { reelId, generationId });
   } catch (e) {
     // The unique index is the only guard against two presses: nothing has been reserved yet.
-    if (isReelVideoBusy(e)) throw new ClipRefused(CLIP_BUSY, 409);
+    if (isReelVideoBusy(e)) {
+      logClip("refused: a clip is already being made for this reel", { reelId });
+      throw new ClipRefused(CLIP_BUSY, 409);
+    }
     throw e;
   }
 
   try {
     const reservation = await reserveCredits(orgId, generationId, priced.credits);
     if (!reservation.ok) throw creditLimitError(reservation.reason);
-    await trigger("video-generate", {
-      generationId, modelId: body.modelId, prompt, referenceUrls: refs.urls, params: priced.params, mockMode: args.mock === true,
+    logClip("4 credits reserved", { reelId, generationId, credits: priced.credits });
+    const handle = await trigger("video-generate", {
+      generationId, modelId: body.modelId, prompt, referenceUrls: sentUrls, params: priced.params, mockMode: args.mock === true,
     });
+    // From here the background task makes the video; its result comes back to the video webhook,
+    // which logs steps 6 to 9. A public address is needed for that: it never arrives on localhost.
+    logClip("5 handed to the background task video-generate", { reelId, generationId, runId: (handle as { id?: string } | undefined)?.id ?? null });
     return { clipId: generationId };
   } catch (e) {
     // The failed run is the failed clip; whatever was reserved goes back (a refund is idempotent).
-    if (!(e instanceof CreditLimitError)) console.error("[reel-clip] could not start", { reelId, generationId, error: e });
+    console.error("[reel-clip] could not start: the run is failed and its credits given back", { reelId, generationId, error: e instanceof Error ? e.message : e });
     await failGeneration({ generationId, error: CLIP_FAILED }).catch(() => null);
     await refundReservation({ orgId, generationId }).catch(() => null);
     if (e instanceof CreditLimitError) throw new ClipRefused(e.message, 402);
