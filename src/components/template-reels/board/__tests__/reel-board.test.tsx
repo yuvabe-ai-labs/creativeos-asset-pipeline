@@ -89,14 +89,18 @@ describe("ReelBoard", () => {
     expect(text(render(board()))).toMatch(/Make it\s*·?\s*90\s*credits/);
     for (const status of ["writing", "drawing", "failed"] as const) expect(render(board({ status }))).not.toContain('aria-label="Make this reel"');
   });
-  it("while its clip is made: the header has only Making the clip, the row is gone and the words can't be changed", () => {
+  it("while its clip is made: the header links to the clip, the Make it section stays locked and says so, and the words can't be changed", () => {
     const making: ReelClip = { id: "run-1", status: "making", error: null, modelId: "seedance:seedance-2-5", shape: "9:16", seconds: 18,
       videoUrl: null, avatar: null, skipped: [], version: null, createdAt: "2026-12-22T10:00:00.000Z" };
     const markup = render(board({ clips: [making] }));
     const head = header(markup);
     expect(buttons(head)).toHaveLength(0);
     expect(head).toMatch(/<a[^>]*href="\/clients\/derm\/scripts\/template\/reels\/b1\/make#reel-55555555-5555-4555-8555-555555555555"[^>]*>Making the clip<\/a>/);
-    expect(markup).not.toContain('aria-label="Make this reel"');
+    // Nothing a person pressed disappears: the section stays, every choice off, the button saying what is happening.
+    const section = markup.slice(markup.indexOf('aria-label="Make this reel"'));
+    expect(section).toContain("Making the clip…");
+    expect(text(section)).not.toMatch(/Make it\s*·/);
+    expect(buttons(section).filter((b) => !b.includes('disabled=""'))).toEqual([]);
     expect(markup).not.toContain('title="Click to edit"');
     expect(buttons(markup).filter((b) => b.includes("Redraw") && !b.includes('disabled=""'))).toEqual([]);
   });

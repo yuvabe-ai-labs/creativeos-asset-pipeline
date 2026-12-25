@@ -1,6 +1,7 @@
 import * as z from "zod";
 import { apiError, apiOk, withClient, withTryCatch } from "@/lib/api/route-helpers";
 import { CLIP_MODEL_IDS, CLIP_SHAPES } from "@/lib/reels/clip/models";
+import { logClip } from "@/lib/reels/clip/log";
 import { ClipRefused, startClip } from "@/lib/reels/clip/start";
 
 type Ctx = { params: Promise<{ id: string; reelId: string }> };
@@ -37,7 +38,11 @@ export async function POST(req: Request, { params }: Ctx) {
         });
         return apiOk({ clipId }, 202);
       } catch (e) {
-        if (e instanceof ClipRefused) return apiError(e.message, e.status);
+        if (e instanceof ClipRefused) {
+          logClip("refused, nothing made", { reelId, status: e.status, reason: e.message });
+          return apiError(e.message, e.status);
+        }
+        console.error("[reel-clip] the press failed with an error", { reelId, error: e instanceof Error ? e.message : e });
         throw e;
       }
     }),

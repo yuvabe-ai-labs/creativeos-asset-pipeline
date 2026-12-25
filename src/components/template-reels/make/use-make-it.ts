@@ -11,6 +11,7 @@ import {
 } from "@/lib/reels/clip/models";
 import { descriptionOfReelAvatarPrompt, reelPersonDescription } from "@/lib/reels/clip/avatar-description";
 import { clipReferences, clipRefusal, clipSeconds, needsAvatar } from "@/lib/reels/clip/request";
+import { CLIP_FAILED } from "@/lib/reels/constants";
 import { latestClip } from "@/lib/reels/rules";
 import type { ClipAvatar, ClipShape, MakeClipBody, Reel } from "@/lib/reels/schema";
 import { refusalMessage } from "../refusal-message";
@@ -89,6 +90,8 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
     reel, modelId: choice.modelId, label: model.label, limits: model.limits, avatar, pictureCount: reel.pictures.length, skipped: choice.skipped,
   }) : null;
   const brandAvatars = brandAvatarChoices(list, choice.modelId);
+  const newest = latestClip(reel.clips);
+  const failedClip = newest?.status === "failed" ? newest : null;
 
   // The chosen avatar, when this reel made it: only such an avatar can be created again here. One the
   // brand made in the Avatars studio is used by other work, so it is only ever chosen.
@@ -159,6 +162,8 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
     makeReason: refusal ?? (cost === null ? COST_PENDING : null),
     make,
     making: makeClip.isPending,
+    /** Why the reel's newest clip failed, when it did: said on the board until another clip is started. */
+    lastFailure: failedClip ? failedClip.error ?? CLIP_FAILED : null,
     createAvatar,
     creatingAvatar: createReelAvatar.isPending,
     /** The avatar on the tile is one this reel made, so the button makes a new picture on it (Create
