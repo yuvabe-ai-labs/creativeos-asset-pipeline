@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 const estimate = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/scripts/visualise/panel-inputs", () => ({ estimatePanelCredits: estimate, panelReferenceCap: () => 5 }));
 
-import { boardsCovered, boardsCredits, NOT_ENOUGH, sketchCredits, sketchReferenceCount } from "../cost";
+import { boardsCovered, boardsCredits, NOT_ENOUGH, sketchCredits, sketchPictures, sketchReferenceCount } from "../cost";
 
 describe("what a board costs", () => {
   it("counts the product's pictures as references, up to the model's room for them", () => {
@@ -30,5 +30,20 @@ describe("what a board costs", () => {
   it("says how many boards to untick", () => {
     expect(NOT_ENOUGH(2, 3)).toBe("Your credits cover 2 of 3 boards. Untick 1 to go on.");
     expect(NOT_ENOUGH(0, 2)).toBe("You don't have the credits for a board.");
+  });
+});
+
+describe("what a board costs with the reel's avatar (D715)", () => {
+  it("counts the avatar as one more picture a sketch is drawn from", () => {
+    expect(sketchPictures(2, true)).toBe(3);
+    expect(sketchPictures(2, false)).toBe(2);
+  });
+  it("adds the avatar once for each board, and is unknown while its price is", () => {
+    expect(boardsCredits(12, [6, 6], 30)).toBe(204);
+    expect(boardsCredits(12, [6, 6], null)).toBeNull();
+  });
+  it("counts the avatar in what the credits must cover", () => {
+    expect(boardsCovered(203, 12, [6, 6], 30)).toBe(1);
+    expect(boardsCovered(204, 12, [6, 6], 30)).toBe(2);
   });
 });

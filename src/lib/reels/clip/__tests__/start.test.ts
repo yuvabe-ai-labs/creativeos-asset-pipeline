@@ -22,6 +22,7 @@ vi.mock("@/lib/db/credit-transactions", async () => {
 vi.mock("@/lib/storage", () => ({
   isOwnStoredUrl: (url: string) => url.startsWith("https://storage.googleapis.com/b/"),
   uploadProductPicture: vi.fn(),
+  isReelPersonUrl: (url: string, clientId: string, reelId: string) => url.startsWith(`https://storage.googleapis.com/b/clients/${clientId}/reels/${reelId}/person/`),
   isProductPictureUrl: (url: string, clientId: string) => url.startsWith(`https://storage.googleapis.com/b/clients/${clientId}/products/`),
 }));
 
@@ -161,6 +162,16 @@ describe("startClip", () => {
     expect(g.inputsSnapshot.referenceUrls).toEqual([P1, P2, upload]);
     expect(g.inputsSnapshot.clip.avatar).toEqual({ kind: "picture", url: upload });
     expect(g.paramsSnapshot).toMatchObject({ aspect_ratio: "16:9", duration: 18 });
+  });
+
+  it("takes the reel's own person on Seedance, as a picture; another reel's is refused", async () => {
+    const mine = `https://storage.googleapis.com/b/clients/${CLIENT}/reels/${REEL}/person/p.png`;
+    await start(body({ avatar: { kind: "picture", url: mine } }));
+    const g = m.insertGeneration.mock.calls[0][0];
+    expect(g.inputsSnapshot.referenceUrls).toEqual([P1, P2, mine]);
+    expect(g.inputsSnapshot.clip.avatar).toEqual({ kind: "picture", url: mine });
+    const theirs = `https://storage.googleapis.com/b/clients/${CLIENT}/reels/another/person/p.png`;
+    expect(await refusal(start(body({ avatar: { kind: "picture", url: theirs } })))).toMatchObject({ message: "That can't be used.", status: 400 });
   });
 
   it("a board longer than Seedance makes answers 409 with nothing recorded", async () => {

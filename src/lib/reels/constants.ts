@@ -6,6 +6,8 @@ import type { ClipStatus, ReelRow, ReelStatus, ShotTextKey } from "./schema";
 export const REEL_LIMITS = { ideas: 5, stories: 5, ticked: 3, perPage: 3, seconds: 20, storyChars: 300 } as const;
 /** A rough sketch is always upright; its model is fixed (D700). */
 export const REEL_SKETCH_ASPECT = "9:16";
+/** How a picture run made as a reel's person is marked (D715): the reel's person is the newest one. */
+export const REEL_PERSON_SLOT = "reel-person";
 export const SKETCH_RUNNING_TIMEOUT_MS = 600_000;
 export const SKETCH_TIMED_OUT = "This sketch took too long. Try again.";
 /** The board task's own limit (Cyril, 2026-12-22): a reel written or drawn for longer has stopped. */

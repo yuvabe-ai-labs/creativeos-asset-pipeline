@@ -19,7 +19,24 @@ clicked through: video only finishes on staging.
 **The decisions were renumbered at the merge.** `origin/staging` had taken D687–D695 for the
 multi-character dialogue work, so this branch's D687–D702 became **D696–D711** (each up by nine),
 everywhere but the comments of the applied migrations `0127` and `0128`, which still say D691,
-D692 and D702. Next ADR **D715** (check `origin/staging` first).
+D692 and D702. Next ADR **D716** (check `origin/staging` first).
+
+**Since the merge (2026-12-25 and 26), on Cyril's staging click-through:**
+- Make it no longer disappears on press: the section stays, locked, its button reading "Making the
+  clip…"; the newest failed clip's reason shows there. Every step of a press and of the result
+  coming back logs a `[reel-clip]` line (`src/lib/reels/clip/log.ts`), read in Vercel's runtime logs.
+- Seedance refuses avif ("invalid image format … mov,mp4"): a product picture in avif is sent as a
+  jpg copy (`src/lib/reels/clip/sendable.ts`). The first clip was made on staging after this.
+- The board shows the clip: the choices on the left, the clip on the right with Make it under it
+  (`make/clip-player.tsx`, shared with the clips page), and a link to the concept's own clip to
+  compare. The header keeps a "See the clip" link once a clip exists.
+- **The reel's avatar is one more picture of the reel, made before its board (D715).** See the ADR.
+  `src/lib/reels/clip/avatar.ts` (`makeReelPerson`), `Reel.person`, `reelPersons` in
+  `src/lib/db/generations.ts`, the step in `src/lib/reels/board/run.ts`, the reference in
+  `board/draw.ts` and `board/sketch-prompt.ts`, and the costs in `src/lib/reels/cost.ts`. No
+  migration. `Reel.madeAvatarIds` and creating a brand avatar from a reel are gone. The pictures
+  group has two tabs, Product pictures and Main character.
+- Not seen in a browser by Claude; `npm run build` not run (Cyril's dev server was in the folder).
 
 **Owed, all Cyril's decisions:**
 

@@ -106,7 +106,8 @@ describe("ReelBoard", () => {
     const section = markup.slice(markup.indexOf('aria-label="Make this reel"'));
     expect(section).toContain("Making the clip…");
     expect(text(section)).not.toMatch(/Make it\s*·/);
-    expect(buttons(section).filter((b) => !b.includes('disabled=""'))).toEqual([]);
+    // The two tabs only show what was sent: they stay usable, everything that changes a choice is off.
+    expect(buttons(section).filter((b) => !b.includes('role="tab"') && !b.includes('disabled=""'))).toEqual([]);
     expect(markup).not.toContain('title="Click to edit"');
     expect(buttons(markup).filter((b) => b.includes("Redraw") && !b.includes('disabled=""'))).toEqual([]);
   });

@@ -15,7 +15,6 @@ import { isReelLive } from "@/lib/reels/rules";
 import type { ClipShape, ClipStatus, MakeClipBody, Reel, ReelRow } from "@/lib/reels/schema";
 import { PANEL_MODEL_ID } from "@/lib/scripts/visualise/constants";
 import { useCreditSettings, useImageModels, useModelPrice, useVideoModels } from "./ai-models";
-import { avatarKeys } from "./avatars";
 import { pollWhileLive, retryDraftStatus } from "./template-drafts";
 
 // Reels from a template through TanStack Query (D300). The keys are built here and nowhere else.
@@ -167,16 +166,13 @@ export function useMakeClip(clientId: string, batchId: string) {
   });
 }
 
-/** Makes a brand avatar from a reel, or a new picture on one the reel made. The brand's avatar list
- *  is read again, and the page's reels with it: their cost and the avatars they made have changed. */
+/** Makes the reel's own picture of its person (Create avatar, Create again). The page's reels are
+ *  read again: the reel's person and its cost have changed. */
 export function useCreateReelAvatar(clientId: string, batchId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ reelId, ...body }: { reelId: string; avatarId?: string; description?: string }) => reelsService.createAvatar(clientId, reelId, body),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: reelKeys.batch(clientId, batchId) });
-      return queryClient.invalidateQueries({ queryKey: avatarKeys.list(clientId) });
-    },
+    mutationFn: ({ reelId, ...body }: { reelId: string; description?: string }) => reelsService.createAvatar(clientId, reelId, body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: reelKeys.batch(clientId, batchId) }),
   });
 }
 

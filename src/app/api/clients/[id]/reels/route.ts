@@ -5,10 +5,10 @@ import { availableCredits } from "@/lib/billing/available";
 import { getClientProduct } from "@/lib/db/products";
 import { countReelsInBatch, countReelsOfIdeas, listConceptsOfCategory, listReelRows } from "@/lib/db/reels";
 import { getTemplateCategoryOnly } from "@/lib/db/templates";
-import { sketchPrice } from "@/lib/reels/board/price";
+import { personPrice, sketchPrice } from "@/lib/reels/board/price";
 import { startReels } from "@/lib/reels/board/start";
 import { REEL_LIMITS } from "@/lib/reels/constants";
-import { boardsCovered, NOT_ENOUGH } from "@/lib/reels/cost";
+import { boardsCovered, NOT_ENOUGH, sketchPictures } from "@/lib/reels/cost";
 import { ideasFromPicks } from "@/lib/reels/ideas/status";
 import { conceptsForProduct } from "@/lib/reels/rules";
 
@@ -58,21 +58,24 @@ export async function POST(req: Request, { params }: Ctx) {
         countReelsOfIdeas(clientId, picks.map((p) => p.ideaId)),
       ]);
       if (!product) return apiError(NOT_FOUND, 404);
-      const [category, concepts, perSketch] = await Promise.all([
+      const [category, concepts, perPerson] = await Promise.all([
         getTemplateCategoryOnly(product.categoryId),
         listConceptsOfCategory(product.categoryId),
-        sketchPrice(product.pictures.length),
+        personPrice(),
       ]);
       const concept = category?.active ? conceptsForProduct(concepts, product.productType).find((c) => c.id === conceptId) : undefined;
       if (!concept) return apiError(NOT_FOUND, 404);
+      // A reel with a person on screen has its person's picture made first, and is drawn from it (D715).
+      const withPerson = concept.onScreen === "person";
+      const perSketch = await sketchPrice(sketchPictures(product.pictures.length, withPerson));
       if (!ideas) return apiError(IDEAS_GONE, 400);
       if (alreadyMade > 0) return apiError(ALREADY_STARTED, 409);
       const broken = ideas.find((i) => i.breaks);
       if (broken) return apiError(`"${broken.title}" can't be made: ${broken.breaks}`, 400);
       if (batchId && onPage === 0) return apiError(NOT_FOUND, 404);
       if (onPage + ideas.length > REEL_LIMITS.perPage) return apiError(PAGE_FULL, 400);
-      if (perSketch === null) return apiError(NO_PRICE_MESSAGE, 502);
-      const covered = boardsCovered(left, perSketch, ideas.map((i) => i.shots.length));
+      if (perSketch === null || (withPerson && perPerson === null)) return apiError(NO_PRICE_MESSAGE, 502);
+      const covered = boardsCovered(left, perSketch, ideas.map((i) => i.shots.length), withPerson ? perPerson ?? 0 : 0);
       if (covered < ideas.length) return apiError(NOT_ENOUGH(covered, ideas.length), 402);
 
       const started = await startReels({ orgId, clientId, userId: caller.userId, batchId: batchId ?? null, product, concept, ideas });

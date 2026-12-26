@@ -36,7 +36,7 @@ export async function POST(req: Request, { params }: Ctx) {
 
       const [found, left] = await Promise.all([getReelForRun(reelId), availableCredits(orgId)]);
       if (!found || found.reel.clientId !== clientId) return apiError("Not found", 404);
-      const { reel, pictures } = found;
+      const { reel } = found;
       // getReelForRun carries the reel's clips: a clip being made locks the board (D708).
       if (isReelBusy(reel)) return apiError(isReelLive(reel) ? REEL_BUSY : CLIP_BUSY, 409);
       const shot = shotId ? reel.shots.find((s) => s.id === shotId) : undefined;
@@ -44,7 +44,8 @@ export async function POST(req: Request, { params }: Ctx) {
       if (note && shot && shot.text.seconds === 0) return apiError(REEL_WRITING, 409);
 
       const count = shotId ? 1 : only ? reel.shots.filter((s) => s.sketch.status !== "ready").length : reel.shots.length;
-      const perSketch = await sketchPrice(pictures.length);
+      // The reel's count: its person's picture is one of the pictures a sketch is drawn from.
+      const perSketch = await sketchPrice(reel.pictureCount);
       if (perSketch === null) return apiError(NO_PRICE_MESSAGE, 502);
       if (left !== null && count * perSketch > left) return apiError(creditLimitError("short").message, 402);
 

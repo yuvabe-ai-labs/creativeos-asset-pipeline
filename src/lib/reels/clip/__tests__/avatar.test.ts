@@ -1,48 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const m = vi.hoisted(() => ({
-  getReelForRun: vi.fn(), createDraftAvatar: vi.fn(), getAvatar: vi.fn(), updateAvatar: vi.fn(), archiveAvatar: vi.fn(), runAvatarGeneration: vi.fn(),
-}));
+const m = vi.hoisted(() => ({ getReelForRun: vi.fn(), run: vi.fn() }));
 vi.mock("@/lib/db/reels", () => ({ getReelForRun: m.getReelForRun }));
-vi.mock("@/lib/db/avatars", () => ({ createDraftAvatar: m.createDraftAvatar, getAvatar: m.getAvatar, updateAvatar: m.updateAvatar, archiveAvatar: m.archiveAvatar }));
-vi.mock("@/lib/avatars/generate", () => ({ runAvatarGeneration: m.runAvatarGeneration }));
+vi.mock("@/lib/image-gen/billed-run", () => ({ runBilledImageGeneration: m.run }));
+vi.mock("@/lib/storage", () => ({ uploadReelPerson: vi.fn() }));
 
-import { AVATAR_FRAMING_CLAUSE, AVATAR_FRONT_ASPECT, AVATAR_STYLES, SEEDANCE_FACE_MODEL_ID } from "@/lib/avatars/constants";
-import { makeAvatar } from "@/lib/avatars/__tests__/fixtures";
+import { AVATAR_FRAMING_CLAUSE, AVATAR_FRONT_ASPECT, SEEDANCE_FACE_MODEL_ID } from "@/lib/avatars/constants";
 import { reel } from "../../__tests__/fixtures";
+import { REEL_PERSON_SLOT } from "../../constants";
 import { CreditLimitError } from "@/lib/db/credit-transactions";
-import { AVATAR_FAILED, AVATAR_NOT_SET, createReelAvatar, reelAvatarName } from "../avatar";
-import { descriptionOfReelAvatarPrompt, reelAvatarPrompt, reelAvatarPromptFor, reelPersonDescription } from "../avatar-description";
+import { AVATAR_FAILED, createReelAvatar } from "../avatar";
+import { reelAvatarPrompt, reelAvatarPromptFor, reelPersonDescription } from "../avatar-description";
 import { ClipRefused } from "../refused";
 
 const REEL = "55555555-5555-4555-8555-555555555555";
 const who = (value: string) => [{ key: "who", name: "Who", value }];
 const args = { orgId: "org-1", clientId: "client-1", reelId: REEL, userId: "u1", userEmail: "a@b.c" };
-const IMAGE_URL = "https://storage.googleapis.com/b/clients/client-1/avatars/a9/front/x.png";
-const generation = {
-  id: "g1", status: "succeeded", output_snapshot: IMAGE_URL, model_used: SEEDANCE_FACE_MODEL_ID, created_at: "2026-12-22T00:00:00Z",
-  inputs_snapshot: { slot: "front", prompt: "p", referenceUrls: [] }, meta: { width: 10, height: 20, sizeBytes: 5 },
-};
+const IMAGE_URL = "https://storage.googleapis.com/b/clients/client-1/reels/r/person/x.png";
+const theReel = () => reel({ id: REEL, clientId: "client-1", angle: who("A busy mother of two") });
 
 beforeEach(() => {
   vi.clearAllMocks();
-  m.getReelForRun.mockResolvedValue({ reel: reel({ id: REEL, clientId: "client-1", angle: who("A busy mother of two") }), orgId: "org-1", pictures: [], createdBy: "u0" });
-  m.createDraftAvatar.mockResolvedValue(makeAvatar({ id: "a9", clientId: "client-1", front: null, status: "draft", personType: null }));
-  m.runAvatarGeneration.mockResolvedValue({ generation, creditsCharged: 3 });
-  m.updateAvatar.mockImplementation(async (_c: string, _id: string, patch: object) => makeAvatar({ id: "a9", ...patch }));
-  m.archiveAvatar.mockResolvedValue(true);
-});
-
-describe("reelAvatarName", () => {
-  it("is the who answer, cut to 60 characters", () => {
-    expect(reelAvatarName({ title: "T", angle: who("A busy mother") })).toBe("A busy mother");
-    expect(reelAvatarName({ title: "T", angle: who("x".repeat(80)) })).toHaveLength(60);
-  });
-  it("falls back to the title", () => {
-    expect(reelAvatarName({ title: "Night shift", angle: [] })).toBe("Night shift");
-    expect(reelAvatarName({ title: "Night shift", angle: who("  ") })).toBe("Night shift");
-  });
+  m.getReelForRun.mockResolvedValue({ reel: theReel(), orgId: "org-1", pictures: [], createdBy: "u0" });
+  m.run.mockResolvedValue({ generation: { id: "g1", output_snapshot: IMAGE_URL }, creditsCharged: 3 });
 });
 
 describe("reelPersonDescription", () => {
@@ -87,107 +68,42 @@ describe("reelAvatarPrompt", () => {
   });
 });
 
-describe("descriptionOfReelAvatarPrompt", () => {
-  it("gives back the description a reel avatar's prompt was built from", () => {
-    const d = reelPersonDescription({ angle: who("People with dry skin"), shots: [] });
-    expect(descriptionOfReelAvatarPrompt(reelAvatarPromptFor(d))).toBe(d);
-    expect(descriptionOfReelAvatarPrompt(reelAvatarPromptFor("People with dry skin"))).toBe("People with dry skin");
-  });
-  it("reads back a prompt made before the dressed line was added", () => {
-    expect(descriptionOfReelAvatarPrompt(`People with dry skin ${AVATAR_STYLES[0].phrase} ${AVATAR_FRAMING_CLAUSE}`)).toBe("People with dry skin");
-  });
-  it("gives a prompt built another way whole", () => {
-    expect(descriptionOfReelAvatarPrompt("A studio prompt.")).toBe("A studio prompt.");
-  });
-});
-
 describe("createReelAvatar", () => {
-  it("makes one draft, one billed picture owned by avatar and reel, and sets it as the front", async () => {
-    const avatar = await createReelAvatar(args);
-    expect(m.createDraftAvatar).toHaveBeenCalledTimes(1);
-    expect(m.createDraftAvatar).toHaveBeenCalledWith({ clientId: "client-1", userId: "u1", name: "A busy mother of two" });
-    expect(m.runAvatarGeneration).toHaveBeenCalledTimes(1);
-    expect(m.runAvatarGeneration).toHaveBeenCalledWith(expect.objectContaining({
-      avatarId: "a9", reelId: REEL, slot: "front", modelId: SEEDANCE_FACE_MODEL_ID, aspect: AVATAR_FRONT_ASPECT,
-      referenceUrls: [], batchId: null, orgId: "org-1", clientId: "client-1",
-    }));
-    expect(avatar.front?.url).toBe(IMAGE_URL);
-    expect(m.updateAvatar).toHaveBeenCalledWith("client-1", "a9", expect.objectContaining({
-      front: expect.objectContaining({ url: IMAGE_URL }), personType: "generic", sheetStale: true,
-    }));
-    expect(m.archiveAvatar).not.toHaveBeenCalled();
+  it("makes one billed picture owned by the reel alone, marked as its person, and gives back the picture and its description", async () => {
+    const person = await createReelAvatar(args);
+    expect(m.run).toHaveBeenCalledTimes(1);
+    const sent = m.run.mock.calls[0][0];
+    // Owned by the reel only: it is not one of the brand's avatars, and nothing is added to Avatars.
+    expect(sent.owner).toEqual({ reelId: REEL });
+    expect(sent).toMatchObject({ orgId: "org-1", clientId: "client-1", userId: "u1", modelId: SEEDANCE_FACE_MODEL_ID, aspect: AVATAR_FRONT_ASPECT, referenceUrls: [] });
+    const description = reelPersonDescription(theReel());
+    expect(sent.prompt).toBe(reelAvatarPromptFor(description));
+    expect(sent.inputsSnapshot).toMatchObject({ slot: REEL_PERSON_SLOT, description });
+    expect(person).toEqual({ url: IMAGE_URL, description });
   });
-  it("archives the empty draft and says AVATAR_FAILED when the picture fails", async () => {
-    m.runAvatarGeneration.mockRejectedValue(new Error("provider down"));
+
+  it("sends the person's own description when one is given, and keeps it as the description", async () => {
+    const person = await createReelAvatar({ ...args, description: "  A man in his 50s with grey hair  " });
+    expect(m.run.mock.calls[0][0].prompt).toBe(reelAvatarPromptFor("A man in his 50s with grey hair"));
+    expect(person.description).toBe("A man in his 50s with grey hair");
+  });
+
+  it("says AVATAR_FAILED when the picture fails: the billed run has already refunded", async () => {
+    m.run.mockRejectedValue(new Error("provider down"));
     await expect(createReelAvatar(args)).rejects.toThrow(AVATAR_FAILED);
-    expect(m.archiveAvatar).toHaveBeenCalledWith("client-1", "a9");
   });
-  it("rethrows the credit limit as it is, after archiving the draft", async () => {
-    const limit = new CreditLimitError("You are out of credits.");
-    m.runAvatarGeneration.mockRejectedValue(limit);
+
+  it("rethrows the credit limit as it is", async () => {
+    const limit = new CreditLimitError("Not enough credits.");
+    m.run.mockRejectedValue(limit);
     await expect(createReelAvatar(args)).rejects.toBe(limit);
-    expect(m.archiveAvatar).toHaveBeenCalledWith("client-1", "a9");
-  });
-  it("keeps the avatar and says it was charged when setting the front throws", async () => {
-    m.updateAvatar.mockRejectedValue(new Error("db down"));
-    await expect(createReelAvatar(args)).rejects.toThrow(AVATAR_NOT_SET);
-    expect(m.archiveAvatar).not.toHaveBeenCalled();
-  });
-  it("keeps the avatar and says it was charged when setting the front finds no avatar", async () => {
-    m.updateAvatar.mockResolvedValue(null);
-    await expect(createReelAvatar(args)).rejects.toThrow(AVATAR_NOT_SET);
-    expect(m.archiveAvatar).not.toHaveBeenCalled();
-  });
-  it("is a 404 for a reel that is not this brand's, and makes nothing", async () => {
-    m.getReelForRun.mockResolvedValue({ reel: reel({ id: REEL, clientId: "other" }), orgId: "org-1", pictures: [], createdBy: null });
-    const e = await createReelAvatar(args).then(() => null, (err: unknown) => err);
-    expect(e).toBeInstanceOf(ClipRefused);
-    expect((e as ClipRefused).status).toBe(404);
-    expect(m.createDraftAvatar).not.toHaveBeenCalled();
-  });
-  it("sends the person's own description when one is given, else the reel's", async () => {
-    await createReelAvatar({ ...args, description: "  A woman in her 30s, green jumper  " });
-    expect(m.runAvatarGeneration.mock.calls[0][0].prompt).toBe(reelAvatarPromptFor("A woman in her 30s, green jumper"));
-    await createReelAvatar({ ...args, description: "   " });
-    const own = reel({ id: REEL, clientId: "client-1", angle: who("A busy mother of two") });
-    expect(m.runAvatarGeneration.mock.calls[1][0].prompt).toBe(reelAvatarPrompt(own));
   });
 
-  describe("create again", () => {
-    const made = makeAvatar({ id: "a7", clientId: "client-1" });
-    beforeEach(() => {
-      m.getReelForRun.mockResolvedValue({ reel: reel({ id: REEL, clientId: "client-1", madeAvatarIds: ["a7"] }), orgId: "org-1", pictures: [], createdBy: "u0" });
-      m.getAvatar.mockResolvedValue(made);
-    });
-    it("makes a new picture on the avatar this reel made, and no new avatar", async () => {
-      await createReelAvatar({ ...args, avatarId: "a7" });
-      expect(m.createDraftAvatar).not.toHaveBeenCalled();
-      expect(m.runAvatarGeneration).toHaveBeenCalledWith(expect.objectContaining({ avatarId: "a7", reelId: REEL }));
-      expect(m.updateAvatar).toHaveBeenCalledWith("client-1", "a7", expect.objectContaining({ front: expect.objectContaining({ url: IMAGE_URL }) }));
-    });
-    it("keeps the avatar, with the picture it had, when the new picture fails", async () => {
-      m.runAvatarGeneration.mockRejectedValue(new Error("provider down"));
-      await expect(createReelAvatar({ ...args, avatarId: "a7" })).rejects.toThrow(AVATAR_FAILED);
-      expect(m.archiveAvatar).not.toHaveBeenCalled();
-      expect(m.updateAvatar).not.toHaveBeenCalled();
-    });
-    it("refuses an avatar this reel did not make, without reading it or charging", async () => {
-      const e = await createReelAvatar({ ...args, avatarId: "a-studio" }).then(() => null, (err: unknown) => err);
-      expect(e).toBeInstanceOf(ClipRefused);
-      expect((e as ClipRefused).status).toBe(404);
-      expect(m.getAvatar).not.toHaveBeenCalled();
-      expect(m.runAvatarGeneration).not.toHaveBeenCalled();
-    });
-    it("refuses an archived avatar", async () => {
-      m.getAvatar.mockResolvedValue({ ...made, archivedAt: "2026-12-24T00:00:00Z" });
-      await expect(createReelAvatar({ ...args, avatarId: "a7" })).rejects.toBeInstanceOf(ClipRefused);
-      expect(m.runAvatarGeneration).not.toHaveBeenCalled();
-    });
-  });
-
-  it("is a 404 for a reel that is not found", async () => {
+  it("is a 404 for a reel that is not found or not this brand's, and makes nothing", async () => {
     m.getReelForRun.mockResolvedValue(null);
     await expect(createReelAvatar(args)).rejects.toBeInstanceOf(ClipRefused);
-    expect(m.createDraftAvatar).not.toHaveBeenCalled();
+    m.getReelForRun.mockResolvedValue({ reel: reel({ id: REEL, clientId: "client-2" }), orgId: "org-1", pictures: [], createdBy: "u0" });
+    await expect(createReelAvatar(args)).rejects.toMatchObject({ status: 404 });
+    expect(m.run).not.toHaveBeenCalled();
   });
 });

@@ -7,7 +7,7 @@ import type { GenerationRow as ImpersonationGenerationRow } from "@/lib/auth/imp
 import { isUuid } from "@/lib/avatars/utils";
 import { AVATAR_VOICE_PREVIEW_SLOT } from "@/lib/avatars/constants";
 import { IMAGE_RUN_MAX_AGE_MS } from "@/lib/image-gen/constants";
-import { CLIP_STOPPED, CLIP_STUCK_MS } from "@/lib/reels/constants";
+import { CLIP_STOPPED, CLIP_STUCK_MS, REEL_PERSON_SLOT } from "@/lib/reels/constants";
 
 // Real settled credits per version, keyed by version_id — for the node focus views' usage
 // popovers, which used to recompute an estimate client-side from paramsUsed.tokensUsed. That
@@ -502,23 +502,25 @@ export async function latestReelVideoRuns(reelIds: string[]): Promise<Map<string
   return runs;
 }
 
-/** The brand avatars created from each reel: the avatars of its settled picture runs (a run made by
- *  Create avatar carries the avatar and the reel). One read for a page of reels. */
-export async function reelMadeAvatarIds(reelIds: string[]): Promise<Map<string, string[]>> {
-  const made = new Map<string, string[]>();
-  if (reelIds.length === 0) return made;
+/** Each reel's own person picture (D715): the newest settled picture run made for it as its person,
+ *  with the description it was made from. One read for a page of reels. */
+export async function reelPersons(reelIds: string[]): Promise<Map<string, { url: string; description: string }>> {
+  const found = new Map<string, { url: string; description: string }>();
+  if (reelIds.length === 0) return found;
   const { data, error } = await createServerSupabase()
     .from("generations")
-    .select("reel_id, avatar_id")
+    .select("reel_id, output_snapshot, description:inputs_snapshot->>description")
     .in("reel_id", reelIds)
-    .not("avatar_id", "is", null)
-    .eq("status", "succeeded");
+    .eq("type", "image")
+    .eq("status", "succeeded")
+    .eq("inputs_snapshot->>slot", REEL_PERSON_SLOT)
+    .order("created_at", { ascending: true });
   if (error) throw error;
-  for (const row of (data ?? []) as { reel_id: string; avatar_id: string }[]) {
-    const ids = made.get(row.reel_id) ?? [];
-    if (!ids.includes(row.avatar_id)) made.set(row.reel_id, [...ids, row.avatar_id]);
+  // Oldest first, so the newest is the one left standing.
+  for (const row of (data ?? []) as unknown as { reel_id: string; output_snapshot: string | null; description: string | null }[]) {
+    if (row.output_snapshot) found.set(row.reel_id, { url: row.output_snapshot, description: row.description ?? "" });
   }
-  return made;
+  return found;
 }
 
 /** True when the insert failed on `generations_one_reel_video_running`: a clip is already being made for the reel. */

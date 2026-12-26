@@ -1,14 +1,15 @@
 import { BEAT_LABELS, type BeatLabel, type OnScreen, type Sound } from "@/lib/templates/schema";
 import { REEL_STOPPED, SKETCH_TIMED_OUT } from "./constants";
+import { sketchPictures } from "./cost";
 import { reelStatusNow, sketchStatusNow } from "./rules";
-import type { AngleAnswer, ReelClip, Reel, ReelRow, ReelShot, ReelStatus, ShotText, SketchStatus } from "./schema";
+import type { AngleAnswer, ReelClip, Reel, ReelPerson, ReelRow, ReelShot, ReelStatus, ShotText, SketchStatus } from "./schema";
 
 // template_reels / template_reel_shots rows (migration 0127) to the app's types. jsonb is read
 // loosely: a value that is not the expected shape becomes empty, never a crash on the board.
 
 /** A reel as a line of a list: no pictures, no shots. */
 export const REEL_ROW_COLUMNS = "id, client_id, batch_id, product_id, product_name, concept_name, on_screen, sound, idea, status, error, created_by, created_at, updated_at";
-export const REEL_COLUMNS = `${REEL_ROW_COLUMNS}, org_id, pictures`;
+export const REEL_COLUMNS = `${REEL_ROW_COLUMNS}, org_id, pictures, concept_id`;
 export const SHOT_COLUMNS = "id, reel_id, position, details, sketch_status, sketch_url, sketch_error, sketch_started_at";
 
 type Row = Record<string, unknown>;
@@ -55,14 +56,14 @@ function pictureUrls(v: unknown): string[] {
   return (Array.isArray(v) ? v : []).flatMap((p) => (isObj(p) && typeof p.url === "string" ? [p.url] : []));
 }
 
-export function toReel(row: Row, shots: Row[], credits: number, now: number, clips: ReelClip[] = [], madeAvatarIds: string[] = []): Reel {
+export function toReel(row: Row, shots: Row[], credits: number, now: number, clips: ReelClip[] = [], person: ReelPerson | null = null, conceptClipUrl: string | null = null): Reel {
   const idea = isObj(row.idea) ? row.idea : {};
   return {
     id: str(row.id), clientId: str(row.client_id), batchId: str(row.batch_id), productId: str(row.product_id),
-    productName: str(row.product_name), conceptName: str(row.concept_name), onScreen: row.on_screen as OnScreen, sound: row.sound as Sound,
+    productName: str(row.product_name), conceptName: str(row.concept_name), conceptClipUrl, onScreen: row.on_screen as OnScreen, sound: row.sound as Sound,
     title: str(idea.title), angle: toAngle(idea.angle), place: str(idea.place), story: orNull(idea.story),
-    ...stateNow(row, now), credits, pictureCount: Array.isArray(row.pictures) ? row.pictures.length : 0,
-    clips, pictures: pictureUrls(row.pictures), madeAvatarIds,
+    ...stateNow(row, now), credits, pictureCount: sketchPictures(Array.isArray(row.pictures) ? row.pictures.length : 0, person !== null),
+    clips, pictures: pictureUrls(row.pictures), person,
     shots: shots.map((s) => toReelShot(s, now)).sort((a, b) => a.position - b.position),
   };
 }

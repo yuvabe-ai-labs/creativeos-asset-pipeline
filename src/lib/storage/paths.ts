@@ -381,6 +381,19 @@ export function pathForReelSketch(args: { clientId: string; reelId: string; shot
   return `clients/${args.clientId}/reels/${args.reelId}/sketches/${args.shotId}/${name}`;
 }
 
+/** D715 — the picture of the person in a reel: one more picture the reel is drawn and made from,
+ *  kept with the reel. Every one gets its own name, so creating again never overwrites the one in use. */
+export function pathForReelPerson(args: { clientId: string; reelId: string; ext: string }): string {
+  const name = buildStoredName(undefined, { slug: "person", ext: args.ext });
+  return `clients/${args.clientId}/reels/${args.reelId}/person/${name}`;
+}
+
+/** True when `path` is a person picture stored for this reel. */
+export function isReelPersonPath(path: string, clientId: string, reelId: string): boolean {
+  const prefix = `clients/${clientId}/reels/${reelId}/person/`;
+  return path.startsWith(prefix) && !path.includes("..") && !path.slice(prefix.length).includes("/");
+}
+
 /** D711 — a reel's finished clip, named by the run that made it: a repeated delivery of the same
  *  run writes the same file again rather than a second one. */
 export function pathForReelClip(args: { clientId: string; reelId: string; generationId: string; ext: string }): string {

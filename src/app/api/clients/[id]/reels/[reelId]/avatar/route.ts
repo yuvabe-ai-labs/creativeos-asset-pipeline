@@ -8,11 +8,11 @@ import { ClipRefused } from "@/lib/reels/clip/refused";
 
 type Ctx = { params: Promise<{ id: string; reelId: string }> };
 
-// POST /api/clients/:id/reels/:reelId/avatar → 201 { avatar }
-// Create avatar (D706): one brand avatar from the reel, one paid picture, charged to the reel.
-// Body, both optional: `description` (the person, in the person's own words; else the reel's own)
-// and `avatarId` (Create again: a new picture on an avatar this reel made).
-const Body = z.object({ avatarId: z.uuid().optional(), description: z.string().max(AVATAR_DESCRIPTION_MAX).optional() });
+// POST /api/clients/:id/reels/:reelId/avatar → 201 { person }
+// Create avatar and Create again (D715): one paid picture of the reel's person, charged to the reel
+// and kept with it. The newest is the reel's. Body, optional: `description` (the person, in the
+// person's own words; else the reel's own).
+const Body = z.object({ description: z.string().max(AVATAR_DESCRIPTION_MAX).optional() });
 export async function POST(req: Request, { params }: Ctx) {
   return withClient(req, params, { need: "generate" }, (clientId, _client, caller, orgId) =>
     withTryCatch(AVATAR_FAILED, async () => {
@@ -21,8 +21,8 @@ export async function POST(req: Request, { params }: Ctx) {
       const body = Body.safeParse(await req.json().catch(() => ({})));
       if (!body.success) return apiError("That description is too long.", 400);
       try {
-        const avatar = await createReelAvatar({ orgId, clientId, reelId, userId: caller.userId, userEmail: caller.email, ...body.data });
-        return apiOk({ avatar }, 201);
+        const person = await createReelAvatar({ orgId, clientId, reelId, userId: caller.userId, userEmail: caller.email, ...body.data });
+        return apiOk({ person }, 201);
       } catch (e) {
         if (e instanceof ClipRefused) return apiError(e.message, e.status);
         if (e instanceof CreditLimitError) return apiError(e.message, 402);

@@ -8,7 +8,7 @@ import { getAvatar } from "@/lib/db/avatars";
 import { CreditLimitError, refundReservation, reserveCredits } from "@/lib/db/credit-transactions";
 import { failGeneration, failStaleReelVideo, insertGeneration, isReelVideoBusy } from "@/lib/db/generations";
 import { getReelForRun } from "@/lib/db/reels";
-import { isProductPictureUrl } from "@/lib/storage";
+import { isProductPictureUrl, isReelPersonUrl } from "@/lib/storage";
 import { CLIP_BUSY, CLIP_FAILED } from "../constants";
 import type { ClipAvatar, ClipRecord, MakeClipBody } from "../schema";
 import { avatarFits, SEEDANCE_NO_PHOTO, madeWithSeedream } from "./models";
@@ -29,10 +29,11 @@ type Deps = { trigger?: typeof tasks.trigger; sendable?: typeof sendablePictures
 
 export const CLIP_CANT_USE = "That can't be used.";
 
-/** The avatar the browser named, as the server finds it: a brand avatar's own front, or a picture
- *  that is the reel's or was uploaded under this brand's product pictures. */
+/** The avatar the browser named, as the server finds it: a brand avatar's own front, the reel's own
+ *  person (any picture made as this reel's person, so a clip can be tried again with an earlier
+ *  one), or a picture that is the reel's or was uploaded under this brand's product pictures. */
 function resolveAvatar(
-  sent: MakeClipBody["avatar"], found: Avatar | null, pictures: readonly string[], clientId: string,
+  sent: MakeClipBody["avatar"], found: Avatar | null, pictures: readonly string[], clientId: string, reelId: string,
 ): { avatar: ClipAvatar | null; madeWithSeedream: boolean } {
   if (!sent) return { avatar: null, madeWithSeedream: false };
   if (sent.kind === "avatar") {
@@ -43,6 +44,8 @@ function resolveAvatar(
       madeWithSeedream: madeWithSeedream(source),
     };
   }
+  // The reel's person is made on the Seedream model, by this app, so Seedance takes it.
+  if (isReelPersonUrl(sent.url, clientId, reelId)) return { avatar: { kind: "picture", url: sent.url }, madeWithSeedream: true };
   if (!pictures.includes(sent.url) && !isProductPictureUrl(sent.url, clientId)) throw new ClipRefused(CLIP_CANT_USE, 400);
   return { avatar: { kind: "picture", url: sent.url }, madeWithSeedream: false };
 }
@@ -65,10 +68,10 @@ export async function startClip(args: {
   const { reel } = found;
   const pictures = reel.pictures;
 
-  const resolved = resolveAvatar(body.avatar, brandAvatar, pictures, clientId);
+  const resolved = resolveAvatar(body.avatar, brandAvatar, pictures, clientId, reelId);
   // Only a person on screen has an avatar (D706): one sent for hands or nothing on screen is not used.
   const avatar = needsAvatar(reel.onScreen) ? resolved.avatar : null;
-  if (avatar && !avatarFits(body.modelId, avatar, resolved.madeWithSeedream)) throw new ClipRefused(SEEDANCE_NO_PHOTO, 400);
+  if (avatar && !avatarFits(body.modelId, resolved.madeWithSeedream)) throw new ClipRefused(SEEDANCE_NO_PHOTO, 400);
   // Only the reel's own pictures can be left out; anything else the browser sent is dropped.
   const skipped = [...new Set(body.skipped)].filter((u) => pictures.includes(u));
 

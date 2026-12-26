@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CLIP_STATE_LABEL } from "@/lib/reels/constants";
 import type { ClipShape } from "@/lib/reels/schema";
@@ -11,12 +11,14 @@ import type { ClipView } from "./use-clip-view";
 /** A reel's clip on screen, the same on the clips page and on the board: the video with its
  *  versions to step through, a dark frame while it is made, a dashed one when there is none yet.
  *  It holds no state: its parent keeps the version viewed. */
-export function ClipPlayer({ view, onView, emptyShape = "9:16", className }: {
+export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl = null, className }: {
   view: ClipView;
   /** Steps to another version. */
   onView: (id: string | null) => void;
   /** The frame's shape while the reel has no clip. */
   emptyShape?: ClipShape;
+  /** The concept's own example clip: linked under the reel's clip, to compare the two. */
+  conceptClipUrl?: string | null;
   className?: string;
 }) {
   const { state, shown, newest, ready } = view;
@@ -55,6 +57,12 @@ export function ClipPlayer({ view, onView, emptyShape = "9:16", className }: {
             <ChevronRight strokeWidth={1.5} />
           </Button>
         </div>
+      )}
+      {conceptClipUrl && (
+        <Button variant="link" size="sm" className="self-center" nativeButton={false} render={<a href={conceptClipUrl} target="_blank" rel="noreferrer" />}>
+          Watch the original concept
+          <ExternalLink strokeWidth={1.5} aria-hidden />
+        </Button>
       )}
     </div>
   );

@@ -9,7 +9,7 @@ import { pictureProblem } from "@/lib/products/read/view";
 import {
   CLIP_DEFAULT_MODEL, CLIP_DEFAULT_SHAPE, CLIP_SHAPES, avatarFits, isClipModel, madeWithSeedream, takesPhoto, type ClipModelId,
 } from "@/lib/reels/clip/models";
-import { descriptionOfReelAvatarPrompt, reelPersonDescription } from "@/lib/reels/clip/avatar-description";
+import { reelPersonDescription } from "@/lib/reels/clip/avatar-description";
 import { clipReferences, clipRefusal, clipSeconds, needsAvatar } from "@/lib/reels/clip/request";
 import { CLIP_FAILED } from "@/lib/reels/constants";
 import { latestClip } from "@/lib/reels/rules";
@@ -28,11 +28,14 @@ export const COST_PENDING = "Working out the cost…";
 const usable = (a: Avatar): a is Avatar & { front: NonNullable<Avatar["front"]> } => a.front !== null && a.archivedAt === null;
 
 /** What the row starts from: the reel's newest clip when it has one (Make it again, Try again), else
- *  the defaults. Pictures no longer the reel's are no longer unticked; once the brand's avatars are
+ *  the defaults, with the reel's own person as the avatar when it has one (D715). Pictures no longer the reel's are no longer unticked; once the brand's avatars are
  *  known (`avatars`), a brand avatar no longer among them is dropped. */
-export function initialChoice(reel: Pick<Reel, "clips" | "pictures">, avatars?: readonly Avatar[]): MakeChoice {
+export function initialChoice(reel: Pick<Reel, "clips" | "pictures"> & { person?: Reel["person"] }, avatars?: readonly Avatar[]): MakeChoice {
   const clip = latestClip(reel.clips);
-  if (!clip) return { modelId: CLIP_DEFAULT_MODEL, shape: CLIP_DEFAULT_SHAPE, avatar: null, skipped: [] };
+  if (!clip) {
+    const avatar: ClipAvatar | null = reel.person ? { kind: "picture", url: reel.person.url } : null;
+    return { modelId: CLIP_DEFAULT_MODEL, shape: CLIP_DEFAULT_SHAPE, avatar, skipped: [] };
+  }
   const { avatar } = clip;
   const gone = avatar?.kind === "avatar" && avatars !== undefined && !avatars.some((a) => a.id === avatar.avatarId && usable(a));
   return {
@@ -45,14 +48,14 @@ export function initialChoice(reel: Pick<Reel, "clips" | "pictures">, avatars?: 
 
 /** Another model: the avatar stays when it can go to that model, else it is cleared. */
 export function withModel(choice: MakeChoice, modelId: ClipModelId, madeWithSeedream: boolean): MakeChoice {
-  const avatar = choice.avatar && avatarFits(modelId, choice.avatar, madeWithSeedream) ? choice.avatar : null;
+  const avatar = choice.avatar && avatarFits(modelId, madeWithSeedream) ? choice.avatar : null;
   return { ...choice, modelId, avatar };
 }
 
 /** Another avatar: set only when it can go to the chosen model, else the choice is left as it is
  *  (a photo that lands after the model was switched to Seedance is not taken). */
 export function withAvatar(choice: MakeChoice, avatar: ClipAvatar, madeWithSeedream: boolean): MakeChoice {
-  return avatarFits(choice.modelId, avatar, madeWithSeedream) ? { ...choice, avatar } : choice;
+  return avatarFits(choice.modelId, madeWithSeedream) ? { ...choice, avatar } : choice;
 }
 
 /** The brand's avatars that can be picked: usable ones, and on Seedance only those made with Seedream. */
@@ -73,13 +76,16 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
   const models = useClipModels();
   const makeClip = useMakeClip(clientId, batchId);
   const createReelAvatar = useCreateReelAvatar(clientId, batchId);
-  // Avatars created here since the page was read: the reel's own list catches up on its next read.
-  const [justMade, setJustMade] = useState<string[]>([]);
+  // The reel's person as created here since the page was read: the reel catches up on its next read.
+  const [justMade, setJustMade] = useState<{ url: string; description: string }[]>([]);
   const uploadPicture = useUploadProductPicture(clientId);
   const list = avatars ?? [];
 
-  const isSeedream = (avatar: ClipAvatar | null) =>
-    avatar?.kind === "avatar" && list.some((a) => a.id === avatar.avatarId && a.front !== null && madeWithSeedream(a.front.source));
+  // The reel's own person is made on the Seedream model, so it goes to Seedance; a photo never does.
+  const isOwnPerson = (url: string) => reel.person?.url === url || justMade.some((p) => p.url === url);
+  const isSeedream = (avatar: ClipAvatar | null) => avatar?.kind === "picture"
+    ? isOwnPerson(avatar.url)
+    : avatar?.kind === "avatar" && list.some((a) => a.id === avatar.avatarId && a.front !== null && madeWithSeedream(a.front.source));
   const model = models.find((m) => m.id === choice.modelId) ?? null;
   // Only a person on screen has an avatar part (D706).
   const hasAvatarPart = needsAvatar(reel.onScreen);
@@ -93,11 +99,8 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
   const newest = latestClip(reel.clips);
   const failedClip = newest?.status === "failed" ? newest : null;
 
-  // The chosen avatar, when this reel made it: only such an avatar can be created again here. One the
-  // brand made in the Avatars studio is used by other work, so it is only ever chosen.
-  const made = avatar?.kind === "avatar" && (reel.madeAvatarIds.includes(avatar.avatarId) || justMade.includes(avatar.avatarId))
-    ? list.find((a) => a.id === avatar.avatarId) ?? null : null;
-  const madeFrom = made?.front?.source.kind === "generated" ? descriptionOfReelAvatarPrompt(made.front.source.prompt) : null;
+  // The reel's person now: the one just created here, else the one the page read.
+  const person = justMade[justMade.length - 1] ?? reel.person;
 
   // Every way an avatar is set goes through withAvatar, checked against the model chosen when it lands.
   const setAvatar = (next: ClipAvatar, seedream: boolean) => setChoice((c) => withAvatar(c, next, seedream));
@@ -110,13 +113,12 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
     );
   }
 
-  /** Creates the avatar, or a new picture on the one this reel made, from the words in the box. */
+  /** Creates the reel's person from the words in the box. Each press makes a new picture; the newest is the reel's. */
   function createAvatar(description: string) {
-    createReelAvatar.mutate({ reelId: reel.id, avatarId: made?.id, description: description.trim() || undefined }, {
-      // Made on the Seedance-safe model, so it fits every model.
-      onSuccess: ({ avatar: next }) => {
-        setJustMade((ids) => (ids.includes(next.id) ? ids : [...ids, next.id]));
-        if (next.front) setAvatar({ kind: "avatar", avatarId: next.id, url: next.front.url }, madeWithSeedream(next.front.source));
+    createReelAvatar.mutate({ reelId: reel.id, description: description.trim() || undefined }, {
+      onSuccess: ({ person: next }) => {
+        setJustMade((made) => [...made, next]);
+        setAvatar({ kind: "picture", url: next.url }, true);
       },
       onError: (e) => toast.error(refusalMessage(e)),
     });
@@ -148,8 +150,12 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
     shapeOptions: CLIP_SHAPES.map((s) => ({ value: s.id as ClipShape, label: s.label, available: offered?.includes(s.id) ?? true })),
     isSent: (url: string) => !choice.skipped.includes(url),
     chosenPicture: avatar?.kind === "picture" ? avatar.url : null,
+    /** The reel's own person, to choose again after another avatar was picked; null when it has none. */
+    person,
+    personChosen: avatar?.kind === "picture" && person !== null && avatar.url === person.url,
+    pickPerson: () => { if (person) setAvatar({ kind: "picture", url: person.url }, true); },
     chosenBrandAvatar: avatar?.kind === "avatar" ? avatar.avatarId : null,
-    pickPicture: (url: string) => setAvatar({ kind: "picture", url }, false),
+    pickPicture: (url: string) => setAvatar({ kind: "picture", url }, isOwnPerson(url)),
     pickBrandAvatar: (id: string) => {
       const picked = brandAvatars.find((a) => a.id === id);
       if (picked) setAvatar({ kind: "avatar", avatarId: picked.id, url: picked.url }, isSeedream({ kind: "avatar", avatarId: picked.id, url: picked.url }));
@@ -166,11 +172,10 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
     lastFailure: failedClip ? failedClip.error ?? CLIP_FAILED : null,
     createAvatar,
     creatingAvatar: createReelAvatar.isPending,
-    /** The avatar on the tile is one this reel made, so the button makes a new picture on it (Create
-     *  again). With any other avatar, or none, the button creates a new avatar. */
-    createsAgain: made !== null,
-    /** What the box starts with: the description the avatar was made from, else the reel's own. */
-    avatarDescription: madeFrom ?? reelPersonDescription(reel),
+    /** The reel has a person already, so the button makes another (Create again). */
+    createsAgain: person !== null,
+    /** What the box starts with: the description the reel's person was made from, else the reel's own. */
+    avatarDescription: person?.description || reelPersonDescription(reel),
     upload,
     uploading: uploadPicture.isPending,
   };

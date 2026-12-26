@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { ThreadStatusLines } from "@/components/journey/thread-status-lines";
 import { GatedButton } from "@/components/permissions/gated-button";
 import { useCan } from "@/components/permissions/use-can";
-import { useSketchCredits, useStartReels } from "@/hooks/queries/reels";
+import { useAvatarCredits, useSketchCredits, useStartReels } from "@/hooks/queries/reels";
 import { templatePath } from "@/lib/products/constants";
 import type { ClientProduct } from "@/lib/products/schema";
 import { REEL_LIMITS, reelsPath } from "@/lib/reels/constants";
-import { boardsCredits } from "@/lib/reels/cost";
+import { boardsCredits, sketchPictures } from "@/lib/reels/cost";
 import { canTick, ideaRoom } from "@/lib/reels/rules";
 import type { TemplateCategory, TemplateConcept } from "@/lib/templates/schema";
 import { ReelCostLine } from "../reel-cost-line";
@@ -38,12 +38,16 @@ export function ConceptIdeas({ clientId, clientSlug, product, category, concepts
   const api = useIdeas({ clientId, productId: product.id });
   const start = useStartReels(clientId);
   const mayGenerate = useCan("generate", clientId);
-  const perSketch = useSketchCredits(product.pictures.length);
+  // A concept with a person on screen has the reel's avatar made first, and is drawn from it (D715):
+  // one more picture in every sketch, and the avatar's own cost once for each reel.
+  const withPerson = concepts.find((c) => c.id === api.conceptId)?.onScreen === "person";
+  const perSketch = useSketchCredits(sketchPictures(product.pictures.length, withPerson));
+  const perPerson = useAvatarCredits();
 
   const room = ideaRoom(product.details, category.fields);
   const productPage = templatePath(clientSlug, product.id);
   const count = api.ticked.length;
-  const next = count > 0 ? boardsCredits(perSketch, api.ticked.map((i) => i.shots.length)) : null;
+  const next = count > 0 ? boardsCredits(perSketch, api.ticked.map((i) => i.shots.length), withPerson ? perPerson : 0) : null;
 
   function goOn() {
     if (!api.conceptId || count === 0) return;

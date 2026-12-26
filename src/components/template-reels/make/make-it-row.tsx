@@ -5,6 +5,8 @@ import { Loader2 } from "lucide-react";
 import { AvatarCreditCost } from "@/components/avatars/avatar-credit-cost";
 import { EditorChoiceToggle } from "@/components/editor/editor-choice-toggle";
 import { GatedButton } from "@/components/permissions/gated-button";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Avatar } from "@/lib/avatars/schema";
 import { SEEDANCE_NO_PHOTO } from "@/lib/reels/clip/models";
 import type { Reel } from "@/lib/reels/schema";
@@ -19,14 +21,15 @@ import { useMakeIt } from "./use-make-it";
 const field = "flex flex-col gap-1.5";
 const fieldLabel = "text-xs font-semibold text-muted-foreground";
 
-/** Under a ready board: what the clip is made with, then Make it, pressed once. The same three titled
- *  groups on every video model, in two rows sized to what they hold (stacked on a narrow screen):
- *  - the video model and the shape, beside the product pictures to send;
- *  - the avatar, full width: its picture and the description it is created from, and beside them the
- *    other ways to set it (one of the brand's avatars; on the models that take a photo, also one of
- *    the product's pictures or an upload). A reel with nobody on screen has no avatar group.
- *  Beside them, on the right (under them on a narrow screen), the clip itself: empty until one is
- *  made, then the video with its versions, the same player as the clips page; Make it sits under it.
+/** Under a ready board: what the clip is made with, then Make it, pressed once. The same on every
+ *  video model. On the left (stacked on a narrow screen):
+ *  - the video model and the shape;
+ *  - the pictures the clip is made from, in two tabs: the product's pictures to send, and the main
+ *    character: the reel's avatar with the description it is created from, and beside it the other
+ *    ways to set it (one of the brand's avatars; on the models that take a photo, also one of the
+ *    product's pictures or an upload). A reel with nobody on screen has the product's pictures only.
+ *  On the right (under them on a narrow screen), the clip itself: empty until one is made, then the
+ *  video with its versions, the same player as the clips page; Make it sits under it.
  *  While the clip is made the section stays as it was sent, locked, and the button says so. */
 export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, making = false }: {
   reel: Reel;
@@ -43,6 +46,16 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
   const locked = making || m.making;
   const pictures = reel.pictures.map((url, i) => ({ key: url, url, n: i + 1 }));
   const hasOthers = m.takesPhoto || m.brandAvatars.length > 0;
+  const productPictures = (
+    <PictureChoices
+      note={m.takesPhoto ? "Untick any picture the clip should not be made from." : `${SEEDANCE_NO_PHOTO} Untick any picture that shows a person.`}
+      kind="tick"
+      pictures={pictures.map((p) => ({ ...p, name: `Send picture ${p.n}` }))}
+      isOn={m.isSent}
+      onPress={m.toggleSkipped}
+      disabled={locked}
+    />
+  );
   // The version viewed, kept with the clip it was chosen under: a new clip shows the newest again.
   const newestId = reel.clips[reel.clips.length - 1]?.id ?? null;
   const [viewed, setViewed] = useState<{ under: string | null; id: string | null }>({ under: newestId, id: null });
@@ -66,55 +79,61 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
           </div>
         </ChoiceGroup>
 
-        <ChoiceGroup title="Select product pictures">
-          <PictureChoices
-            note={m.takesPhoto ? "Untick any picture the clip should not be made from." : `${SEEDANCE_NO_PHOTO} Untick any picture that shows a person.`}
-            kind="tick"
-            pictures={pictures.map((p) => ({ ...p, name: `Send picture ${p.n}` }))}
-            isOn={m.isSent}
-            onPress={m.toggleSkipped}
-            disabled={locked}
-          />
-        </ChoiceGroup>
+        {m.hasAvatarPart ? (
+          <ChoiceGroup title="Select pictures">
+            <Tabs defaultValue="product" className="gap-3.5">
+              <TabsList>
+                <TabsTrigger value="product" className="px-3">Product pictures</TabsTrigger>
+                <TabsTrigger value="character" className="px-3">Main character</TabsTrigger>
+              </TabsList>
+              {/* Both stay in the page: words typed for the avatar are kept while the other tab is open. */}
+              <TabsContent value="product" keepMounted>{productPictures}</TabsContent>
+              <TabsContent value="character" keepMounted>
+                <div className="flex flex-wrap gap-x-6 gap-y-4">
+                  <div className="flex min-w-0 flex-1 basis-[420px] flex-col gap-2">
+                    <AvatarTile
+                      key={m.avatarDescription}
+                      avatar={m.choice.avatar} mayGenerate={mayGenerate} again={m.createsAgain}
+                      description={m.avatarDescription} creating={m.creatingAvatar} locked={locked} onCreate={m.createAvatar}
+                    />
+                    {/* After another avatar was picked: the way back to the one made for this reel. */}
+                    {m.person && !m.personChosen && (
+                      <Button variant="link" size="sm" className="self-start px-0" disabled={locked} onClick={m.pickPerson}>{"Use this reel's avatar"}</Button>
+                    )}
+                  </div>
+                  {hasOthers && (
+                    <div className="flex min-w-0 flex-1 basis-64 flex-col gap-4 lg:border-l lg:pl-6">
+                      {m.takesPhoto && (
+                        <PictureChoices
+                          label="Or use a photo: one of the product's pictures, or your own" kind="pick"
+                          pictures={pictures.map((p) => ({ ...p, name: `Use picture ${p.n} for the avatar` }))}
+                          isOn={(url) => m.chosenPicture === url}
+                          onPress={m.pickPicture}
+                          disabled={locked}
+                          extra={<UploadPhotoTile uploading={m.uploading} disabled={locked} onUpload={m.upload} />}
+                        />
+                      )}
+                      <PictureChoices
+                        label="Or use one of the brand's avatars" kind="pick"
+                        pictures={m.brandAvatars.map((a) => ({ key: a.id, url: a.url, name: a.name, caption: a.name }))}
+                        isOn={(id) => m.chosenBrandAvatar === id}
+                        onPress={m.pickBrandAvatar}
+                        disabled={locked}
+                      />
+                    </div>
+                  )}
+                </div>
+              </TabsContent>
+            </Tabs>
+          </ChoiceGroup>
+        ) : (
+          <ChoiceGroup title="Select product pictures">{productPictures}</ChoiceGroup>
+        )}
       </div>
-
-      {m.hasAvatarPart && (
-        <ChoiceGroup title="Select an avatar">
-          <div className="flex flex-wrap gap-x-6 gap-y-4">
-            <AvatarTile
-              key={m.avatarDescription}
-              avatar={m.choice.avatar} mayGenerate={mayGenerate} again={m.createsAgain}
-              description={m.avatarDescription} creating={m.creatingAvatar} locked={locked} onCreate={m.createAvatar}
-            />
-            {hasOthers && (
-              <div className="flex min-w-0 flex-1 basis-64 flex-col gap-4 lg:border-l lg:pl-6">
-                {m.takesPhoto && (
-                  <PictureChoices
-                    label="Or use a photo: one of the product's pictures, or your own" kind="pick"
-                    pictures={pictures.map((p) => ({ ...p, name: `Use picture ${p.n} for the avatar` }))}
-                    isOn={(url) => m.chosenPicture === url}
-                    onPress={m.pickPicture}
-                    disabled={locked}
-                    extra={<UploadPhotoTile uploading={m.uploading} disabled={locked} onUpload={m.upload} />}
-                  />
-                )}
-                <PictureChoices
-                  label="Or use one of the brand's avatars" kind="pick"
-                  pictures={m.brandAvatars.map((a) => ({ key: a.id, url: a.url, name: a.name, caption: a.name }))}
-                  isOn={(id) => m.chosenBrandAvatar === id}
-                  onPress={m.pickBrandAvatar}
-                  disabled={locked}
-                />
-              </div>
-            )}
-          </div>
-        </ChoiceGroup>
-      )}
-
       </div>
 
       <ChoiceGroup title={shown ? `Clip · version ${shown.version}` : "Clip"} className="xl:sticky xl:top-4">
-        <ClipPlayer view={view} onView={(id) => setViewed({ under: newestId, id })} emptyShape={m.choice.shape} className="min-h-[340px]" />
+        <ClipPlayer view={view} onView={(id) => setViewed({ under: newestId, id })} emptyShape={m.choice.shape} conceptClipUrl={reel.conceptClipUrl} className="min-h-[340px]" />
         {/* A clip that failed says why here, where it was started, not only on the clips page. */}
         {!locked && m.lastFailure && <p role="alert" className="text-sm font-medium text-destructive-text">{m.lastFailure}</p>}
         {locked ? (

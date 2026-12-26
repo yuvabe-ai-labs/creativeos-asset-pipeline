@@ -63,3 +63,24 @@ describe("drawSketch", () => {
     expect(m.setSketch).toHaveBeenLastCalledWith("shot-1", { status: "failed", error: "Your agency has used its credits." });
   });
 });
+
+describe("drawSketch: the reel's avatar (D715)", () => {
+  const person = { url: "https://s/person.png", description: "d" };
+
+  it("sends the avatar's picture after the product's, in one of the model's places, and says which it is", async () => {
+    const run = ok();
+    await drawSketch({ ...args, reel: reel({ person }) }, { run });
+    const sent = run.mock.calls[0][0];
+    expect(sent.referenceUrls).toEqual([...pictures.slice(0, 4), person.url, HOUSE_STYLE_REF.dataUrl]);
+    expect(sent.prompt).toContain("Reference image 5 shows the person on screen");
+    expect(sent.inputsSnapshot.referenceUrls).toEqual([...pictures.slice(0, 4), person.url, HOUSE_STYLE_REF.id]);
+  });
+
+  it("never sends it for hands or nobody on screen", async () => {
+    for (const onScreen of ["hands", "none"] as const) {
+      const run = ok();
+      await drawSketch({ ...args, reel: reel({ person, onScreen }) }, { run });
+      expect(run.mock.calls[0][0].referenceUrls).not.toContain(person.url);
+    }
+  });
+});

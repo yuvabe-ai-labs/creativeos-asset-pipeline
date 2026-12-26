@@ -55,7 +55,7 @@ export function ClipCard({ reel, number, clientId, clientSlug, batchId, models, 
         <p className="rounded-lg bg-muted px-3 py-2 text-sm font-semibold">{CLIP_STATE_LABEL.ready} · version {shown?.version}</p>
       )}
 
-      <ClipPlayer view={view} onView={setViewedId} className="min-h-[380px]" />
+      <ClipPlayer view={view} onView={setViewedId} conceptClipUrl={reel.conceptClipUrl} className="min-h-[380px]" />
 
       <div className="flex min-h-10 flex-wrap items-center justify-end gap-2 border-t pt-3">
         {(state === "ready" || state === "failed") && (

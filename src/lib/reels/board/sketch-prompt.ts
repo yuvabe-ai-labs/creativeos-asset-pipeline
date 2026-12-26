@@ -11,20 +11,35 @@ function productClause(pictureCount: number): string | null {
   return `${which}: draw its pack, shape, colours and label as they are there; never copy their background or lighting.`;
 }
 
-function onScreenClause(reel: Reel): string {
+/** Which reference image is the reel's person: after the product's pictures, before the style image. */
+function personClause(personRef: number | null): string | null {
+  if (personRef === null) return null;
+  return `Reference image ${personRef} shows the person on screen: draw this same person in every shot, with their face, hair, skin tone and build, ` +
+    "in the drawing style, never as a photo. Their clothes and pose come from the shot; never copy the picture's background.";
+}
+
+function onScreenClause(reel: Reel, hasPerson: boolean): string {
   if (reel.onScreen === "none") return PANEL_NOBODY_CLAUSE;
   const who = reel.angle.find((a) => a.key === "who")?.value;
   if (reel.onScreen === "hands") return "Only hands are on screen: one person's two hands and the product. Draw no face.";
+  // With the person's own picture the "who" answer is left out: it names who the reel is for
+  // ("people with dry skin"), and drawn from, it argues with the picture.
+  if (hasPerson) return "One person is on screen, the person of the reference image, the same in every shot.";
   return who ? `On screen: ${who}. The same person in every shot.` : "One person is on screen, the same in every shot.";
 }
 
-export function buildSketchPrompt(input: { reel: Reel; shot: ReelShot; pictureCount: number }): string {
+/** `pictureCount` is how many of the product's pictures are sent; `hasPerson` says the reel's person
+ *  follows them. The house style image is always last. */
+export function buildSketchPrompt(input: { reel: Reel; shot: ReelShot; pictureCount: number; hasPerson?: boolean }): string {
   const { reel, shot, pictureCount } = input;
+  const hasPerson = input.hasPerson === true && reel.onScreen === "person";
+  const personRef = hasPerson ? pictureCount + 1 : null;
   const t = shot.text;
   return [
     PANEL_STYLE_BLOCK,
-    styleReferenceClause(pictureCount + 1),
+    styleReferenceClause(pictureCount + (hasPerson ? 2 : 1)),
     productClause(pictureCount),
+    personClause(personRef),
     "",
     "THE SHOT (draw one frame of it):",
     `- Place: ${reel.place}`,
@@ -36,7 +51,7 @@ export function buildSketchPrompt(input: { reel: Reel; shot: ReelShot; pictureCo
     `- Camera: ${t.camera}`,
     `- Light: ${t.light}`,
     "",
-    onScreenClause(reel),
+    onScreenClause(reel, hasPerson),
     "No words, captions, labels or logos drawn into the frame, except what is printed on the product itself.",
   ].filter((line): line is string => line !== null).join("\n");
 }
