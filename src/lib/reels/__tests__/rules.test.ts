@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { REEL_STUCK_MS } from "../constants";
 import { canTick, conceptsForProduct, ideaRoom, isReelBusy, isReelLive, latestClip, parseStories, reelGroup, reelStatusNow, sketchStatusNow } from "../rules";
 import type { ClipStatus, ReelClip, ReelStatus } from "../schema";
-import { details, i1, i2, i3, i4, night, skin } from "./fixtures";
+import { details, i1, i2, i3, night, skin } from "./fixtures";
 
 describe("reel rules", () => {
   it("offers only switched-on concepts that suit the type; an empty list suits every type", () => {
@@ -22,10 +22,9 @@ describe("reel rules", () => {
     expect(ideaRoom(details({ who: 1, concern: 1, moment: 2 }), skin.fields).count).toBe(2);
     expect(ideaRoom(details({ who: 2, concern: 0, moment: 2 }), skin.fields)).toMatchObject({ count: 0, short: { key: "concern" } });
   });
-  it("ticks up to 3 and never a rule-breaking idea", () => {
-    expect(canTick([i1, i2], i3)).toBe(true);
-    expect(canTick([i1, i2, i3], i4)).toBe(false);
-    expect(canTick([], { ...i1, breaks: "Never show the product on broken skin" })).toBe(false);
+  it("ticks up to 3", () => {
+    expect(canTick([i1, i2])).toBe(true);
+    expect(canTick([i1, i2, i3])).toBe(false);
   });
   it("reads a sketch drawing for more than 10 minutes as failed", () => {
     expect(sketchStatusNow("drawing", "2026-12-22T10:00:00Z", Date.parse("2026-12-22T10:10:01Z"))).toBe("failed");

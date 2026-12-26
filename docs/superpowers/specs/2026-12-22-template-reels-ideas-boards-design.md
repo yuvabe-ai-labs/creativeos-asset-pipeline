@@ -94,7 +94,7 @@ and [Wb](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-8054d2a4e59c
 11. Writing ideas reads the concept, the product's details, its "may say" lines and
     the category's rules. It does not read the brand KB (as Add product does not, D681).
 12. An idea that breaks one of the category's rules is shown with the rule it breaks
-    and can't be ticked.
+    as a warning. It can still be ticked and made (D717, 2026-12-26).
 13. If writing fails, the page says so and Write ideas can be pressed again. Ideas
     already on the page stay.
 14. Writing ideas is one request the person waits on. A line says what the app is doing from the
@@ -225,7 +225,7 @@ and [Wb](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-8054d2a4e59c
 - Slice 3 stops at the rough board; the Make it row is slice 4.
 - A reel starts to exist when Next is pressed.
 - Ideas use Suggested answers as they are. Ideas do not read the brand KB.
-- No ideas until Write ideas; a rule-breaking idea can't be ticked; a failure offers Write ideas
+- No ideas until Write ideas; a rule-breaking idea says so and can still be ticked (D717); a failure offers Write ideas
   again.
 - Every button that draws shows its cost first.
 - The cost is shown all along the journey and updates at each step (Cyril, 2026-12-22, D702).

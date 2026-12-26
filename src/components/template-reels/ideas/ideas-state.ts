@@ -35,10 +35,10 @@ export function tickedOf(state: IdeasState): ReelIdea[] {
   return tickedWritten(state).map((w) => w.idea);
 }
 
-/** Ticks or unticks. A fourth idea, and one that breaks a rule, can't be ticked. */
+/** Ticks or unticks. A fourth idea can't be ticked. */
 export function toggle(state: IdeasState, idea: ReelIdea): IdeasState {
   if (state.tickedIds.includes(idea.id)) return { ...state, tickedIds: state.tickedIds.filter((id) => id !== idea.id) };
-  return canTick(tickedOf(state), idea) ? { ...state, tickedIds: [...state.tickedIds, idea.id] } : state;
+  return canTick(tickedOf(state)) ? { ...state, tickedIds: [...state.tickedIds, idea.id] } : state;
 }
 
 /** The ticked ideas as the server is told of them. */

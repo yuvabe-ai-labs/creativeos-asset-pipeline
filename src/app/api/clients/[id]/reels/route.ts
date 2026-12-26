@@ -70,8 +70,7 @@ export async function POST(req: Request, { params }: Ctx) {
       const perSketch = await sketchPrice(sketchPictures(product.pictures.length, withPerson));
       if (!ideas) return apiError(IDEAS_GONE, 400);
       if (alreadyMade > 0) return apiError(ALREADY_STARTED, 409);
-      const broken = ideas.find((i) => i.breaks);
-      if (broken) return apiError(`"${broken.title}" can't be made: ${broken.breaks}`, 400);
+      // An idea that breaks a rule is made all the same: its row said so, and the person chose it (D717).
       if (batchId && onPage === 0) return apiError(NOT_FOUND, 404);
       if (onPage + ideas.length > REEL_LIMITS.perPage) return apiError(PAGE_FULL, 400);
       if (perSketch === null || (withPerson && perPerson === null)) return apiError(NO_PRICE_MESSAGE, 502);

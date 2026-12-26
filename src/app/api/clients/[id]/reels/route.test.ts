@@ -83,11 +83,12 @@ describe("POST /api/clients/[id]/reels", () => {
     expect((await res.json()).error).toBe("Those ideas are no longer available. Write ideas again.");
     expect(m.startReels).not.toHaveBeenCalled();
   });
-  it("refuses an idea that breaks a rule", async () => {
-    m.ideasFromPicks.mockResolvedValue([i1, { ...i2, breaks: skin.rules[0] }]);
+  it("starts an idea that breaks a rule like any other: its row said so and the person chose it", async () => {
+    const broken = { ...i2, breaks: skin.rules[0] };
+    m.ideasFromPicks.mockResolvedValue([i1, broken]);
     const res = await post(body({ picks: picks(2) }));
-    expect(res.status).toBe(400);
-    expect(m.startReels).not.toHaveBeenCalled();
+    expect(res.status).toBe(201);
+    expect(m.startReels.mock.calls[0][0].ideas).toEqual([i1, broken]);
   });
   it("refuses ideas that already have their reels (a second press of Next), and creates and charges nothing more", async () => {
     m.countReelsOfIdeas.mockResolvedValue(3);

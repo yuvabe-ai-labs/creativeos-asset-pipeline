@@ -104,7 +104,7 @@ export function ConceptIdeas({ clientId, clientSlug, product, category, concepts
                     key={idea.id}
                     idea={idea}
                     ticked={api.ticked.some((t) => t.id === idea.id)}
-                    canTick={canTick(api.ticked, idea)}
+                    canTick={canTick(api.ticked)}
                     onToggle={() => api.toggle(idea)}
                   />
                 ))}

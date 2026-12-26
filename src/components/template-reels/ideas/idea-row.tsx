@@ -19,7 +19,7 @@ export function IdeaRow({ idea, ticked, canTick, onToggle }: { idea: ReelIdea; t
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
         <Checkbox id={id} checked={ticked} disabled={!ticked && !canTick} onCheckedChange={onToggle} className="mt-0.5" />
         <div className="flex min-w-0 flex-col gap-1">
-          <Label htmlFor={id} className={cn("text-[0.9375rem] leading-snug font-semibold", idea.breaks && "text-muted-foreground")}>{idea.title}</Label>
+          <Label htmlFor={id} className="text-[0.9375rem] leading-snug font-semibold">{idea.title}</Label>
           <p className="text-[0.8125rem] text-muted-foreground">
             {idea.angle.map((a) => a.value).join(" · ")}
             <span className="mx-1.5" aria-hidden>·</span>
