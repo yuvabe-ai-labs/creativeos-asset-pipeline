@@ -11426,6 +11426,16 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Originated →** Cyril's staging click-through, 2026-12-26.
 
+### D718 — The concept comes before a category's rules *(recorded 2026-12-26; refines D671, D717)*
+
+**Decision.** Where a concept and a rule of its category disagree, the concept wins. What a concept fixes (the order of its shots, each shot's job, camera and light) is never reported as a broken rule. A rule applies only to what the writer writes inside a shot: an idea is marked "Breaks a rule" only for that, and the script writer never reorders or changes a shot to fit a rule.
+
+**Why.** Cyril, 2026-12-26: "I want the concept to supersede." On staging every idea for a sunscreen was marked as breaking "Show the steps in the order the product is truly used." The marks were true: the concept ("Sunlit Glow Routine", drafted from a jump-cut reel) shows the cream applied and the finished skin before the shot where it is pumped out. The ideas writer must keep the concept's shots in order, so it could only report the rule as broken, on every idea. The concept is the format the team chose to copy; a rule it already departs from is not the idea's fault.
+
+**Rejected.** Reordering the concept's shots in Admin, or warning in Admin when a drafted concept is out of use order (the concept is taken as it is). Letting the ideas writer change what a shot is for, to fit the rule.
+
+**Originated →** Cyril, 2026-12-26, after the staging data was read.
+
 ### D716 — A reel's clip is made and shown on its board; three steps, and no page for the clips *(recorded 2026-12-26; refines D704, D708)*
 
 **Decision.** A reel from a template has three steps: Product, Concept and ideas, Boards and clips. The Make it section of a board holds the choices on the left and the clip on the right, with Make it under it: empty until a clip is made, a dark frame while it is made, then the video with its versions to step through, and a link to the concept's own example clip to compare with. While a clip is made nothing leaves the board: the section and the header's controls stay, off, and the button says "Making the clip…"; a clip that failed says why beside the button. The page that listed the clips of the reels started together ("Making the reels", the old step 4) is retired. Its address still opens, and leads to the boards. The Reels list opens every reel on its board.

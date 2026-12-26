@@ -5,7 +5,8 @@ import type { IdeasInput } from "@/lib/reels/ideas/types";
 // What the model is asked when ideas are written for a reel (D701): the concept's shots, rewritten
 // for one product from one angle each. It reads the concept, the product's details, what a reel
 // may say about it and the category's rules, and nothing else about who sells it (D681). Pure (no
-// "server-only"): the background task sends it and the tests read it. Its answer is checked in
+// "server-only"): the background task sends it and the tests read it. The concept comes before a
+// rule (D718): what the concept fixes, its shot order above all, is never reported as a broken rule. Its answer is checked in
 // src/lib/reels/ideas/clean.ts before anyone sees an idea.
 
 export const REEL_WRITE_MODEL = "gemini-3.8-flash";
@@ -20,7 +21,7 @@ For each idea:
 - place: name one place that fits the moment of use in the angle.
 - For each story given, write one idea built around it, and return that story, copied exactly, as the idea's story. Every other idea has an empty story.
 - Say nothing about the product that its details or its "may say" lines do not say. No invented results, ingredients or claims.
-- Follow every rule listed. When an idea cannot follow a rule, still write it, and set breaks to that rule's exact text. Otherwise breaks is empty.
+- Follow every rule listed, in what you write. The concept comes first: the order of its shots and each shot's job are never a broken rule, even when a rule asks for another order. A rule applies only to what you write inside a shot. When what you write for an idea cannot follow a rule, still write it, and set breaks to that rule's exact text. Otherwise breaks is empty.
 - title: a few plain words that tell this idea apart from the others.
 
 Write what a camera can film, in plain words. No ad copy.`;
@@ -68,4 +69,4 @@ export function buildIdeasUser(input: IdeasInput): string {
   ].join("\n");
 }
 
-export const reelIdeasPrompt = { id: "reel-ideas", version: "1.0.0", model: REEL_WRITE_MODEL } as const;
+export const reelIdeasPrompt = { id: "reel-ideas", version: "1.1.0", model: REEL_WRITE_MODEL } as const;
