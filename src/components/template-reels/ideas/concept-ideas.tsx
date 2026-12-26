@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ThreadStatusLines } from "@/components/journey/thread-status-lines";
 import { GatedButton } from "@/components/permissions/gated-button";
+import { Button } from "@/components/ui/button";
 import { useCan } from "@/components/permissions/use-can";
 import { useAvatarCredits, useSketchCredits, useStartReels } from "@/hooks/queries/reels";
 import { templatePath } from "@/lib/products/constants";
@@ -24,12 +25,14 @@ const LINK = "font-medium text-primary underline-offset-4 hover:underline";
 /** Step 2 of a reel from a template (board 2a): pick a concept, write ideas for this product,
  *  tick up to three. Each ticked idea becomes its own reel at Next, which is where drawing, and
  *  so the cost, starts. */
-export function ConceptIdeas({ clientId, clientSlug, product, category, concepts, batchId, spent }: {
+export function ConceptIdeas({ clientId, clientSlug, product, category, concepts, conceptsHref = null, batchId, spent }: {
   clientId: string;
   clientSlug: string;
   product: ClientProduct;
   category: TemplateCategory;
   concepts: TemplateConcept[];
+  /** Where this kind of product's concepts are added, in Admin. Given only to someone who may open it. */
+  conceptsHref?: string | null;
   /** A page of reels already started, which the new ones join. */
   batchId: string | null;
   spent: number;
@@ -66,7 +69,14 @@ export function ConceptIdeas({ clientId, clientSlug, product, category, concepts
       </div>
 
       {concepts.length === 0 ? (
-        <p className="text-foreground/80">No concept suits this product yet.</p>
+        <div className="flex flex-col items-start gap-3">
+          <p className="text-foreground/80">No concept suits this product yet.</p>
+          {conceptsHref && (
+            <Button variant="ghost" nativeButton={false} render={<Link href={conceptsHref} />} className="border border-dashed border-primary/40 text-primary hover:bg-primary/5 hover:text-primary">
+              Add a concept in Admin
+            </Button>
+          )}
+        </div>
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {concepts.map((c) => (

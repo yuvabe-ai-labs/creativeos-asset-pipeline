@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import * as z from "zod";
 import { loadClientPage } from "@/lib/permissions/page";
+import { accessOf } from "@/lib/permissions/server";
 import { getClientProduct } from "@/lib/db/products";
 import { listBatch, listConceptsOfCategory } from "@/lib/db/reels";
 import { getTemplateCategoryOnly } from "@/lib/db/templates";
@@ -20,7 +21,7 @@ export default async function IdeasPage({ params, searchParams }: {
   searchParams: Promise<{ batch?: string | string[] }>;
 }) {
   const [{ id, productId }, { batch }] = await Promise.all([params, searchParams]); // `id` is the client slug
-  const { client } = await loadClientPage(id, "view");
+  const { client, caller } = await loadClientPage(id, "view");
   if (!isUuid(productId)) notFound();
 
   // Only this client's product, and only this client's page of reels: another brand's id finds nothing.
@@ -43,6 +44,8 @@ export default async function IdeasPage({ params, searchParams }: {
           product={product}
           category={category}
           concepts={conceptsForProduct(concepts, product.productType)}
+          // Concepts are added in Admin, which only a platform admin can open: nobody else is sent there.
+          conceptsHref={accessOf(caller).isSuperAdmin ? `/admin/templates/${category.id}` : null}
           batchId={batchId}
           spent={spent}
         />
