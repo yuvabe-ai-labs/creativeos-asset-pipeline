@@ -28,10 +28,6 @@ export function reelRowLabel(row: Pick<ReelRow, "status" | "clip" | "error">): s
 export const ideasPath = (slug: string, productId: string) => `${templatePath(slug, productId)}/ideas`;
 export const reelsPath = (slug: string, batchId: string, reelId?: string) =>
   `/clients/${slug}/scripts/template/reels/${batchId}${reelId ? `#reel-${reelId}` : ""}`;
-/** Step 4, Make it: the clips of the reels started together. */
-export const makePath = (slug: string, batchId: string, reelId?: string) =>
-  `${reelsPath(slug, batchId)}/make${reelId ? `#reel-${reelId}` : ""}`;
-
 /** Writing ideas for a product and a concept (D701): its own kind of background job. */
 export const REEL_IDEAS_JOB_KIND = "template-reel-ideas";
 /** The lines of writing ideas, in order. */

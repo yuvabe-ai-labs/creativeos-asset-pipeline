@@ -7,7 +7,6 @@ import { GatedButton } from "@/components/permissions/gated-button";
 import { useCan } from "@/components/permissions/use-can";
 import { useDrawReel, useRemoveReel, useSaveShotText } from "@/hooks/queries/reels";
 import type { Avatar } from "@/lib/avatars/schema";
-import { makePath } from "@/lib/reels/constants";
 import { isReelLive } from "@/lib/reels/rules";
 import type { Reel, ShotTextKey } from "@/lib/reels/schema";
 import { MakeItRow } from "../make/make-it-row";
@@ -19,12 +18,11 @@ import { ShotSketch } from "./shot-sketch";
 /** One reel's rough board (board 3a): its header, then every shot with its sketch and words, or
  *  only the row of sketches when the details are hidden, then the Make it section once it is ready
  *  (locked while its clip is made). */
-export function ReelBoard({ reel, number, clientId, clientSlug, batchId, perSketch, avatars }: {
+export function ReelBoard({ reel, number, clientId, batchId, perSketch, avatars }: {
   reel: Reel;
   /** Its place on the page, from 1. */
   number: number;
   clientId: string;
-  clientSlug: string;
   batchId: string;
   perSketch: number | null;
   /** The brand's avatars, read once for the page; undefined while not known. */
@@ -68,8 +66,6 @@ export function ReelBoard({ reel, number, clientId, clientSlug, batchId, perSket
         open={open}
         onToggle={() => setOpen((o) => !o)}
         busy={busy}
-        making={making}
-        makeHref={makePath(clientSlug, batchId, reel.id)}
         boardCost={cost(reel.shots.length)}
         mayGenerate={mayGenerate}
         mayRemove={mayRemove}

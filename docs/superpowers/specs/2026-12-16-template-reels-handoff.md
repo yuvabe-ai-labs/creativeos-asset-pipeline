@@ -19,7 +19,7 @@ clicked through: video only finishes on staging.
 **The decisions were renumbered at the merge.** `origin/staging` had taken D687–D695 for the
 multi-character dialogue work, so this branch's D687–D702 became **D696–D711** (each up by nine),
 everywhere but the comments of the applied migrations `0127` and `0128`, which still say D691,
-D692 and D702. Next ADR **D716** (check `origin/staging` first).
+D692 and D702. Next ADR **D717** (check `origin/staging` first).
 
 **Since the merge (2026-12-25 and 26), on Cyril's staging click-through:**
 - Make it no longer disappears on press: the section stays, locked, its button reading "Making the
@@ -36,6 +36,9 @@ D692 and D702. Next ADR **D716** (check `origin/staging` first).
   `board/draw.ts` and `board/sketch-prompt.ts`, and the costs in `src/lib/reels/cost.ts`. No
   migration. `Reel.madeAvatarIds` and creating a brand avatar from a reel are gone. The pictures
   group has two tabs, Product pictures and Main character.
+- **Three steps, no clips page (D716).** `TEMPLATE_REEL_STEPS` is Product, Concept and ideas, Boards
+  and clips. `make/making-reels.tsx`, `make/clip-card.tsx` and `makePath` are gone; the `/make`
+  address redirects to the boards; the board header has no link; the Reels list opens the board.
 - Not seen in a browser by Claude; `npm run build` not run (Cyril's dev server was in the folder).
 
 **Owed, all Cyril's decisions:**

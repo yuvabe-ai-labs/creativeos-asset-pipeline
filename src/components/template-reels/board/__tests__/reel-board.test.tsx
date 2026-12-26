@@ -23,7 +23,7 @@ const ready = (n: number) => shot(n, { sketch: { status: "ready", url: `https://
 const six = [1, 2, 3, 4, 5, 6].map(ready);
 const board = (over: Partial<Reel> = {}) => reel({ shots: six, credits: 72, ...over });
 const render = (r: Reel, perSketch: number | null = 12) =>
-  renderToStaticMarkup(<TooltipProvider><ReelBoard reel={r} number={2} clientId="c1" clientSlug="derm" batchId="b1" perSketch={perSketch} avatars={[]} /></TooltipProvider>);
+  renderToStaticMarkup(<TooltipProvider><ReelBoard reel={r} number={2} clientId="c1" batchId="b1" perSketch={perSketch} avatars={[]} /></TooltipProvider>);
 const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 const header = (markup: string) => markup.match(/<header[\s\S]*?<\/header>/)?.[0] ?? "";
 const buttons = (markup: string) => markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? [];
@@ -89,19 +89,20 @@ describe("ReelBoard", () => {
     expect(text(render(board()))).toMatch(/Make it\s*·?\s*90\s*credits/);
     for (const status of ["writing", "drawing", "failed"] as const) expect(render(board({ status }))).not.toContain('aria-label="Make this reel"');
   });
-  it("once a clip is made the header still links to it, as See the clip; a reel with no clip has no such link", () => {
+  it("the header links nowhere: the clip is on the board itself", () => {
     const made: ReelClip = { id: "run-1", status: "ready", error: null, modelId: "seedance:seedance-2-5", shape: "9:16", seconds: 18,
       videoUrl: "https://x/v.mp4", avatar: null, skipped: [], version: 1, createdAt: "2026-12-22T10:00:00.000Z" };
-    expect(header(render(board({ clips: [made] })))).toMatch(/<a[^>]*href="[^"]*\/make#reel-[^"]*"[^>]*>See the clip<\/a>/);
-    expect(header(render(board()))).not.toContain("See the clip");
+    const markup = render(board({ clips: [made] }));
+    expect(header(markup)).not.toContain("<a ");
+    expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v\.mp4"/);
   });
-  it("while its clip is made: the header links to the clip, the Make it section stays locked and says so, and the words can't be changed", () => {
+  it("while its clip is made: the header keeps its controls, all off; the Make it section stays locked and says so; the words can't be changed", () => {
     const making: ReelClip = { id: "run-1", status: "making", error: null, modelId: "seedance:seedance-2-5", shape: "9:16", seconds: 18,
       videoUrl: null, avatar: null, skipped: [], version: null, createdAt: "2026-12-22T10:00:00.000Z" };
     const markup = render(board({ clips: [making] }));
     const head = header(markup);
-    expect(buttons(head)).toHaveLength(0);
-    expect(head).toMatch(/<a[^>]*href="\/clients\/derm\/scripts\/template\/reels\/b1\/make#reel-55555555-5555-4555-8555-555555555555"[^>]*>Making the clip<\/a>/);
+    // Nothing disappears from the header either: Redraw board and Remove are there, off.
+    expect(buttons(head).filter((b) => (b.includes("Redraw board") || b.includes("Remove this reel")) && b.includes('disabled=""'))).toHaveLength(2);
     // Nothing a person pressed disappears: the section stays, every choice off, the button saying what is happening.
     const section = markup.slice(markup.indexOf('aria-label="Make this reel"'));
     expect(section).toContain("Making the clip…");

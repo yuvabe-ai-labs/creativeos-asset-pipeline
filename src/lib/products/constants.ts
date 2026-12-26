@@ -56,7 +56,7 @@ export function templatePath(slug: string, productId?: string): string {
 }
 
 /** The four steps of making a reel from a template, shown along the top (spec 2026-12-09 §3; no assets step, D696). */
-export const TEMPLATE_REEL_STEPS = ["Product", "Concept and ideas", "Rough boards", "Make it"] as const;
+export const TEMPLATE_REEL_STEPS = ["Product", "Concept and ideas", "Boards and clips"] as const;
 
 /** Said for a detail ideas are built from that has no answer (the screen and both write routes). */
 export const needsAnswer = (name: string) => `Add at least one answer to ${name}.`;
