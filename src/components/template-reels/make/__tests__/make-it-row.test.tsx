@@ -4,7 +4,6 @@ import { HAPPY_WAN_MODEL_ID, SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids
 import { SEEDANCE_FACE_MODEL_ID } from "@/lib/avatars/constants";
 import type { Avatar } from "@/lib/avatars/schema";
 import { reel } from "@/lib/reels/__tests__/fixtures";
-import { reelAvatarPromptFor } from "@/lib/reels/clip/avatar-description";
 import type { Reel, ReelClip } from "@/lib/reels/schema";
 
 vi.mock("@/hooks/queries/ai-models", () => ({ useAiCatalog: () => ({ isPending: false, data: undefined }) }));
@@ -46,8 +45,10 @@ describe("MakeItRow", () => {
     // The box under the tile starts with the description the avatar will be made from.
     expect(markup).toMatch(/<textarea[^>]*aria-label="Describe the avatar \(optional\)"[^>]*>An Indian woman in her late twenties/);
     expect(text(markup)).toContain("Select a model and aspect ratio");
-    expect(text(markup)).toContain("Select product pictures");
-    expect(text(markup)).toContain("Select an avatar");
+    // The pictures the clip is made from, in two tabs: the product's, and the main character.
+    expect(text(markup)).toContain("Select pictures");
+    expect(markup).toMatch(/role="tab"[^>]*>Product pictures</);
+    expect(markup).toMatch(/role="tab"[^>]*>Main character</);
     expect(text(markup)).toContain("Seedance can't use a real person's photo. Untick any picture that shows a person.");
     expect(markup.match(/role="checkbox"[^>]*aria-checked="true"/g)).toHaveLength(2);
     expect(text(markup)).toContain("Or use one of the brand's avatars");
@@ -68,11 +69,11 @@ describe("MakeItRow", () => {
     expect(happy).toContain('alt="The avatar"');
     expect(text(happy)).toContain("Upload"); // another photo can always be uploaded
   });
-  it("every model has the same three groups, the tick on each product picture, and Create avatar", () => {
+  it("every model has the same groups and tabs, the tick on each product picture, and Create avatar", () => {
     const seedance = render(reel());
     const happy = render(reel({ clips: [failed({ modelId: HAPPY_WAN_MODEL_ID })] }));
     for (const markup of [seedance, happy]) {
-      for (const title of ["Select a model and aspect ratio", "Select product pictures", "Select an avatar"]) expect(text(markup)).toContain(title);
+      for (const title of ["Select a model and aspect ratio", "Select pictures", "Product pictures", "Main character"]) expect(text(markup)).toContain(title);
       expect(markup.match(/role="checkbox"/g)).toHaveLength(2);
       expect(text(markup)).toMatch(/Create avatar\s*·\s*6\s*credits/);
       expect(markup).toContain("<textarea");
@@ -91,15 +92,27 @@ describe("MakeItRow", () => {
     const ready = render(reel({ clips: [failed({ avatar: { kind: "avatar", avatarId: "a1", url: "https://x/a1.png" } })] }));
     expect(makeButton(ready)).not.toContain('disabled=""');
   });
-  it("an avatar this reel made can be created again, from the description it was made from", () => {
-    const made = { ...brand("a1", "Priya", SEEDANCE_FACE_MODEL_ID) } as Avatar;
-    (made.front!.source as { prompt?: string }).prompt = reelAvatarPromptFor("A woman in her 30s, green jumper");
-    const chosen = failed({ avatar: { kind: "avatar", avatarId: "a1", url: "https://x/a1.png" } });
-    const markup = render(reel({ clips: [chosen], madeAvatarIds: ["a1"] }), [made]);
+  it("a reel with its own avatar starts with it chosen, ready to make, and can create it again from its description", () => {
+    const person = { url: "https://x/person.png", description: "A woman in her 30s, green jumper" };
+    const markup = render(reel({ person }));
+    expect(markup).toMatch(/<img[^>]*src="https:\/\/x\/person\.png"[^>]*alt="The avatar"/);
     expect(text(markup)).toMatch(/Create again\s*·\s*6\s*credits/);
     expect(markup).toMatch(/<textarea[^>]*>A woman in her 30s, green jumper<\/textarea>/);
+    // It was made on the model Seedance takes, so Make it is on without another choice.
+    expect(makeButton(markup)).not.toContain('disabled=""');
+    expect(text(markup)).not.toContain("Use this reel's avatar");
   });
-  it("with an avatar made in the Avatars studio chosen, the button creates a new avatar and never changes that one", () => {
+  it("after one of the brand's avatars was used, the reel's own can be chosen again", () => {
+    const person = { url: "https://x/person.png", description: "A woman in her 30s" };
+    const chosen = failed({ avatar: { kind: "avatar", avatarId: "a1", url: "https://x/a1.png" } });
+    expect(text(render(reel({ person, clips: [chosen] })))).toContain("Use this reel's avatar");
+  });
+  it("a reel with nobody on screen has the product's pictures alone, without tabs", () => {
+    const markup = render(reel({ onScreen: "none" }));
+    expect(text(markup)).toContain("Select product pictures");
+    expect(markup).not.toContain('role="tab"');
+  });
+  it("with one of the brand's avatars chosen, the button creates the reel's own and never changes that one", () => {
     const chosen = failed({ avatar: { kind: "avatar", avatarId: "a1", url: "https://x/a1.png" } });
     const markup = render(reel({ clips: [chosen] }));
     expect(markup).toContain('alt="The avatar"');
@@ -130,5 +143,13 @@ describe("MakeItRow", () => {
     expect(text(markup)).not.toContain("Create avatar");
     expect(text(markup)).not.toContain("brand's avatars");
     expect(makeButton(markup)).not.toContain('disabled=""');
+  });
+});
+
+describe("MakeItRow: the original concept", () => {
+  it("links the concept's own clip under the reel's, to compare them; no link when the concept has none", () => {
+    const markup = render(reel({ conceptClipUrl: "https://x/concept.mp4" }));
+    expect(markup).toMatch(/<a[^>]*href="https:\/\/x\/concept\.mp4"[^>]*target="_blank"[^>]*>Watch the original concept/);
+    expect(text(render(reel()))).not.toContain("Watch the original concept");
   });
 });

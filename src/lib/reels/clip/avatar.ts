@@ -1,81 +1,60 @@
 import "server-only";
-import type { Reel } from "../schema";
 import { AVATAR_FRONT_ASPECT, SEEDANCE_FACE_MODEL_ID } from "@/lib/avatars/constants";
-import { runAvatarGeneration } from "@/lib/avatars/generate";
-import { generationToImage } from "@/lib/avatars/rows";
-import type { Avatar } from "@/lib/avatars/schema";
-import { frontChangePatch, withStatus } from "@/lib/avatars/utils";
-import { archiveAvatar, createDraftAvatar, getAvatar, updateAvatar } from "@/lib/db/avatars";
-import { getReelForRun } from "@/lib/db/reels";
 import { ModelRefusedError } from "@/lib/ai-models/runnable";
 import { CreditLimitError } from "@/lib/db/credit-transactions";
-import type { GenerationRow } from "@/lib/db/types";
+import { getReelForRun } from "@/lib/db/reels";
+import { runBilledImageGeneration } from "@/lib/image-gen/billed-run";
+import { uploadReelPerson } from "@/lib/storage";
+import { extForContentType } from "@/lib/storage/paths";
+import { REEL_PERSON_SLOT } from "../constants";
+import type { Reel, ReelPerson } from "../schema";
 import { reelAvatarPromptFor, reelPersonDescription } from "./avatar-description";
 import { ClipRefused } from "./refused";
 
-/** Create avatar (D706): one brand avatar from a reel, with one paid picture. */
+// The reel's avatar (D715): one picture of the person on screen, made for the reel and kept with
+// it, like a sketch is. It is one more picture the reel is drawn and made from. It is not one of
+// the brand's avatars: nothing is added to Avatars, and no other reel can use it.
+
 export const AVATAR_FAILED = "Could not create the avatar. Nothing was charged. Try again.";
-/** The picture was paid for but the avatar could not take it: the avatar is kept, with the picture on it. */
-export const AVATAR_NOT_SET = "The avatar's picture was made and charged, but could not be set. Open it in Avatars to use it.";
-const NAME_MAX = 60;
 
-const whoOf = (angle: Reel["angle"]) => angle.find((a) => a.key === "who")?.value.trim() ?? "";
+type Deps = { run?: typeof runBilledImageGeneration };
 
-/** The angle's "who" answer, else the reel's title; cut to 60 characters. */
-export function reelAvatarName(reel: Pick<Reel, "angle" | "title">): string {
-  return (whoOf(reel.angle) || reel.title).slice(0, NAME_MAX);
-}
-
-/** One paid picture, charged to the avatar and the reel, set as the avatar's front.
- *  - Without `avatarId`: a new brand avatar. If the picture fails the billed run has already refunded,
- *    so the empty draft is archived.
- *  - With `avatarId` (Create again): a new picture on an avatar this reel made. If it fails the avatar
- *    keeps the picture it had. An avatar made anywhere else is refused: other work uses it.
- *  `description` is the person in the person's own words; empty, the reel's own description is used. */
-export async function createReelAvatar(
-  args: { orgId: string; clientId: string; reelId: string; userId: string; userEmail: string | null; avatarId?: string; description?: string },
-): Promise<Avatar> {
-  const found = await getReelForRun(args.reelId);
-  if (!found || found.reel.clientId !== args.clientId) throw new ClipRefused("Reel not found.", 404);
-  const { reel } = found;
-
-  let target: Avatar;
-  const again = args.avatarId !== undefined;
-  if (args.avatarId !== undefined) {
-    const current = reel.madeAvatarIds.includes(args.avatarId) ? await getAvatar(args.clientId, args.avatarId) : null;
-    if (!current || current.archivedAt !== null) throw new ClipRefused("Avatar not found.", 404);
-    target = current;
-  } else {
-    target = await createDraftAvatar({ clientId: args.clientId, userId: args.userId, name: reelAvatarName(reel) });
-  }
-
-  // Phase 1: the billed picture. A failure here has already been refunded, so an empty draft goes.
-  let generation: GenerationRow;
+/** One paid picture of the reel's person, charged to the reel. The billed run reserves, makes,
+ *  stores and settles, and refunds when anything fails. The newest one is the reel's person, so
+ *  creating again is the same call. `description` is the person in a person's own words; empty,
+ *  the reel's own description is used. Made on the model whose pictures Seedance takes. */
+export async function makeReelPerson(
+  args: { reel: Reel; orgId: string; userId: string | null; userEmail: string | null; description?: string },
+  deps: Deps = {},
+): Promise<ReelPerson> {
+  const run = deps.run ?? runBilledImageGeneration;
+  const { reel } = args;
+  const description = args.description?.trim() || reelPersonDescription(reel);
+  const prompt = reelAvatarPromptFor(description);
   try {
-    ({ generation } = await runAvatarGeneration({
-      clientId: args.clientId, avatarId: target.id, reelId: args.reelId, orgId: args.orgId,
-      userId: args.userId, userEmail: args.userEmail, slot: "front", modelId: SEEDANCE_FACE_MODEL_ID,
-      aspect: AVATAR_FRONT_ASPECT, prompt: reelAvatarPromptFor(args.description?.trim() || reelPersonDescription(reel)),
-      referenceUrls: [], batchId: null,
-    }));
+    const { generation } = await run({
+      owner: { reelId: reel.id }, orgId: args.orgId, clientId: reel.clientId, userId: args.userId, userEmail: args.userEmail,
+      modelId: SEEDANCE_FACE_MODEL_ID, aspect: AVATAR_FRONT_ASPECT, prompt, referenceUrls: [],
+      inputsSnapshot: { slot: REEL_PERSON_SLOT, description, prompt },
+      store: (body, mimeType) =>
+        uploadReelPerson({ clientId: reel.clientId, reelId: reel.id, ext: extForContentType(mimeType), body, contentType: mimeType }),
+    });
+    if (!generation.output_snapshot) throw new Error("The picture could not be read back.");
+    return { url: generation.output_snapshot, description };
   } catch (e) {
-    if (!again) await archiveAvatar(args.clientId, target.id).catch((err) => console.error("[createReelAvatar] archive failed", err));
     // A refusal says its own sentence (the credit limit, a model that cannot run); retrying will not help.
     if (e instanceof CreditLimitError || e instanceof ModelRefusedError) throw e;
-    console.error("[createReelAvatar]", e);
+    console.error("[reel-avatar]", { reelId: reel.id, error: e });
     throw new Error(AVATAR_FAILED);
   }
+}
 
-  // Phase 2: the picture is paid for. Whatever fails now, the avatar stays: the Studio lists the picture on it.
-  try {
-    const image = generationToImage(generation);
-    if (!image) throw new Error("The picture could not be read back.");
-    // The same patch the Studio's "use this picture" makes: generic, no consent, sheet stale.
-    const avatar = await updateAvatar(args.clientId, target.id, withStatus(target, frontChangePatch(target, image)));
-    if (!avatar) throw new Error("The avatar could not be updated.");
-    return avatar;
-  } catch (e) {
-    console.error("[createReelAvatar] picture paid but not set", e);
-    throw new Error(AVATAR_NOT_SET);
-  }
+/** Create avatar and Create again, from the board: the reel is read and checked to be this brand's. */
+export async function createReelAvatar(
+  args: { orgId: string; clientId: string; reelId: string; userId: string; userEmail: string | null; description?: string },
+  deps: Deps = {},
+): Promise<ReelPerson> {
+  const found = await getReelForRun(args.reelId);
+  if (!found || found.reel.clientId !== args.clientId) throw new ClipRefused("Reel not found.", 404);
+  return makeReelPerson({ reel: found.reel, orgId: args.orgId, userId: args.userId, userEmail: args.userEmail, description: args.description }, deps);
 }

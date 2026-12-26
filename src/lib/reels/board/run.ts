@@ -12,6 +12,7 @@ import { runQueue } from "@/lib/scripts/visualise/queue";
 import type { ScriptInput } from "@/prompts/reel-script";
 import { REEL_STOPPED, SCRIPT_FAILED, SKETCHES_FAILED } from "../constants";
 import type { Reel, ReelShot } from "../schema";
+import { makeReelPerson } from "../clip/avatar";
 import { drawSketch } from "./draw";
 import { writeScript } from "./script";
 
@@ -22,7 +23,7 @@ import { writeScript } from "./script";
 /** `token` is the reel's start this run was queued for: a run whose reel has been started again since does nothing. */
 export type BoardPayload = { reelId: string; clientId: string; userId: string | null; shotIds: string[] | "missing" | "all"; token: string };
 
-type Deps = { write?: typeof writeScript; draw?: typeof drawSketch };
+type Deps = { write?: typeof writeScript; draw?: typeof drawSketch; person?: typeof makeReelPerson };
 
 /** What the script is written from: the product's details, what a reel may say about it and the
  *  category's rules. Never the brand KB (D681). Null when the product or its category is gone. */
@@ -47,7 +48,7 @@ function chosen(shots: ReelShot[], which: BoardPayload["shotIds"]): ReelShot[] {
 }
 
 export async function runReelBoard(payload: BoardPayload, deps: Deps = {}): Promise<void> {
-  const { write = writeScript, draw = drawSketch } = deps;
+  const { write = writeScript, draw = drawSketch, person = makeReelPerson } = deps;
   // Before anything is written, drawn or charged: only the run of the reel's latest start goes on.
   if (!(await takeReel(payload.reelId, payload.token))) return;
   const found = await getReelForRun(payload.reelId);
@@ -69,6 +70,18 @@ export async function runReelBoard(payload: BoardPayload, deps: Deps = {}): Prom
       }
       // The shots as they are now: a sketch is drawn from the words that were just saved.
       reel = (await getReelForRun(reel.id))?.reel ?? reel;
+
+      // The reel's person, once, before its first board (D715): every sketch is then drawn from that
+      // picture, and the clip is made with it. Only here, in the run that wrote the script: a later
+      // redraw never makes, and charges for, one nobody asked for. If it can't be made the board is
+      // still drawn, as it was before there was one; Create avatar on the board makes it later.
+      if (reel.onScreen === "person" && !reel.person) {
+        try {
+          reel = { ...reel, person: await person({ reel, orgId, userId, userEmail: null }) };
+        } catch (e) {
+          console.error("[template-reel-board] the reel's person could not be made; drawing without", { reelId: reel.id, error: e instanceof Error ? e.message : e });
+        }
+      }
     }
 
     await setReelStatus(reel.id, "drawing");

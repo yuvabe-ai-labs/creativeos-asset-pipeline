@@ -29,13 +29,11 @@ describe("models", () => {
     expect(takesPhoto(SEEDANCE_MODEL_ID)).toBe(false);
     expect(takesPhoto(HAPPY_WAN_MODEL_ID)).toBe(true);
   });
-  it("avatarFits", () => {
-    const pic = { kind: "picture", url: "u" } as const;
-    expect(avatarFits(SEEDANCE_MODEL_ID, pic, true)).toBe(false);
-    expect(avatarFits(SEEDANCE_MODEL_ID, avatar, false)).toBe(false);
-    expect(avatarFits(SEEDANCE_MODEL_ID, avatar, true)).toBe(true);
-    expect(avatarFits(HAPPY_WAN_MODEL_ID, pic, false)).toBe(true);
-    expect(avatarFits(HAPPY_WAN_PRIME_MODEL_ID, avatar, false)).toBe(true);
+  it("avatarFits: Seedance takes only a picture made with Seedream; every other model takes any", () => {
+    expect(avatarFits(SEEDANCE_MODEL_ID, false)).toBe(false);
+    expect(avatarFits(SEEDANCE_MODEL_ID, true)).toBe(true);
+    expect(avatarFits(HAPPY_WAN_MODEL_ID, false)).toBe(true);
+    expect(avatarFits(HAPPY_WAN_PRIME_MODEL_ID, false)).toBe(true);
   });
 });
 

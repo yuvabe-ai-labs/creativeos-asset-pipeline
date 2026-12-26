@@ -46,6 +46,16 @@ export async function listActiveTemplateCategories(): Promise<TemplateCategory[]
 }
 
 /** One category without its concepts, or null when it isn't there. One query. */
+/** The example clip of each concept that has one. One read for a page of reels. */
+export async function conceptClipUrls(conceptIds: string[]): Promise<Map<string, string>> {
+  const clips = new Map<string, string>();
+  if (conceptIds.length === 0) return clips;
+  const { data, error } = await createServerSupabase().from(CONCEPTS).select("id, clip_url").in("id", conceptIds);
+  if (error) throw error;
+  for (const row of (data ?? []) as { id: string; clip_url: string | null }[]) if (row.clip_url) clips.set(row.id, row.clip_url);
+  return clips;
+}
+
 export async function getTemplateCategoryOnly(id: string): Promise<TemplateCategory | null> {
   const supabase = createServerSupabase();
   const { data, error } = await supabase.from(CATEGORIES).select(CATEGORY_COLUMNS).eq("id", id).maybeSingle();

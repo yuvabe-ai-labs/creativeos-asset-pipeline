@@ -34,3 +34,22 @@ describe("a sketch's prompt", () => {
     expect(prompt).not.toContain(s.text.speaker + " says");
   });
 });
+
+describe("a sketch's prompt, drawn from the reel's avatar (D715)", () => {
+  const withPerson = buildSketchPrompt({ reel: r, shot: s, pictureCount: 2, hasPerson: true });
+
+  it("names the avatar's picture after the product's, and the drawing style after it", () => {
+    expect(withPerson).toContain("Reference images 1 to 2 show the product");
+    expect(withPerson).toContain("Reference image 3 shows the person on screen: draw this same person in every shot");
+    expect(withPerson).toContain(styleReferenceClause(4));
+  });
+  it("leaves out who the reel is for: the picture says who is on screen", () => {
+    expect(withPerson).not.toContain("Who 1");
+    expect(withPerson).toContain("the person of the reference image");
+  });
+  it("names no person's picture for hands or nobody on screen", () => {
+    const hands = buildSketchPrompt({ reel: reel({ onScreen: "hands" }), shot: s, pictureCount: 2, hasPerson: true });
+    expect(hands).not.toContain("shows the person on screen");
+    expect(hands).toContain(styleReferenceClause(3));
+  });
+});

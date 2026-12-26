@@ -1,7 +1,7 @@
 import { HAPPY_WAN_MODEL_ID, HAPPY_WAN_PRIME_MODEL_ID, SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
 import { isSeedanceFaceModel } from "@/lib/avatars/generation";
 import type { AvatarImageSource } from "@/lib/avatars/schema";
-import type { ClipAvatar, ClipShape } from "../schema";
+import type { ClipShape } from "../schema";
 
 // The models a reel's clip can be made on, and the shapes (D704, D705). Pure: the browser reads it.
 
@@ -26,10 +26,10 @@ export function madeWithSeedream(source: AvatarImageSource): boolean {
   return source.kind === "generated" && isSeedanceFaceModel(source.modelId);
 }
 
-/** Whether this avatar can go to this model: a photo never goes to Seedance; a brand avatar goes to
- *  Seedance only when its front was made with Seedream (madeWithSeedream). */
-export function avatarFits(modelId: ClipModelId, avatar: ClipAvatar, madeWithSeedream: boolean): boolean {
-  if (takesPhoto(modelId)) return true;
-  return avatar.kind === "avatar" && madeWithSeedream;
+/** Whether an avatar can go to this model. Seedance takes only a picture made with Seedream
+ *  (`madeWithSeedream`): the reel's own person, or a brand avatar whose front was made that way.
+ *  A photo never is, so it never goes to Seedance. Every other model takes any of them. */
+export function avatarFits(modelId: ClipModelId, madeWithSeedream: boolean): boolean {
+  return takesPhoto(modelId) || madeWithSeedream;
 }
 

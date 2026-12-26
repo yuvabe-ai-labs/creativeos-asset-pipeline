@@ -27,11 +27,11 @@ const post = (reelId = REEL) => POST(new NextRequest(`http://localhost/api/clien
 beforeEach(() => { vi.clearAllMocks(); as(testOwnerAccess()); });
 
 describe("POST /api/clients/[id]/reels/[reelId]/avatar", () => {
-  it("answers 201 with the avatar", async () => {
-    m.createReelAvatar.mockResolvedValue({ id: "a9" });
+  it("answers 201 with the reel's person", async () => {
+    m.createReelAvatar.mockResolvedValue({ url: "https://x/p.png", description: "d" });
     const res = await post();
     expect(res.status).toBe(201);
-    expect((await res.json()).avatar).toEqual({ id: "a9" });
+    expect((await res.json()).person).toEqual({ url: "https://x/p.png", description: "d" });
     expect(m.createReelAvatar).toHaveBeenCalledWith({ orgId: "org-1", clientId: "client-1", reelId: REEL, userId: "user-1", userEmail: "a@b.c" });
   });
   it("answers 404 for another brand's reel", async () => {

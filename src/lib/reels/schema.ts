@@ -23,7 +23,11 @@ export type ReelShot = { id: string; position: number; text: ShotText;
 export type ReelStatus = "writing" | "drawing" | "ready" | "failed";
 export type ClipStatus = "making" | "ready" | "failed";
 export type ClipShape = "9:16" | "16:9";
-/** Who is on screen: one of the brand's avatars, or a picture used for this reel only. */
+/** The reel's own picture of the person on screen (D715), and the description it was made from. It
+ *  is one more picture the reel is drawn and made from; it is not one of the brand's avatars. */
+export type ReelPerson = { url: string; description: string };
+/** Who is on screen: one of the brand's avatars, or a picture used for this reel only (the reel's
+ *  own person, one of the product's pictures, or an upload). */
 export type ClipAvatar = { kind: "avatar"; avatarId: string; url: string } | { kind: "picture"; url: string };
 /** What a clip was made from, kept under `clip` in the run's inputs_snapshot and so in the version's inputs_used. */
 export type ClipRecord = { shape: ClipShape; seconds: number; avatar: ClipAvatar | null; skipped: string[]; pictures: string[]; shots: ShotText[] };
@@ -37,16 +41,20 @@ export type ReelClip = { id: string; status: ClipStatus; error: string | null; m
   seconds: number; videoUrl: string | null; avatar: ClipAvatar | null; skipped: string[]; version: number | null; createdAt: string };
 /** `credits` is what the reel has really been charged so far, after refunds. */
 export type Reel = { id: string; clientId: string; batchId: string; productId: string; productName: string;
-  conceptName: string; onScreen: OnScreen; sound: Sound; title: string; angle: AngleAnswer[]; place: string;
+  conceptName: string;
+  /** The concept's own example clip, to compare the reel's clip with; null when it has none or the concept is gone. */
+  conceptClipUrl: string | null;
+  onScreen: OnScreen; sound: Sound; title: string; angle: AngleAnswer[]; place: string;
   story: string | null; status: ReelStatus; error: string | null; shots: ReelShot[]; credits: number;
-  /** How many product pictures its sketches are drawn from: what a sketch costs depends on it. */
+  /** How many pictures its sketches are drawn from, the reel's person among them: what a sketch
+   *  costs depends on it. */
   pictureCount: number;
   /** The ready clips oldest first, then the one being made or failed, if any. */
   clips: ReelClip[];
   /** The product's pictures as they were at Next. */
   pictures: string[];
-  /** The brand avatars created from this reel (Create avatar): only these can be created again here. */
-  madeAvatarIds: string[] };
+  /** The reel's own picture of its person; null when it has none (nobody on screen, or not made yet). */
+  person: ReelPerson | null };
 /** A reel as a line of the Reels list. */
 export type ReelRow = { id: string; batchId: string; clientId: string; clientName: string; clientSlug: string;
   title: string; productName: string; conceptName: string; status: ReelStatus; error: string | null;

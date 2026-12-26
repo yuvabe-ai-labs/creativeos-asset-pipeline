@@ -1,4 +1,4 @@
-import { AVATAR_FRAMING_CLAUSE, AVATAR_STYLES } from "@/lib/avatars/constants";
+import { AVATAR_STYLES } from "@/lib/avatars/constants";
 import { buildAvatarFrontPrompt } from "@/lib/avatars/generation";
 import type { Reel } from "../schema";
 
@@ -8,10 +8,6 @@ import type { Reel } from "../schema";
 const STYLE = AVATAR_STYLES[0];
 /** Said after every description, whatever a person writes in the box. */
 const DRESSED = "Fully dressed, shoulders, chest and stomach covered.";
-/** What a reel avatar's prompt ends with after its description: never the person's own words. The
- *  second is how prompts ended before the dressed line was added; both are cut when reading one back. */
-const PROMPT_TAILS = [` ${DRESSED} ${STYLE.phrase} ${AVATAR_FRAMING_CLAUSE}`, ` ${STYLE.phrase} ${AVATAR_FRAMING_CLAUSE}`];
-
 const whoOf = (angle: Reel["angle"]) => angle.find((a) => a.key === "who")?.value.trim() ?? "";
 const count = (text: string, words: RegExp) => text.match(words)?.length ?? 0;
 
@@ -66,11 +62,4 @@ export function reelAvatarPromptFor(description: string): string {
 
 export function reelAvatarPrompt(reel: Pick<Reel, "angle" | "shots">): string {
   return reelAvatarPromptFor(reelPersonDescription(reel));
-}
-
-/** The description a reel avatar's picture was made from, read back from its stored prompt. A prompt
- *  that does not end the way a reel avatar's does is given whole. */
-export function descriptionOfReelAvatarPrompt(prompt: string): string {
-  const tail = PROMPT_TAILS.find((t) => prompt.endsWith(t));
-  return (tail ? prompt.slice(0, -tail.length) : prompt).trim();
 }

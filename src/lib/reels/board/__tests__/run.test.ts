@@ -126,3 +126,50 @@ describe("runReelBoard", () => {
     expect(m.getReelForRun).not.toHaveBeenCalled();
   });
 });
+
+describe("runReelBoard: the reel's avatar (D715)", () => {
+  const PERSON = { url: "https://s/person.png", description: "An Indian woman" };
+
+  it("makes it once, after the script and before any sketch, and every sketch is drawn from it", async () => {
+    const order: string[] = [];
+    const w = vi.fn(async (...given: [Reel, unknown, unknown]) => { order.push("script"); return given[0].shots.map((s) => ({ ...s.text, seconds: 3, sound: "Room", line: "Hi", speaker: "Her" })); });
+    const person = vi.fn(async (given: { orgId: string; userId: string | null; userEmail: string | null }) => { order.push(`person:${given.orgId}`); return PERSON; });
+    const d = vi.fn(async ({ shot: s }: { shot: ReelShot; reel: Reel }) => { order.push("sketch"); sketch(s.id, "ready"); });
+    await runReelBoard(payload(), { write: w, draw: d as never, person });
+    expect(person).toHaveBeenCalledTimes(1);
+    expect(person.mock.calls[0][0]).toMatchObject({ orgId: "o1", userId: "u9", userEmail: null });
+    expect(order.slice(0, 3)).toEqual(["script", "person:o1", "sketch"]);
+    expect(d.mock.calls.map((c) => c[0].reel.person)).toEqual(Array(6).fill(PERSON));
+    expect(statuses().at(-1)).toEqual(["ready"]);
+  });
+
+  it("draws the board all the same when the avatar can't be made", async () => {
+    const d = draws();
+    await runReelBoard(payload(), { write: write(), draw: d, person: vi.fn().mockRejectedValue(new Error("provider down")) });
+    expect(d).toHaveBeenCalledTimes(6);
+    expect(statuses().at(-1)).toEqual(["ready"]);
+  });
+
+  it("makes none for a reel with nobody, or only hands, on screen", async () => {
+    for (const onScreen of ["none", "hands"] as const) {
+      stored = reel({ status: "writing", onScreen, shots: [1, 2].map(unwritten) });
+      const person = vi.fn();
+      await runReelBoard(payload(), { write: write(), draw: draws(), person });
+      expect(person).not.toHaveBeenCalled();
+    }
+  });
+
+  it("makes none on a redraw: only the run that writes the script does, so a redraw never charges for one", async () => {
+    stored = reel({ status: "drawing" });
+    const person = vi.fn();
+    await runReelBoard(payload(), { write: write(), draw: draws(), person });
+    expect(person).not.toHaveBeenCalled();
+  });
+
+  it("makes none when the reel already has one", async () => {
+    stored = reel({ status: "writing", person: PERSON, shots: [1, 2].map(unwritten) });
+    const person = vi.fn();
+    await runReelBoard(payload(), { write: write(), draw: draws(), person });
+    expect(person).not.toHaveBeenCalled();
+  });
+});

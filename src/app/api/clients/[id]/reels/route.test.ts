@@ -17,14 +17,14 @@ import { i1, i2, i3, night, product, skin } from "@/lib/reels/__tests__/fixtures
 
 const m = vi.hoisted(() => ({
   getClientProduct: vi.fn(), getTemplateCategoryOnly: vi.fn(), listConceptsOfCategory: vi.fn(), countReelsInBatch: vi.fn(), listReelRows: vi.fn(), countReelsOfIdeas: vi.fn(),
-  ideasFromPicks: vi.fn(), startReels: vi.fn(), sketchPrice: vi.fn(), availableCredits: vi.fn(),
+  ideasFromPicks: vi.fn(), startReels: vi.fn(), sketchPrice: vi.fn(), personPrice: vi.fn(), availableCredits: vi.fn(),
 }));
 vi.mock("@/lib/db/products", () => ({ getClientProduct: m.getClientProduct }));
 vi.mock("@/lib/db/templates", () => ({ getTemplateCategoryOnly: m.getTemplateCategoryOnly }));
 vi.mock("@/lib/db/reels", () => ({ listConceptsOfCategory: m.listConceptsOfCategory, countReelsInBatch: m.countReelsInBatch, listReelRows: m.listReelRows, countReelsOfIdeas: m.countReelsOfIdeas }));
 vi.mock("@/lib/reels/ideas/status", () => ({ ideasFromPicks: m.ideasFromPicks }));
 vi.mock("@/lib/reels/board/start", () => ({ startReels: m.startReels }));
-vi.mock("@/lib/reels/board/price", () => ({ sketchPrice: m.sketchPrice }));
+vi.mock("@/lib/reels/board/price", () => ({ sketchPrice: m.sketchPrice, personPrice: m.personPrice }));
 vi.mock("@/lib/billing/available", () => ({ availableCredits: m.availableCredits }));
 
 import { GET, POST } from "./route";
@@ -45,6 +45,7 @@ beforeEach(() => {
   m.countReelsInBatch.mockResolvedValue(0);
   m.countReelsOfIdeas.mockResolvedValue(0);
   m.sketchPrice.mockResolvedValue(12);
+  m.personPrice.mockResolvedValue(0);
   m.availableCredits.mockResolvedValue(1000);
   m.startReels.mockResolvedValue({ batchId: U(9), reelIds: ["r1", "r2", "r3"] });
 });
@@ -56,6 +57,23 @@ describe("POST /api/clients/[id]/reels", () => {
     expect(await res.json()).toEqual({ batchId: U(9) });
     expect(m.ideasFromPicks).toHaveBeenCalledWith("client-1", U(1), U(2), picks(3));
     expect(m.startReels).toHaveBeenCalledWith({ orgId: "org-1", clientId: "client-1", userId: "user-1", batchId: null, product, concept, ideas: [i1, i2, i3] });
+    // A person on screen: the reel's avatar is one more picture every sketch is drawn from (D715).
+    expect(m.sketchPrice).toHaveBeenCalledWith(product.pictures.length + 1);
+  });
+  it("counts each reel's avatar in what the credits must cover, and refuses when its price is not known", async () => {
+    // 3 reels × 6 shots × 12 = 216, and 3 avatars × 30 = 90: 306 in all.
+    m.personPrice.mockResolvedValue(30);
+    m.availableCredits.mockResolvedValue(300);
+    expect((await post(body())).status).toBe(402);
+    m.availableCredits.mockResolvedValue(306);
+    expect((await post(body())).status).toBe(201);
+    m.personPrice.mockResolvedValue(null);
+    expect((await post(body())).status).toBe(502);
+  });
+  it("a concept with nobody on screen has no avatar: the product's pictures alone, and no avatar price needed", async () => {
+    m.listConceptsOfCategory.mockResolvedValue([{ ...concept, onScreen: "none" }]);
+    m.personPrice.mockResolvedValue(null);
+    expect((await post(body())).status).toBe(201);
     expect(m.sketchPrice).toHaveBeenCalledWith(product.pictures.length);
   });
   it("refuses ideas that are not this brand's, this product's or this concept's, and creates nothing", async () => {

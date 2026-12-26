@@ -34,6 +34,8 @@ import {
   pathForAvatarGenerated,
   pathForScriptPanel,
   pathForReelSketch,
+  pathForReelPerson,
+  isReelPersonPath,
   pathForReelClip,
   pathForScriptAsset,
   pathForScriptHouseStyle,
@@ -644,6 +646,19 @@ export async function uploadReelSketch(args: {
   contentType: string;
 }): Promise<UploadResult> {
   return _upload(pathForReelSketch(args), args.body, args.contentType);
+}
+
+/** D715 — stores the picture of the person in a reel. */
+export async function uploadReelPerson(args: {
+  clientId: string; reelId: string; ext: string; body: Buffer | ArrayBuffer | Uint8Array; contentType: string;
+}): Promise<UploadResult> {
+  return _upload(pathForReelPerson(args), args.body, args.contentType);
+}
+
+/** True when `url` is the public URL of a person picture this app made for this reel. */
+export function isReelPersonUrl(url: string, clientId: string, reelId: string): boolean {
+  const path = parsePathFromUrl(url);
+  return path !== null && isReelPersonPath(path, clientId, reelId);
 }
 
 /** D711 — a reel's finished clip, downloaded from the provider when its run completes. */

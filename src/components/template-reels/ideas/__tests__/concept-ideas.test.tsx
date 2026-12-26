@@ -5,7 +5,7 @@ import { details, i1, i2, i3, i4, idea, night, product, skin } from "@/lib/reels
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("@/hooks/queries/ai-models", () => ({ useAiCatalog: () => ({ isPending: false, data: undefined }) }));
 const starting = vi.hoisted(() => ({ isPending: false, isSuccess: false }));
-vi.mock("@/hooks/queries/reels", () => ({ useSketchCredits: () => 12, useStartReels: () => ({ mutate: vi.fn(), isPending: starting.isPending, isSuccess: starting.isSuccess, error: null }) }));
+vi.mock("@/hooks/queries/reels", () => ({ useSketchCredits: () => 12, useAvatarCredits: () => 6, useStartReels: () => ({ mutate: vi.fn(), isPending: starting.isPending, isSuccess: starting.isSuccess, error: null }) }));
 vi.mock("@/components/permissions/use-can", () => ({ useCan: () => true }));
 vi.mock("../use-ideas", () => ({ useIdeas: vi.fn() }));
 
@@ -66,7 +66,8 @@ describe("ConceptIdeas", () => {
   it("shows the cost of the boards beside Next, for the ideas ticked", () => {
     vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1, i2], ticked: [i1, i2] }));
     const line = text(render({ spent: 300 }));
-    expect(line).toMatch(/Boards for 2 reels\s*·?\s*144\s*credits/); // 2 reels × 6 shots × 12
+    // 2 reels × 6 shots × 12, and each reel's avatar, made before its board: 2 × 6.
+    expect(line).toMatch(/Boards for 2 reels\s*·?\s*156\s*credits/);
     expect(line).toMatch(/Spent so far\s*·?\s*300\s*credits/);
     expect(line).toContain("Next: rough boards");
   });

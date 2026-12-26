@@ -81,17 +81,18 @@ describe("reel db access", () => {
     expect(many.calls).toContainEqual(["is", "removed_at", null]);
     expect(many.calls).toContainEqual(["eq", "batch_id", "b1"]);
   });
-  it("reads a page of reels in six queries whatever their number, clips and made avatars included", async () => {
+  it("reads a page of reels in six queries whatever their number, clips and each reel's person included", async () => {
     const reels = chain({ data: [row(), row({ id: "r2" })] });
     const shots = chain({ data: [{ id: "s1", reel_id: "r2", position: 0, details: {}, sketch_status: "ready", sketch_url: "u" }] });
     const versions = chain({ data: [{ id: "v1", reel_id: "r1", inputs_used: {}, params_used: { durationSeconds: 8 }, model_used: "m", output: "https://x/v.mp4", created_at: "2026-12-22T10:00:00Z" }] });
     charged(["r1", 24]);
     mockRpc.mockResolvedValueOnce({ data: [{ id: "g2", reel_id: "r2", status: "running", error: null, model_used: "m", params_snapshot: {}, inputs_snapshot: {}, version_id: null, created_at: "2026-12-22T10:20:00Z" }], error: null });
-    // The avatars each reel made (Create avatar): one read for the page, a repeated avatar counted once.
-    const made = chain({ data: [{ reel_id: "r1", avatar_id: "a7" }, { reel_id: "r1", avatar_id: "a7" }] });
+    // Each reel's own person picture (D715): one read for the page, oldest first, so the newest is the reel's.
+    const made = chain({ data: [{ reel_id: "r1", output_snapshot: "https://x/old.png", description: "first" }, { reel_id: "r1", output_snapshot: "https://x/new.png", description: "second" }] });
     queue(reels, shots, versions, made);
     const out = await listBatch("c1", "b1");
-    expect(out.map((r) => r.madeAvatarIds)).toEqual([["a7"], []]);
+    expect(out.map((r) => r.person)).toEqual([{ url: "https://x/new.png", description: "second" }, null]);
+    expect(made.calls).toContainEqual(["eq", "inputs_snapshot->>slot", "reel-person"]);
     expect(made.calls).toContainEqual(["in", "reel_id", ["r1", "r2"]]);
     expect(made.calls).toContainEqual(["eq", "status", "succeeded"]);
     expect(out.map((r) => [r.id, r.shots.length, r.credits])).toEqual([["r1", 0, 24], ["r2", 1, 0]]);
