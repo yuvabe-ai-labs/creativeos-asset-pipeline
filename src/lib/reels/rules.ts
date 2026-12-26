@@ -32,9 +32,10 @@ export function ideaRoom(details: ProductDetails, fields: readonly ScaffoldField
   return { count, short: null };
 }
 
-/** Whether one more idea may be ticked: up to three, and never one that breaks a rule. */
-export function canTick(ticked: readonly ReelIdea[], idea: ReelIdea): boolean {
-  return idea.breaks === null && ticked.length < REEL_LIMITS.ticked;
+/** Whether one more idea may be ticked: up to three. An idea that breaks a rule says so on its
+ *  row and can still be ticked: the person decides (D717). */
+export function canTick(ticked: readonly ReelIdea[]): boolean {
+  return ticked.length < REEL_LIMITS.ticked;
 }
 
 /** A sketch left "drawing" past its limit has failed: its run died without saying so. */

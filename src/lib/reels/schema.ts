@@ -10,7 +10,7 @@ export type AngleAnswer = { key: string; name: string; value: string };
 /** One shot of an idea. `label`, `job`, `begins`, `camera` and `light` are the concept's, never rewritten. */
 export type IdeaShot = { label: BeatLabel; job: string; begins: string; camera: string; light: string;
   happens: string; framing: string; movement: string; product: string };
-/** `breaks` is the category rule this idea can't follow, in the rule's own words; such an idea can't be ticked. */
+/** `breaks` is the category rule this idea can't follow, in the rule's own words: shown as a warning, never a block (D717). */
 export type ReelIdea = { id: string; title: string; angle: AngleAnswer[]; place: string;
   story: string | null; breaks: string | null; shots: IdeaShot[] };
 /** A shot's words once its script is written. `seconds` is 0 until then. */

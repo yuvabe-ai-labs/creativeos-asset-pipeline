@@ -11414,6 +11414,18 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Originated →** Cyril's staging click-through of slice 4, 2026-12-26.
 
+### D717 — An idea that breaks a rule is a warning, not a block *(recorded 2026-12-26; refines D692)*
+
+**Decision.** An idea that can't follow one of its category's rules still says so on its row ("Breaks a rule: …"), and it can be ticked and made like any other idea. Only the limit of three stops a tick. The server starts such a reel without refusing it.
+
+**Why.** Cyril, 2026-12-26, on staging: every idea written for a product was marked as breaking the same rule ("Show the steps in the order the product is truly used"), so nothing could be ticked and the flow stopped with no way on. "I should still be able to proceed if the rule is broken." The mark is the app's own reading of an idea and can be wrong; the person decides.
+
+**Rejected.** Keeping the block and only fixing how ideas are checked (a wrong mark would still stop the flow). Asking "are you sure" on such a tick (no confirm steps in this flow).
+
+**Known gap.** The script is still written with the category's rules given to the writer, so the script of such a reel may bend the idea towards the rule.
+
+**Originated →** Cyril's staging click-through, 2026-12-26.
+
 ### D716 — A reel's clip is made and shown on its board; three steps, and no page for the clips *(recorded 2026-12-26; refines D704, D708)*
 
 **Decision.** A reel from a template has three steps: Product, Concept and ideas, Boards and clips. The Make it section of a board holds the choices on the left and the clip on the right, with Make it under it: empty until a clip is made, a dark frame while it is made, then the video with its versions to step through, and a link to the concept's own example clip to compare with. While a clip is made nothing leaves the board: the section and the header's controls stay, off, and the button says "Making the clip…"; a clip that failed says why beside the button. The page that listed the clips of the reels started together ("Making the reels", the old step 4) is retired. Its address still opens, and leads to the boards. The Reels list opens every reel on its board.

@@ -61,12 +61,14 @@ describe("ConceptIdeas", () => {
     expect(text(markup)).toContain("Bathroom mirror");
     expect(text(markup)).toContain("My sister before her wedding");
   });
-  it("shows the rule an idea breaks and does not let it be ticked; nor a fourth idea", () => {
+  it("shows the rule an idea breaks, as a warning: it can still be ticked; a fourth idea can't", () => {
     const broken = idea("bad", { breaks: "No medical claims" });
-    vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1, i2, i3, i4, broken], ticked: [i1, i2, i3] }));
+    vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1, i2, broken], ticked: [i1] }));
     const markup = render();
     expect(text(markup)).toContain("Breaks a rule: No medical claims");
-    expect(count(markup, "data-disabled")).toBe(2); // the fourth idea and the one that breaks a rule
+    expect(count(markup, "data-disabled")).toBe(0);
+    vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1, i2, i3, i4], ticked: [i1, i2, i3] }));
+    expect(count(render(), "data-disabled")).toBe(1); // only the fourth idea
   });
   it("shows the cost of the boards beside Next, for the ideas ticked", () => {
     vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1, i2], ticked: [i1, i2] }));

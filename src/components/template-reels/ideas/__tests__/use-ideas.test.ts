@@ -18,13 +18,13 @@ describe("the ideas of step 2", () => {
     expect(tickedOf(s).map((i) => i.id)).toEqual(["i3", "i1"]);
     expect(tickedOf(toggle(s, i3)).map((i) => i.id)).toEqual(["i1"]);
   });
-  it("ignores a fourth tick, and a tick on an idea that breaks a rule", () => {
+  it("ignores a fourth tick; an idea that breaks a rule can be ticked like any other", () => {
     const broken = idea("bad", { breaks: "No medical claims" });
     let s = after("job-1", [i1, i2, i3, i4, broken]);
     s = toggle(s, broken);
-    expect(tickedOf(s)).toEqual([]);
-    s = [i1, i2, i3, i4].reduce(toggle, s);
-    expect(tickedOf(s).map((i) => i.id)).toEqual(["i1", "i2", "i3"]);
+    expect(tickedOf(s).map((i) => i.id)).toEqual(["bad"]);
+    s = [i1, i2, i3].reduce(toggle, s);
+    expect(tickedOf(s).map((i) => i.id)).toEqual(["bad", "i1", "i2"]);
   });
   it("pairs each ticked idea with the job that wrote it", () => {
     const s = toggle(after("job-1"), i2);
