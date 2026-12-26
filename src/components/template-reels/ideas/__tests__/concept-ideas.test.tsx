@@ -19,7 +19,7 @@ function api(over: Partial<Api> = {}): Api {
     writing: false, lines: [], error: null, picks: [], ...over };
 }
 const props = { clientId: "c1", clientSlug: "acme", product, category: skin, concepts: [night], batchId: null, spent: 0 };
-const render = (over: Partial<typeof props> = {}) => renderToStaticMarkup(<ConceptIdeas {...props} {...over} />);
+const render = (over: Partial<typeof props> & { conceptsHref?: string } = {}) => renderToStaticMarkup(<ConceptIdeas {...props} {...over} />);
 const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 const count = (markup: string, part: string) => markup.split(part).length - 1;
 
@@ -30,6 +30,11 @@ describe("ConceptIdeas", () => {
     const markup = render({ concepts: [] });
     expect(text(markup)).toContain("No concept suits this product yet.");
     expect(markup).not.toContain("<button");
+    expect(markup).not.toContain("/admin/");
+  });
+  it("links to where concepts are added, for someone who may open Admin", () => {
+    const markup = render({ concepts: [], conceptsHref: "/admin/templates/cat-1" });
+    expect(markup).toMatch(/<a[^>]*href="\/admin\/templates\/cat-1"[^>]*>Add a concept in Admin<\/a>/);
   });
   it("shows the concepts, and no idea or checkbox, before Write ideas is pressed", () => {
     const markup = render();
