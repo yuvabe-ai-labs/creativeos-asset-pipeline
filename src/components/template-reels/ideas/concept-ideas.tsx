@@ -112,7 +112,7 @@ export function ConceptIdeas({ clientId, clientSlug, product, category, concepts
             <div className="flex flex-col items-end gap-1.5">
               {/* Off from the press until the boards page is up: a second press would make, and charge for, the reels again. */}
               <GatedButton allowed={mayGenerate} disabled={count === 0 || next === null || start.isPending || start.isSuccess} onClick={goOn}>
-                {start.isPending ? "Starting…" : start.isSuccess ? "Opening the boards…" : "Next: rough boards"}
+                {start.isPending ? "Starting…" : start.isSuccess ? "Opening the boards…" : "Next: boards"}
               </GatedButton>
               {start.isError && <p role="alert" className="max-w-sm text-right text-[0.8125rem] font-medium text-destructive-text">{start.error.message}</p>}
             </div>

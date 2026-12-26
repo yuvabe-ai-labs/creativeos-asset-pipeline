@@ -11413,3 +11413,13 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 **Refines.** D700 (a sketch's references and price), D706, D713, D714. Avatars already created from reels stay in Avatars as brand avatars; their runs keep D713's rule.
 
 **Originated →** Cyril's staging click-through of slice 4, 2026-12-26.
+
+### D716 — A reel's clip is made and shown on its board; three steps, and no page for the clips *(recorded 2026-12-26; refines D704, D708)*
+
+**Decision.** A reel from a template has three steps: Product, Concept and ideas, Boards and clips. The Make it section of a board holds the choices on the left and the clip on the right, with Make it under it: empty until a clip is made, a dark frame while it is made, then the video with its versions to step through, and a link to the concept's own example clip to compare with. While a clip is made nothing leaves the board: the section and the header's controls stay, off, and the button says "Making the clip…"; a clip that failed says why beside the button. The page that listed the clips of the reels started together ("Making the reels", the old step 4) is retired. Its address still opens, and leads to the boards. The Reels list opens every reel on its board.
+
+**Why.** Cyril, 2026-12-25 and 26, on staging: pressing Make it made the section disappear and a link appear in its place; the finished clip was nowhere on the board; and once the board showed the clip, the pills still said step 3 of 4, for a fourth page he had never seen and that only repeated the board.
+
+**Rejected.** Keeping the clips page behind a "See all clips" link (it shows nothing the boards page does not, and "Hide shot details" shortens a board to its clip).
+
+**Originated →** Cyril's staging click-through of slice 4, 2026-12-26.

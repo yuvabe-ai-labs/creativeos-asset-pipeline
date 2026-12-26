@@ -1,26 +1,15 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import * as z from "zod";
 import { loadClientPage } from "@/lib/permissions/page";
-import { listBatch } from "@/lib/db/reels";
-import { ScriptBreadcrumb } from "@/components/scripts/script-breadcrumb";
-import { MakingReels } from "@/components/template-reels/make/making-reels";
+import { reelsPath } from "@/lib/reels/constants";
 
 export const dynamic = "force-dynamic";
 
-/** Step 4 of a reel from a template: the clips of the reels started together. */
+/** The clips once had a page of their own. A reel's clip is now on its board (D716), so an address
+ *  kept from before opens the boards. */
 export default async function MakingReelsPage({ params }: { params: Promise<{ id: string; batchId: string }> }) {
   const { id, batchId } = await params; // `id` is the client slug
   const { client } = await loadClientPage(id, "view");
   if (!z.uuid().safeParse(batchId).success) notFound();
-
-  // Only this client's reels: another brand's page finds nothing.
-  const reels = await listBatch(client.id, batchId);
-  if (reels.length === 0) notFound();
-
-  return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
-      <ScriptBreadcrumb client={client} title={reels[0].productName} />
-      <MakingReels clientId={client.id} clientSlug={client.slug} batchId={batchId} initial={reels} />
-    </main>
-  );
+  redirect(reelsPath(client.slug, batchId));
 }

@@ -69,15 +69,15 @@ describe("ConceptIdeas", () => {
     // 2 reels × 6 shots × 12, and each reel's avatar, made before its board: 2 × 6.
     expect(line).toMatch(/Boards for 2 reels\s*·?\s*156\s*credits/);
     expect(line).toMatch(/Spent so far\s*·?\s*300\s*credits/);
-    expect(line).toContain("Next: rough boards");
+    expect(line).toContain("Next: boards");
   });
   it("does not let Next be pressed with nothing ticked", () => {
     vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1] }));
-    expect(render()).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Next: rough boards/);
+    expect(render()).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Next: boards/);
   });
   it("Next can't be pressed a second time while the boards page opens", () => {
     vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [i1], ticked: [i1] }));
-    expect(render()).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Next: rough boards/);
+    expect(render()).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Next: boards/);
     starting.isSuccess = true;
     expect(render()).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Opening the boards/);
   });

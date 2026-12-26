@@ -25,14 +25,14 @@ export function RoughBoards({ clientId, clientSlug, batchId, initial }: { client
     <div className="animate-rise flex flex-col gap-6">
       <TemplateSteps current={2} />
       <div className="flex flex-col gap-1.5">
-        <h1 className="font-display text-3xl font-semibold tracking-[-0.01em]">Rough boards</h1>
-        <p className="max-w-2xl text-muted-foreground">Check each shot and change any word. Redraw a sketch when its words have changed. The sketches are only for seeing the shots: the clip is made from the words, the product&apos;s pictures and the avatar.</p>
+        <h1 className="font-display text-3xl font-semibold tracking-[-0.01em]">Boards and clips</h1>
+        <p className="max-w-2xl text-muted-foreground">Check each shot and change any word. Redraw a sketch when its words have changed. The sketches are only for seeing the shots: the clip is made from the words, the product&apos;s pictures and the avatar. When a board is right, make its clip under it.</p>
       </div>
 
       {reels.length === 0 ? (
         <p className="text-foreground/80">No reels are left on this page.</p>
       ) : (
-        reels.map((reel, i) => <ReelBoard key={reel.id} reel={reel} number={i + 1} clientId={clientId} clientSlug={clientSlug} batchId={batchId} perSketch={perSketch} avatars={avatars} />)
+        reels.map((reel, i) => <ReelBoard key={reel.id} reel={reel} number={i + 1} clientId={clientId} batchId={batchId} perSketch={perSketch} avatars={avatars} />)
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">

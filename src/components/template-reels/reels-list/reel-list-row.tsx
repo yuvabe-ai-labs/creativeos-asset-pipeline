@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { AvatarCreditCost } from "@/components/avatars/avatar-credit-cost";
 import { Button } from "@/components/ui/button";
-import { makePath, reelRowLabel, reelsPath } from "@/lib/reels/constants";
-import { reelGroup } from "@/lib/reels/rules";
+import { reelRowLabel, reelsPath } from "@/lib/reels/constants";
 import type { ReelRow } from "@/lib/reels/schema";
 import { cn } from "@/lib/utils";
 
 /** One reel in the Reels list. Everything it shows came with the list: a row asks for nothing.
- *  A reel with a clip (made, being made or failed) opens on its clip; a Done reel can also be made again from its board. */
+ *  It opens on its board, where its clip is made and shown. */
 export function ReelListRow({ row, showBrand }: { row: ReelRow; showBrand: boolean }) {
   const failed = row.status === "failed" || (row.status === "ready" && row.clip === "failed");
   const facts = [showBrand ? row.clientName : null, `${row.productName} · ${row.conceptName}`, row.startedBy ? `Started by ${row.startedBy}` : null].filter(Boolean);
@@ -23,14 +22,7 @@ export function ReelListRow({ row, showBrand }: { row: ReelRow; showBrand: boole
       <span className={cn("text-[0.8125rem]", failed ? "font-medium text-destructive-text" : "text-muted-foreground")}>{reelRowLabel(row)}</span>
       <span className="text-muted-foreground" title="Spent on this reel so far"><AvatarCreditCost credits={row.credits} /></span>
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {reelGroup(row) === "done" && (
-          <Button variant="outline" size="sm" nativeButton={false} render={<Link href={board} />}>Make it again</Button>
-        )}
-        {hasClip ? (
-          <Button variant="outline" size="sm" nativeButton={false} render={<Link href={makePath(row.clientSlug, row.batchId, row.id)} />}>Open reel</Button>
-        ) : (
-          <Button variant="outline" size="sm" nativeButton={false} render={<Link href={board} />}>Open board</Button>
-        )}
+        <Button variant="outline" size="sm" nativeButton={false} render={<Link href={board} />}>{hasClip ? "Open reel" : "Open board"}</Button>
       </div>
     </li>
   );
