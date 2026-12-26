@@ -113,6 +113,18 @@ describe("MakeItRow", () => {
     expect(markup).toMatch(/role="alert"[^>]*>Seedance refused a picture of a person\./);
     expect(render(reel())).not.toContain('role="alert"');
   });
+  it("the clip has its own area on the board: empty before one is made, then the video and Make it again", () => {
+    const none = render(reel());
+    expect(none).toContain('aria-label="Clip"');
+    expect(text(none)).toContain("No clip yet");
+    expect(none).not.toContain("<video");
+    const ready = (id: string, version: number) => failed({ id, status: "ready", error: null, videoUrl: `https://x/${id}.mp4`, version });
+    const made = render(reel({ clips: [ready("v1", 1), ready("v2", 2)] }));
+    expect(made).toContain('aria-label="Clip · version 2"');
+    expect(made).toMatch(/<video[^>]*src="https:\/\/x\/v2\.mp4"/);
+    expect(text(made)).toContain("Version 2 of 2");
+    expect(text(makeButton(made))).toMatch(/Make it again\s*·\s*90\s*credits/);
+  });
   it("a reel with no person on screen has no avatar part", () => {
     const markup = render(reel({ onScreen: "hands" }));
     expect(text(markup)).not.toContain("Create avatar");

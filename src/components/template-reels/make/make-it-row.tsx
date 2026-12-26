@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { AvatarCreditCost } from "@/components/avatars/avatar-credit-cost";
 import { EditorChoiceToggle } from "@/components/editor/editor-choice-toggle";
@@ -9,8 +10,10 @@ import { SEEDANCE_NO_PHOTO } from "@/lib/reels/clip/models";
 import type { Reel } from "@/lib/reels/schema";
 import { AvatarTile } from "./avatar-tile";
 import { ChoiceGroup } from "./choice-group";
+import { ClipPlayer } from "./clip-player";
 import { PictureChoices } from "./picture-choices";
 import { UploadPhotoTile } from "./upload-photo-tile";
+import { clipView } from "./use-clip-view";
 import { useMakeIt } from "./use-make-it";
 
 const field = "flex flex-col gap-1.5";
@@ -22,6 +25,8 @@ const fieldLabel = "text-xs font-semibold text-muted-foreground";
  *  - the avatar, full width: its picture and the description it is created from, and beside them the
  *    other ways to set it (one of the brand's avatars; on the models that take a photo, also one of
  *    the product's pictures or an upload). A reel with nobody on screen has no avatar group.
+ *  Beside them, on the right (under them on a narrow screen), the clip itself: empty until one is
+ *  made, then the video with its versions, the same player as the clips page; Make it sits under it.
  *  While the clip is made the section stays as it was sent, locked, and the button says so. */
 export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, making = false }: {
   reel: Reel;
@@ -38,10 +43,17 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
   const locked = making || m.making;
   const pictures = reel.pictures.map((url, i) => ({ key: url, url, n: i + 1 }));
   const hasOthers = m.takesPhoto || m.brandAvatars.length > 0;
+  // The version viewed, kept with the clip it was chosen under: a new clip shows the newest again.
+  const newestId = reel.clips[reel.clips.length - 1]?.id ?? null;
+  const [viewed, setViewed] = useState<{ under: string | null; id: string | null }>({ under: newestId, id: null });
+  const view = clipView(reel, viewed.under === newestId ? viewed.id : null);
+  const shown = view.state === "ready" ? view.shown : null;
 
   return (
     <div role="group" aria-label="Make this reel" className="flex flex-col gap-3 rounded-2xl bg-muted/50 p-4">
       <h3 className="font-display text-base font-semibold text-foreground">Make it</h3>
+      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="flex min-w-0 flex-col gap-3">
       <div className="grid gap-3 lg:grid-cols-[auto_minmax(0,1fr)]">
         <ChoiceGroup title="Select a model and aspect ratio">
           <div className={field}>
@@ -99,22 +111,26 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
         </ChoiceGroup>
       )}
 
-      <div className="flex flex-wrap items-center justify-end gap-3">
+      </div>
+
+      <ChoiceGroup title={shown ? `Clip · version ${shown.version}` : "Clip"} className="xl:sticky xl:top-4">
+        <ClipPlayer view={view} onView={(id) => setViewed({ under: newestId, id })} emptyShape={m.choice.shape} className="min-h-[340px]" />
         {/* A clip that failed says why here, where it was started, not only on the clips page. */}
-        {!locked && m.lastFailure && <p role="alert" className="mr-auto text-sm font-medium text-destructive-text">{m.lastFailure}</p>}
+        {!locked && m.lastFailure && <p role="alert" className="text-sm font-medium text-destructive-text">{m.lastFailure}</p>}
         {locked ? (
-          <GatedButton allowed={mayGenerate} disabled>
+          <GatedButton allowed={mayGenerate} disabled className="w-full">
             <Loader2 className="animate-spin" strokeWidth={1.5} aria-hidden />
             Making the clip…
           </GatedButton>
         ) : (
-          <GatedButton allowed={mayGenerate} disabled={m.makeReason !== null} disabledReason={m.makeReason} onClick={m.make}>
-            Make it
+          <GatedButton allowed={mayGenerate} className="w-full" disabled={m.makeReason !== null} disabledReason={m.makeReason} onClick={m.make}>
+            {view.ready.length > 0 ? "Make it again" : "Make it"}
             {m.cost !== null && <span aria-hidden>·</span>}
             <AvatarCreditCost credits={m.cost} />
             {m.cost !== null && "credits"}
           </GatedButton>
         )}
+      </ChoiceGroup>
       </div>
     </div>
   );
