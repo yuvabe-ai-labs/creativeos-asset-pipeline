@@ -28,6 +28,11 @@ describe("the ideas prompt", () => {
   it("accepts the shape it asks for", () => {
     const idea = { title: "t", angle: [{ key: "who", value: "v" }], place: "p", story: "", breaks: "", shots: [{ happens: "h", framing: "f", movement: "m", product: "p" }] };
     expect(rawIdeasSchema.parse({ ideas: [idea] }).ideas).toHaveLength(1);
-    expect(reelIdeasPrompt).toEqual({ id: "reel-ideas", version: "1.0.0", model: "gemini-3.8-flash" });
+    expect(reelIdeasPrompt).toEqual({ id: "reel-ideas", version: "1.1.0", model: "gemini-3.8-flash" });
+  });
+
+  it("puts the concept before a rule: its shot order is never a broken rule (D718)", () => {
+    expect(REEL_IDEAS_SYSTEM).toContain("The concept comes first: the order of its shots and each shot's job are never a broken rule");
+    expect(REEL_IDEAS_SYSTEM).toContain("A rule applies only to what you write inside a shot.");
   });
 });

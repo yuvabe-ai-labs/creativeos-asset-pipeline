@@ -25,6 +25,10 @@ describe("the script prompt", () => {
   });
   it("accepts the shape it asks for", () => {
     expect(rawScriptSchema.parse({ shots: [{ seconds: 3, sound: "s", line: "l", speaker: "p" }] }).shots).toHaveLength(1);
-    expect(reelScriptPrompt).toEqual({ id: "reel-script", version: "1.0.0", model: "gemini-3.8-flash" });
+    expect(reelScriptPrompt).toEqual({ id: "reel-script", version: "1.1.0", model: "gemini-3.8-flash" });
+  });
+
+  it("puts the shots before a rule (D718)", () => {
+    expect(REEL_SCRIPT_SYSTEM).toContain("The shots come first: never reorder them or change what happens in one to fit a rule.");
   });
 });

@@ -15,7 +15,7 @@ export const REEL_SCRIPT_SYSTEM = `You write the script of a short product reel 
 - line: what is said during the shot, in plain spoken words, short enough to say in the shot's seconds. A shot may have no line: then line is empty.
 - speaker: who says the line (a few words, such as "Her" or "Voice-over"). Empty when there is no line.
 - A spoken line claims only what a "may say" line says, in plain words. When there are no "may say" lines, the lines describe the use and the moment, and the reel claims nothing about the product.
-- Follow every rule listed.
+- Follow every rule listed, in what you write. The shots come first: never reorder them or change what happens in one to fit a rule.
 - When the reel's sound is music, or nobody is on screen, no shot has a spoken line: line and speaker are empty in every entry.
 
 No ad copy. No invented results, ingredients or claims.`;
@@ -52,4 +52,4 @@ export function buildScriptUser(input: ScriptInput): string {
   ].join("\n");
 }
 
-export const reelScriptPrompt = { id: "reel-script", version: "1.0.0", model: REEL_WRITE_MODEL } as const;
+export const reelScriptPrompt = { id: "reel-script", version: "1.1.0", model: REEL_WRITE_MODEL } as const;
