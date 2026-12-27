@@ -10,6 +10,10 @@ describe("migration 0129", () => {
     expect(SQL).toContain("drop function if exists set_template_reel_shots(uuid, uuid[]);");
     expect(SQL).toContain("create or replace function set_template_reel_shots(p_reel_id uuid, p_ids uuid[], p_remove uuid) returns void");
     expect(SQL).toContain("for update");
+    // The reel row is held first, so an insert of a shot (a key-share lock on its reel) waits for it.
+    expect(SQL).toContain("perform 1 from template_reels where id = p_reel_id for update;");
+    expect(SQL.indexOf("perform 1 from template_reels where id = p_reel_id for update;")).toBeLessThan(SQL.indexOf("perform 1 from template_reel_shots"));
+    expect(SQL).not.toContain("for no key update");
     expect(SQL).toContain("raise exception 'the order must name shots of this reel, each once, and at least one'");
     expect(SQL).toContain("raise exception 'the reel has a shot this order does not name' using errcode = 'P0001'");
     expect(SQL).toContain("delete from template_reel_shots where reel_id = p_reel_id and id = p_remove");

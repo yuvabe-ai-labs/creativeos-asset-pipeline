@@ -268,10 +268,19 @@ describe("reel db access", () => {
     expect(insert.arg("insert")).toEqual({ org_id: "o1", reel_id: "r1", position: 2, details: { ...i1.shots[0], seconds: 2, sound: "", line: "", speaker: "" } });
     expect(mockRpc).toHaveBeenCalledWith("set_template_reel_shots", { p_reel_id: "r1", p_ids: ["a", "new", "b"], p_remove: null });
   });
-  it("leaves the new shot last and says why when it cannot be put in place", async () => {
+  it("leaves the new shot last, logs why, and returns its id when it cannot be put in place for any reason", async () => {
     queue(chain({ data: { id: "new" } }));
-    mockRpc.mockResolvedValueOnce({ data: null, error: new Error("down") });
-    await expect(insertReelShot({ orgId: "o1", reelId: "r1", at: 0, text: { ...i1.shots[0], seconds: 2, sound: "", line: "", speaker: "" }, ids: ["a"] })).rejects.toThrow("down");
+    const down = new Error("down");
+    mockRpc.mockResolvedValueOnce({ data: null, error: down });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await insertReelShot({ orgId: "o1", reelId: "r1", at: 0, text: { ...i1.shots[0], seconds: 2, sound: "", line: "", speaker: "" }, ids: ["a"] })).toBe("new");
+    expect(log).toHaveBeenCalledWith("[template-reel-shots] could not place the new shot; it stays last", expect.objectContaining({ reelId: "r1", shotId: "new" }));
+    log.mockRestore();
+  });
+  it("still throws when the insert itself fails", async () => {
+    queue(chain({ error: new Error("insert down") }));
+    await expect(insertReelShot({ orgId: "o1", reelId: "r1", at: 0, text: { ...i1.shots[0], seconds: 2, sound: "", line: "", speaker: "" }, ids: ["a"] })).rejects.toThrow("insert down");
+    expect(mockRpc).not.toHaveBeenCalled();
   });
   it("writes the words of several shots together, each over its own stored words", async () => {
     const owner = chain({ data: { id: "r1", status: "ready", updated_at: "2026-12-22T10:29:00Z" } });

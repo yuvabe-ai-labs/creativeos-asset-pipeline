@@ -316,9 +316,10 @@ export async function setReelShots(reelId: string, ids: string[], remove: string
 }
 
 /** Adds a shot at place `at` (0 = first) of the reel's shots `ids`, as they are now: the row goes in
- *  last, then one write puts it in place. If that second write fails the shot stays last and the
- *  error is thrown. If another shot was added at the same moment (ReelShotsChangedError) the new shot
- *  also just stays last, and its id is still returned. Returns the new shot's id. */
+ *  last, then one write puts it in place. If that second write fails, for any reason (another
+ *  shot was added at the same moment, or the database is down), the error is logged, the new shot
+ *  stays last, and its id is still returned: it is on the board, so the add did not fail. An error
+ *  from the insert itself is thrown. Returns the new shot's id. */
 export async function insertReelShot(args: { orgId: string; reelId: string; at: number; text: ShotText; ids: string[] }): Promise<string> {
   const { orgId, reelId, at, text, ids } = args;
   const { data, error } = await createServerSupabase().from(SHOTS)
@@ -328,7 +329,8 @@ export async function insertReelShot(args: { orgId: string; reelId: string; at: 
   try {
     await setReelShots(reelId, [...ids.slice(0, at), id, ...ids.slice(at)]);
   } catch (e) {
-    if (!(e instanceof ReelShotsChangedError)) throw e;
+    // The row is in: an error now must not read as "could not add", or a retry adds it twice.
+    console.error("[template-reel-shots] could not place the new shot; it stays last", { reelId, shotId: id, error: e });
   }
   return id;
 }

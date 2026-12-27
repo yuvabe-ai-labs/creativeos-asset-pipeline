@@ -55,7 +55,13 @@ export async function POST(req: Request, { params }: Ctx) {
       const written = await writeShot(input, at, note, { recordFor: { orgId, clientId, userId: caller.userId } });
       if ("refused" in written) return apiError(written.refused, 422);
 
-      const shotId = await insertReelShot({ orgId: found.orgId, reelId, at, text: written.text, ids: reel.shots.map((s) => s.id) });
+      // The model call took a while: look at the board again, so a shot added, removed or moved, or a
+      // clip started, meanwhile is neither lost nor written over.
+      const fresh = await getReelForRun(reelId);
+      if (!fresh || fresh.reel.clientId !== clientId) return apiError("Not found", 404);
+      if (!canEditShots(fresh.reel)) return apiError(BOARD_NOT_READY, 409);
+      const ids = fresh.reel.shots.map((s) => s.id);
+      const shotId = await insertReelShot({ orgId: fresh.orgId, reelId, at: Math.min(at, ids.length), text: written.text, ids });
       try {
         await startDraw({ clientId, reelId, userId: caller.userId, shotIds: [shotId] });
       } catch {

@@ -10,6 +10,9 @@ drop function if exists set_template_reel_shots(uuid, uuid[]);
 create or replace function set_template_reel_shots(p_reel_id uuid, p_ids uuid[], p_remove uuid) returns void
 language plpgsql as $$
 begin
+  -- Inserting a shot takes a key-share lock on its reel through the foreign key, so an insert at the same moment waits
+  -- for this to finish, and one that finished first is seen by the checks below.
+  perform 1 from template_reels where id = p_reel_id for update;
   -- Two changes to one reel's shots run one after the other.
   perform 1 from template_reel_shots where reel_id = p_reel_id for update;
   if coalesce(cardinality(p_ids), 0) = 0

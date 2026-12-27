@@ -51,7 +51,7 @@ export const reelsService = {
     return readJson(await post(`${base(clientId)}/${reelId}/shots`, body), "Could not add this shot. Try again.");
   },
 
-  /** The reel's shots in this order; a shot left out is removed. */
+  /** The reel's shots in this order. The list must name every shot of the reel once; otherwise the route answers 409 "The shots have changed. Look again." and writes nothing. */
   async orderShots(clientId: string, reelId: string, order: string[]): Promise<{ ok: true }> {
     const res = await fetch(`${base(clientId)}/${reelId}/shots`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify({ order }) });
     return readJson(res, "Could not move this shot. Try again.");

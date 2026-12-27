@@ -58,8 +58,8 @@ D692 and D702. Next ADR **D722** (check `origin/staging` first). Next migration 
   reel. Not tried against the model. Open: the concept reader does not record how a reel's voice
   works; the script is still written per shot.
 - **A board's shots can be added, removed and moved (D721).** Migration `0129` adds
-  `set_template_reel_shots(uuid, uuid[])`, which sets a reel's shots to the ids given, in order, and
-  deletes the others. `src/lib/db/reels.ts` has `setReelShots`, `insertReelShot` and
+  `set_template_reel_shots(uuid, uuid[], uuid)`, which sets a reel's shots to the ids given, in order,
+  deletes only the one shot it is told to, and refuses a change that does not name every other shot. `src/lib/db/reels.ts` has `setReelShots`, `insertReelShot` and
   `saveShotsChanges`; `canEditShots` in `rules.ts` says when it is allowed (ready, no clip being
   made). The rewrite to flow is a button, never automatic. Not applied; `0129` is owed.
 - Not seen in a browser by Claude; `npm run build` not run (Cyril's dev server was in the folder).

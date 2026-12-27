@@ -75,4 +75,19 @@ describe("useShotEdits", () => {
     m.flow.mutate.mock.calls[0][1].onError(new Error("No."));
     expect(m.toast.error).toHaveBeenCalled();
   });
+  it("each of an add, a move and a remove clears the rewrite marks in its own success handler, so a refused one keeps them", () => {
+    function run(act: (e: ReturnType<typeof useShotEdits>) => void, mutation: typeof m.add) {
+      let out!: ReturnType<typeof useShotEdits>;
+      function Probe() { out = useShotEdits(reel({ shots: six }), "c1", "b1"); return null; }
+      renderToStaticMarkup(<Probe />);
+      act(out);
+      return mutation.mutate.mock.calls.at(-1)![1];
+    }
+    const add = run((e) => e.add(1, "n", () => {}), m.add);
+    expect(add.onSuccess).toBeTypeOf("function");
+    const mv = run((e) => e.move(six[1].id, -1), m.order);
+    expect(mv.onSuccess).toBeTypeOf("function");
+    const rm = run((e) => e.remove(six[2].id), m.remove);
+    expect(rm.onSuccess).toBeTypeOf("function");
+  });
 });

@@ -97,6 +97,21 @@ describe("POST /api/clients/[id]/reels/[reelId]/shots", () => {
     expect((await post({ at: 0, note: "x" })).status).toBe(409);
     expect(m.writeShot).not.toHaveBeenCalled();
   });
+  it("looks at the board again after the model call: no longer ready → 409, nothing inserted or drawn", async () => {
+    m.getReelForRun.mockResolvedValueOnce(found()).mockResolvedValueOnce(found({ status: "drawing" }));
+    expect((await post({ at: 1, note: "x" })).status).toBe(409);
+    expect(m.insertReelShot).not.toHaveBeenCalled();
+    expect(m.startDraw).not.toHaveBeenCalled();
+    m.getReelForRun.mockResolvedValueOnce(found()).mockResolvedValueOnce(null);
+    expect((await post({ at: 1, note: "x" })).status).toBe(404);
+    expect(m.insertReelShot).not.toHaveBeenCalled();
+  });
+  it("takes the ids and the place from the second read, the place held to the shots left", async () => {
+    const two = three.slice(0, 2);
+    m.getReelForRun.mockResolvedValueOnce(found()).mockResolvedValueOnce(found({ shots: two }));
+    expect((await post({ at: 3, note: "x" })).status).toBe(202);
+    expect(m.insertReelShot).toHaveBeenCalledWith({ orgId: "org-1", reelId: REEL, at: 2, text: written, ids: [U(1), U(2)] });
+  });
   it("answers 404 for a reel of another brand or one that is gone", async () => {
     m.getReelForRun.mockResolvedValue(found({ clientId: "client-9" }));
     expect((await post({ at: 0, note: "x" })).status).toBe(404);

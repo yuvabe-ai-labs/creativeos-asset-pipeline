@@ -41,7 +41,10 @@ export function ReelBoard({ reel, number, clientId, batchId, perSketch, avatars 
 
   // While its clip is made, the board it is made from stays as it is.
   const making = reel.clips.some((c) => c.status === "making");
-  const busy = isReelLive(reel) || draw.isPending || making;
+  // A shot being added or the lines being rewritten hold the rest of the board too: a redraw or a clip
+  // started now would be made from words about to change.
+  const editing = edits.adding || edits.rewriting;
+  const busy = isReelLive(reel) || draw.isPending || making || editing;
   // While the script is being written, or is about to be, a changed word would be written over.
   const locked = making || reel.status === "writing" || (isReelLive(reel) && reel.shots.some((s) => s.text.seconds === 0));
   const missing = reel.shots.filter((s) => s.sketch.status !== "ready").length;
@@ -108,7 +111,7 @@ export function ReelBoard({ reel, number, clientId, batchId, perSketch, avatars 
 
       {/* It stays while the clip is made, locked, its button saying so: nothing a person pressed disappears. */}
       {reel.status === "ready" && (
-        <MakeItRow reel={reel} clientId={clientId} batchId={batchId} avatars={avatars} mayGenerate={mayGenerate} making={making} />
+        <MakeItRow reel={reel} clientId={clientId} batchId={batchId} avatars={avatars} mayGenerate={mayGenerate} making={making} locked={editing} />
       )}
     </section>
   );

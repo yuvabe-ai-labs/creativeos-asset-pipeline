@@ -25,19 +25,16 @@ export function useShotEdits(reel: Reel, clientId: string, batchId: string) {
     rewriting: flow.isPending,
     rewritten,
     add(at: number, note: string, done: () => void) {
-      setRewritten({});
-      addShot.mutate({ reelId: reel.id, at, note }, { onSuccess: () => done(), onError: fail });
+      addShot.mutate({ reelId: reel.id, at, note }, { onSuccess: () => { setRewritten({}); done(); }, onError: fail });
     },
     move(shotId: string, delta: -1 | 1) {
       if (order.isPending) return;
       const next = moveInOrder(reel.shots.map((s) => s.id), shotId, delta);
       if (!next) return;
-      setRewritten({});
-      order.mutate({ reelId: reel.id, order: next }, { onError: fail });
+      order.mutate({ reelId: reel.id, order: next }, { onSuccess: () => setRewritten({}), onError: fail });
     },
     remove(shotId: string) {
-      setRewritten({});
-      removeShot.mutate({ reelId: reel.id, shotId }, { onSuccess: () => toast.success("Shot removed"), onError: fail });
+      removeShot.mutate({ reelId: reel.id, shotId }, { onSuccess: () => { setRewritten({}); toast.success("Shot removed"); }, onError: fail });
     },
     rewrite() {
       setRewritten({});
