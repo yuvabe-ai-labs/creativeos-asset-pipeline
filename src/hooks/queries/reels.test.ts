@@ -3,7 +3,7 @@ import { reel, shot } from "@/lib/reels/__tests__/fixtures";
 import { HAPPY_WAN_MODEL_ID, HAPPY_WAN_PRIME_MODEL_ID, SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
 import type { VideoModels } from "@/lib/ai-models/model-lists";
 import type { ReelClip } from "@/lib/reels/schema";
-import { clipModelsFrom, reelsPollMs, REELS_POLL_MS, withShotText } from "./reels";
+import { clipModelsFrom, reelsPollMs, REELS_POLL_MS, withShotOrder, withShotText } from "./reels";
 
 describe("reelsPollMs", () => {
   it("looks again only while a reel is being written or drawn", () => {
@@ -67,5 +67,29 @@ describe("withShotText", () => {
     expect(withShotText(page, { reelId: "a", shotId: "shot-2", key: "line", value: "Line 2" })).toBe(page);
     expect(withShotText(page, { reelId: "b", shotId: "shot-2", key: "line", value: "x" })).toBe(page);
     expect(withShotText(page, { reelId: "z", shotId: "shot-1", key: "seconds", value: 4 })).toBe(page);
+  });
+});
+
+describe("withShotOrder", () => {
+  const a = reel({ id: "a", shots: [shot(1), shot(2), shot(3)] });
+  const b = reel({ id: "b", shots: [shot(1)] });
+
+  it("puts the shots in the order given and numbers positions from 0", () => {
+    const next = withShotOrder([a, b], "a", ["shot-3", "shot-1", "shot-2"]);
+    expect(next[0].shots.map((s) => s.id)).toEqual(["shot-3", "shot-1", "shot-2"]);
+    expect(next[0].shots.map((s) => s.position)).toEqual([0, 1, 2]);
+    expect(next[1]).toBe(b);
+  });
+  it("drops a shot the order leaves out and renumbers", () => {
+    const next = withShotOrder([a, b], "a", ["shot-1", "shot-3"]);
+    expect(next[0].shots.map((s) => [s.id, s.position])).toEqual([["shot-1", 0], ["shot-3", 1]]);
+  });
+  it("gives the same array back when nothing would change or the order is not valid", () => {
+    const page = [a, b];
+    expect(withShotOrder(page, "a", ["shot-1", "shot-2", "shot-3"])).toBe(page);
+    expect(withShotOrder(page, "a", [])).toBe(page);
+    expect(withShotOrder(page, "a", ["shot-1", "shot-1"])).toBe(page);
+    expect(withShotOrder(page, "a", ["shot-1", "shot-9"])).toBe(page);
+    expect(withShotOrder(page, "z", ["shot-1"])).toBe(page);
   });
 });

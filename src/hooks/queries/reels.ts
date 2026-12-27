@@ -122,6 +122,71 @@ export function useSaveShotText(clientId: string, batchId: string) {
   });
 }
 
+/** A reel's shots in this order, each numbered from 0 by its place; a shot not named is dropped.
+ *  The same array back when the order is empty, repeats a shot, names one the reel lacks, or
+ *  changes nothing. */
+export function withShotOrder(reels: Reel[], reelId: string, order: string[]): Reel[] {
+  const reel = reels.find((r) => r.id === reelId);
+  if (!reel || order.length === 0 || new Set(order).size !== order.length) return reels;
+  const byId = new Map(reel.shots.map((s) => [s.id, s]));
+  if (!order.every((id) => byId.has(id))) return reels;
+  if (order.length === reel.shots.length && order.every((id, i) => reel.shots[i].id === id)) return reels;
+  const shots = order.map((id, position) => ({ ...byId.get(id)!, position }));
+  return reels.map((r) => (r !== reel ? r : { ...r, shots }));
+}
+
+/** Adds a shot at a place, written from a note. The board looks again whether it worked or not. */
+export function useAddShot(clientId: string, batchId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ reelId, ...body }: { reelId: string; at: number; note: string }) => reelsService.addShot(clientId, reelId, body),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: reelKeys.batch(clientId, batchId) }),
+  });
+}
+
+/** Moves a shot. Shown at once; put back if it fails. */
+export function useOrderShots(clientId: string, batchId: string) {
+  const queryClient = useQueryClient();
+  const key = reelKeys.batch(clientId, batchId);
+  return useMutation({
+    mutationFn: ({ reelId, order }: { reelId: string; order: string[] }) => reelsService.orderShots(clientId, reelId, order),
+    onMutate: async ({ reelId, order }) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<Reel[]>(key);
+      if (before) queryClient.setQueryData<Reel[]>(key, withShotOrder(before, reelId, order));
+      return { before };
+    },
+    onError: (_e, _vars, context) => {
+      if (context?.before) queryClient.setQueryData<Reel[]>(key, context.before);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/** Removes a shot: it leaves the board once the route says so, then the board looks again. */
+export function useRemoveShot(clientId: string, batchId: string) {
+  const queryClient = useQueryClient();
+  const key = reelKeys.batch(clientId, batchId);
+  return useMutation({
+    mutationFn: ({ reelId, shotId }: { reelId: string; shotId: string }) => reelsService.removeShot(clientId, reelId, shotId),
+    onSuccess: (_data, { reelId, shotId }) => {
+      const reels = queryClient.getQueryData<Reel[]>(key);
+      const remaining = reels?.find((r) => r.id === reelId)?.shots.filter((s) => s.id !== shotId).map((s) => s.id);
+      if (reels && remaining) queryClient.setQueryData<Reel[]>(key, withShotOrder(reels, reelId, remaining));
+      return queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
+/** Rewrites a reel's lines to fit its shots. The board looks again whether it worked or not. */
+export function useFlowReel(clientId: string, batchId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reelId: string) => reelsService.flow(clientId, reelId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: reelKeys.batch(clientId, batchId) }),
+  });
+}
+
 export function useDrawReel(clientId: string, batchId: string) {
   const queryClient = useQueryClient();
   return useMutation({

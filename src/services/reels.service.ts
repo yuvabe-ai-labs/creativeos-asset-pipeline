@@ -46,6 +46,26 @@ export const reelsService = {
     return readJson(res, "Could not save that.");
   },
 
+  /** A new shot at position `at`, written from a note. */
+  async addShot(clientId: string, reelId: string, body: { at: number; note: string }): Promise<{ ok: true; shotId: string }> {
+    return readJson(await post(`${base(clientId)}/${reelId}/shots`, body), "Could not add this shot. Try again.");
+  },
+
+  /** The reel's shots in this order; a shot left out is removed. */
+  async orderShots(clientId: string, reelId: string, order: string[]): Promise<{ ok: true }> {
+    const res = await fetch(`${base(clientId)}/${reelId}/shots`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify({ order }) });
+    return readJson(res, "Could not move this shot. Try again.");
+  },
+
+  async removeShot(clientId: string, reelId: string, shotId: string): Promise<{ ok: true }> {
+    return readJson(await fetch(`${base(clientId)}/${reelId}/shots/${shotId}`, { method: "DELETE" }), "Could not remove this shot. Try again.");
+  },
+
+  /** Rewrites the lines to fit the shots' order. `changed` names, per shot, the words that changed. */
+  async flow(clientId: string, reelId: string): Promise<{ ok: true; changed: Record<string, ShotTextKey[]> }> {
+    return readJson(await post(`${base(clientId)}/${reelId}/flow`, {}), "Could not rewrite the lines. Try again.");
+  },
+
   /** `changed` names the words a note rewrote; empty without a note. */
   async draw(clientId: string, reelId: string, body: DrawBody): Promise<{ ok: true; changed: ShotTextKey[] }> {
     return readJson(await post(`${base(clientId)}/${reelId}/draw`, body), "Could not draw the board. Try again.");
