@@ -17,8 +17,8 @@ export const REEL_SHOT_ADD_SYSTEM = `You write one new shot for a short product 
 - seconds: how long it runs, a whole number from 1 to 5.
 - The product is the real one described. Never invent an ingredient, a result or a claim.
 - line is what is said in this shot, in the reel's own voice. A voice says about ${WORDS_PER_SECOND} words a second: a 1-second shot holds at most ${wordsThatFit(1)} words, a 2-second shot ${wordsThatFit(2)}, a 3-second shot ${wordsThatFit(3)}. It claims only what a "may say" line says. Leave it empty when the shot is better silent, when the reel's sound is music, or when nobody is on screen. speaker is who says it; empty when line is.
-- Follow every rule listed.
-- refused: leave it empty when you wrote the shot. When the note can't be followed (it breaks a rule, or asks for a claim the product may not make), say why in one short plain sentence, addressed to the person, and leave the rest empty.`;
+- The person comes first: where they put the shot and what they ask it to show are never a broken rule, even when a rule asks for another order. Write the shot they asked for. A rule applies only to how you write it.
+- refused: leave it empty when you wrote the shot. Only when the note asks for a claim the product may not make, say why in one short plain sentence, addressed to the person, and leave the rest empty. Never refuse because of a rule, or because of where the shot goes.`;
 
 export const rawShotAddSchema = z.object({
   refused: z.string(), label: z.enum(BEAT_LABELS), seconds: z.number(), happens: z.string(), framing: z.string(), movement: z.string(),
@@ -45,4 +45,4 @@ export function buildAddUser(input: ScriptInput & { at: number; note: string }):
   ].join("\n");
 }
 
-export const reelShotAddPrompt = { id: "reel-shot-add", version: "1.0.0", model: REEL_WRITE_MODEL } as const;
+export const reelShotAddPrompt = { id: "reel-shot-add", version: "1.1.0", model: REEL_WRITE_MODEL } as const;
