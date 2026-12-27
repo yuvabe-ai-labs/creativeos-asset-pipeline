@@ -13,13 +13,13 @@ Short reels at scale: a product becomes up to 3 reels of about 20 s, from a temp
 
 **Slices 3 and 4 are pushed and merged into `origin/staging`** (Cyril's yes, 2026-12-23). Branch
 `feat/template-reels`, worktree `.claude/worktrees/template-reels`. Cyril applied `0128` on
-2026-12-23. **Ask before every further push or merge.** Next migration **0129**. It has not been
+2026-12-23. **Ask before every further push or merge.** Next migration **0130**. It has not been
 clicked through: video only finishes on staging.
 
 **The decisions were renumbered at the merge.** `origin/staging` had taken D687–D695 for the
 multi-character dialogue work, so this branch's D687–D702 became **D696–D711** (each up by nine),
 everywhere but the comments of the applied migrations `0127` and `0128`, which still say D691,
-D692 and D702. Next ADR **D721** (check `origin/staging` first).
+D692 and D702. Next ADR **D722** (check `origin/staging` first). Next migration **0130**.
 
 **Since the merge (2026-12-25 and 26), on Cyril's staging click-through:**
 - Make it no longer disappears on press: the section stays, locked, its button reading "Making the
@@ -57,6 +57,11 @@ D692 and D702. Next ADR **D721** (check `origin/staging` first).
   writer (`reel-script.ts` 1.3.0). Came from comparing a template reel with a designers' canvas
   reel. Not tried against the model. Open: the concept reader does not record how a reel's voice
   works; the script is still written per shot.
+- **A board's shots can be added, removed and moved (D721).** Migration `0129` adds
+  `set_template_reel_shots(uuid, uuid[])`, which sets a reel's shots to the ids given, in order, and
+  deletes the others. `src/lib/db/reels.ts` has `setReelShots`, `insertReelShot` and
+  `saveShotsChanges`; `canEditShots` in `rules.ts` says when it is allowed (ready, no clip being
+  made). The rewrite to flow is a button, never automatic. Not applied; `0129` is owed.
 - Not seen in a browser by Claude; `npm run build` not run (Cyril's dev server was in the folder).
 
 **Owed, all Cyril's decisions:**

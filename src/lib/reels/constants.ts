@@ -63,3 +63,12 @@ export const CLIP_STOPPED = "This clip stopped. Nothing was charged. Try again."
 export const CLIP_FAILED = "Could not make this clip. Nothing was charged. Try again.";
 export const CLIP_PERSON_REFUSED = "Seedance refused a picture that shows a person. Nothing was charged. Untick that picture on the board, or try again.";
 export const CLIP_BUSY = "This reel's clip is still being made.";
+
+/** Adding, removing and moving shots on a ready board (D721). */
+export const BOARD_NOT_READY = "Wait until this board is ready.";
+export const SHOT_LAST = "A reel keeps at least one shot.";
+export const SHOTS_CHANGED = "The shots have changed. Look again.";
+export const SHOT_ADD_FAILED = "Could not add this shot. Try again.";
+export const FLOW_FAILED = "Could not rewrite the lines. Try again.";
+/** The seconds a new shot may bring, and the seconds it gets when its note gives none. */
+export const ADDED_SHOT_SECONDS = { min: 1, max: 5, fallback: 2 } as const;

@@ -7,7 +7,7 @@ vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: m
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/profiles", () => ({ resolveDisplayNames: vi.fn(async () => new Map([["u1", "Priya"]])) }));
 
-import { claimReel, countReelsOfIdeas, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveScript, saveShotChanges, saveShotText, setSketch, takeReel } from "./reels";
+import { claimReel, countReelsOfIdeas, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveScript, insertReelShot, saveShotChanges, saveShotsChanges, saveShotText, setReelShots, setSketch, takeReel } from "./reels";
 
 type Call = [method: string, ...args: unknown[]];
 function chain(result: { data?: unknown; error?: unknown; count?: number }) {
@@ -242,5 +242,48 @@ describe("reel db access", () => {
     expect(q.calls).toContainEqual(["eq", "client_id", "c1"]);
     expect(q.calls).toContainEqual(["in", "idea->>id", ["i1", "i2"]]);
     expect(q.calls).toContainEqual(["is", "removed_at", null]);
+  });
+  it("sets a reel's shots through one function in the database, and throws what it answers", async () => {
+    await setReelShots("r1", ["a", "b"]);
+    expect(mockRpc).toHaveBeenCalledWith("set_template_reel_shots", { p_reel_id: "r1", p_ids: ["a", "b"] });
+    mockRpc.mockResolvedValueOnce({ data: null, error: new Error("the order must name shots of this reel, each once, and at least one") });
+    await expect(setReelShots("r1", [])).rejects.toThrow("the order must name");
+  });
+  it("adds a shot last, then puts it where it belongs", async () => {
+    const insert = chain({ data: { id: "new" } });
+    queue(insert);
+    const id = await insertReelShot({ orgId: "o1", reelId: "r1", at: 1, text: { ...i1.shots[0], seconds: 2, sound: "", line: "", speaker: "" }, ids: ["a", "b"] });
+    expect(id).toBe("new");
+    expect(insert.arg("insert")).toEqual({ org_id: "o1", reel_id: "r1", position: 2, details: { ...i1.shots[0], seconds: 2, sound: "", line: "", speaker: "" } });
+    expect(mockRpc).toHaveBeenCalledWith("set_template_reel_shots", { p_reel_id: "r1", p_ids: ["a", "new", "b"] });
+  });
+  it("leaves the new shot last and says why when it cannot be put in place", async () => {
+    queue(chain({ data: { id: "new" } }));
+    mockRpc.mockResolvedValueOnce({ data: null, error: new Error("down") });
+    await expect(insertReelShot({ orgId: "o1", reelId: "r1", at: 0, text: { ...i1.shots[0], seconds: 2, sound: "", line: "", speaker: "" }, ids: ["a"] })).rejects.toThrow("down");
+  });
+  it("writes the words of several shots together, each over its own stored words", async () => {
+    const owner = chain({ data: { id: "r1", status: "ready", updated_at: "2026-12-22T10:29:00Z" } });
+    const read = chain({ data: [{ id: "s1", details: { line: "old", seconds: 3 } }, { id: "s2", details: { line: "older", seconds: 2 } }] });
+    const w1 = chain({ data: [{ id: "s1" }] });
+    const w2 = chain({ data: [{ id: "s2" }] });
+    queue(owner, read, w1, w2);
+    expect(await saveShotsChanges("c1", "r1", [{ shotId: "s1", changes: { line: "A" } }, { shotId: "s2", changes: { line: "B", speaker: "Her" } }])).toBe("saved");
+    expect(owner.calls).toContainEqual(["eq", "client_id", "c1"]);
+    expect(w1.arg("update")).toEqual({ details: { line: "A", seconds: 3 } });
+    expect(w2.arg("update")).toEqual({ details: { line: "B", seconds: 2, speaker: "Her" } });
+    expect(w2.calls).toContainEqual(["eq", "id", "s2"]);
+    expect(mockFrom).toHaveBeenCalledTimes(4);
+  });
+  it("changes nothing of another brand's reel or of a reel being written, and writes nothing for an empty list", async () => {
+    queue(chain({ data: null }));
+    expect(await saveShotsChanges("c2", "r1", [{ shotId: "s1", changes: { line: "A" } }])).toBe("missing");
+    mockFrom.mockReset();
+    queue(chain({ data: { id: "r1", status: "writing", updated_at: "2026-12-22T10:29:00Z" } }), chain({ data: [{ id: "s1", details: { seconds: 3 } }] }));
+    expect(await saveShotsChanges("c1", "r1", [{ shotId: "s1", changes: { line: "A" } }])).toBe("busy");
+    expect(mockFrom).toHaveBeenCalledTimes(2);
+    mockFrom.mockReset();
+    expect(await saveShotsChanges("c1", "r1", [])).toBe("saved");
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 });

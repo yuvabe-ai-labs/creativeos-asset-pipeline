@@ -11458,6 +11458,16 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Originated →** Cyril, 2026-12-27, after the canvas reel was read from production.
 
+### D721 — A board's shots can be added, removed and moved; the rewrite to flow is a button *(recorded 2026-12-27; refines D701, D703, D718)*
+
+**Decision.** On a ready board, with no clip being made, a person can add a shot from a note, remove a shot, and move a shot one place earlier or later with arrows, as the models page does it. A new shot is written from the note and the shots around it, brings its own seconds, and is charged as one sketch; no other shot's words or seconds change. Removing is one press with no confirm step, and the sketch's credits are not refunded. A reel keeps at least one shot. The lines are not rewritten on their own: a "Rewrite the lines to fit" button does it when the person asks, and changes only the line, who says it and when it begins. One database function sets a reel's shots to a list of ids in order and deletes the others (migration 0129), so each change is one atomic write.
+
+**Why.** Cyril, 2026-12-27: the story has to flow, and a shot added or moved makes the lines around it read wrong. For now the person decides when to rewrite them, by hand, before anything automatic is built.
+
+**Rejected.** Rewriting the lines after every change (it replaces lines a person has edited by hand). A shot that starts empty, or a copy of its neighbour (the note is the shot's reason to exist). Sharing the seconds out again after a change (it moves the shots a person did not touch).
+
+**Originated →** [2026-12-27-template-reels-add-and-reorder-shots-design.md](2026-12-27-template-reels-add-and-reorder-shots-design.md).
+
 ### D716 — A reel's clip is made and shown on its board; three steps, and no page for the clips *(recorded 2026-12-26; refines D704, D708)*
 
 **Decision.** A reel from a template has three steps: Product, Concept and ideas, Boards and clips. The Make it section of a board holds the choices on the left and the clip on the right, with Make it under it: empty until a clip is made, a dark frame while it is made, then the video with its versions to step through, and a link to the concept's own example clip to compare with. While a clip is made nothing leaves the board: the section and the header's controls stay, off, and the button says "Making the clip…"; a clip that failed says why beside the button. The page that listed the clips of the reels started together ("Making the reels", the old step 4) is retired. Its address still opens, and leads to the boards. The Reels list opens every reel on its board.

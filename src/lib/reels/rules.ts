@@ -67,6 +67,11 @@ export function isReelBusy(reel: { status: ReelStatus; clips: readonly { status:
   return isReelLive(reel) || reel.clips.some((c) => c.status === "making");
 }
 
+/** Shots may be added, removed, moved or the lines rewritten only on a ready board with no clip being made. */
+export function canEditShots(reel: { status: ReelStatus; clips: readonly { status: ClipStatus }[] }): boolean {
+  return reel.status === "ready" && !reel.clips.some((c) => c.status === "making");
+}
+
 export function isReelLive(reel: { status: ReelStatus }): boolean {
   return reel.status === "writing" || reel.status === "drawing";
 }
