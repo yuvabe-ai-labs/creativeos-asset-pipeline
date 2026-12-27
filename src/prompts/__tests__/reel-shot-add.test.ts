@@ -12,6 +12,12 @@ describe("the new shot prompt", () => {
     expect(at(0)).toContain("The new shot goes first, before shot 1.");
     expect(at(5)).toContain("The new shot goes last, after shot 5.");
   });
+  it("never refuses a shot for a rule or for where it goes: the person decides (D717, D718)", () => {
+    expect(REEL_SHOT_ADD_SYSTEM).toContain("where they put the shot and what they ask it to show are never a broken rule");
+    expect(REEL_SHOT_ADD_SYSTEM).toContain("Never refuse because of a rule, or because of where the shot goes.");
+    expect(REEL_SHOT_ADD_SYSTEM).not.toContain("it breaks a rule");
+    expect(reelShotAddPrompt.version).toBe("1.1.0");
+  });
   it("gives the note, every shot's line, what may be said and the rules", () => {
     const user = at(2);
     expect(user).toContain("A close-up of the lid");
