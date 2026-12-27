@@ -27,8 +27,8 @@ export function ShotList({ reel, open, edits, busy, locked, perSketch, mayGenera
   onRedraw: (shotId: string, note: string) => void;
 }) {
   const off = !edits.can || busy;
-  const chip = (at: number) => (
-    <AddShot at={at} perSketch={perSketch} mayGenerate={mayGenerate} disabled={off} adding={edits.adding} onAdd={edits.add} />
+  const chip = (at: number, across = false) => (
+    <AddShot at={at} perSketch={perSketch} mayGenerate={mayGenerate} disabled={off} adding={edits.adding} across={across} onAdd={edits.add} />
   );
   const tools = (shotId: string, i: number, across: boolean) => (
     <ShotTools
@@ -46,7 +46,7 @@ export function ShotList({ reel, open, edits, busy, locked, perSketch, mayGenera
             {tools(shot.id, i, true)}
           </li>
         ))}
-        <li className="flex flex-none items-center self-center">{chip(reel.shots.length)}</li>
+        <li className="flex flex-none items-center self-center">{chip(reel.shots.length, true)}</li>
       </ol>
     );
   }

@@ -6,22 +6,27 @@ vi.mock("@/hooks/queries/ai-models", () => ({ useAiCatalog: () => ({ isPending: 
 const can = vi.hoisted(() => ({ generate: true }));
 vi.mock("@/components/permissions/use-can", () => ({ useCan: () => can.generate }));
 
-// A direct call of AddShot (no browser here) reads its state from this list when it is set.
+// There is no browser here: a state list, when set, is what every useState reads, in order.
 const forced = vi.hoisted(() => ({ states: null as unknown[] | null }));
 vi.mock("react", async (original) => {
   const actual = await original<typeof import("react")>();
-  return { ...actual, useState: (init: unknown) => (forced.states ? [forced.states.shift(), () => {}] : actual.useState(init)) };
+  return { ...actual, useState: (init: unknown) => (forced.states?.length ? [forced.states.shift(), () => {}] : actual.useState(init)) };
 });
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AddShot } from "../add-shot";
-import { AddShotForm } from "../add-shot-form";
+import { ShotSketch } from "../shot-sketch";
 
 const text = (m: string) => m.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
-const formProps = { note: "", perSketch: 12, mayGenerate: true, disabled: false, adding: false, onNote: () => {}, onSubmit: () => {} };
-const form = (over: Partial<Parameters<typeof AddShotForm>[0]> = {}) =>
-  renderToStaticMarkup(<TooltipProvider><AddShotForm {...formProps} {...over} /></TooltipProvider>);
-const button = (m: string) => (m.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => /Add shot|Writing the shot/.test(b)) ?? "";
+const base = { at: 1, perSketch: 12, mayGenerate: true, disabled: false, adding: false, onAdd: () => {} };
+/** `states` are AddShot's `open`, then the note of the sketch box inside it. */
+function render(over: Partial<Parameters<typeof AddShot>[0]> = {}, states: unknown[] | null = null) {
+  forced.states = states;
+  const markup = renderToStaticMarkup(<TooltipProvider><AddShot {...base} {...over} /></TooltipProvider>);
+  forced.states = null;
+  return markup;
+}
+const button = (m: string, label: RegExp) => (m.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => label.test(b)) ?? "";
 
 function find(node: ReactNode, pick: (e: ReactElement<Record<string, unknown>>) => boolean): ReactElement<Record<string, unknown>> | null {
   if (!isValidElement<Record<string, unknown>>(node)) return null;
@@ -34,59 +39,62 @@ function find(node: ReactNode, pick: (e: ReactElement<Record<string, unknown>>) 
   return null;
 }
 
-describe("AddShot", () => {
+describe("AddShot, closed", () => {
   it("is a dashed chip reading Add a shot", () => {
-    const markup = renderToStaticMarkup(<AddShot at={1} perSketch={12} mayGenerate disabled={false} adding={false} onAdd={() => {}} />);
+    const markup = render();
     expect(text(markup)).toContain("Add a shot");
     expect(markup).toContain("border-dashed");
     expect(markup).toContain("border-primary/40");
+    expect(markup).not.toContain("<textarea");
   });
   it("is off while disabled", () => {
-    const markup = renderToStaticMarkup(<AddShot at={1} perSketch={12} mayGenerate disabled adding={false} onAdd={() => {}} />);
-    expect(markup).toMatch(/<button[^>]*disabled=""/);
+    expect(render({ disabled: true })).toMatch(/<button[^>]*disabled=""/);
   });
 });
 
-describe("AddShot pressed", () => {
-  it("hands over its place, the note and a way to close the box", () => {
-    const onAdd = vi.fn();
-    forced.states = [true, "  the note "]; // open, note
-    const tree = AddShot({ at: 3, perSketch: 12, mayGenerate: true, disabled: false, adding: false, onAdd });
-    forced.states = null;
-    const inner = find(tree, (e) => e.type === AddShotForm);
-    (inner!.props.onSubmit as () => void)();
-    expect(onAdd).toHaveBeenCalledWith(3, "the note", expect.any(Function));
-  });
-});
-
-describe("AddShotForm", () => {
-  it("asks what the shot is for, in a box that stops at the note limit", () => {
-    const markup = form();
-    expect(text(markup)).toContain("What is this shot for?");
+describe("AddShot, open", () => {
+  it("is a shot's own row: the frame, the same note box and button as a redraw, and New shot beside it", () => {
+    const markup = render({}, [true, "A close-up of the cap"]);
+    expect(text(markup)).toContain("New shot");
+    expect(markup).toMatch(/<textarea[^>]*placeholder="What is this shot for\?"/);
     expect(markup).toMatch(/<textarea[^>]*maxLength="400"/i);
+    expect(text(button(markup, /Add shot/))).toMatch(/Add shot\s*·?\s*12\s*credits/);
+    expect(button(markup, /Add shot/)).not.toContain('disabled=""');
+    expect(markup).toContain("sm:grid-cols-[150px_minmax(0,1fr)]");
+    expect(text(markup)).not.toContain("Redraw");
   });
-  it("Add shot, with its cost, is off while the note is empty", () => {
-    const markup = form({ note: "   " });
-    expect(text(button(markup))).toMatch(/Add shot\s*·?\s*12\s*credits/);
-    expect(button(markup)).toContain('disabled=""');
-    expect(button(form({ note: "A close-up" }))).not.toContain('disabled=""');
+  it("Add shot is off while the note is empty, and while the price is not known", () => {
+    expect(button(render({}, [true, "   "]), /Add shot/)).toContain('disabled=""');
+    expect(button(render({ perSketch: null }, [true, "x"]), /Add shot/)).toContain('disabled=""');
   });
-  it("is off while the price is not known, and while adding, where it says what it is doing", () => {
-    expect(button(form({ note: "x", perSketch: null }))).toContain('disabled=""');
-    const adding = form({ note: "x", adding: true });
-    expect(text(adding)).toContain("Writing the shot…");
-    expect(button(adding)).toContain('disabled=""');
+  it("while the shot is written: skeletons for the frame and the words, no box, and the button says so", () => {
+    const markup = render({ adding: true, disabled: true }, [true, "x"]);
+    expect(text(markup)).toContain("Writing the shot…");
+    expect(button(markup, /Writing the shot/)).toContain('disabled=""');
+    expect(markup).not.toContain("<textarea");
+    expect((markup.match(/data-slot="skeleton"/g) ?? []).length).toBeGreaterThan(3);
+    expect(button(markup, /Cancel the new shot/) || markup.match(/<button[^>]*aria-label="Cancel the new shot"[^>]*>/)?.[0]).toContain('disabled=""');
+  });
+  it("in the row of sketches it is only the frame with its box and button", () => {
+    const markup = render({ across: true }, [true, "x"]);
+    expect(markup).toContain("<textarea");
+    expect(markup).not.toContain("sm:grid-cols-[150px_minmax(0,1fr)]");
+    expect(text(markup)).not.toContain("Say what this shot is for");
   });
   it("is gated without Generate", () => {
-    const markup = form({ note: "x", mayGenerate: false });
-    expect(button(markup)).toContain('disabled=""');
-    expect(text(markup)).toContain("Generating is turned off for you");
+    can.generate = false;
+    const markup = render({ mayGenerate: false }, [true, "x"]);
+    can.generate = true;
+    expect(button(markup, /Add shot/)).toContain('disabled=""');
   });
-  it("pressing it sends the form's submit once", () => {
-    const onSubmit = vi.fn();
-    const tree = AddShotForm({ ...formProps, note: "x", onSubmit });
-    const press = find(tree, (e) => typeof e.props.onClick === "function");
-    (press!.props.onClick as () => void)();
-    expect(onSubmit).toHaveBeenCalledTimes(1);
+  it("pressing Add shot hands over its place, the note and a way to close the row", () => {
+    const onAdd = vi.fn();
+    forced.states = [true];
+    const tree = AddShot({ ...base, at: 3, onAdd });
+    forced.states = null;
+    const sketch = find(tree, (e) => e.type === ShotSketch);
+    expect(sketch!.props.adds).toBe(true);
+    (sketch!.props.onRedraw as (note: string) => void)("the note");
+    expect(onAdd).toHaveBeenCalledWith(3, "the note", expect.any(Function));
   });
 });

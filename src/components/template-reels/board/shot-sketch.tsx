@@ -19,8 +19,9 @@ function drawLabel(status: ReelShot["sketch"]["status"]): string {
  *  With `onRedraw` it carries the button that draws it again, with its cost, and above it a box
  *  for what should change first: the note is worked into the shot's words, then the shot is drawn.
  *  The box keeps what was written when the note is refused; its row empties it (by key) once a redraw is taken. */
-export function ShotSketch({ shot, number, busy, perSketch, mayGenerate, changing = false, takesNote = false, onRedraw }: {
-  shot: ReelShot;
+export function ShotSketch({ shot, number, busy, perSketch, mayGenerate, changing = false, takesNote = false, adds = false, onRedraw }: {
+  /** Only its sketch is read: a shot not added yet has none. */
+  shot: Pick<ReelShot, "sketch">;
   number: number;
   /** The reel is being written or drawn: nothing more can be started on it. */
   busy: boolean;
@@ -30,6 +31,9 @@ export function ShotSketch({ shot, number, busy, perSketch, mayGenerate, changin
   changing?: boolean;
   /** Its script is in, so a note has words to change. */
   takesNote?: boolean;
+  /** The frame of a shot not added yet: the note says what the shot is for and is needed, and the
+   *  button adds it. The same box and button as a redraw, so the two always look alike. */
+  adds?: boolean;
   onRedraw?: (note: string) => void;
 }) {
   const [note, setNote] = useState("");
@@ -46,7 +50,7 @@ export function ShotSketch({ shot, number, busy, perSketch, mayGenerate, changin
         ) : (
           <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center text-xs text-muted-foreground">
             <ImageOff className="size-5" strokeWidth={1.5} aria-hidden />
-            {status === "failed" ? error ?? "This sketch could not be drawn." : "No sketch yet"}
+            {status === "failed" ? error ?? "This sketch could not be drawn." : adds ? "New shot" : "No sketch yet"}
           </span>
         )}
       </div>
@@ -56,17 +60,17 @@ export function ShotSketch({ shot, number, busy, perSketch, mayGenerate, changin
           onChange={(e) => setNote(e.target.value)}
           maxLength={NOTE_MAX}
           rows={2}
-          aria-label={`What should change in shot ${number}? (optional)`}
-          placeholder="What should change? (optional)"
+          aria-label={adds ? "What is this shot for?" : `What should change in shot ${number}? (optional)`}
+          placeholder={adds ? "What is this shot for?" : "What should change? (optional)"}
           className="min-h-0 px-2 py-1.5 text-xs md:text-xs"
         />
       )}
       {onRedraw && (
         <GatedButton
-          allowed={mayGenerate} variant="outline" size="xs" disabled={busy || perSketch === null} triggerClassName="block" className="w-full"
+          allowed={mayGenerate} variant="outline" size="xs" disabled={busy || perSketch === null || (adds && note.trim() === "")} triggerClassName="block" className="w-full"
           onClick={() => onRedraw(takesNote ? note.trim() : "")}
         >
-          {changing ? "Changing the words…" : drawLabel(status)}
+          {adds ? (changing ? "Writing the shot…" : "Add shot") : changing ? "Changing the words…" : drawLabel(status)}
           {perSketch !== null && <span aria-hidden>·</span>}
           <AvatarCreditCost credits={perSketch} />
           {perSketch !== null && "credits"}
