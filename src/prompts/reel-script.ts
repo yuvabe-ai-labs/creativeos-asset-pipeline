@@ -18,6 +18,7 @@ export const REEL_SCRIPT_SYSTEM = `You write the script of a short product reel 
 - Pace: a voice says about ${WORDS_PER_SECOND} words a second. Count the words of every line: a 1-second shot holds at most ${wordsThatFit(1)} words, a 2-second shot ${wordsThatFit(2)}, a 3-second shot ${wordsThatFit(3)}, a 4-second shot ${wordsThatFit(4)}. All the lines together hold at most ${wordsThatFit(REEL_LIMITS.seconds)} words. Never one full sentence per shot when the shots are short: leave short shots silent, or let one sentence run over neighbouring shots, a few words in each. Say less, never faster.
 - speaker: who says the line (a few words, such as "Her" or "Voice-over"). Empty when there is no line.
 - A spoken line claims only what a "may say" line says, in plain words. When there are no "may say" lines, the lines describe the use and the moment, and the reel claims nothing about the product.
+- When the reel's story is given in one line, the spoken lines tell that story, in order, in the person's own voice. Never a list of separate facts about the product.
 - Follow every rule listed, in what you write. The shots come first: never reorder them or change what happens in one to fit a rule.
 - When the reel's sound is music, or nobody is on screen, no shot has a spoken line: line and speaker are empty in every entry.
 
@@ -39,6 +40,7 @@ export function buildScriptUser(input: ScriptInput): string {
     `Concept: ${reel.conceptName}. On screen: ${reel.onScreen}. Sound: ${reel.sound}.`,
     `Place: ${reel.place}`,
     `Angle: ${reel.angle.map((a) => `${a.name}: ${a.value}`).join(" · ")}`,
+    ...(reel.premise ? [`Its story in one line: ${reel.premise}`] : []),
     ...(reel.story ? [`Built around this story: ${reel.story}`] : []),
     "",
     `Its ${shots.length} shots, in order:`,
@@ -65,4 +67,4 @@ export function paceNote(over: Array<{ shot: number; seconds: number; words: num
   ].join("\n");
 }
 
-export const reelScriptPrompt = { id: "reel-script", version: "1.2.0", model: REEL_WRITE_MODEL } as const;
+export const reelScriptPrompt = { id: "reel-script", version: "1.3.0", model: REEL_WRITE_MODEL } as const;

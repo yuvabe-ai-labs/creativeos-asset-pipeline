@@ -10,7 +10,7 @@ const input = (over: Partial<IdeasInput> = {}): IdeasInput => ({
 const shots = (n = 6) => Array.from({ length: n }, (_, i) => ({ happens: `Happens ${i + 1}`, framing: `F ${i + 1}`, movement: `M ${i + 1}`, product: `P ${i + 1}` }));
 type RawIdea = RawIdeas["ideas"][number];
 const raw = (n: number, over: Partial<RawIdea> = {}): RawIdea => ({
-  title: `Idea ${n}`, place: "Bathroom mirror", story: "", breaks: "", shots: shots(),
+  title: `Idea ${n}`, premise: "", place: "Bathroom mirror", story: "", breaks: "", shots: shots(),
   angle: [{ key: "who", value: `who ${n} ` }, { key: "concern", value: `CONCERN ${n}` }, { key: "moment_of_use", value: `Moment ${n}` }],
   ...over,
 });
@@ -19,6 +19,11 @@ const newId = () => `id-${++n}`;
 const clean = (ideas: RawIdea[], over: Partial<IdeasInput> = {}) => cleanIdeas({ ideas }, input(over), newId);
 
 describe("cleanIdeas", () => {
+  it("keeps the idea's story in one sentence, trimmed and never longer than 300 characters (D720)", () => {
+    expect(clean([raw(1, { premise: "  She is outside all day, but every sunscreen leaves her face white, so she had stopped wearing one, until this.  " })])[0].premise).toBe("She is outside all day, but every sunscreen leaves her face white, so she had stopped wearing one, until this.");
+    expect(clean([raw(1, { premise: "x".repeat(400) })])[0].premise).toHaveLength(300);
+    expect(clean([raw(1)])[0].premise).toBe("");
+  });
   it("drops an idea whose angle is not one of the product's answers", () => {
     const out = clean([raw(1), raw(2, { angle: [{ key: "who", value: "astronaut" }, { key: "concern", value: "Concern 2" }, { key: "moment_of_use", value: "Moment 2" }] })]);
     expect(out.map((i) => i.title)).toEqual(["Idea 1"]);

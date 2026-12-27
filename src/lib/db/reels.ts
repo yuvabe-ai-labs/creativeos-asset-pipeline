@@ -48,7 +48,7 @@ export async function insertReels(args: {
   const { error } = await supabase.from(REELS).insert(ideas.map((idea, i) => ({
     id: ids[i], org_id: orgId, client_id: clientId, batch_id: batchId, position: i, product_id: product.id, concept_id: concept.id,
     product_name: product.name, concept_name: concept.name, on_screen: concept.onScreen, sound: concept.sound, pictures: product.pictures,
-    idea: { id: idea.id, title: idea.title, angle: idea.angle, place: idea.place, story: idea.story }, status: "writing", created_by: userId,
+    idea: { id: idea.id, title: idea.title, angle: idea.angle, place: idea.place, story: idea.story, premise: idea.premise }, status: "writing", created_by: userId,
     run_token: tokens[i],
   })));
   if (error) throw error;

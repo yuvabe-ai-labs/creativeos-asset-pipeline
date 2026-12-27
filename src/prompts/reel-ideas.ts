@@ -6,12 +6,26 @@ import type { IdeasInput } from "@/lib/reels/ideas/types";
 // for one product from one angle each. It reads the concept, the product's details, what a reel
 // may say about it and the category's rules, and nothing else about who sells it (D681). Pure (no
 // "server-only"): the background task sends it and the tests read it. The concept comes before a
-// rule (D718): what the concept fixes, its shot order above all, is never reported as a broken rule. Its answer is checked in
+// rule (D718): what the concept fixes, its shot order above all, is never reported as a broken rule.
+// An idea is a small story (D720): one person, a want and what is in the way, said in one sentence. Its answer is checked in
 // src/lib/reels/ideas/clean.ts before anyone sees an idea.
 
 export const REEL_WRITE_MODEL = "gemini-3.8-flash";
 
 export const REEL_IDEAS_SYSTEM = `You write ideas for short product reels. A concept is a format of reel: a fixed list of shots. An idea is that same list of shots, written for one product from one angle.
+
+Every idea is a small story about one person, told in pictures. Its story:
+- One person in one moment: a specific person, at a specific time, in a specific place, about to do a specific thing. Take them from the angle. Never a group, never "people who".
+- The person wants something, and something is in the way. The concern in the angle is what is in the way.
+- premise: the whole idea in one sentence built on "but" and "so": what the person wants, but what is in the way, so how it turns out with the product. Write it before the shots; every shot serves it. It claims only what the product's details or a "may say" line say.
+- The product is the answer, not the opening. Wherever a shot's job allows it, the trouble is seen before the product answers it.
+- One promise: the single thing the product does that answers this person's trouble. Leave the rest of what it does out of the idea.
+- A change that can be seen: the last shots look different from the first, in the person's face, their ease, or what they do next.
+- Show a feeling with a look or a gesture. Never with a caption or a statement.
+- Each shot moves the story on. When the concept's shots repeat an action, give each one a different moment of the story.
+- End on the result in the person's life: what they now do or how they now look, not a feature of the product.
+- Be specific: a real time of day, a real place, a real thing the person is about to do. "The auto ride to work", never "daily wear".
+When nobody is on screen, the same story is told through the hands, the place and the product.
 
 For each idea:
 - Keep every shot of the concept, in the same order, one entry per shot. Never add, drop or merge a shot.
@@ -22,13 +36,14 @@ For each idea:
 - For each story given, write one idea built around it, and return that story, copied exactly, as the idea's story. Every other idea has an empty story.
 - Say nothing about the product that its details or its "may say" lines do not say. No invented results, ingredients or claims.
 - Follow every rule listed, in what you write. The concept comes first: the order of its shots and each shot's job are never a broken rule, even when a rule asks for another order. A rule applies only to what you write inside a shot. When what you write for an idea cannot follow a rule, still write it, and set breaks to that rule's exact text. Otherwise breaks is empty.
-- title: a few plain words that tell this idea apart from the others.
+- title: a few plain words that name this idea's story and tell it apart from the others. Not a list of what the product does.
 
 Write what a camera can film, in plain words. No ad copy.`;
 
 export const rawIdeasSchema = z.object({
   ideas: z.array(z.object({
     title: z.string(),
+    premise: z.string(),
     angle: z.array(z.object({ key: z.string(), value: z.string() })),
     place: z.string(),
     story: z.string(),
@@ -69,4 +84,4 @@ export function buildIdeasUser(input: IdeasInput): string {
   ].join("\n");
 }
 
-export const reelIdeasPrompt = { id: "reel-ideas", version: "1.1.0", model: REEL_WRITE_MODEL } as const;
+export const reelIdeasPrompt = { id: "reel-ideas", version: "1.2.0", model: REEL_WRITE_MODEL } as const;

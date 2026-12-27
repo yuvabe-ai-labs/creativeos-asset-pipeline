@@ -25,7 +25,13 @@ describe("the script prompt", () => {
   });
   it("accepts the shape it asks for", () => {
     expect(rawScriptSchema.parse({ shots: [{ seconds: 3, sound: "s", line: "l", speaker: "p" }] }).shots).toHaveLength(1);
-    expect(reelScriptPrompt).toEqual({ id: "reel-script", version: "1.2.0", model: "gemini-3.8-flash" });
+    expect(reelScriptPrompt).toEqual({ id: "reel-script", version: "1.3.0", model: "gemini-3.8-flash" });
+  });
+
+  it("hands the writer the reel's story in one line, when the idea has one (D720)", () => {
+    expect(buildScriptUser({ ...input, reel: { ...input.reel, premise: "She is outside all day, but every sunscreen leaves her face white, so she had stopped wearing one, until this." } })).toContain("Its story in one line: She is outside all day, but every sunscreen leaves her face white, so she had stopped wearing one, until this.");
+    expect(buildScriptUser(input)).not.toContain("Its story in one line");
+    expect(REEL_SCRIPT_SYSTEM).toContain("the spoken lines tell that story, in order, in the person's own voice");
   });
 
   it("gives the writer a pace to keep, in numbers (D719)", () => {
