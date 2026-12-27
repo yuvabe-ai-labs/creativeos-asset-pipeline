@@ -31,7 +31,7 @@ const fieldLabel = "text-xs font-semibold text-muted-foreground";
  *  On the right (under them on a narrow screen), the clip itself: empty until one is made, then the
  *  video with its versions, the same player as the clips page; Make it sits under it.
  *  While the clip is made the section stays as it was sent, locked, and the button says so. */
-export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, making = false }: {
+export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, making = false, locked: held = false }: {
   reel: Reel;
   clientId: string;
   batchId: string;
@@ -40,10 +40,13 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
   mayGenerate: boolean;
   /** The reel's clip is being made: every choice is locked until it is made or has failed. */
   making?: boolean;
+  /** The board is being changed (a shot added, the lines rewritten): every choice and the button are off, and the
+   *  button keeps its words; no clip is being made. */
+  locked?: boolean;
 }) {
   const m = useMakeIt(reel, clientId, batchId, avatars);
   // From the press itself, before the page has read that the clip started.
-  const locked = making || m.making;
+  const locked = making || m.making || held;
   const pictures = reel.pictures.map((url, i) => ({ key: url, url, n: i + 1 }));
   const hasOthers = m.takesPhoto || m.brandAvatars.length > 0;
   const productPictures = (
@@ -136,13 +139,13 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
         <ClipPlayer view={view} onView={(id) => setViewed({ under: newestId, id })} emptyShape={m.choice.shape} conceptClipUrl={reel.conceptClipUrl} className="min-h-[340px]" />
         {/* A clip that failed says why here, where it was started, not only on the clips page. */}
         {!locked && m.lastFailure && <p role="alert" className="text-sm font-medium text-destructive-text">{m.lastFailure}</p>}
-        {locked ? (
+        {making || m.making ? (
           <GatedButton allowed={mayGenerate} disabled className="w-full">
             <Loader2 className="animate-spin" strokeWidth={1.5} aria-hidden />
             Making the clip…
           </GatedButton>
         ) : (
-          <GatedButton allowed={mayGenerate} className="w-full" disabled={m.makeReason !== null} disabledReason={m.makeReason} onClick={m.make}>
+          <GatedButton allowed={mayGenerate} className="w-full" disabled={held || m.makeReason !== null} disabledReason={held ? null : m.makeReason} onClick={m.make}>
             {view.ready.length > 0 ? "Make it again" : "Make it"}
             {m.cost !== null && <span aria-hidden>·</span>}
             <AvatarCreditCost credits={m.cost} />

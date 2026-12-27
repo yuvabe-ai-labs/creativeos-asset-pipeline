@@ -13,15 +13,22 @@ const as = (access: Access) => callerMock.mockResolvedValue({ userId: "user-1", 
 const member = (...permissions: Array<"generate" | "delete">) => as(testAccess({ permissions, clientIds: ["client-1"] }));
 const U = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 
-const m = vi.hoisted(() => ({ saveShotText: vi.fn(), reelClipMaking: vi.fn() }));
-vi.mock("@/lib/db/reels", () => ({ saveShotText: m.saveShotText, reelClipMaking: m.reelClipMaking }));
+import { reel, shot } from "@/lib/reels/__tests__/fixtures";
+import { SHOTS_CHANGED } from "@/lib/reels/constants";
 
-import { PATCH } from "./route";
+const m = vi.hoisted(() => { class ReelShotsChangedError extends Error {} return { ReelShotsChangedError, saveShotText: vi.fn(), reelClipMaking: vi.fn(), getReelForRun: vi.fn(), setReelShots: vi.fn(), setReelStatus: vi.fn() }; });
+vi.mock("@/lib/db/reels", () => ({ ReelShotsChangedError: m.ReelShotsChangedError, saveShotText: m.saveShotText, reelClipMaking: m.reelClipMaking, getReelForRun: m.getReelForRun, setReelShots: m.setReelShots, setReelStatus: m.setReelStatus }));
+
+import { PATCH, DELETE } from "./route";
 
 const patch = (b: unknown, shotId = U(6)) => PATCH(new NextRequest(`http://localhost/api/clients/client-1/reels/${U(3)}/shots/${shotId}`, { method: "PATCH", body: JSON.stringify(b) }),
   { params: Promise.resolve({ id: "client-1", reelId: U(3), shotId }) });
 
-beforeEach(() => { vi.clearAllMocks(); member("generate"); m.saveShotText.mockResolvedValue("saved"); m.reelClipMaking.mockResolvedValue(false); });
+const del = (shotId = U(2)) => DELETE(new NextRequest(`http://localhost/api/clients/client-1/reels/${U(3)}/shots/${shotId}`, { method: "DELETE" }),
+  { params: Promise.resolve({ id: "client-1", reelId: U(3), shotId }) });
+const found = (ids: number[] = [1, 2, 3], over: Parameters<typeof reel>[0] = {}) => ({ reel: reel({ id: U(3), clientId: "client-1", status: "ready", shots: ids.map((n) => shot(n, { id: U(n) })), ...over }), orgId: "org-1", pictures: ["a"], createdBy: "u0" });
+
+beforeEach(() => { vi.clearAllMocks(); member("generate"); m.getReelForRun.mockResolvedValue(found()); m.setReelShots.mockResolvedValue(undefined); m.saveShotText.mockResolvedValue("saved"); m.reelClipMaking.mockResolvedValue(false); });
 
 describe("PATCH /api/clients/[id]/reels/[reelId]/shots/[shotId]", () => {
   it("changes one of a shot's words, trimmed", async () => {
@@ -66,5 +73,69 @@ describe("PATCH /api/clients/[id]/reels/[reelId]/shots/[shotId]", () => {
   it("needs the permission that changing work needs (Generate)", async () => {
     member("delete");
     expect((await patch({ key: "happens", value: "x" })).status).toBe(403);
+  });
+});
+
+describe("DELETE /api/clients/[id]/reels/[reelId]/shots/[shotId]", () => {
+  it("removes the middle of three by setting the other two in order", async () => {
+    const res = await del(U(2));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(m.setReelShots).toHaveBeenCalledWith(U(3), [U(1), U(3)], U(2));
+  });
+  it("answers 409 when a shot was added while this one was being removed", async () => {
+    m.setReelShots.mockRejectedValue(new m.ReelShotsChangedError("x"));
+    const res = await del(U(2));
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe(SHOTS_CHANGED);
+  });
+  it("keeps the reel's only shot", async () => {
+    m.getReelForRun.mockResolvedValue(found([2]));
+    const res = await del(U(2));
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("A reel keeps at least one shot.");
+    expect(m.setReelShots).not.toHaveBeenCalled();
+  });
+  it("answers 404 for a shot that is not this reel's, a reel of another brand, or a reel that is gone", async () => {
+    expect((await del(U(9))).status).toBe(404);
+    m.getReelForRun.mockResolvedValue(found([1, 2, 3], { clientId: "client-9" }));
+    expect((await del()).status).toBe(404);
+    m.getReelForRun.mockResolvedValue(null);
+    expect((await del()).status).toBe(404);
+    expect(m.setReelShots).not.toHaveBeenCalled();
+  });
+  it("removes a shot from a board that needs a fix, and the board is ready again when every sketch left is drawn", async () => {
+    const drawn = { status: "ready" as const, url: "u", error: null };
+    const failed = { status: "failed" as const, url: null, error: "x" };
+    m.getReelForRun.mockResolvedValue(found([1, 2, 3], { status: "failed", shots: [shot(1, { id: U(1), sketch: drawn }), shot(2, { id: U(2), sketch: failed }), shot(3, { id: U(3), sketch: drawn })] }));
+    expect((await del(U(2))).status).toBe(200);
+    expect(m.setReelShots).toHaveBeenCalledWith(U(3), [U(1), U(3)], U(2));
+    expect(m.setReelStatus).toHaveBeenCalledWith(U(3), "ready");
+  });
+  it("leaves the board needing a fix when another sketch is still not drawn, and never touches a ready board's state", async () => {
+    const drawn = { status: "ready" as const, url: "u", error: null };
+    const failed = { status: "failed" as const, url: null, error: "x" };
+    m.getReelForRun.mockResolvedValue(found([1, 2, 3], { status: "failed", shots: [shot(1, { id: U(1), sketch: drawn }), shot(2, { id: U(2), sketch: failed }), shot(3, { id: U(3), sketch: failed })] }));
+    expect((await del(U(2))).status).toBe(200);
+    expect(m.setReelStatus).not.toHaveBeenCalled();
+    m.getReelForRun.mockResolvedValue(found());
+    expect((await del(U(2))).status).toBe(200);
+    expect(m.setReelStatus).not.toHaveBeenCalled();
+  });
+  it("refuses with 409 while a clip is being made, even on a board that needs a fix", async () => {
+    m.getReelForRun.mockResolvedValue(found([1, 2, 3], { status: "failed", clips: [{ status: "making" }] as never }));
+    expect((await del()).status).toBe(409);
+    expect(m.setReelShots).not.toHaveBeenCalled();
+  });
+  it("refuses with 409 when the board is not ready", async () => {
+    m.getReelForRun.mockResolvedValue(found([1, 2, 3], { status: "drawing" }));
+    const res = await del();
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("Wait until this board is ready.");
+    expect(m.setReelShots).not.toHaveBeenCalled();
+  });
+  it("needs the Edit permission", async () => {
+    member("delete");
+    expect((await del()).status).toBe(403);
   });
 });

@@ -4,11 +4,14 @@ import { reel, shot } from "@/lib/reels/__tests__/fixtures";
 import type { Reel, ReelClip } from "@/lib/reels/schema";
 
 const can = vi.hoisted(() => ({ generate: true, delete: true }));
+const pending = vi.hoisted(() => ({ add: false, flow: false }));
 vi.mock("@/hooks/queries/ai-models", () => ({ useAiCatalog: () => ({ isPending: false, data: undefined }) }));
 vi.mock("@/hooks/queries/reels", () => {
   const mutation = () => ({ mutate: vi.fn(), isPending: false });
   const models = [{ id: "seedance:seedance-2-5", label: "Seedance 2.5", limits: { min: 4, max: 20 }, shapes: ["9:16", "16:9"] }];
   return {
+    useAddShot: () => ({ mutate: vi.fn(), isPending: pending.add }), useOrderShots: mutation, useRemoveShot: mutation,
+    useFlowReel: () => ({ mutate: vi.fn(), isPending: pending.flow }),
     useSaveShotText: mutation, useDrawReel: mutation, useRemoveReel: mutation, useMakeClip: mutation, useCreateReelAvatar: mutation,
     useClipModels: () => models, useClipCredits: () => 90, useAvatarCredits: () => 6,
   };
@@ -29,7 +32,7 @@ const header = (markup: string) => markup.match(/<header[\s\S]*?<\/header>/)?.[0
 const buttons = (markup: string) => markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? [];
 const buttonWith = (markup: string, label: string) => buttons(markup).find((b) => b.includes(label)) ?? "";
 
-beforeEach(() => { can.generate = true; can.delete = true; });
+beforeEach(() => { can.generate = true; can.delete = true; pending.add = false; pending.flow = false; });
 
 describe("ReelBoard", () => {
   it("is the reel's own card, named so a link can land on it", () => {
@@ -38,10 +41,12 @@ describe("ReelBoard", () => {
     expect(text(header(markup))).toMatch(/Reel 2 · Night routine · 18 s · 6 shots · Bathroom mirror/);
     expect(text(header(markup))).toContain("Idea i1");
   });
-  it("has exactly three controls in its header: shot details, Redraw board and the trash", () => {
+  it("has exactly four controls in its header: shot details, Rewrite the lines, Redraw board and the trash", () => {
     const head = header(render(board()));
-    expect(buttons(head)).toHaveLength(3);
+    expect(buttons(head)).toHaveLength(4);
     expect(text(head)).toContain("Hide shot details");
+    expect(text(head)).toContain("Rewrite the lines to fit");
+    expect(head.indexOf("Rewrite the lines to fit")).toBeLessThan(head.indexOf("Redraw board"));
     expect(text(head)).toMatch(/Redraw board\s*·?\s*72\s*credits/); // 6 shots at 12
     expect(head).toContain('aria-label="Remove this reel"');
   });
@@ -111,6 +116,35 @@ describe("ReelBoard", () => {
     expect(buttons(section).filter((b) => !b.includes('role="tab"') && !b.includes('disabled=""'))).toEqual([]);
     expect(markup).not.toContain('title="Click to edit"');
     expect(buttons(markup).filter((b) => b.includes("Redraw") && !b.includes('disabled=""'))).toEqual([]);
+  });
+  it("a ready reel has an add chip before, between and after its shots, and tools on each shot", () => {
+    const markup = render(board());
+    expect(text(markup).match(/Add a shot/g)).toHaveLength(7);
+    for (let n = 1; n <= 6; n++) for (const l of [`Move shot ${n} earlier`, `Move shot ${n} later`, `Remove shot ${n}`]) expect(markup).toContain(`aria-label="${l}"`);
+    expect(buttonWith(markup, 'aria-label="Move shot 1 earlier"')).toContain('disabled=""');
+    expect(buttonWith(markup, 'aria-label="Remove shot 2"')).not.toContain('disabled=""');
+  });
+  it("while its clip is made the rewrite, the chips and the tools are off", () => {
+    const making: ReelClip = { id: "run-1", status: "making", error: null, modelId: "seedance:seedance-2-5", shape: "9:16", seconds: 18,
+      videoUrl: null, avatar: null, skipped: [], version: null, createdAt: "2026-12-22T10:00:00.000Z" };
+    const markup = render(board({ clips: [making] }));
+    expect(buttonWith(markup, "Rewrite the lines to fit")).toContain('disabled=""');
+    expect(buttons(markup).filter((b) => (b.includes("Add a shot") || /aria-label="(Move|Remove) shot/.test(b)) && !b.includes('disabled=""'))).toEqual([]);
+  });
+  it("while a shot is being added or the lines rewritten: Redraw board, every Redraw and Make it are off, and Make it does not claim a clip is made", () => {
+    for (const key of ["add", "flow"] as const) {
+      pending.add = false; pending.flow = false; pending[key] = true;
+      const markup = render(board());
+      expect(buttonWith(markup, "Redraw board")).toContain('disabled=""');
+      expect(buttons(markup).filter((b) => b.includes("Redraw") && !b.includes('disabled=""'))).toEqual([]);
+      const section = markup.slice(markup.indexOf('aria-label="Make this reel"'));
+      expect(buttonWith(section, "Make it")).toContain('disabled=""');
+      expect(section).not.toContain("Making the clip…");
+      expect(buttons(section).filter((b) => !b.includes('role="tab"') && !b.includes('disabled=""'))).toEqual([]);
+    }
+  });
+  it("a reel still drawn has no rewrite button", () => {
+    expect(text(render(board({ status: "drawing" })))).not.toContain("Rewrite the lines to fit");
   });
   it("uses only the design system's controls", () => {
     for (const tag of render(board()).match(/<(?:button|textarea|input|select)\b[^>]*>/g) ?? []) expect(tag).toMatch(/data-slot="|title="Click to edit"|^<input(?=[^>]*type="checkbox")(?=[^>]*aria-hidden="true")/); // EditableField is the shared click-to-edit; a Checkbox carries its own hidden input

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { REEL_STUCK_MS } from "../constants";
-import { canTick, conceptsForProduct, ideaRoom, isReelBusy, isReelLive, latestClip, parseStories, reelGroup, reelStatusNow, sketchStatusNow } from "../rules";
+import { canEditShots, canRemoveShot, canTick, conceptsForProduct, ideaRoom, isReelBusy, isReelLive, latestClip, parseStories, reelGroup, reelStatusNow, sketchStatusNow } from "../rules";
 import type { ClipStatus, ReelClip, ReelStatus } from "../schema";
 import { details, i1, i2, i3, night, skin } from "./fixtures";
 
@@ -63,5 +63,17 @@ describe("reel rules", () => {
   });
   it("counts a reel as live only while it is written or drawn", () => {
     expect((["writing", "drawing", "ready", "failed"] as ReelStatus[]).map((status) => isReelLive({ status }))).toEqual([true, true, false, false]);
+  });
+  it("lets shots be changed only on a ready board with no clip being made", () => {
+    expect(canEditShots({ status: "ready", clips: [] })).toBe(true);
+    expect(canEditShots({ status: "ready", clips: [{ status: "ready" }] })).toBe(true);
+    for (const status of ["writing", "drawing", "failed"] as const) expect(canEditShots({ status, clips: [] })).toBe(false);
+    expect(canEditShots({ status: "ready", clips: [{ status: "ready" }, { status: "making" }] })).toBe(false);
+  });
+  it("lets a shot be removed on a ready board and on one that needs a fix, never while it is drawn or a clip is made", () => {
+    expect(canRemoveShot({ status: "ready", clips: [] })).toBe(true);
+    expect(canRemoveShot({ status: "failed", clips: [] })).toBe(true);
+    for (const status of ["writing", "drawing"] as const) expect(canRemoveShot({ status, clips: [] })).toBe(false);
+    expect(canRemoveShot({ status: "failed", clips: [{ status: "making" }] })).toBe(false);
   });
 });

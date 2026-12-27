@@ -271,6 +271,70 @@ export async function saveShotChanges(clientId: string, reelId: string, shotId: 
   return (data ?? []).length > 0 ? "saved" : "missing";
 }
 
+/** Several shots' words in one go: one read of the reel, one read of its shots, then each shot's
+ *  write together, each laid over its own stored words. Refused like saveShotChanges: "missing"
+ *  when the reel or a shot is not this brand's, "busy" while the script is being written. An empty
+ *  list is "saved" and reads nothing. */
+export async function saveShotsChanges(clientId: string, reelId: string, list: Array<{ shotId: string; changes: Partial<ShotText> }>): Promise<"saved" | "busy" | "missing"> {
+  if (list.length === 0) return "saved";
+  const supabase = createServerSupabase();
+  const owner = await supabase.from(REELS).select("id, status, updated_at").eq("client_id", clientId).eq("id", reelId).is("removed_at", null).maybeSingle();
+  if (owner.error) throw owner.error;
+  if (!owner.data) return "missing";
+  const read = await supabase.from(SHOTS).select("id, details").eq("reel_id", reelId).in("id", list.map((c) => c.shotId));
+  if (read.error) throw read.error;
+  const stored = new Map(((read.data ?? []) as Array<{ id: string; details: Row | null }>).map((s) => [s.id, s.details ?? {}]));
+  if (list.some((c) => !stored.has(c.shotId))) return "missing";
+  const reel = owner.data as { status: ReelStatus; updated_at: string };
+  const status = reelStatusNow(reel.status, reel.updated_at, Date.now());
+  if (status === "writing" || (isReelLive({ status }) && list.some((c) => !Number(stored.get(c.shotId)?.seconds)))) return "busy";
+  const results = await Promise.all(list.map((c) =>
+    supabase.from(SHOTS).update({ details: { ...stored.get(c.shotId), ...c.changes } }).eq("id", c.shotId).eq("reel_id", reelId).select("id")));
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw failed.error;
+  return results.every((r) => (r.data ?? []).length > 0) ? "saved" : "missing";
+}
+
+/** The reel has a shot the order did not name: one was added since the caller looked (migration 0129). */
+export class ReelShotsChangedError extends Error {
+  constructor(message = "the reel has a shot this order does not name") {
+    super(message);
+    this.name = "ReelShotsChangedError";
+  }
+}
+
+const SHOTS_CHANGED_TEXT = "the reel has a shot this order does not name";
+
+/** Sets a reel's shots to these ids, in this order, and deletes `remove` when given; no other shot is
+ *  ever deleted (migration 0129). One atomic write. Throws ReelShotsChangedError when the reel has a
+ *  shot that neither list names. */
+export async function setReelShots(reelId: string, ids: string[], remove: string | null = null): Promise<void> {
+  const { error } = await createServerSupabase().rpc("set_template_reel_shots", { p_reel_id: reelId, p_ids: ids, p_remove: remove });
+  if (!error) return;
+  if (typeof error.message === "string" && error.message.includes(SHOTS_CHANGED_TEXT)) throw new ReelShotsChangedError();
+  throw error;
+}
+
+/** Adds a shot at place `at` (0 = first) of the reel's shots `ids`, as they are now: the row goes in
+ *  last, then one write puts it in place. If that second write fails, for any reason (another
+ *  shot was added at the same moment, or the database is down), the error is logged, the new shot
+ *  stays last, and its id is still returned: it is on the board, so the add did not fail. An error
+ *  from the insert itself is thrown. Returns the new shot's id. */
+export async function insertReelShot(args: { orgId: string; reelId: string; at: number; text: ShotText; ids: string[] }): Promise<string> {
+  const { orgId, reelId, at, text, ids } = args;
+  const { data, error } = await createServerSupabase().from(SHOTS)
+    .insert({ org_id: orgId, reel_id: reelId, position: ids.length, details: text }).select("id").single();
+  if (error) throw error;
+  const id = (data as { id: string }).id;
+  try {
+    await setReelShots(reelId, [...ids.slice(0, at), id, ...ids.slice(at)]);
+  } catch (e) {
+    // The row is in: an error now must not read as "could not add", or a retry adds it twice.
+    console.error("[template-reel-shots] could not place the new shot; it stays last", { reelId, shotId: id, error: e });
+  }
+  return id;
+}
+
 /** Writes a sketch's state. Never touches the shot's words. */
 export async function setSketch(shotId: string, sketch: { status: SketchStatus; url?: string | null; error?: string | null; generationId?: string | null }): Promise<void> {
   const values: Row = { sketch_status: sketch.status, sketch_error: sketch.error ?? null };

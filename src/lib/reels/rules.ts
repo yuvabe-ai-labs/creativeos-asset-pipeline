@@ -67,6 +67,17 @@ export function isReelBusy(reel: { status: ReelStatus; clips: readonly { status:
   return isReelLive(reel) || reel.clips.some((c) => c.status === "making");
 }
 
+/** Shots may be added or moved, and the lines rewritten, only on a ready board with no clip being made. Removing: canRemoveShot. */
+export function canEditShots(reel: { status: ReelStatus; clips: readonly { status: ClipStatus }[] }): boolean {
+  return reel.status === "ready" && !reel.clips.some((c) => c.status === "making");
+}
+
+/** A shot may be removed on a ready board, and also on one that needs a fix (D721): a shot whose
+ *  sketch won't draw can be taken out. Never while the board is written or drawn, or a clip is made. */
+export function canRemoveShot(reel: { status: ReelStatus; clips: readonly { status: ClipStatus }[] }): boolean {
+  return (reel.status === "ready" || reel.status === "failed") && !reel.clips.some((c) => c.status === "making");
+}
+
 export function isReelLive(reel: { status: ReelStatus }): boolean {
   return reel.status === "writing" || reel.status === "drawing";
 }
