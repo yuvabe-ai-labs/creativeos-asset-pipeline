@@ -2598,7 +2598,7 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 ## Migration 0129 — the order of a reel's shots (D721, 2026-12-27)
 
-`supabase/migrations/0129_reel_shot_order.sql`. Paste into the Supabase SQL editor → Run, after 0128. No table or column changes. Adds one function, `set_template_reel_shots(uuid, uuid[])`, service role only: it sets a reel's shots to the ids given, in that order, and deletes the reel's shots that are not named. Adding, removing and moving a shot on a board each use it. No existing row changes. Re-running it changes nothing.
+`supabase/migrations/0129_reel_shot_order.sql`. Paste into the Supabase SQL editor → Run, after 0128. No table or column changes. Adds one function, `set_template_reel_shots(uuid, uuid[], uuid)`, service role only: it sets a reel's shots to the ids given, in that order, and deletes only the one shot it is told to. It refuses a change that does not name every other shot of the reel, so a shot added at the same moment is never lost. Adding, removing and moving a shot on a board each use it. No existing row changes. Re-running it changes nothing.
 
 **Apply before the code deploys:** without it, adding, removing and moving a shot fail with a sentence. Nothing else on the board is affected.
 
@@ -2608,12 +2608,12 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 -- expect 1 row, prosecdef false
 select proname, prosecdef from pg_proc where proname = 'set_template_reel_shots';
 -- expect false, false, true
-select has_function_privilege('anon', 'set_template_reel_shots(uuid, uuid[])', 'execute'),
-       has_function_privilege('authenticated', 'set_template_reel_shots(uuid, uuid[])', 'execute'),
-       has_function_privilege('service_role', 'set_template_reel_shots(uuid, uuid[])', 'execute');
+select has_function_privilege('anon', 'set_template_reel_shots(uuid, uuid[], uuid)', 'execute'),
+       has_function_privilege('authenticated', 'set_template_reel_shots(uuid, uuid[], uuid)', 'execute'),
+       has_function_privilege('service_role', 'set_template_reel_shots(uuid, uuid[], uuid)', 'execute');
 ```
 
-**Rollback:** with the earlier code deployed first: `drop function if exists set_template_reel_shots(uuid, uuid[]);`. Nothing is lost: shots already added, removed or moved stay as they are.
+**Rollback:** with the earlier code deployed first: `drop function if exists set_template_reel_shots(uuid, uuid[], uuid);`. Nothing is lost: shots already added, removed or moved stay as they are.
 
 ---
 

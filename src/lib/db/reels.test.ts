@@ -7,7 +7,7 @@ vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: m
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/profiles", () => ({ resolveDisplayNames: vi.fn(async () => new Map([["u1", "Priya"]])) }));
 
-import { claimReel, countReelsOfIdeas, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveScript, insertReelShot, saveShotChanges, saveShotsChanges, saveShotText, setReelShots, setSketch, takeReel } from "./reels";
+import { ReelShotsChangedError, claimReel, countReelsOfIdeas, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveScript, insertReelShot, saveShotChanges, saveShotsChanges, saveShotText, setReelShots, setSketch, takeReel } from "./reels";
 
 type Call = [method: string, ...args: unknown[]];
 function chain(result: { data?: unknown; error?: unknown; count?: number }) {
@@ -245,9 +245,20 @@ describe("reel db access", () => {
   });
   it("sets a reel's shots through one function in the database, and throws what it answers", async () => {
     await setReelShots("r1", ["a", "b"]);
-    expect(mockRpc).toHaveBeenCalledWith("set_template_reel_shots", { p_reel_id: "r1", p_ids: ["a", "b"] });
+    expect(mockRpc).toHaveBeenCalledWith("set_template_reel_shots", { p_reel_id: "r1", p_ids: ["a", "b"], p_remove: null });
+    await setReelShots("r1", ["a"], "b");
+    expect(mockRpc).toHaveBeenLastCalledWith("set_template_reel_shots", { p_reel_id: "r1", p_ids: ["a"], p_remove: "b" });
     mockRpc.mockResolvedValueOnce({ data: null, error: new Error("the order must name shots of this reel, each once, and at least one") });
     await expect(setReelShots("r1", [])).rejects.toThrow("the order must name");
+  });
+  it("says so when the reel has a shot the order does not name", async () => {
+    mockRpc.mockResolvedValueOnce({ data: null, error: { message: "the reel has a shot this order does not name", code: "P0001" } });
+    await expect(setReelShots("r1", ["a"])).rejects.toBeInstanceOf(ReelShotsChangedError);
+  });
+  it("keeps a new shot last, and returns its id, when another shot was added at the same moment", async () => {
+    queue(chain({ data: { id: "new" } }));
+    mockRpc.mockResolvedValueOnce({ data: null, error: { message: "the reel has a shot this order does not name", code: "P0001" } });
+    expect(await insertReelShot({ orgId: "o1", reelId: "r1", at: 0, text: { ...i1.shots[0], seconds: 2, sound: "", line: "", speaker: "" }, ids: ["a"] })).toBe("new");
   });
   it("adds a shot last, then puts it where it belongs", async () => {
     const insert = chain({ data: { id: "new" } });
@@ -255,7 +266,7 @@ describe("reel db access", () => {
     const id = await insertReelShot({ orgId: "o1", reelId: "r1", at: 1, text: { ...i1.shots[0], seconds: 2, sound: "", line: "", speaker: "" }, ids: ["a", "b"] });
     expect(id).toBe("new");
     expect(insert.arg("insert")).toEqual({ org_id: "o1", reel_id: "r1", position: 2, details: { ...i1.shots[0], seconds: 2, sound: "", line: "", speaker: "" } });
-    expect(mockRpc).toHaveBeenCalledWith("set_template_reel_shots", { p_reel_id: "r1", p_ids: ["a", "new", "b"] });
+    expect(mockRpc).toHaveBeenCalledWith("set_template_reel_shots", { p_reel_id: "r1", p_ids: ["a", "new", "b"], p_remove: null });
   });
   it("leaves the new shot last and says why when it cannot be put in place", async () => {
     queue(chain({ data: { id: "new" } }));

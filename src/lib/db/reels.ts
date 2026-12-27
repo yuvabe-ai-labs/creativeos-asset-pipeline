@@ -295,22 +295,41 @@ export async function saveShotsChanges(clientId: string, reelId: string, list: A
   return results.every((r) => (r.data ?? []).length > 0) ? "saved" : "missing";
 }
 
-/** Sets a reel's shots to these ids, in this order, and deletes the reel's other shots (migration 0129). One atomic write. */
-export async function setReelShots(reelId: string, ids: string[]): Promise<void> {
-  const { error } = await createServerSupabase().rpc("set_template_reel_shots", { p_reel_id: reelId, p_ids: ids });
-  if (error) throw error;
+/** The reel has a shot the order did not name: one was added since the caller looked (migration 0129). */
+export class ReelShotsChangedError extends Error {
+  constructor(message = "the reel has a shot this order does not name") {
+    super(message);
+    this.name = "ReelShotsChangedError";
+  }
+}
+
+const SHOTS_CHANGED_TEXT = "the reel has a shot this order does not name";
+
+/** Sets a reel's shots to these ids, in this order, and deletes `remove` when given; no other shot is
+ *  ever deleted (migration 0129). One atomic write. Throws ReelShotsChangedError when the reel has a
+ *  shot that neither list names. */
+export async function setReelShots(reelId: string, ids: string[], remove: string | null = null): Promise<void> {
+  const { error } = await createServerSupabase().rpc("set_template_reel_shots", { p_reel_id: reelId, p_ids: ids, p_remove: remove });
+  if (!error) return;
+  if (typeof error.message === "string" && error.message.includes(SHOTS_CHANGED_TEXT)) throw new ReelShotsChangedError();
+  throw error;
 }
 
 /** Adds a shot at place `at` (0 = first) of the reel's shots `ids`, as they are now: the row goes in
  *  last, then one write puts it in place. If that second write fails the shot stays last and the
- *  error is thrown. Returns the new shot's id. */
+ *  error is thrown. If another shot was added at the same moment (ReelShotsChangedError) the new shot
+ *  also just stays last, and its id is still returned. Returns the new shot's id. */
 export async function insertReelShot(args: { orgId: string; reelId: string; at: number; text: ShotText; ids: string[] }): Promise<string> {
   const { orgId, reelId, at, text, ids } = args;
   const { data, error } = await createServerSupabase().from(SHOTS)
     .insert({ org_id: orgId, reel_id: reelId, position: ids.length, details: text }).select("id").single();
   if (error) throw error;
   const id = (data as { id: string }).id;
-  await setReelShots(reelId, [...ids.slice(0, at), id, ...ids.slice(at)]);
+  try {
+    await setReelShots(reelId, [...ids.slice(0, at), id, ...ids.slice(at)]);
+  } catch (e) {
+    if (!(e instanceof ReelShotsChangedError)) throw e;
+  }
   return id;
 }
 

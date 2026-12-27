@@ -36,6 +36,13 @@ describe("cleaning a flow", () => {
     raw.shots[0].line = " ";
     expect(cleanFlow(raw, r)).toEqual([{ shotId: "shot-1", changes: { line: "", speaker: "" } }]);
   });
+  it("keeps the old speaker when a new line comes back with no speaker", () => {
+    const r = mk();
+    const raw = same(r);
+    raw.shots[0].line = "A new line";
+    raw.shots[0].speaker = "";
+    expect(cleanFlow(raw, r)).toEqual([{ shotId: "shot-1", changes: { line: "A new line" } }]);
+  });
   it("never changes a line or speaker on a music reel or with nobody on screen", () => {
     for (const quiet of [mk({ sound: "music" }), mk({ onScreen: "none" })]) {
       const raw = same(quiet);

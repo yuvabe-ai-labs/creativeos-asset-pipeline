@@ -3,7 +3,7 @@ import { apiError, apiOk, withClient, withTryCatch } from "@/lib/api/route-helpe
 import { NO_PRICE_MESSAGE } from "@/lib/ai-models/run-price";
 import { availableCredits } from "@/lib/billing/available";
 import { creditLimitError } from "@/lib/billing/credit-limit-error";
-import { getReelForRun, insertReelShot, setReelShots } from "@/lib/db/reels";
+import { getReelForRun, insertReelShot, ReelShotsChangedError, setReelShots } from "@/lib/db/reels";
 import { writeShot } from "@/lib/reels/board/add";
 import { sketchPrice } from "@/lib/reels/board/price";
 import { scriptInput } from "@/lib/reels/board/run";
@@ -88,7 +88,12 @@ export async function PUT(req: Request, { params }: Ctx) {
         return apiError(SHOTS_CHANGED, 409);
       }
       if (order.every((id, i) => id === current[i])) return apiOk({ ok: true });
-      await setReelShots(reelId, order);
+      try {
+        await setReelShots(reelId, order);
+      } catch (e) {
+        if (e instanceof ReelShotsChangedError) return apiError(SHOTS_CHANGED, 409);
+        throw e;
+      }
       return apiOk({ ok: true });
     }),
   );

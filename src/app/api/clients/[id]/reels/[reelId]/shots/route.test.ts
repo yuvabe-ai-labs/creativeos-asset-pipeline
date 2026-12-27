@@ -14,13 +14,15 @@ const member = (...permissions: Array<"generate" | "delete">) => as(testAccess({
 const U = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 
 import { reel, shot } from "@/lib/reels/__tests__/fixtures";
+import { SHOTS_CHANGED } from "@/lib/reels/constants";
 
 const m = vi.hoisted(() => {
   class ReelBusyError extends Error {}
-  return { ReelBusyError, getReelForRun: vi.fn(), insertReelShot: vi.fn(), setReelShots: vi.fn(), startDraw: vi.fn(), sketchPrice: vi.fn(),
+  class ReelShotsChangedError extends Error {}
+  return { ReelBusyError, ReelShotsChangedError, getReelForRun: vi.fn(), insertReelShot: vi.fn(), setReelShots: vi.fn(), startDraw: vi.fn(), sketchPrice: vi.fn(),
     availableCredits: vi.fn(), scriptInput: vi.fn(), writeShot: vi.fn() };
 });
-vi.mock("@/lib/db/reels", () => ({ getReelForRun: m.getReelForRun, insertReelShot: m.insertReelShot, setReelShots: m.setReelShots }));
+vi.mock("@/lib/db/reels", () => ({ ReelShotsChangedError: m.ReelShotsChangedError, getReelForRun: m.getReelForRun, insertReelShot: m.insertReelShot, setReelShots: m.setReelShots }));
 vi.mock("@/lib/reels/board/add", () => ({ writeShot: m.writeShot }));
 vi.mock("@/lib/reels/board/run", () => ({ scriptInput: m.scriptInput }));
 vi.mock("@/lib/reels/board/start", () => ({ startDraw: m.startDraw, ReelBusyError: m.ReelBusyError }));
@@ -127,6 +129,12 @@ describe("PUT /api/clients/[id]/reels/[reelId]/shots", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
     expect(m.setReelShots).toHaveBeenCalledWith(REEL, [U(3), U(1), U(2)]);
+  });
+  it("answers 409 when a shot was added while the order was being set", async () => {
+    m.setReelShots.mockRejectedValue(new m.ReelShotsChangedError("x"));
+    const res = await put({ order: [U(3), U(1), U(2)] });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe(SHOTS_CHANGED);
   });
   it("writes nothing for the order it already has", async () => {
     expect((await put({ order: [U(1), U(2), U(3)] })).status).toBe(200);

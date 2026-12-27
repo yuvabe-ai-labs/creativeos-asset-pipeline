@@ -14,9 +14,10 @@ const member = (...permissions: Array<"generate" | "delete">) => as(testAccess({
 const U = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 
 import { reel, shot } from "@/lib/reels/__tests__/fixtures";
+import { SHOTS_CHANGED } from "@/lib/reels/constants";
 
-const m = vi.hoisted(() => ({ saveShotText: vi.fn(), reelClipMaking: vi.fn(), getReelForRun: vi.fn(), setReelShots: vi.fn() }));
-vi.mock("@/lib/db/reels", () => ({ saveShotText: m.saveShotText, reelClipMaking: m.reelClipMaking, getReelForRun: m.getReelForRun, setReelShots: m.setReelShots }));
+const m = vi.hoisted(() => { class ReelShotsChangedError extends Error {} return { ReelShotsChangedError, saveShotText: vi.fn(), reelClipMaking: vi.fn(), getReelForRun: vi.fn(), setReelShots: vi.fn() }; });
+vi.mock("@/lib/db/reels", () => ({ ReelShotsChangedError: m.ReelShotsChangedError, saveShotText: m.saveShotText, reelClipMaking: m.reelClipMaking, getReelForRun: m.getReelForRun, setReelShots: m.setReelShots }));
 
 import { PATCH, DELETE } from "./route";
 
@@ -80,7 +81,13 @@ describe("DELETE /api/clients/[id]/reels/[reelId]/shots/[shotId]", () => {
     const res = await del(U(2));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
-    expect(m.setReelShots).toHaveBeenCalledWith(U(3), [U(1), U(3)]);
+    expect(m.setReelShots).toHaveBeenCalledWith(U(3), [U(1), U(3)], U(2));
+  });
+  it("answers 409 when a shot was added while this one was being removed", async () => {
+    m.setReelShots.mockRejectedValue(new m.ReelShotsChangedError("x"));
+    const res = await del(U(2));
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe(SHOTS_CHANGED);
   });
   it("keeps the reel's only shot", async () => {
     m.getReelForRun.mockResolvedValue(found([2]));

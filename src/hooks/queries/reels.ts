@@ -169,7 +169,9 @@ export function useRemoveShot(clientId: string, batchId: string) {
   const key = reelKeys.batch(clientId, batchId);
   return useMutation({
     mutationFn: ({ reelId, shotId }: { reelId: string; shotId: string }) => reelsService.removeShot(clientId, reelId, shotId),
-    onSuccess: (_data, { reelId, shotId }) => {
+    onSuccess: async (_data, { reelId, shotId }) => {
+      // A poll already in flight must not bring the removed shot back for a moment.
+      await queryClient.cancelQueries({ queryKey: key });
       const reels = queryClient.getQueryData<Reel[]>(key);
       const remaining = reels?.find((r) => r.id === reelId)?.shots.filter((s) => s.id !== shotId).map((s) => s.id);
       if (reels && remaining) queryClient.setQueryData<Reel[]>(key, withShotOrder(reels, reelId, remaining));

@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { apiError, apiOk, withClient, withTryCatch } from "@/lib/api/route-helpers";
-import { getReelForRun, reelClipMaking, saveShotText, setReelShots } from "@/lib/db/reels";
-import { BOARD_NOT_READY, CLIP_BUSY, REEL_LIMITS, REEL_WRITING, SHOT_TEXT_KEYS, SHOT_LAST, SHOT_TEXT_MAX } from "@/lib/reels/constants";
+import { getReelForRun, reelClipMaking, ReelShotsChangedError, saveShotText, setReelShots } from "@/lib/db/reels";
+import { BOARD_NOT_READY, CLIP_BUSY, REEL_LIMITS, REEL_WRITING, SHOTS_CHANGED, SHOT_TEXT_KEYS, SHOT_LAST, SHOT_TEXT_MAX } from "@/lib/reels/constants";
 import { canEditShots } from "@/lib/reels/rules";
 
 type Ctx = { params: Promise<{ id: string; reelId: string; shotId: string }> };
@@ -50,7 +50,12 @@ export async function DELETE(req: Request, { params }: Ctx) {
       if (!reel.shots.some((s) => s.id === shotId)) return apiError("Not found", 404);
       if (!canEditShots(reel)) return apiError(BOARD_NOT_READY, 409);
       if (reel.shots.length <= 1) return apiError(SHOT_LAST, 409);
-      await setReelShots(reelId, reel.shots.filter((s) => s.id !== shotId).map((s) => s.id));
+      try {
+        await setReelShots(reelId, reel.shots.filter((s) => s.id !== shotId).map((s) => s.id), shotId);
+      } catch (e) {
+        if (e instanceof ReelShotsChangedError) return apiError(SHOTS_CHANGED, 409);
+        throw e;
+      }
       return apiOk({ ok: true });
     }),
   );
