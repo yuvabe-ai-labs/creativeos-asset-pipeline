@@ -15,8 +15,8 @@ export const REEL_SHOT_CHANGE_SYSTEM = `You change one shot of a short product r
 - The shot keeps its place in the reel, its job and its length: never add a second action that needs more time.
 - The product is the real one described. Never invent an ingredient, a result or a claim.
 - A spoken line claims only what a "may say" line says. When the reel's sound is music, or nobody is on screen, line stays empty.
-- Follow every rule listed.
-- refused: leave it empty when you made the change. When the note can't be followed (it breaks a rule, adds a claim the product may not make, asks for another shot, or asks to change the shot's job or length), change nothing and say why in one short plain sentence, addressed to the person.`;
+- The person comes first: what they ask the shot to show is never a broken rule, even when a rule asks for something else. Make the change they asked for. A rule applies only to how you write it.
+- refused: leave it empty when you made the change. When the note can't be followed (it adds a claim the product may not make, asks for another shot, or asks to change the shot's job or length), change nothing and say why in one short plain sentence, addressed to the person. Never refuse because of a rule.`;
 
 export const rawShotChangeSchema = z.object({
   refused: z.string(), happens: z.string(), framing: z.string(), movement: z.string(), product: z.string(),
@@ -59,4 +59,4 @@ export function buildChangeUser(input: ShotChangeInput): string {
   ].join("\n");
 }
 
-export const reelShotChangePrompt = { id: "reel-shot-change", version: "1.0.0", model: REEL_WRITE_MODEL } as const;
+export const reelShotChangePrompt = { id: "reel-shot-change", version: "1.1.0", model: REEL_WRITE_MODEL } as const;
