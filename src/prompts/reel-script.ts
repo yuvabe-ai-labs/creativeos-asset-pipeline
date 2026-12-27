@@ -32,9 +32,8 @@ export type RawScript = z.infer<typeof rawScriptSchema>;
 /** `details` are the product's answers as name and value; `maySay` and `rules` are plain lines. */
 export type ScriptInput = { reel: Reel; maySay: string[]; rules: string[]; details: Array<{ name: string; value: string }> };
 
-export function buildScriptUser(input: ScriptInput): string {
-  const { reel, maySay, rules, details } = input;
-  const shots = [...reel.shots].sort((a, b) => a.position - b.position);
+/** The lines a reel's prompt opens with: from "The reel:" to its story lines. */
+export function reelLines(reel: Reel): string[] {
   return [
     `The reel: ${reel.title}`,
     `Concept: ${reel.conceptName}. On screen: ${reel.onScreen}. Sound: ${reel.sound}.`,
@@ -42,10 +41,13 @@ export function buildScriptUser(input: ScriptInput): string {
     `Angle: ${reel.angle.map((a) => `${a.name}: ${a.value}`).join(" · ")}`,
     ...(reel.premise ? [`Its story in one line: ${reel.premise}`] : []),
     ...(reel.story ? [`Built around this story: ${reel.story}`] : []),
-    "",
-    `Its ${shots.length} shots, in order:`,
-    ...shots.map((s, i) => `${i + 1}. ${s.text.label} — job: ${s.text.job} | what happens: ${s.text.happens} | framing: ${s.text.framing} | movement: ${s.text.movement} | product: ${s.text.product}`),
-    "",
+  ];
+}
+
+/** The product, what the reel may say about it and the rules: from "The product:" to the last rule. */
+export function productLines(input: Pick<ScriptInput, "reel" | "maySay" | "rules" | "details">): string[] {
+  const { reel, maySay, rules, details } = input;
+  return [
     `The product: ${reel.productName}`,
     ...details.map((d) => `- ${d.name}: ${d.value}`),
     "",
@@ -54,6 +56,19 @@ export function buildScriptUser(input: ScriptInput): string {
     "",
     "Rules:",
     ...rules.map((r) => `- ${r}`),
+  ];
+}
+
+export function buildScriptUser(input: ScriptInput): string {
+  const { reel } = input;
+  const shots = [...reel.shots].sort((a, b) => a.position - b.position);
+  return [
+    ...reelLines(reel),
+    "",
+    `Its ${shots.length} shots, in order:`,
+    ...shots.map((s, i) => `${i + 1}. ${s.text.label} — job: ${s.text.job} | what happens: ${s.text.happens} | framing: ${s.text.framing} | movement: ${s.text.movement} | product: ${s.text.product}`),
+    "",
+    ...productLines(input),
   ].join("\n");
 }
 

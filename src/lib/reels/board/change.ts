@@ -12,7 +12,7 @@ import type { Reel, ReelShot, ShotText } from "../schema";
 /** The words a note may change. The speaker goes only when its line does. */
 const KEYS = ["happens", "framing", "movement", "product", "begins", "camera", "light", "sound", "line"] as const;
 /** What the model writes in `refused` when it refuses nothing, besides leaving it empty. */
-const NOT_REFUSED = new Set(["", "none", "no", "n/a", "na", "-"]);
+export const NOT_REFUSED = new Set(["", "none", "no", "n/a", "na", "-"]);
 
 export type ShotChange = { changes: Partial<ShotText> } | { refused: string };
 
