@@ -11446,6 +11446,18 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Originated →** Cyril's staging click-through, 2026-12-27.
 
+### D720 — An idea is a small story, said in one sentence *(recorded 2026-12-27; refines D671, D701)*
+
+**Decision.** The ideas writer writes each idea as a story about one person: a specific person in a specific moment, who wants something with something in the way; the product is the answer and not the opening; one promise; a change that can be seen between the first shots and the last; feelings shown, never stated; every shot moves it on; it ends on the result in the person's life; details are specific. Each idea carries that story in one sentence built on "but" and "so" (its `premise`), shown under the idea's title and handed to the script writer, whose lines tell that story in the person's own voice. The premise is kept inside the idea's saved JSON: no table, no migration; an idea written before this has none and shows nothing. The concept still comes first (D718): the story is told within its shots.
+
+**Why.** Cyril, 2026-12-27, compared a template reel with a canvas reel his designers made (a night cream, 8 shots). Read straight through, the canvas voice-over is a story: a narrator, a want ("fade dark spots"), an obstacle ("I hate that heavy feel"), the product as the turn, night to morning, a result, a sign-off. The template reel's lines were twelve separate facts about the product that could be read in any order. The causes are in how ideas and scripts are written, not in one concept: an idea's angle was three tags with no tension, and the script was written shot by shot. He asked for general story rules and then for them to be built into the ideas writer.
+
+**Rejected.** Leaving the rules as lines in a category's rules in Admin (they are not about one category, and a category rule can't ask for a sentence to be written). Rules without the sentence (a rule the writer can only keep in mind is easy to skip; a field it must fill is not).
+
+**Open.** The concept reader still records only how a reel is filmed, not how its voice works (narrator or on camera). The script is still written per shot; pace is held by D719.
+
+**Originated →** Cyril, 2026-12-27, after the canvas reel was read from production.
+
 ### D716 — A reel's clip is made and shown on its board; three steps, and no page for the clips *(recorded 2026-12-26; refines D704, D708)*
 
 **Decision.** A reel from a template has three steps: Product, Concept and ideas, Boards and clips. The Make it section of a board holds the choices on the left and the clip on the right, with Make it under it: empty until a clip is made, a dark frame while it is made, then the video with its versions to step through, and a link to the concept's own example clip to compare with. While a clip is made nothing leaves the board: the section and the header's controls stay, off, and the button says "Making the clip…"; a clip that failed says why beside the button. The page that listed the clips of the reels started together ("Making the reels", the old step 4) is retired. Its address still opens, and leads to the boards. The Reels list opens every reel on its board.

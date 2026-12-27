@@ -19,7 +19,7 @@ clicked through: video only finishes on staging.
 **The decisions were renumbered at the merge.** `origin/staging` had taken D687–D695 for the
 multi-character dialogue work, so this branch's D687–D702 became **D696–D711** (each up by nine),
 everywhere but the comments of the applied migrations `0127` and `0128`, which still say D691,
-D692 and D702. Next ADR **D720** (check `origin/staging` first).
+D692 and D702. Next ADR **D721** (check `origin/staging` first).
 
 **Since the merge (2026-12-25 and 26), on Cyril's staging click-through:**
 - Make it no longer disappears on press: the section stays, locked, its button reading "Making the
@@ -51,6 +51,12 @@ D692 and D702. Next ADR **D720** (check `origin/staging` first).
   `writeScript` counts and asks once more; `board/shot-row.tsx` marks a long line. Boards already
   written keep their lines, now marked. Not tried against the model. Asked for next: a check that
   watches a made clip and reports against its board (needs a spec).
+- **An idea is a small story (D720).** `src/prompts/reel-ideas.ts` (1.2.0) asks for one person, a want and
+  what is in the way, and one sentence built on "but" and "so": `ReelIdea.premise`, kept in the
+  reel's `idea` JSON (`Reel.premise`), shown in `ideas/idea-row.tsx`, and given to the script
+  writer (`reel-script.ts` 1.3.0). Came from comparing a template reel with a designers' canvas
+  reel. Not tried against the model. Open: the concept reader does not record how a reel's voice
+  works; the script is still written per shot.
 - Not seen in a browser by Claude; `npm run build` not run (Cyril's dev server was in the folder).
 
 **Owed, all Cyril's decisions:**

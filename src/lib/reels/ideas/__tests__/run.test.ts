@@ -23,7 +23,7 @@ const input = { productId: product.id, conceptId: night.id, stories: [], keep: [
 const job = (over: Record<string, unknown> = {}) =>
   ({ id: "j1", kind: "template-reel-ideas", status: "queued", org_id: "org-1", client_id: "c1", created_by: "user-1", input, ...over });
 const rawIdea = (n: number) => ({
-  title: `Idea ${n}`, place: "Bathroom", story: "", breaks: "",
+  title: `Idea ${n}`, premise: "", place: "Bathroom", story: "", breaks: "",
   angle: [{ key: "who", value: `Who ${n}` }, { key: "concern", value: `Concern ${n}` }, { key: "moment_of_use", value: `Moment ${n}` }],
   shots: night.beats.map((_, i) => ({ happens: `H${i}`, framing: "", movement: "", product: "" })),
 });

@@ -10,8 +10,9 @@ export type AngleAnswer = { key: string; name: string; value: string };
 /** One shot of an idea. `label`, `job`, `begins`, `camera` and `light` are the concept's, never rewritten. */
 export type IdeaShot = { label: BeatLabel; job: string; begins: string; camera: string; light: string;
   happens: string; framing: string; movement: string; product: string };
-/** `breaks` is the category rule this idea can't follow, in the rule's own words: shown as a warning, never a block (D717). */
-export type ReelIdea = { id: string; title: string; angle: AngleAnswer[]; place: string;
+/** `premise` is the idea's story in one sentence ("but … so …", D720); empty on an idea written before it.
+ *  `breaks` is the category rule this idea can't follow, in the rule's own words: shown as a warning, never a block (D717). */
+export type ReelIdea = { id: string; title: string; premise: string; angle: AngleAnswer[]; place: string;
   story: string | null; breaks: string | null; shots: IdeaShot[] };
 /** A shot's words once its script is written. `seconds` is 0 until then. */
 export type ShotText = IdeaShot & { seconds: number; sound: string; line: string; speaker: string };
@@ -45,7 +46,7 @@ export type Reel = { id: string; clientId: string; batchId: string; productId: s
   /** The concept's own example clip, to compare the reel's clip with; null when it has none or the concept is gone. */
   conceptClipUrl: string | null;
   onScreen: OnScreen; sound: Sound; title: string; angle: AngleAnswer[]; place: string;
-  story: string | null; status: ReelStatus; error: string | null; shots: ReelShot[]; credits: number;
+  story: string | null; premise: string; status: ReelStatus; error: string | null; shots: ReelShot[]; credits: number;
   /** How many pictures its sketches are drawn from, the reel's person among them: what a sketch
    *  costs depends on it. */
   pictureCount: number;

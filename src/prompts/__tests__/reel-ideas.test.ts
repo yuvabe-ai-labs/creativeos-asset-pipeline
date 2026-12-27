@@ -26,9 +26,22 @@ describe("the ideas prompt", () => {
     expect(REEL_IDEAS_SYSTEM).toContain("exact");
   });
   it("accepts the shape it asks for", () => {
-    const idea = { title: "t", angle: [{ key: "who", value: "v" }], place: "p", story: "", breaks: "", shots: [{ happens: "h", framing: "f", movement: "m", product: "p" }] };
+    const idea = { title: "t", premise: "She wants x, but y, so z.", angle: [{ key: "who", value: "v" }], place: "p", story: "", breaks: "", shots: [{ happens: "h", framing: "f", movement: "m", product: "p" }] };
     expect(rawIdeasSchema.parse({ ideas: [idea] }).ideas).toHaveLength(1);
-    expect(reelIdeasPrompt).toEqual({ id: "reel-ideas", version: "1.1.0", model: "gemini-3.8-flash" });
+    expect(reelIdeasPrompt).toEqual({ id: "reel-ideas", version: "1.2.0", model: "gemini-3.8-flash" });
+  });
+
+  it("asks for a small story about one person, said in one sentence (D720)", () => {
+    for (const part of [
+      "Every idea is a small story about one person, told in pictures.",
+      "The person wants something, and something is in the way.",
+      'premise: the whole idea in one sentence built on "but" and "so"',
+      "The product is the answer, not the opening.",
+      "One promise:",
+      "A change that can be seen:",
+      "End on the result in the person's life",
+    ]) expect(REEL_IDEAS_SYSTEM).toContain(part);
+    expect(rawIdeasSchema.shape.ideas.element.shape.premise).toBeDefined();
   });
 
   it("puts the concept before a rule: its shot order is never a broken rule (D718)", () => {

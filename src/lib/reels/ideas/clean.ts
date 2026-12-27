@@ -9,6 +9,7 @@ import type { IdeasInput } from "./types";
 // used twice. Anything else is dropped, never shown as written.
 
 const TITLE_MAX = 80;
+const PREMISE_MAX = 300;
 const norm = (s: string) => s.trim().toLowerCase();
 const signature = (angle: AngleAnswer[]) => angle.map((a) => `${a.key}=${norm(a.value)}`).sort().join("|");
 
@@ -63,7 +64,8 @@ export function cleanIdeas(raw: RawIdeas, input: IdeasInput, newId: () => string
       product: idea.shots[i].product.trim() || b.product,
     }));
     const cleaned: ReelIdea = {
-      id: newId(), title: (idea.title.trim() || angle.map((a) => a.value).join(", ")).slice(0, TITLE_MAX), angle, place: idea.place.trim(), story,
+      id: newId(), title: (idea.title.trim() || angle.map((a) => a.value).join(", ")).slice(0, TITLE_MAX),
+      premise: idea.premise.trim().slice(0, PREMISE_MAX), angle, place: idea.place.trim(), story,
       breaks, shots,
     };
     (story ? withStory : plain).push(cleaned);

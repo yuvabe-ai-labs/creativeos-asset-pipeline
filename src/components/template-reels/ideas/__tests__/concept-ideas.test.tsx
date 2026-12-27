@@ -32,6 +32,10 @@ describe("ConceptIdeas", () => {
     expect(markup).not.toContain("<button");
     expect(markup).not.toContain("/admin/");
   });
+  it("shows an idea's story in one sentence under its title, and nothing for an idea without one", () => {
+    vi.mocked(useIdeas).mockReturnValue(api({ conceptId: night.id, ideas: [{ ...i1, premise: "She is outside all day, but every sunscreen leaves her face white, so she had stopped wearing one, until this." }, i2], ticked: [] }));
+    expect(count(text(render()), "She is outside all day, but every sunscreen leaves her face white, so she had stopped wearing one, until this.")).toBe(1);
+  });
   it("links to where concepts are added, for someone who may open Admin", () => {
     const markup = render({ concepts: [], conceptsHref: "/admin/templates/cat-1" });
     expect(markup).toMatch(/<a[^>]*href="\/admin\/templates\/cat-1"[^>]*>Add a concept in Admin<\/a>/);
