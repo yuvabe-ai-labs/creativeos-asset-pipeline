@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import { REEL_LIMITS } from "@/lib/reels/constants";
+import { paceWarning } from "@/lib/reels/pace";
 import type { Reel, ReelShot, ShotTextKey } from "@/lib/reels/schema";
 import { ShotSketch } from "./shot-sketch";
 import { ShotText } from "./shot-text";
@@ -34,6 +35,8 @@ export function ShotRow({ shot, reel, busy, locked = false, perSketch, mayGenera
   const spoken = reel.sound === "voice" && reel.onScreen !== "none";
   const save = (key: ShotTextKey) => (value: string) => onSave(key, value);
   const was = (key: ShotTextKey) => changed.includes(key);
+  // A line too long for its seconds makes the voice rush (D719): said here, before Make it.
+  const pace = written && spoken ? paceWarning(t.line, t.seconds) : null;
 
   function saveSeconds(value: string) {
     const seconds = Number(value);
@@ -59,6 +62,7 @@ export function ShotRow({ shot, reel, busy, locked = false, perSketch, mayGenera
         <ShotText readOnly={locked} name="Light" changed={was("light")} value={t.light} fromConcept onCommit={save("light")} />
         {written && <ShotText readOnly={locked} name="Sound" changed={was("sound")} value={t.sound} onCommit={save("sound")} />}
         {written && spoken && <ShotText readOnly={locked} name="Spoken line" changed={was("line")} value={t.line} onCommit={save("line")} />}
+        {pace && <p className="pb-1 text-[0.8125rem] font-medium text-warning-text">{pace}</p>}
         {written && spoken && <ShotText readOnly={locked} name="Who says it" changed={was("speaker")} value={t.speaker} short onCommit={save("speaker")} />}
       </div>
     </li>

@@ -25,7 +25,13 @@ describe("the script prompt", () => {
   });
   it("accepts the shape it asks for", () => {
     expect(rawScriptSchema.parse({ shots: [{ seconds: 3, sound: "s", line: "l", speaker: "p" }] }).shots).toHaveLength(1);
-    expect(reelScriptPrompt).toEqual({ id: "reel-script", version: "1.1.0", model: "gemini-3.8-flash" });
+    expect(reelScriptPrompt).toEqual({ id: "reel-script", version: "1.2.0", model: "gemini-3.8-flash" });
+  });
+
+  it("gives the writer a pace to keep, in numbers (D719)", () => {
+    expect(REEL_SCRIPT_SYSTEM).toContain("a voice says about 2.5 words a second");
+    expect(REEL_SCRIPT_SYSTEM).toContain("a 1-second shot holds at most 2 words, a 2-second shot 5");
+    expect(REEL_SCRIPT_SYSTEM).toContain("All the lines together hold at most 50 words.");
   });
 
   it("puts the shots before a rule (D718)", () => {

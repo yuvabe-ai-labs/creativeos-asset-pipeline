@@ -11436,6 +11436,16 @@ Concepts already drafted from a video under the old shape are deleted too, not c
 
 **Originated →** Cyril, 2026-12-26, after the staging data was read.
 
+### D719 — A reel's spoken lines keep a speaking pace: 2.5 words a second *(recorded 2026-12-27; refines D701)*
+
+**Decision.** A shot's spoken line holds at most 2.5 words for each of its seconds (2 words in 1 s, 5 in 2 s), about 50 for a 20-second reel. The script writer is given these numbers and told to leave short shots silent or run a sentence over neighbouring shots. After a script is written, code counts every line; if any is too long the writer is asked once more with the count, and the second script is kept only if it has fewer long lines. A script that is still too fast is kept: the board never fails for pace. On the board, a line too long for its seconds says so under it ("Too long to say in 1 s: 9 words, about 2 fit."), also after a person edits the line or the seconds. Make it is not blocked.
+
+**Why.** Cyril, 2026-12-27, on staging: the voice in a made clip ran at about twice a natural pace. The board showed why: 98 words across 12 shots of 1–2 seconds each, a full sentence in every shot (9 words in a 1-second shot). The writer had only been told "short enough to say in the shot's seconds", and nothing counted.
+
+**Rejected.** Cutting long lines in code (a cut sentence reads worse than a long one). Failing the board, or blocking Make it, on a long line (no blocks in this flow, D717). Making the reel longer to fit the words (every template reel is about 20 s).
+
+**Originated →** Cyril's staging click-through, 2026-12-27.
+
 ### D716 — A reel's clip is made and shown on its board; three steps, and no page for the clips *(recorded 2026-12-26; refines D704, D708)*
 
 **Decision.** A reel from a template has three steps: Product, Concept and ideas, Boards and clips. The Make it section of a board holds the choices on the left and the clip on the right, with Make it under it: empty until a clip is made, a dark frame while it is made, then the video with its versions to step through, and a link to the concept's own example clip to compare with. While a clip is made nothing leaves the board: the section and the header's controls stay, off, and the button says "Making the clip…"; a clip that failed says why beside the button. The page that listed the clips of the reels started together ("Making the reels", the old step 4) is retired. Its address still opens, and leads to the boards. The Reels list opens every reel on its board.

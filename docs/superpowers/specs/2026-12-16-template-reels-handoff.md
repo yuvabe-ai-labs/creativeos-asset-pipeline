@@ -19,7 +19,7 @@ clicked through: video only finishes on staging.
 **The decisions were renumbered at the merge.** `origin/staging` had taken D687–D695 for the
 multi-character dialogue work, so this branch's D687–D702 became **D696–D711** (each up by nine),
 everywhere but the comments of the applied migrations `0127` and `0128`, which still say D691,
-D692 and D702. Next ADR **D719** (check `origin/staging` first).
+D692 and D702. Next ADR **D720** (check `origin/staging` first).
 
 **Since the merge (2026-12-25 and 26), on Cyril's staging click-through:**
 - Make it no longer disappears on press: the section stays, locked, its button reading "Making the
@@ -46,6 +46,11 @@ D692 and D702. Next ADR **D719** (check `origin/staging` first).
   use order and an idea must keep its shots. `src/prompts/reel-ideas.ts` and `reel-script.ts`
   (both now 1.1.0) say the concept's order is never a broken rule. Ideas already written keep
   their mark until Write ideas is pressed again. Not tried against the model.
+- **Spoken lines keep a pace (D719).** A clip's voice ran at 2x: 98 words in 20 s. `src/lib/reels/pace.ts`
+  holds the rule (2.5 words a second); `src/prompts/reel-script.ts` (1.2.0) gives it to the writer;
+  `writeScript` counts and asks once more; `board/shot-row.tsx` marks a long line. Boards already
+  written keep their lines, now marked. Not tried against the model. Asked for next: a check that
+  watches a made clip and reports against its board (needs a spec).
 - Not seen in a browser by Claude; `npm run build` not run (Cyril's dev server was in the folder).
 
 **Owed, all Cyril's decisions:**

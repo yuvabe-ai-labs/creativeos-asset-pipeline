@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { reel, shot } from "../../__tests__/fixtures";
-import { cleanScript, scaleSeconds, writeScript } from "../script";
+import { cleanScript, linesTooLong, scaleSeconds, writeScript } from "../script";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/image-analysis/gemini", () => ({ generateStructured: vi.fn() }));
@@ -51,5 +51,22 @@ describe("the script of a reel", () => {
     expect(out).toHaveLength(6);
     expect(generate).toHaveBeenCalledTimes(1);
     expect(generate.mock.calls[0][0]).toMatchObject({ model: "gemini-3.8-flash", recordFor });
+  });
+
+  const fast = () => ({ shots: Array.from({ length: 6 }, (_, i) => ({ ...rawShot(i + 1), line: "It leaves a natural, dewy glow in the bright morning light today." })) });
+  it("asks once more when the script is too fast to say, naming the long lines, and keeps the better one", async () => {
+    const generate = vi.fn().mockResolvedValueOnce(fast()).mockResolvedValueOnce(raw());
+    const out = await writeScript(reel(), input, { generate });
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(generate.mock.calls[1][0].parts[0].text).toContain("Your last script was too fast to say.");
+    expect(generate.mock.calls[1][0].parts[0].text).toMatch(/- shot 1: 12 words in \d s \(at most \d+\)/);
+    expect(linesTooLong(out)).toEqual([]);
+  });
+  it("keeps the first script when the second is no better or fails: a board is never lost to pace", async () => {
+    const again = vi.fn().mockResolvedValue(fast());
+    expect(linesTooLong(await writeScript(reel(), input, { generate: again }))).toHaveLength(6);
+    expect(again).toHaveBeenCalledTimes(2);
+    const broken = vi.fn().mockResolvedValueOnce(fast()).mockRejectedValueOnce(new Error("down"));
+    expect(await writeScript(reel(), input, { generate: broken })).toHaveLength(6);
   });
 });

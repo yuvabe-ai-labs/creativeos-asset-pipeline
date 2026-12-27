@@ -1,7 +1,8 @@
 import "server-only";
 import type { RecordFor } from "@/lib/generations/record-for";
 import { generateStructured } from "@/lib/image-analysis/gemini";
-import { buildScriptUser, rawScriptSchema, reelScriptPrompt, REEL_SCRIPT_SYSTEM, type RawScript, type ScriptInput } from "@/prompts/reel-script";
+import { buildScriptUser, paceNote, rawScriptSchema, reelScriptPrompt, REEL_SCRIPT_SYSTEM, type RawScript, type ScriptInput } from "@/prompts/reel-script";
+import { tooLongToSay, wordCount, wordsThatFit } from "../pace";
 import { REEL_LIMITS } from "../constants";
 import type { Reel, ShotText } from "../schema";
 
@@ -45,11 +46,28 @@ export function cleanScript(raw: RawScript, reel: Reel): ShotText[] {
 
 type Deps = { generate?: typeof generateStructured; recordFor?: RecordFor };
 
-/** One model call. Its cost is recorded for `recordFor`; nothing is charged. */
+/** The lines too long for their shots, numbered from 1. */
+export function linesTooLong(shots: ShotText[]): Array<{ shot: number; seconds: number; words: number; fit: number }> {
+  return shots.flatMap((s, i) => (tooLongToSay(s.line, s.seconds) ? [{ shot: i + 1, seconds: s.seconds, words: wordCount(s.line), fit: wordsThatFit(s.seconds) }] : []));
+}
+
+/** One model call, and one more when the first script is too fast to say (D719). The second
+ *  answer is kept only when it is better; a script still too fast is kept all the same, and the
+ *  board marks its long lines. Each call's cost is recorded for `recordFor`; nothing is charged. */
 export async function writeScript(reel: Reel, input: ScriptInput, deps: Deps = {}): Promise<ShotText[]> {
   const generate = deps.generate ?? generateStructured;
-  const raw = await generate({
-    model: reelScriptPrompt.model, system: REEL_SCRIPT_SYSTEM, schema: rawScriptSchema, parts: [{ text: buildScriptUser(input) }], recordFor: deps.recordFor,
-  });
-  return cleanScript(raw, reel);
+  const ask = async (text: string) => cleanScript(await generate({
+    model: reelScriptPrompt.model, system: REEL_SCRIPT_SYSTEM, schema: rawScriptSchema, parts: [{ text }], recordFor: deps.recordFor,
+  }), reel);
+  const user = buildScriptUser(input);
+  const first = await ask(user);
+  const over = linesTooLong(first);
+  if (over.length === 0) return first;
+  try {
+    const second = await ask(user + paceNote(over));
+    return linesTooLong(second).length < over.length ? second : first;
+  } catch (e) {
+    console.error("[template-reel-board] the slower script could not be written; the first is kept", { reelId: reel.id, error: e instanceof Error ? e.message : e });
+    return first;
+  }
 }
