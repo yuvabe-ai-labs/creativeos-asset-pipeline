@@ -23,6 +23,13 @@ describe("ShotRow", () => {
     }
     expect(text(markup)).toMatch(/3\s*s/);
   });
+  it("says when a spoken line is too long for its seconds, and nothing when it fits or nobody speaks", () => {
+    const base = shot(2);
+    const long = { ...base, text: { ...base.text, line: "It leaves a natural, dewy glow in the light.", seconds: 1 } };
+    expect(text(render(long))).toContain("Too long to say in 1 s: 9 words, about 2 fit.");
+    expect(text(render(shot(2)))).not.toContain("Too long to say");
+    expect(text(render(long, reel({ sound: "music" })))).not.toContain("Too long to say");
+  });
   it("Redraw has a note box beside it; the words a note changed are marked", () => {
     const ready = shot(2, { sketch: { status: "ready", url: "https://x/s2.png", error: null } });
     const markup = render(ready);

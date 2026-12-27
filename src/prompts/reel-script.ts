@@ -1,5 +1,7 @@
 import * as z from "zod";
 import type { Reel } from "@/lib/reels/schema";
+import { WORDS_PER_SECOND, wordsThatFit } from "@/lib/reels/pace";
+import { REEL_LIMITS } from "@/lib/reels/constants";
 import { REEL_WRITE_MODEL } from "./reel-ideas";
 
 // What the model is asked when a reel's script is written (D701): for each shot of a ticked idea,
@@ -12,7 +14,8 @@ export const REEL_SCRIPT_SYSTEM = `You write the script of a short product reel 
 - One entry per shot, in the same order. Never add, drop or merge a shot.
 - seconds: how long the shot runs. All the shots together run about 20 seconds.
 - sound: what is heard under the shot (room sound, music, an action), in a few words.
-- line: what is said during the shot, in plain spoken words, short enough to say in the shot's seconds. A shot may have no line: then line is empty.
+- line: what is said during the shot, in plain spoken words. A shot may have no line: then line is empty.
+- Pace: a voice says about ${WORDS_PER_SECOND} words a second. Count the words of every line: a 1-second shot holds at most ${wordsThatFit(1)} words, a 2-second shot ${wordsThatFit(2)}, a 3-second shot ${wordsThatFit(3)}, a 4-second shot ${wordsThatFit(4)}. All the lines together hold at most ${wordsThatFit(REEL_LIMITS.seconds)} words. Never one full sentence per shot when the shots are short: leave short shots silent, or let one sentence run over neighbouring shots, a few words in each. Say less, never faster.
 - speaker: who says the line (a few words, such as "Her" or "Voice-over"). Empty when there is no line.
 - A spoken line claims only what a "may say" line says, in plain words. When there are no "may say" lines, the lines describe the use and the moment, and the reel claims nothing about the product.
 - Follow every rule listed, in what you write. The shots come first: never reorder them or change what happens in one to fit a rule.
@@ -52,4 +55,14 @@ export function buildScriptUser(input: ScriptInput): string {
   ].join("\n");
 }
 
-export const reelScriptPrompt = { id: "reel-script", version: "1.1.0", model: REEL_WRITE_MODEL } as const;
+/** Added to the request when the first script was too fast to say (D719): which lines, by how much. */
+export function paceNote(over: Array<{ shot: number; seconds: number; words: number; fit: number }>): string {
+  return [
+    "",
+    "Your last script was too fast to say. Write it again with fewer words. These lines were too long:",
+    ...over.map((o) => `- shot ${o.shot}: ${o.words} words in ${o.seconds} s (at most ${o.fit})`),
+    "Cut words or leave a shot silent. Do not make a shot longer to fit its line.",
+  ].join("\n");
+}
+
+export const reelScriptPrompt = { id: "reel-script", version: "1.2.0", model: REEL_WRITE_MODEL } as const;
