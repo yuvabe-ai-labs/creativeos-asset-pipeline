@@ -86,4 +86,25 @@ describe("ShotRow", () => {
     expect(markup).toContain("Happens 1");
     expect(markup).not.toMatch(/Spoken line|Sound/);
   });
+  it("marks the words a rewrite changed with its own label, the words a note changed with theirs", () => {
+    const marked = render(shot(2), reel(), { rewritten: ["line"], changed: ["happens"] });
+    expect(marked.match(/data-changed="true"/g)).toHaveLength(2);
+    expect(text(marked)).toContain("Rewritten to fit");
+    expect(text(marked)).toContain("Changed by your note");
+    expect(text(render(shot(2), reel(), { rewritten: ["line"] }))).not.toContain("Changed by your note");
+  });
+  it("while the lines are rewritten the opening, the spoken line and who says it shimmer and can't be changed", () => {
+    const markup = render(shot(2), reel(), { rewriting: true });
+    expect(markup.match(/animate-shimmer/g)).toHaveLength(3);
+    expect(markup.match(/title="Click to edit"/g)!.length).toBeLessThan(render(shot(2)).match(/title="Click to edit"/g)!.length);
+    for (const name of ["How it begins", "Spoken line", "Who says it"]) {
+      expect(markup).toMatch(new RegExp(`animate-shimmer[^>]*>(?:(?!</div>).)*${name}`));
+    }
+    expect(render(shot(2))).not.toContain("animate-shimmer");
+  });
+  it("is numbered by its place in the list, and carries the tools it is given at the end of its heading", () => {
+    const markup = render(shot(2), reel(), { number: 5, tools: <span data-testid="tools">tools</span> });
+    expect(text(markup)).toContain("Shot 5 ·");
+    expect(markup).toContain('data-testid="tools"');
+  });
 });

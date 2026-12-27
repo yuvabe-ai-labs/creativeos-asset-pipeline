@@ -11,7 +11,7 @@ const BUSY_REASON = "Wait until this reel is finished.";
 
 /** A reel's card header (board 3a): what the reel is, what it has cost, and its three controls.
  *  They stay while its clip is made (the clip is on the board itself), off until it is over. */
-export function ReelBoardHeader({ reel, number, open, onToggle, busy, boardCost, mayGenerate, mayRemove, removing, onRedrawBoard, onRemove }: {
+export function ReelBoardHeader({ reel, number, open, onToggle, busy, boardCost, mayGenerate, mayRemove, removing, canRewrite, rewriting, onRewrite, onRedrawBoard, onRemove }: {
   reel: Reel;
   number: number;
   open: boolean;
@@ -22,6 +22,10 @@ export function ReelBoardHeader({ reel, number, open, onToggle, busy, boardCost,
   mayGenerate: boolean;
   mayRemove: boolean;
   removing: boolean;
+  /** The lines can be rewritten to fit the shots: nothing is being saved and no clip is made. */
+  canRewrite: boolean;
+  rewriting: boolean;
+  onRewrite: () => void;
   onRedrawBoard: () => void;
   onRemove: () => void;
 }) {
@@ -39,6 +43,11 @@ export function ReelBoardHeader({ reel, number, open, onToggle, busy, boardCost,
       </div>
       <div className="flex flex-wrap items-center gap-2">
           <Button variant="link" size="sm" aria-expanded={open} onClick={onToggle}>{open ? "Hide shot details" : "Show shot details"}</Button>
+          {reel.status === "ready" && (
+            <GatedButton allowed={mayGenerate} variant="outline" size="sm" disabled={busy || !canRewrite} onClick={onRewrite}>
+              {rewriting ? "Rewriting the lines…" : "Rewrite the lines to fit"}
+            </GatedButton>
+          )}
           <GatedButton allowed={mayGenerate} variant="outline" size="sm" disabled={busy || boardCost === null} onClick={onRedrawBoard}>
             Redraw board
             {boardCost !== null && <span aria-hidden>·</span>}

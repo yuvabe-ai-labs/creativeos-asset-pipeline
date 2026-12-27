@@ -12,8 +12,8 @@ import type { Reel, ShotTextKey } from "@/lib/reels/schema";
 import { MakeItRow } from "../make/make-it-row";
 import { refusalMessage } from "../refusal-message";
 import { ReelBoardHeader } from "./reel-board-header";
-import { ShotRow } from "./shot-row";
-import { ShotSketch } from "./shot-sketch";
+import { ShotList } from "./shot-list";
+import { useShotEdits } from "./use-shot-edits";
 
 /** One reel's rough board (board 3a): its header, then every shot with its sketch and words, or
  *  only the row of sketches when the details are hidden, then the Make it section once it is ready
@@ -35,6 +35,7 @@ export function ReelBoard({ reel, number, clientId, batchId, perSketch, avatars 
   const save = useSaveShotText(clientId, batchId);
   const draw = useDrawReel(clientId, batchId);
   const remove = useRemoveReel(clientId, batchId);
+  const edits = useShotEdits(reel, clientId, batchId);
   const mayGenerate = useCan("generate", clientId);
   const mayRemove = useCan("delete", clientId);
 
@@ -70,6 +71,9 @@ export function ReelBoard({ reel, number, clientId, batchId, perSketch, avatars 
         mayGenerate={mayGenerate}
         mayRemove={mayRemove}
         removing={remove.isPending}
+        canRewrite={edits.can}
+        rewriting={edits.rewriting}
+        onRewrite={edits.rewrite}
         onRedrawBoard={() => start({})}
         onRemove={() => remove.mutate(reel.id, { onSuccess: () => toast.success("Reel removed"), onError: (e) => toast.error(e.message) })}
       />
@@ -87,32 +91,20 @@ export function ReelBoard({ reel, number, clientId, batchId, perSketch, avatars 
         </div>
       )}
 
-      {open ? (
-        <ol className="flex flex-col divide-y border-t">
-          {reel.shots.map((shot) => (
-            <ShotRow
-              key={shot.id}
-              shot={shot}
-              reel={reel}
-              busy={busy}
-              locked={locked}
-              perSketch={perSketch}
-              mayGenerate={mayGenerate}
-              onSave={(key, value) => save.mutate({ reelId: reel.id, shotId: shot.id, key, value }, { onError: (e) => toast.error(e.message) })}
-              changed={changed[shot.id]}
-              changing={changing === shot.id}
-              redraws={redraws[shot.id]}
-              onRedraw={(note) => start({ shotId: shot.id, ...(note ? { note } : {}) })}
-            />
-          ))}
-        </ol>
-      ) : (
-        <ol className="flex gap-3 overflow-x-auto border-t pt-4">
-          {reel.shots.map((shot) => (
-            <li key={shot.id}><ShotSketch shot={shot} number={shot.position + 1} busy={busy} perSketch={perSketch} mayGenerate={mayGenerate} /></li>
-          ))}
-        </ol>
-      )}
+      <ShotList
+        reel={reel}
+        open={open}
+        edits={edits}
+        busy={busy}
+        locked={locked}
+        perSketch={perSketch}
+        mayGenerate={mayGenerate}
+        changed={changed}
+        changing={changing}
+        redraws={redraws}
+        onSave={(shotId, key, value) => save.mutate({ reelId: reel.id, shotId, key, value }, { onError: (e) => toast.error(e.message) })}
+        onRedraw={(shotId, note) => start({ shotId, ...(note ? { note } : {}) })}
+      />
 
       {/* It stays while the clip is made, locked, its button saying so: nothing a person pressed disappears. */}
       {reel.status === "ready" && (
