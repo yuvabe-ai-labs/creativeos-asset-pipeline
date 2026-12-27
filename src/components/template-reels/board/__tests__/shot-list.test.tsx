@@ -8,7 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ShotList } from "../shot-list";
 
 const shots = [1, 2, 3].map((n) => shot(n, { sketch: { status: "ready", url: `https://x/s${n}.png`, error: null } }));
-const edits = { can: true, adding: false, rewriting: false, add: () => {}, move: () => {}, remove: () => {}, rewrite: () => {}, rewritten: {} };
+const edits = { can: true, canRemove: true, adding: false, rewriting: false, add: () => {}, move: () => {}, remove: () => {}, rewrite: () => {}, rewritten: {} };
 const render = (open: boolean, over: Partial<Parameters<typeof ShotList>[0]> = {}) => renderToStaticMarkup(
   <TooltipProvider>
     <ShotList reel={reel({ shots })} open={open} edits={edits} busy={false} locked={false} perSketch={12} mayGenerate

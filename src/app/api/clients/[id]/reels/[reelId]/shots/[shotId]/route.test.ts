@@ -16,8 +16,8 @@ const U = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 import { reel, shot } from "@/lib/reels/__tests__/fixtures";
 import { SHOTS_CHANGED } from "@/lib/reels/constants";
 
-const m = vi.hoisted(() => { class ReelShotsChangedError extends Error {} return { ReelShotsChangedError, saveShotText: vi.fn(), reelClipMaking: vi.fn(), getReelForRun: vi.fn(), setReelShots: vi.fn() }; });
-vi.mock("@/lib/db/reels", () => ({ ReelShotsChangedError: m.ReelShotsChangedError, saveShotText: m.saveShotText, reelClipMaking: m.reelClipMaking, getReelForRun: m.getReelForRun, setReelShots: m.setReelShots }));
+const m = vi.hoisted(() => { class ReelShotsChangedError extends Error {} return { ReelShotsChangedError, saveShotText: vi.fn(), reelClipMaking: vi.fn(), getReelForRun: vi.fn(), setReelShots: vi.fn(), setReelStatus: vi.fn() }; });
+vi.mock("@/lib/db/reels", () => ({ ReelShotsChangedError: m.ReelShotsChangedError, saveShotText: m.saveShotText, reelClipMaking: m.reelClipMaking, getReelForRun: m.getReelForRun, setReelShots: m.setReelShots, setReelStatus: m.setReelStatus }));
 
 import { PATCH, DELETE } from "./route";
 
@@ -102,6 +102,29 @@ describe("DELETE /api/clients/[id]/reels/[reelId]/shots/[shotId]", () => {
     expect((await del()).status).toBe(404);
     m.getReelForRun.mockResolvedValue(null);
     expect((await del()).status).toBe(404);
+    expect(m.setReelShots).not.toHaveBeenCalled();
+  });
+  it("removes a shot from a board that needs a fix, and the board is ready again when every sketch left is drawn", async () => {
+    const drawn = { status: "ready" as const, url: "u", error: null };
+    const failed = { status: "failed" as const, url: null, error: "x" };
+    m.getReelForRun.mockResolvedValue(found([1, 2, 3], { status: "failed", shots: [shot(1, { id: U(1), sketch: drawn }), shot(2, { id: U(2), sketch: failed }), shot(3, { id: U(3), sketch: drawn })] }));
+    expect((await del(U(2))).status).toBe(200);
+    expect(m.setReelShots).toHaveBeenCalledWith(U(3), [U(1), U(3)], U(2));
+    expect(m.setReelStatus).toHaveBeenCalledWith(U(3), "ready");
+  });
+  it("leaves the board needing a fix when another sketch is still not drawn, and never touches a ready board's state", async () => {
+    const drawn = { status: "ready" as const, url: "u", error: null };
+    const failed = { status: "failed" as const, url: null, error: "x" };
+    m.getReelForRun.mockResolvedValue(found([1, 2, 3], { status: "failed", shots: [shot(1, { id: U(1), sketch: drawn }), shot(2, { id: U(2), sketch: failed }), shot(3, { id: U(3), sketch: failed })] }));
+    expect((await del(U(2))).status).toBe(200);
+    expect(m.setReelStatus).not.toHaveBeenCalled();
+    m.getReelForRun.mockResolvedValue(found());
+    expect((await del(U(2))).status).toBe(200);
+    expect(m.setReelStatus).not.toHaveBeenCalled();
+  });
+  it("refuses with 409 while a clip is being made, even on a board that needs a fix", async () => {
+    m.getReelForRun.mockResolvedValue(found([1, 2, 3], { status: "failed", clips: [{ status: "making" }] as never }));
+    expect((await del()).status).toBe(409);
     expect(m.setReelShots).not.toHaveBeenCalled();
   });
   it("refuses with 409 when the board is not ready", async () => {

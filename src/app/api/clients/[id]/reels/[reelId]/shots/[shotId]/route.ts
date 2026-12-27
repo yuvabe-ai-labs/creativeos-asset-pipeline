@@ -1,8 +1,8 @@
 import * as z from "zod";
 import { apiError, apiOk, withClient, withTryCatch } from "@/lib/api/route-helpers";
-import { getReelForRun, reelClipMaking, ReelShotsChangedError, saveShotText, setReelShots } from "@/lib/db/reels";
+import { getReelForRun, reelClipMaking, ReelShotsChangedError, saveShotText, setReelShots, setReelStatus } from "@/lib/db/reels";
 import { BOARD_NOT_READY, CLIP_BUSY, REEL_LIMITS, REEL_WRITING, SHOTS_CHANGED, SHOT_TEXT_KEYS, SHOT_LAST, SHOT_TEXT_MAX } from "@/lib/reels/constants";
-import { canEditShots } from "@/lib/reels/rules";
+import { canRemoveShot } from "@/lib/reels/rules";
 
 type Ctx = { params: Promise<{ id: string; reelId: string; shotId: string }> };
 
@@ -48,14 +48,18 @@ export async function DELETE(req: Request, { params }: Ctx) {
       if (!found || found.reel.clientId !== clientId) return apiError("Not found", 404);
       const { reel } = found;
       if (!reel.shots.some((s) => s.id === shotId)) return apiError("Not found", 404);
-      if (!canEditShots(reel)) return apiError(BOARD_NOT_READY, 409);
+      // Also on a board that needs a fix: a shot whose sketch won't draw can be taken out (D721).
+      if (!canRemoveShot(reel)) return apiError(BOARD_NOT_READY, 409);
       if (reel.shots.length <= 1) return apiError(SHOT_LAST, 409);
+      const left = reel.shots.filter((s) => s.id !== shotId);
       try {
-        await setReelShots(reelId, reel.shots.filter((s) => s.id !== shotId).map((s) => s.id), shotId);
+        await setReelShots(reelId, left.map((s) => s.id), shotId);
       } catch (e) {
         if (e instanceof ReelShotsChangedError) return apiError(SHOTS_CHANGED, 409);
         throw e;
       }
+      // The shot that needed the fix is gone: with every sketch left drawn, the board is ready again.
+      if (reel.status === "failed" && left.every((s) => s.sketch.status === "ready")) await setReelStatus(reelId, "ready");
       return apiOk({ ok: true });
     }),
   );

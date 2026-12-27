@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useAddShot, useFlowReel, useOrderShots, useRemoveShot } from "@/hooks/queries/reels";
 import { moveInOrder } from "@/lib/admin/model-page";
-import { canEditShots } from "@/lib/reels/rules";
+import { canEditShots, canRemoveShot } from "@/lib/reels/rules";
 import type { Reel, ShotTextKey } from "@/lib/reels/schema";
 import { refusalMessage } from "../refusal-message";
 
@@ -17,10 +17,13 @@ export function useShotEdits(reel: Reel, clientId: string, batchId: string) {
   const flow = useFlowReel(clientId, batchId);
   const [rewritten, setRewritten] = useState<Record<string, ShotTextKey[]>>({});
   const fail = (e: Error) => toast.error(refusalMessage(e));
+  const idle = !addShot.isPending && !order.isPending && !removeShot.isPending && !flow.isPending;
 
   return {
     /** The shots can be changed: the reel is ready, no clip is made, and nothing of these is saving. */
-    can: canEditShots(reel) && !addShot.isPending && !order.isPending && !removeShot.isPending && !flow.isPending,
+    can: canEditShots(reel) && idle,
+    /** A shot can be removed: as `can`, and also on a board that needs a fix. */
+    canRemove: canRemoveShot(reel) && idle,
     adding: addShot.isPending,
     rewriting: flow.isPending,
     rewritten,

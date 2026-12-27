@@ -29,6 +29,11 @@ describe("ShotTools", () => {
     expect(buttonWith(render({ onlyShot: true }), "Remove shot 2")).toContain('disabled=""');
     expect(buttonWith(render(), "Remove shot 2")).not.toContain('disabled=""');
   });
+  it("removing follows its own rule when one is given: on a board that needs a fix only the bin is on", () => {
+    const markup = render({ disabled: true, removeDisabled: false });
+    for (const l of ["Move shot 2 earlier", "Move shot 2 later"]) expect(buttonWith(markup, l)).toContain('disabled=""');
+    expect(buttonWith(markup, "Remove shot 2")).not.toContain('disabled=""');
+  });
   it("all three are off while disabled", () => {
     const markup = render({ disabled: true });
     for (const l of ["Move shot 2 earlier", "Move shot 2 later", "Remove shot 2"]) expect(buttonWith(markup, l)).toContain('disabled=""');

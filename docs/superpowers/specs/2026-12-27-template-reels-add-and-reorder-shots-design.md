@@ -1,6 +1,6 @@
 # Template reels: add, remove and reorder shots on the board
 
-**Status: draft for Cyril's approval, 2026-12-27.**
+**Status: approved by Cyril and built, 2026-12-27 (D721).**
 
 ## Why
 
@@ -67,7 +67,10 @@ proposed and set aside by Cyril in favour of a manual button to start with.
 
 ## Calls made by me, for Cyril to check
 
-- Add, remove and reorder are available only when the board is ready and no clip is being made.
+- Add and reorder are available only when the board is ready and no clip is being made.
+- Remove is available then, and also on a board that needs a fix (Cyril, 2026-12-27: "allow remove"),
+  so a shot whose sketch won't draw can be taken out. When every sketch left is drawn, the board is
+  ready again.
 - A shot added by a person has no concept beat behind it; its job is the person's note.
 - Removing a shot asks nothing first and cannot be undone; a removed shot is added again
   with a note, for the price of a sketch.

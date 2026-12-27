@@ -32,7 +32,7 @@ export function ShotList({ reel, open, edits, busy, locked, perSketch, mayGenera
   );
   const tools = (shotId: string, i: number, across: boolean) => (
     <ShotTools
-      number={i + 1} first={i === 0} last={i === reel.shots.length - 1} onlyShot={reel.shots.length === 1} disabled={off} across={across}
+      number={i + 1} first={i === 0} last={i === reel.shots.length - 1} onlyShot={reel.shots.length === 1} disabled={off} removeDisabled={!edits.canRemove || busy} across={across}
       onMove={(delta) => edits.move(shotId, delta)} onRemove={() => edits.remove(shotId)}
     />
   );
