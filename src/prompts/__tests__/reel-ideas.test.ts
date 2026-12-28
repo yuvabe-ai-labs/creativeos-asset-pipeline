@@ -28,7 +28,7 @@ describe("the ideas prompt", () => {
   it("accepts the shape it asks for", () => {
     const idea = { title: "t", premise: "She wants x, but y, so z.", angle: [{ key: "who", value: "v" }], place: "p", story: "", breaks: "", shots: [{ happens: "h", framing: "f", movement: "m", product: "p" }] };
     expect(rawIdeasSchema.parse({ ideas: [idea] }).ideas).toHaveLength(1);
-    expect(reelIdeasPrompt).toEqual({ id: "reel-ideas", version: "1.2.0", model: "gemini-3.8-flash" });
+    expect(reelIdeasPrompt).toEqual({ id: "reel-ideas", version: "1.3.0", model: "gemini-3.8-flash" });
   });
 
   it("asks for a small story about one person, said in one sentence (D720)", () => {
@@ -42,6 +42,17 @@ describe("the ideas prompt", () => {
       "End on the result in the person's life",
     ]) expect(REEL_IDEAS_SYSTEM).toContain(part);
     expect(rawIdeasSchema.shape.ideas.element.shape.premise).toBeDefined();
+  });
+
+  it("makes the last shot pay off the first, with the change in the person and no invented result (D722)", () => {
+    for (const part of [
+      'The part after "so" never stops at using the product',
+      "The last shot pays off the first, with one small action.",
+      "No new place, no new people, no time passing, no second scene.",
+      "is not an ending.",
+      "The change is then in the person, never in the mark",
+      "Never open on a trouble the ending leaves exactly as it was",
+    ]) expect(REEL_IDEAS_SYSTEM).toContain(part);
   });
 
   it("puts the concept before a rule: its shot order is never a broken rule (D718)", () => {
