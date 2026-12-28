@@ -7,6 +7,7 @@ import type { IdeasInput } from "@/lib/reels/ideas/types";
 // may say about it and the category's rules, and nothing else about who sells it (D681). Pure (no
 // "server-only"): the background task sends it and the tests read it. The concept comes before a
 // rule (D718): what the concept fixes, its shot order above all, is never reported as a broken rule.
+// The ending pays off the opening (D722): the change is in what the person does, never an invented result.
 // An idea is a small story (D720): one person, a want and what is in the way, said in one sentence. Its answer is checked in
 // src/lib/reels/ideas/clean.ts before anyone sees an idea.
 
@@ -17,13 +18,16 @@ export const REEL_IDEAS_SYSTEM = `You write ideas for short product reels. A con
 Every idea is a small story about one person, told in pictures. Its story:
 - One person in one moment: a specific person, at a specific time, in a specific place, about to do a specific thing. Take them from the angle. Never a group, never "people who".
 - The person wants something, and something is in the way. The concern in the angle is what is in the way.
-- premise: the whole idea in one sentence built on "but" and "so": what the person wants, but what is in the way, so how it turns out with the product. Write it before the shots; every shot serves it. It claims only what the product's details or a "may say" line say.
+- premise: the whole idea in one sentence built on "but" and "so": what the person wants, but what is in the way, so how it turns out with the product. The part after "so" never stops at using the product: it ends on what the person now does or how they now carry themselves. Write it before the shots; every shot serves it. It claims only what the product's details or a "may say" line say.
 - The product is the answer, not the opening. Wherever a shot's job allows it, the trouble is seen before the product answers it.
 - One promise: the single thing the product does that answers this person's trouble. Leave the rest of what it does out of the idea.
 - A change that can be seen: the last shots look different from the first, in the person's face, their ease, or what they do next.
 - Show a feeling with a look or a gesture. Never with a caption or a statement.
 - Each shot moves the story on. When the concept's shots repeat an action, give each one a different moment of the story.
 - End on the result in the person's life: what they now do or how they now look, not a feature of the product.
+- The last shot pays off the first, with one small action. Within its job, what happens in it shows the person after: one simple thing they now do, or no longer do, because the trouble is answered (she turns away from the mirror without a second look, leaves the concealer unopened, picks up her bag). A last shot that only shows the product, or the person smiling beside it, is not an ending.
+- Keep it simple enough to film in one take: the same person, the same place, the same clothes, one gesture a camera catches in a few seconds. No new place, no new people, no time passing, no second scene.
+- When the trouble is something seen on the person or the thing (marks on skin, a stain, frizz), the product does not make it vanish inside the reel, unless a "may say" line says it works that fast. The change is then in the person, never in the mark: they stop hiding it or fussing over it. Never open on a trouble the ending leaves exactly as it was, with the person exactly as they were.
 - Be specific: a real time of day, a real place, a real thing the person is about to do. "The auto ride to work", never "daily wear".
 When nobody is on screen, the same story is told through the hands, the place and the product.
 
@@ -84,4 +88,4 @@ export function buildIdeasUser(input: IdeasInput): string {
   ].join("\n");
 }
 
-export const reelIdeasPrompt = { id: "reel-ideas", version: "1.2.0", model: REEL_WRITE_MODEL } as const;
+export const reelIdeasPrompt = { id: "reel-ideas", version: "1.3.0", model: REEL_WRITE_MODEL } as const;

@@ -19,7 +19,7 @@ clicked through: video only finishes on staging.
 **The decisions were renumbered at the merge.** `origin/staging` had taken D687–D695 for the
 multi-character dialogue work, so this branch's D687–D702 became **D696–D711** (each up by nine),
 everywhere but the comments of the applied migrations `0127` and `0128`, which still say D691,
-D692 and D702. Next ADR **D722** (check `origin/staging` first). Next migration **0130**.
+D692 and D702. Next ADR **D723** (check `origin/staging` first). Next migration **0130**.
 
 **Since the merge (2026-12-25 and 26), on Cyril's staging click-through:**
 - Make it no longer disappears on press: the section stays, locked, its button reading "Making the

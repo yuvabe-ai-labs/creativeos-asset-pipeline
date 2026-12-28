@@ -11470,6 +11470,16 @@ A new shot is never refused for a category rule or for where it is put (Cyril, 2
 
 **Originated →** [2026-12-27-template-reels-add-and-reorder-shots-design.md](2026-12-27-template-reels-add-and-reorder-shots-design.md).
 
+### D722 — An idea's ending pays off its opening; the change is in the person, never an invented result *(recorded 2026-12-28; refines D720)*
+
+**Decision.** The last shot of an idea shows the person after: doing what the trouble kept them from, or no longer doing what it made them do. The one-sentence story never stops at using the product. When the trouble is something seen (marks on skin, a stain), the product does not make it vanish inside the reel unless a "may say" line says it works that fast; the change is then in what the person does. A last shot of the product, or of the person smiling beside it, is not an ending. The ending is one small action in the same place, with the same person and clothes: no new place, no new people, no time passing (Cyril, 2026-12-28: the clip is made in one go, so the ending cannot be complex).
+
+**Why.** Cyril, 2026-12-28, on a staging clip: the reel opened on blemishes, she applied the serum, and it ended with the same blemishes and a smile; the problem was never answered. The idea's story stopped at "so she applies a drop of serum". D720 asked for a change that can be seen, but "no invented results" is the stronger rule and a visible flaw has no honest result within one morning, so the writer showed no change at all.
+
+**Rejected.** Showing clearer skin in the last shot (an invented result). Left for later, as its own piece: a "weeks later" ending when the product's details allow the claim, which needs a second look for the same avatar.
+
+**Originated →** this entry.
+
 ### D716 — A reel's clip is made and shown on its board; three steps, and no page for the clips *(recorded 2026-12-26; refines D704, D708)*
 
 **Decision.** A reel from a template has three steps: Product, Concept and ideas, Boards and clips. The Make it section of a board holds the choices on the left and the clip on the right, with Make it under it: empty until a clip is made, a dark frame while it is made, then the video with its versions to step through, and a link to the concept's own example clip to compare with. While a clip is made nothing leaves the board: the section and the header's controls stay, off, and the button says "Making the clip…"; a clip that failed says why beside the button. The page that listed the clips of the reels started together ("Making the reels", the old step 4) is retired. Its address still opens, and leads to the boards. The Reels list opens every reel on its board.
