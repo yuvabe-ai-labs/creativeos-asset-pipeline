@@ -10740,7 +10740,7 @@ Failures are said for what they are: the look failed (nothing changed); the look
 
 ### D664 — Template reels are kept in a Reels list, under their brand and across brands on the home page *(recorded 2026-12-16; refines D654 and D662)*
 
-**Decision.** Every ticked idea becomes a saved reel straight away, with its own state. The Reels list groups reels by who they wait for: needs you, the app is working, done. It belongs to a brand (a tab next to Scripts), and the home page shows the same list for every brand the person can open (a tab next to Recent). Opening a reel goes to the step it is waiting at. Make it is still pressed on the board.
+**Decision.** Every ticked idea becomes a saved reel straight away, with its own state. The Reels list groups reels by who they wait for: needs you, the app is working, done. It belongs to a brand (a tab next to Scripts), and the home page shows the same list for every brand the person can open (a tab next to Recent). Opening a reel goes to the step it is waiting at. Make it is still pressed on the board. The list has no Mine / Everyone filter (removed by Cyril, 2026-12-29): it lists every reel the person may see, and each row still names who started it.
 
 **Why.** The flow held a person on one run of up to three reels until it ended, with no way back to a half-done one. Cyril wants about 100 reels a month, under each brand but also in one place, to step into the work quickly as Recent does.
 

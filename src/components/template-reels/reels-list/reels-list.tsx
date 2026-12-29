@@ -1,19 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ReelRow } from "@/lib/reels/schema";
 import { ReelListRow } from "./reel-list-row";
-import { groupReels, type Whose } from "./use-reels-view";
+import { groupReels } from "./use-reels-view";
 
 /** The Reels list (D664): the same list inside a brand and across brands, grouped by who has to
- *  act next. Mine or Everyone is its only filter. */
-export function ReelsList({ rows, showBrand, whose, onWhose, emptyAction }: {
+ *  act next. It has no filter: every reel the person may see is listed. */
+export function ReelsList({ rows, showBrand, emptyAction }: {
   rows: ReelRow[];
   /** Across brands each row names its brand. */
   showBrand: boolean;
-  whose: Whose;
-  onWhose: (v: Whose) => void;
   /** What an empty list offers (inside a brand: From a template). */
   emptyAction?: ReactNode;
 }) {
@@ -25,17 +22,10 @@ export function ReelsList({ rows, showBrand, whose, onWhose, emptyAction }: {
       </div>
     );
   }
-  const groups = groupReels(rows, whose);
+  const groups = groupReels(rows);
 
   return (
     <div className="flex flex-col gap-6">
-      <Tabs value={whose} onValueChange={(v) => onWhose(v as Whose)}>
-        <TabsList aria-label="Whose reels">
-          <TabsTrigger value="mine">Mine</TabsTrigger>
-          <TabsTrigger value="everyone">Everyone</TabsTrigger>
-        </TabsList>
-      </Tabs>
-      {groups.length === 0 && <p className="text-foreground/80">You haven&apos;t started a reel yet.</p>}
       {groups.map((g) => (
         <section key={g.group} className="flex flex-col gap-1">
           <h2 className="text-eyebrow">{g.title} <span className="tabular-nums text-muted-foreground">{g.rows.length}</span></h2>
