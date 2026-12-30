@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { REEL_STUCK_MS } from "../constants";
-import { canEditShots, canRemoveShot, canTick, conceptsForProduct, ideaRoom, isReelBusy, isReelLive, latestClip, parseStories, reelGroup, reelStatusNow, sketchStatusNow } from "../rules";
+import { canEditShots, canRemoveShot, canTick, conceptsForProduct, ideaRoom, isReelBusy, isReelLive, latestClip, parseStories, reelGroup, reelStatusNow, sketchStatusNow, isReelFinishing } from "../rules";
 import type { ClipStatus, ReelClip, ReelStatus } from "../schema";
 import { details, i1, i2, i3, night, skin } from "./fixtures";
 
@@ -75,5 +75,24 @@ describe("reel rules", () => {
     expect(canRemoveShot({ status: "failed", clips: [] })).toBe(true);
     for (const status of ["writing", "drawing"] as const) expect(canRemoveShot({ status, clips: [] })).toBe(false);
     expect(canRemoveShot({ status: "failed", clips: [{ status: "making" }] })).toBe(false);
+  });
+});
+
+describe("a reel that is being finished (D728)", () => {
+  it("is working while its clip is finished", () => expect(reelGroup({ status: "ready", clip: "ready", finish: "working" })).toBe("working"));
+  it("needs you when its finish failed", () => expect(reelGroup({ status: "ready", clip: "ready", finish: "failed" })).toBe("needs_you"));
+  it("is done once it is finished", () => expect(reelGroup({ status: "ready", clip: "ready", finish: "done" })).toBe("done"));
+  it("is done with a ready clip and no finish, as before", () => expect(reelGroup({ status: "ready", clip: "ready", finish: null })).toBe("done"));
+  it("is working while a clip is made again, whatever the older finish says", () => expect(reelGroup({ status: "ready", clip: "making", finish: "failed" })).toBe("working"));
+  it("still needs you for a failed clip", () => expect(reelGroup({ status: "ready", clip: "failed", finish: null })).toBe("needs_you"));
+  it("knows a board whose newest clip is being finished", () => {
+    const clip = (status: "ready" | "making" | "failed", finish: "working" | "done" | null) => ({ status, finish: finish ? { status: finish } : null });
+    expect(isReelFinishing({ clips: [clip("ready", "done"), clip("ready", "working")] })).toBe(true);
+    expect(isReelFinishing({ clips: [clip("ready", "working"), clip("ready", "done")] })).toBe(false);
+    expect(isReelFinishing({ clips: [clip("ready", "working"), clip("making", null)] })).toBe(false);
+    expect(isReelFinishing({ clips: [] })).toBe(false);
+    // Make it again that failed: the board still shows the ready clip being finished, so it still counts.
+    expect(isReelFinishing({ clips: [clip("ready", "working"), clip("failed", null)] })).toBe(true);
+    expect(isReelFinishing({ clips: [clip("ready", "working"), clip("ready", "done"), clip("failed", null)] })).toBe(false);
   });
 });

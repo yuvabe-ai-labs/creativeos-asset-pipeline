@@ -12,7 +12,7 @@ vi.mock("@/hooks/queries/reels", () => {
   const limits = { min: 4, max: 20 };
   const shapes = ["9:16", "16:9"];
   return {
-    useMakeClip: mutation, useCreateReelAvatar: mutation, useClipCredits: () => 90, useAvatarCredits: () => 6,
+    useMakeClip: mutation, useCreateReelAvatar: mutation, useRetryFinish: () => ({ mutate: vi.fn(), isPending: false, error: null }), useClipCredits: () => 90, useAvatarCredits: () => 6,
     useClipModels: () => [
       { id: "seedance:seedance-2-5", label: "Seedance 2.5", limits, shapes },
       { id: "alibaba:happy-wan", label: "HappyWan", limits, shapes },
@@ -27,7 +27,7 @@ import { MakeItRow } from "../make-it-row";
 
 const failed = (over: Partial<ReelClip>): ReelClip => ({
   id: "run-1", status: "failed", error: "x", modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: null,
-  avatar: null, skipped: [], version: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
+  avatar: null, skipped: [], version: null, finish: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
 });
 const brand = (id: string, name: string, modelId: string): Avatar => ({
   id, name, front: { url: `https://x/${id}.png`, source: { kind: "generated", modelId }, width: null, height: null, sizeBytes: 1 }, archivedAt: null,
@@ -151,5 +151,49 @@ describe("MakeItRow: the original concept", () => {
     const markup = render(reel({ conceptClipUrl: "https://x/concept.mp4" }));
     expect(markup).toMatch(/<a[^>]*href="https:\/\/x\/concept\.mp4"[^>]*target="_blank"[^>]*>Watch the original concept/);
     expect(text(render(reel()))).not.toContain("Watch the original concept");
+  });
+  describe("the finished reel in the Clip box", () => {
+    type Finish = NonNullable<ReelClip["finish"]>;
+    const fin = (over: Partial<Finish>): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, ...over });
+    const made = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1,
+      avatar: { kind: "avatar", avatarId: "a1", url: "https://x/a1.png" }, ...over });
+    const tryAgain = (markup: string) => (markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => text(b).includes("Try again")) ?? "";
+
+    it("while the newest clip is finished: the clip as made, the step lines, and Make it again still on", () => {
+      const markup = render(reel({ clips: [made({ finish: fin({ status: "working", url: null, steps: [{ key: "listen", result: "48 words heard" }, { key: "render", result: null }] }) })] }));
+      expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1\.mp4"/);
+      expect(text(markup)).toContain("Listened to the clip");
+      expect(text(markup)).toContain("48 words heard");
+      expect(text(markup)).toContain("Making the finished reel…");
+      expect(makeButton(markup)).not.toContain('disabled=""');
+      expect(tryAgain(markup)).toBe("");
+    });
+    it("a finished reel plays the finished file, with a link to the clip as it was made", () => {
+      const markup = render(reel({ clips: [made({ finish: fin({}) })] }));
+      expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1-finished\.mp4"/);
+      expect(text(markup)).toContain("Watch the clip as it was made");
+      expect(text(markup)).not.toContain("Watch the finished reel");
+    });
+    it("a clip with no voice plays as made and says there are no captions", () => {
+      const markup = render(reel({ clips: [made({ finish: fin({ url: null, noVoice: true }) })] }));
+      expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1\.mp4"/);
+      expect(text(markup)).toContain("This clip has no voice, so there are no captions.");
+      expect(text(markup)).not.toContain("Watch the clip as it was made");
+    });
+    it("a failed finish of the newest clip says so and offers Try again", () => {
+      const markup = render(reel({ clips: [made({ finish: fin({ status: "failed", url: null, error: "This reel could not be finished. Try again." }) })] }));
+      expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1\.mp4"/);
+      expect(markup).toMatch(/role="alert"[^>]*>This reel could not be finished\. Try again\./);
+      expect(tryAgain(markup)).not.toBe("");
+      expect(tryAgain(markup)).not.toContain('disabled=""');
+    });
+    it("a wide clip says captions are for upright clips", () => {
+      const markup = render(reel({ clips: [made({ shape: "16:9" })] }));
+      expect(text(markup)).toContain("Captions and an end card are for upright clips for now.");
+    });
+    it("a clip made before reels were finished shows nothing more", () => {
+      const markup = render(reel({ clips: [made()] }));
+      for (const words of ["Try again", "Watch the clip as it was made", "upright clips", "no voice", "Listening"]) expect(text(markup)).not.toContain(words);
+    });
   });
 });

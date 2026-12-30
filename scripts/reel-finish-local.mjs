@@ -1,0 +1,44 @@
+// Renders the reel finish page on this laptop, to look at it before it goes to the worker (D730).
+//   node --experimental-strip-types scripts/reel-finish-local.mjs <clip.mp4> <words.json> <out.mp4>
+// words.json is [{ text, start, end }]. HyperFrames is fetched by npx into a temp folder: it is
+// never installed in the app (it bumps the app's own packages). Needs ffprobe on the PATH.
+import { execFileSync, spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { pageHtml, renderVars } from "../src/lib/reels/finish/page.ts";
+
+const [clip, wordsFile, out] = process.argv.slice(2);
+if (!clip || !wordsFile || !out) {
+  console.error("Usage: node --experimental-strip-types scripts/reel-finish-local.mjs <clip.mp4> <words.json> <out.mp4>");
+  process.exit(1);
+}
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+function measure(file) {
+  const info = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,width,height:format=duration", "-of", "json", file]).toString());
+  const video = info.streams.find((s) => s.codec_type === "video");
+  return { width: video?.width ?? 0, height: video?.height ?? 0, seconds: Number(info.format.duration), hasAudio: info.streams.some((s) => s.codec_type === "audio") };
+}
+
+const dir = mkdtempSync(path.join(os.tmpdir(), "reel-finish-"));
+cpSync(path.join(root, "public", "reel-finish"), dir, { recursive: true });
+mkdirSync(path.join(dir, "assets", "fonts"), { recursive: true });
+cpSync(path.join(root, "src", "fonts", "gilroy", "Gilroy-SemiBold.ttf"), path.join(dir, "assets", "fonts", "Gilroy-SemiBold.ttf"));
+cpSync(path.resolve(clip), path.join(dir, "assets", "reel.mp4"));
+const made = measure(path.resolve(clip));
+writeFileSync(path.join(dir, "index.html"), pageHtml(readFileSync(path.join(dir, "index.template.html"), "utf8"), made.seconds));
+writeFileSync(path.join(dir, "vars.json"), JSON.stringify(renderVars(JSON.parse(readFileSync(path.resolve(wordsFile), "utf8")))));
+
+const outFile = path.resolve(out);
+const started = Date.now();
+const run = spawnSync("npx", ["--yes", "hyperframes@0.9.65", "render", ".", "-c", "index.html", "--variables-file", "vars.json", "-o", "out.mp4", "--fps", "24", "--quality", "draft", "--quiet"],
+  { cwd: dir, stdio: "inherit", shell: true, env: { ...process.env, HYPERFRAMES_NO_TELEMETRY: "1" } });
+console.log(`render exit ${run.status}, ${((Date.now() - started) / 1000).toFixed(0)} s, folder ${dir}`);
+if (run.status === 0) {
+  // Rendered inside the temp folder and copied out: a path with a space breaks the npx command line on Windows.
+  cpSync(path.join(dir, "out.mp4"), outFile);
+  console.log("clip", made, "finished", measure(outFile));
+}
+process.exit(run.status ?? 1);

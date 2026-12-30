@@ -1,0 +1,19 @@
+// What the finish page needs for one clip (D730). The page itself is public/reel-finish/: HyperFrames
+// reads every duration from the markup before any script runs, so the clip's length is written into
+// the page's text, and the words go in as a variable.
+
+/** Kept here as well as in schema.ts's HeardWord so this file has no imports: the local render script loads it. */
+type Word = { text: string; start: number; end: number };
+
+const SECONDS_TOKEN = "__SECONDS__";
+
+/** The page for a clip of this length: every __SECONDS__ in the template becomes the seconds, to 3 decimals. */
+export function pageHtml(template: string, seconds: number): string {
+  if (!template.includes(SECONDS_TOKEN)) throw new Error(`The finish page names no duration (${SECONDS_TOKEN})`);
+  return template.replaceAll(SECONDS_TOKEN, seconds.toFixed(3));
+}
+
+/** The page's variables file. HyperFrames variables are strings, so the words travel as JSON text. */
+export function renderVars(words: readonly Word[]): { words: string } {
+  return { words: JSON.stringify(words.map(({ text, start, end }) => ({ text, start, end }))) };
+}

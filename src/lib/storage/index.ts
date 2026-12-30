@@ -37,6 +37,7 @@ import {
   pathForReelPerson,
   isReelPersonPath,
   pathForReelClip,
+  pathForReelFinish,
   pathForScriptAsset,
   pathForScriptHouseStyle,
   pathForAvatarVoicePreview,
@@ -671,6 +672,11 @@ export async function uploadReelClip(args: {
 }): Promise<UploadResult> {
   const path = pathForReelClip({ ...args, ext: extForContentType(args.contentType) });
   return _upload(path, args.body, args.contentType);
+}
+
+/** D730 — a reel's clip with its captions laid over it, made on the worker. The clip itself stays where it is. */
+export async function uploadReelFinish(args: { clientId: string; reelId: string; versionId: string; token: string; body: Buffer }): Promise<UploadResult> {
+  return _upload(pathForReelFinish(args), args.body, "video/mp4");
 }
 
 /** D658 — a signed upload for a concept's example video (Admin › Templates). */

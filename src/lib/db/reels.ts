@@ -1,9 +1,12 @@
 import "server-only";
 import { latestReelVideoRuns, reelPersons } from "@/lib/db/generations";
 import { resolveDisplayNames } from "@/lib/db/profiles";
+import { listReelFinishes } from "@/lib/db/reel-finishes";
+import type { ReelFinishListRow } from "@/lib/db/types";
 import { conceptClipUrls } from "@/lib/db/templates";
 import { listReelVersions } from "@/lib/db/versions";
 import { clipStateOf, toReelClips } from "@/lib/reels/clip/rows";
+import { finishStatusNow } from "@/lib/reels/finish/rows";
 import type { ClientProduct } from "@/lib/products/schema";
 import { REEL_STUCK_MS } from "@/lib/reels/constants";
 import { isReelLive, reelStatusNow } from "@/lib/reels/rules";
@@ -93,12 +96,29 @@ export async function reelCredits(reelIds: string[]): Promise<Map<string, number
   return sums;
 }
 
+/** Postgres and PostgREST: the table is not there (migration 0130 not applied yet). */
+const NO_TABLE = new Set(["42P01", "PGRST205"]);
+
+/** These reels' finishes (D730), in one query. Before the table exists it answers "none", and the
+ *  board and the list show every reel as they did before finishing existed. Any other failed read
+ *  fails the whole read: "none" would hide a finish that is running and stop the page looking again
+ *  (performance rule 13), while a failed read leaves the page with what it last had. */
+async function finishesOrNone(reelIds: string[]): Promise<ReelFinishListRow[]> {
+  try {
+    return await listReelFinishes(reelIds);
+  } catch (e) {
+    if (!NO_TABLE.has(String((e as { code?: unknown } | null)?.code))) throw e;
+    console.error("[reel-finish] the finishes table is not there yet; the reels are shown without them", { reels: reelIds.length, error: e instanceof Error ? e.message : e });
+    return [];
+  }
+}
+
 async function withShots(rows: Row[]): Promise<Reel[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id as string);
   const supabase = createServerSupabase();
   const conceptIds = [...new Set(rows.map((r) => r.concept_id).filter((id): id is string => typeof id === "string"))];
-  const [shots, credits, versions, runs, persons, conceptClips] = await Promise.all([
+  const [shots, credits, versions, runs, persons, conceptClips, finishes] = await Promise.all([
     supabase.from(SHOTS).select(SHOT_COLUMNS).in("reel_id", ids).then(({ data, error }) => {
       if (error) throw error;
       return (data ?? []) as Row[];
@@ -108,10 +128,12 @@ async function withShots(rows: Row[]): Promise<Reel[]> {
     latestReelVideoRuns(ids),
     reelPersons(ids),
     conceptClipUrls(conceptIds),
+    finishesOrNone(ids),
   ]);
   const now = Date.now();
+  const finishOf = new Map(finishes.map((f) => [f.version_id, f]));
   return rows.map((r) => toReel(r, shots.filter((s) => s.reel_id === r.id), credits.get(r.id as string) ?? 0, now,
-    toReelClips(versions.filter((v) => v.reel_id === r.id), runs.get(r.id as string) ?? null, now), persons.get(r.id as string) ?? null,
+    toReelClips(versions.filter((v) => v.reel_id === r.id), runs.get(r.id as string) ?? null, now, finishOf), persons.get(r.id as string) ?? null,
     typeof r.concept_id === "string" ? conceptClips.get(r.concept_id) ?? null : null));
 }
 
@@ -168,7 +190,7 @@ export async function listReelRows(args: { clientIds: string[] | null; orgId: st
   const rows = (data ?? []) as Row[];
   if (rows.length === 0) return [];
   const brandIds = [...new Set(rows.map((r) => r.client_id as string))];
-  const [credits, runs, brands, names] = await Promise.all([
+  const [credits, runs, brands, names, finishes] = await Promise.all([
     reelCredits(rows.map((r) => r.id as string)),
     latestReelVideoRuns(rows.map((r) => r.id as string)),
     supabase.from("clients").select("id, name, slug").in("id", brandIds).then(({ data: found, error: failed }) => {
@@ -176,14 +198,20 @@ export async function listReelRows(args: { clientIds: string[] | null; orgId: st
       return new Map(((found ?? []) as Array<{ id: string; name: string; slug: string }>).map((c) => [c.id, c]));
     }),
     resolveDisplayNames(orgId, rows.flatMap((r) => (typeof r.created_by === "string" ? [r.created_by] : []))),
+    finishesOrNone(rows.map((r) => r.id as string)),
   ]);
   const now = Date.now();
+  const finishOf = new Map(finishes.map((f) => [f.version_id, f]));
   return rows.map((r) => {
     const brand = brands.get(r.client_id as string);
     const by = r.created_by as string | null;
+    const run = runs.get(r.id as string) ?? null;
+    // The finish of the reel's newest clip: the version its newest video run made, once that run succeeded.
+    const finish = run?.status === "succeeded" && run.version_id ? finishOf.get(run.version_id) : undefined;
     return toReelRow(r, {
       clientName: brand?.name ?? "", clientSlug: brand?.slug ?? "", startedBy: (by && names.get(by)) || "",
-      mine: by === userId, credits: credits.get(r.id as string) ?? 0, clip: clipStateOf(runs.get(r.id as string) ?? null, now),
+      mine: by === userId, credits: credits.get(r.id as string) ?? 0, clip: clipStateOf(run, now),
+      finish: finish ? finishStatusNow(finish, now) : null,
     }, now);
   });
 }

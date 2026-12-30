@@ -1,5 +1,6 @@
-import type { ReelVersionRow, ReelVideoRun } from "@/lib/db/types";
+import type { ReelFinishListRow, ReelVersionRow, ReelVideoRun } from "@/lib/db/types";
 import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_STOPPED, CLIP_STUCK_MS } from "../constants";
+import { toClipFinish } from "../finish/rows";
 import { toShotText } from "../rows";
 import type { ClipAvatar, ClipRecord, ClipShape, ClipStatus, ReelClip } from "../schema";
 
@@ -45,14 +46,16 @@ function runStatusNow(run: Pick<ReelVideoRun, "status" | "created_at">, now: num
 }
 
 /** Every version is a ready clip, numbered from 1; a running run is one more (making), a failed or
- *  stopped run one more (failed). */
-export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoRun | null, now: number): ReelClip[] {
+ *  stopped run one more (failed). `finishes` is each clip's finish by its version's id (D730): a
+ *  ready clip carries its own, and one with none carries null. */
+export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoRun | null, now: number, finishes: ReadonlyMap<string, ReelFinishListRow> = new Map()): ReelClip[] {
   const clips: ReelClip[] = versions.map((v, i) => {
     const record = readClipRecord(v.inputs_used);
     return {
       id: v.id, status: "ready", error: null, modelId: v.model_used ?? "", shape: record?.shape ?? "9:16",
       seconds: seconds(v.params_used?.durationSeconds), videoUrl: typeof v.output === "string" ? v.output : null,
       avatar: record?.avatar ?? null, skipped: record?.skipped ?? [], version: i + 1, createdAt: v.created_at,
+      finish: toClipFinish(finishes.get(v.id), now),
     };
   });
   const status = run ? runStatusNow(run, now) : null;
@@ -64,7 +67,7 @@ export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoR
       id: run.id, status: status === "running" ? "making" : "failed",
       error: status === "running" ? null : stopped ? CLIP_STOPPED : clipErrorText(run.error), modelId: run.model_used ?? "", shape,
       seconds: record?.seconds || seconds(run.params_snapshot?.durationSeconds), videoUrl: null,
-      avatar: record?.avatar ?? null, skipped: record?.skipped ?? [], version: null, createdAt: run.created_at,
+      avatar: record?.avatar ?? null, skipped: record?.skipped ?? [], version: null, createdAt: run.created_at, finish: null,
     });
   }
   return clips;

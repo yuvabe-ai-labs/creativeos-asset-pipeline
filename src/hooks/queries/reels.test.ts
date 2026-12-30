@@ -24,6 +24,21 @@ describe("reelsPollMs with clips", () => {
   });
 });
 
+describe("reelsPollMs while a reel is finished", () => {
+  const clip = (status: ReelClip["status"], finish: "working" | "done" | "failed" | null) => ({ id: "c", status, finish: finish ? { status: finish } : null } as ReelClip);
+  it("looks again while the newest clip is being finished, on a board or a list row", () => {
+    expect(reelsPollMs([reel({ status: "ready", clips: [clip("ready", "working")] })])).toBe(REELS_POLL_MS);
+    expect(reelsPollMs([{ status: "ready", clip: "ready", finish: "working" }])).toBe(REELS_POLL_MS);
+  });
+  it("stops once every finish is done or has failed", () => {
+    expect(reelsPollMs([reel({ status: "ready", clips: [clip("ready", "done")] }), reel({ status: "ready", clips: [clip("ready", "failed")] })])).toBe(false);
+    expect(reelsPollMs([{ status: "ready", clip: "ready", finish: "done" }, { status: "ready", clip: "ready", finish: null }])).toBe(false);
+  });
+  it("an older version left unfinished never keeps the page asking", () => {
+    expect(reelsPollMs([reel({ status: "ready", clips: [clip("ready", "working"), clip("ready", "done")] })])).toBe(false);
+  });
+});
+
 describe("clipModelsFrom", () => {
   const spec = (id: string, ratioName: string, options: string[], duration?: { min: number; max: number }) => ({
     id, label: `Label ${id}`, maxDurationSeconds: 15,

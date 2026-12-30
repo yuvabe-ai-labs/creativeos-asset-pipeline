@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 /** One reel in the Reels list. Everything it shows came with the list: a row asks for nothing.
  *  It opens on its board, where its clip is made and shown. */
 export function ReelListRow({ row, showBrand }: { row: ReelRow; showBrand: boolean }) {
-  const failed = row.status === "failed" || (row.status === "ready" && row.clip === "failed");
+  // A clip that failed, or a made clip whose finish failed (D728): both read "Needs a fix".
+  const failed = row.status === "failed" || (row.status === "ready" && (row.clip === "failed" || (row.clip === "ready" && row.finish === "failed")));
   const facts = [showBrand ? row.clientName : null, `${row.productName} · ${row.conceptName}`, row.startedBy ? `Started by ${row.startedBy}` : null].filter(Boolean);
   const board = reelsPath(row.clientSlug, row.batchId, row.id);
   const hasClip = row.clip !== null;

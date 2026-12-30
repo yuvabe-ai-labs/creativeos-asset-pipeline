@@ -6,7 +6,9 @@ import { videoDownloadHeaders } from "@/lib/video-gen/download-headers";
 import { isVideoSucceeded, settleFinishedVideo, type CompleteGenerationInput } from "@/lib/generations/complete";
 import { CLIP_FAILED, CLIP_PERSON_REFUSED } from "@/lib/reels/constants";
 import type { GenerationRow } from "@/lib/db/types";
+import { startReelFinish } from "@/lib/reels/finish/start";
 import { logClip } from "./log";
+import { readClipRecord } from "./rows";
 
 // explainSeedanceError's words for a reference Seedance refused as a real person.
 const PERSON_REFUSED_WORDS = "appear to show a real person";
@@ -22,9 +24,9 @@ export function plainClipFailure(raw: string): string {
 export async function completeReelClip(
   generation: GenerationRow,
   input: CompleteGenerationInput,
-  deps: { failAndRefund: (generationId: string, orgId: string, error: string) => Promise<void> },
+  deps: { failAndRefund: (generationId: string, orgId: string, error: string) => Promise<void>; startFinish?: typeof startReelFinish },
 ): Promise<void> {
-  const { failAndRefund } = deps;
+  const { failAndRefund, startFinish = startReelFinish } = deps;
   const generationId = input.generationId;
   const reelId = generation.reel_id;
   logClip("6 result arrived from the video provider", { reelId, generationId, status: input.status });
@@ -81,4 +83,15 @@ export async function completeReelClip(
   logClip("8 kept as a version of the reel", { reelId, generationId, versionId: version.id });
   await settleFinishedVideo({ generation, input, storedVideoUrl, versionId: version.id });
   logClip("9 done: the run is settled and charged", { reelId, generationId });
+  // D724 — the clip is finished by itself, with nothing pressed. The clip is already kept and paid
+  // for: a finish that cannot start is logged and never fails it (the board then has no finish to show).
+  try {
+    const started = await startFinish({
+      orgId: found.orgId, clientId: found.reel.clientId, reelId, versionId: version.id, clipUrl: storedVideoUrl,
+      shape: readClipRecord(generation.inputs_snapshot)?.shape ?? "9:16",
+    });
+    logClip("10 finish", { reelId, generationId, versionId: version.id, started });
+  } catch (e) {
+    console.error("[reel-clip] the finish could not be started; the clip is kept as it was made", { reelId, generationId, error: e instanceof Error ? e.message : e });
+  }
 }

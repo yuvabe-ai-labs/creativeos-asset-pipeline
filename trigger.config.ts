@@ -1,5 +1,6 @@
 import { defineConfig } from "@trigger.dev/sdk/v3";
-import { additionalFiles, ffmpeg } from "@trigger.dev/build/extensions/core";
+import { additionalFiles, additionalPackages, ffmpeg } from "@trigger.dev/build/extensions/core";
+import { puppeteer } from "@trigger.dev/build/extensions/puppeteer";
 
 // The Trigger.dev CLI's own config loader doesn't read .env before evaluating this
 // file, so load it ourselves (Node 20.6+ built-in — no dependency needed) rather than
@@ -46,7 +47,17 @@ export default defineConfig({
     // installs the binary into the deploy image and sets FFMPEG_PATH.
     // D393 — the editor-export task ships the caption fonts in each Premiere package; it reads
     // them from src/fonts/captions at runtime, so they are copied into the deploy image.
-    extensions: [ffmpeg(), additionalFiles({ files: ["./src/fonts/captions/**"] })],
+    // D723 — a reel is finished by recording a web page with Chrome (HyperFrames). puppeteer() installs
+    // Chrome and sets PUPPETEER_EXECUTABLE_PATH. HyperFrames goes into the image only, never into the
+    // app's package.json: installing it there bumps three of the app's own packages. The page and the
+    // font it draws captions in are copied in beside the code. No `runtime` is set: the default build
+    // is node-24, which HyperFrames 0.9.65 runs on.
+    extensions: [
+      ffmpeg(),
+      puppeteer(),
+      additionalPackages({ packages: ["hyperframes@0.9.65"] }),
+      additionalFiles({ files: ["./src/fonts/captions/**", "./src/fonts/gilroy/**", "./public/reel-finish/**"] }),
+    ],
   },
   maxDuration: 1200,
   retries: {

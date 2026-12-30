@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CLIP_STATE_LABEL } from "@/lib/reels/constants";
@@ -11,7 +12,7 @@ import type { ClipView } from "./use-clip-view";
 /** A reel's clip on screen, the same on the clips page and on the board: the video with its
  *  versions to step through, a dark frame while it is made, a dashed one when there is none yet.
  *  It holds no state: its parent keeps the version viewed. */
-export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl = null, className }: {
+export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl = null, asMade = false, under, className }: {
   view: ClipView;
   /** Steps to another version. */
   onView: (id: string | null) => void;
@@ -19,6 +20,10 @@ export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl =
   emptyShape?: ClipShape;
   /** The concept's own example clip: linked under the reel's clip, to compare the two. */
   conceptClipUrl?: string | null;
+  /** Plays the clip as it was made, not the finished reel. */
+  asMade?: boolean;
+  /** What is said about the clip's finish, straight under the video. */
+  under?: ReactNode;
   className?: string;
 }) {
   const { state, shown, newest, ready } = view;
@@ -26,6 +31,7 @@ export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl =
   const onScreen = state === "making" ? newest : shown ?? newest;
   const wide = (onScreen?.shape ?? emptyShape) === "16:9";
   const video = state !== "making" ? shown : null;
+  const src = video ? view.playUrl(asMade) : null;
   // Versions are stepped newest first.
   const newestFirst = [...ready].reverse();
   const step = (delta: 1 | -1) => onView(stepVersionId(newestFirst, shown?.id ?? null, delta));
@@ -33,8 +39,8 @@ export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl =
   return (
     <div className={cn("flex flex-col justify-center gap-2", className)}>
       <div className={cn("relative self-center overflow-hidden rounded-[10px]", wide ? "aspect-video w-full" : "aspect-[9/16] w-[190px]")}>
-        {video?.videoUrl ? (
-          <video key={video.id} src={video.videoUrl} controls playsInline preload="metadata" aria-label={`Version ${video.version} of this clip`}
+        {video && src ? (
+          <video key={src} src={src} controls playsInline preload="metadata" aria-label={`Version ${video.version} of this clip`}
             className="size-full bg-foreground/90 object-contain" />
         ) : (
           <div className={cn("flex size-full flex-col justify-between p-2.5",
@@ -47,6 +53,7 @@ export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl =
           </div>
         )}
       </div>
+      {video && under}
       {video && ready.length > 1 && (
         <div role="group" aria-label="Versions of this clip" className="flex items-center gap-2 self-center text-xs font-semibold text-foreground/80">
           <Button variant="outline" size="icon-xs" aria-label="Earlier version" disabled={!view.canStep.earlier} onClick={() => step(1)}>

@@ -11489,3 +11489,92 @@ A new shot is never refused for a category rule or for where it is put (Cyril, 2
 **Rejected.** Keeping the clips page behind a "See all clips" link (it shows nothing the boards page does not, and "Hide shot details" shortens a board to its clip).
 
 **Originated →** Cyril's staging click-through of slice 4, 2026-12-26.
+
+### D723 — A reel's clip is finished in the app: captions, transitions and an end card laid over one made clip *(recorded 2026-12-30; supersedes D707's "a later piece of its own")*
+
+**Decision.** A made clip gets captions, transitions on its cuts and an end card inside the app, with no placing, timing or sizing by hand. The input is always one made clip, never the shots as separate files; the clip is not changed, and it is kept and can still be watched as the video model made it. The finish is one web page laid over the clip, recorded on the background worker (HyperFrames), so the preview in the person's browser and the finished file are the same page. The first thing built is proof that a browser runs on the worker; if it does not, the design comes back to Cyril. A finished reel is the finished form of a clip version, not a version of its own. Only an upright (9:16) clip is finished; a wide clip is left as made. Finishing is not charged in the first version. Reels get their own four caption styles (Highlight, Karaoke, Slam, Editorial) while the Rough Cut Editor keeps its four; making the two one list is a later piece, so the app knowingly has two caption looks until then. D707's reason still holds: the video model is never asked for text.
+
+**Why.** A team member who wanted captions, a transition or a call to action took the clip into another tool. A test outside the app on three real staging clips (2026-12-30) showed each step working on a laptop.
+
+**Rejected.** Extending the Editor's ffmpeg captions (plain subtitles; the moving styles, the fit and the placing would be rebuilt with no browser to measure text, and transitions and the end card would be a second mechanism). One caption list from the start (the Editor's render would then depend on an unproven worker browser). Finishing wide reels (untried; its own safe area and layouts). Charging for a finish.
+
+**Originated →** [2026-12-30-template-reels-finish-design.md](2026-12-30-template-reels-finish-design.md).
+
+**Proven (2026-12-30).** The browser runs on the worker: the test reel rendered on a Trigger.dev medium-2x machine in about 54 seconds, with frames matching the laptop's. Memory needed, and how transitions look without a graphics card, are not yet settled (spec, "Proven since").
+
+### D724 — The finish comes after the clip, by itself, and is adjusted on the reel's board *(recorded 2026-12-30; refines D716)*
+
+**Decision.** Nothing about the finish is asked while a reel is made, and nothing about it is on the board until the reel has a clip. When a reel's newest clip is made the app finishes it by itself, with a line saying what it is doing at each step (D514). The three settings (caption style, the transitions that may be used, end card) belong to one reel and sit in the board's Make it section beside the clip. A changed setting shows in the preview at once and makes nothing; the finished file is made again only on a press, and never as a new clip. Only the newest clip is finished: older versions are read-only for now and play as they were left. A reel made before this has its newest clip finished the first time it is opened. With every setting on None nothing is laid over the clip and the reel plays it as made.
+
+**Why.** Cyril, 2026-12-30: "over a period of time I just enter the link, set the settings and the video is generated", and "let's not force fit the caption in step 2". At step 2 there is no reel and no script yet, up to three ideas are ticked together, and there is no way back to it for one reel.
+
+**Rejected.** The settings at step 2, previewed on the concept's example clip (no reel or script exists there; the example is another brand's video). Settings kept for the brand or the product (Cyril: decided per reel story). Finishing again by itself after every change (Cyril: on a press). Finishing older versions on opening them (Cyril: read-only for now). A separate last step.
+
+**Originated →** [2026-12-30-template-reels-finish-design.md](2026-12-30-template-reels-finish-design.md).
+
+### D725 — The app makes the first pick of caption style and end card from the reel's story *(recorded 2026-12-30)*
+
+**Decision.** One small model request, made once per reel the first time one of its clips is finished, picks a caption style and an end card from the story and gives one sentence of reason for each, shown on the board. The request is built from how a video editor would choose (how much is said and how fast, the tone, what fills the frame, hard words, how the reel ends), written down in the spec first. Code accepts only a pick that is on the list, never None, and never Slam where a face fills the middle of most shots; a failed or invalid answer falls back to Highlight and "On the last shot" and never stops a reel. The pick is kept for the reel, and the person's choice always replaces it. The same reading of tone goes into the request that chooses a transition for each cut.
+
+**Why.** Cyril, 2026-12-30: "have a small prompt engine here to decide this based on the story", then "first think how a user makes these decisions and then use a prompt to decide this". Every reel is first finished before anyone looks at its settings, so a fixed default would be most reels' look.
+
+**Rejected.** A fixed default for every reel. Picking again for each clip (the look would change when a clip is made again).
+
+**Originated →** [2026-12-30-template-reels-finish-design.md](2026-12-30-template-reels-finish-design.md). The editor's reasoning there is a draft, not yet corrected by an editor or tried on a real story.
+
+### D726 — In the finish a model only finds or ranks; code decides and enforces *(recorded 2026-12-30)*
+
+**Decision.** No model decides a spelling, a size, a position or whether a reel passes. Caption words and timing come from listening to the clip; names take the spelling of the script the clip was made from, and a clip keeps using those words until it is made again, whatever is changed on the board afterwards. A model ranks words to stress and code keeps at most one per caption line and one word in five. Lines are fitted to the frame, never below 55% of the style's size. A model finds the product, its label and faces once per clip, and code moves each shot's captions off them, only on a cut. A person chooses which transitions may be used; the app chooses which cut gets which from the script, and code forces a plain cut mid-sentence, forbids the same one twice in a row and allows one on at most half the cuts. A person never places, times or sizes a caption, and never picks the transition for a cut.
+
+**Why.** Cyril, 2026-12-30: "the user can at best change the default to decide which transitions — the app decides where to use it anyways". In the test, plain code fixed six of six wrong names from the script, and the limits held the model's answers.
+
+**Rejected.** A "chosen for you" transition option, or one transition for a whole reel. Editing a caption's words, timing or position by hand. Using the board as it reads now for a clip already made (the voice says the old words, so the check would stop a clip with nothing wrong).
+
+**Originated →** [2026-12-30-template-reels-finish-design.md](2026-12-30-template-reels-finish-design.md).
+
+### D727 — The app checks its own finish; a stopped reel has two free ways out *(recorded 2026-12-30)*
+
+**Decision.** Every finish is checked by plain code before it is shown. A fault in what is laid over the clip (a caption word not in the script, a word too wide at its smallest size, a caption outside the safe area, over a face or the product's label, unreadable, or on screen after the clip ends) stops the reel: it goes under Needs you with what is wrong in plain words, and on its board the person can turn captions off for that reel, or keep it anyway with the warning showing. Both are free; making the clip again stays possible. Smaller faults are let through and said. When the work itself fails (listening, a model request, making the file, or a file with no sound or the wrong shape or length) the app tries again once by itself, then puts the reel under Needs you with a way to try again. The clip as it was made stays watchable throughout.
+
+**Why.** A person cannot edit a caption, so without a free way out the only move from a stopped reel was a new paid clip, and a video model that says one word off the script would cause it.
+
+**Rejected.** Showing a stopped reel with only a warning; hiding it until it passes. No automatic retry.
+
+**Originated →** [2026-12-30-template-reels-finish-design.md](2026-12-30-template-reels-finish-design.md).
+
+### D728 — In the Reels list a reel is working until it is finished *(recorded 2026-12-30; refines D708)*
+
+**Decision.** A reel stays in the working group while its clip is made and while it is finished. It is under Needs you when the check stopped it, its finish failed twice, or its end card is waiting for a logo. Done means finished, including a reel kept anyway or with captions off. Three reels are Done with nothing finished: one whose newest clip is wide, one with every setting on None, and one made before this until someone opens it. A reel's group follows its newest clip.
+
+**Why.** Finishing adds about a minute between "the clip is ready" and "the reel is finished"; under D708's rule a reel would sit under Done with no captions.
+
+**Rejected.** Keeping "a ready clip is Done" with finishing shown as a line on the row.
+
+**Originated →** [2026-12-30-template-reels-finish-design.md](2026-12-30-template-reels-finish-design.md).
+
+### D729 — The end card's words are written by the app; with no brand logo the end card waits *(recorded 2026-12-30)*
+
+**Decision.** The end card shows the brand's logo, one line, a button's words and where to buy. The app writes the line and the button's words from the script the reel's first clip was made from, and the person corrects them on the board; a correction is kept when the clip is made again. Where to buy is looked up: the product's "where to buy" detail first, then the site name from its page link, and the line is left off with neither. When the brand has no logo the end card waits: the reel is finished with its captions and transitions, sits under Needs you, and its board offers to add the logo, which is saved to the brand, or to skip, which gives that reel an end card with the brand's name in text.
+
+**Why.** Cyril, 2026-12-30: "the end card should wait for the logo; a provision should exist to add or skip". A person who touches nothing should still get an end card when the brand has a logo.
+
+**Rejected.** The person typing the words from empty fields. Making the end card with the brand's name whenever the logo is missing, without asking. Writing the words before a clip exists (the script can still change).
+
+**Originated →** [2026-12-30-template-reels-finish-design.md](2026-12-30-template-reels-finish-design.md).
+
+### D730 — How a reel's finish is stored and made *(recorded 2026-12-30; refines D723)*
+
+**Decision.** Seven calls made for the build's first part.
+1. A finish is a row of a new table, `reel_clip_finishes`, one per clip version (migration 0130). It holds the finish's state, the lines shown while it works, the heard words and the finished file's address. The clip's own row in `node_versions` is not touched.
+2. The page that is recorded lives in `public/reel-finish/` as plain JavaScript modules with no build step. The worker copies the folder into its image, the tests import the same modules, and the later preview loads the same files.
+3. GSAP 3.15.0 is copied into the page's folder, so a render never loads it from a CDN.
+4. Listening uses the app's own speech service (ElevenLabs), called directly. Its cost is logged on the run and charged to nobody, since a finish is free (D723).
+5. Until the four styles are built, captions have one plain look: Highlight's lines without its moving box.
+6. A finished file with no sound, the wrong shape, or a length more than 0.15 s off the clip's own is a failed finish.
+7. Finishing does not run on a laptop's `trigger dev`, which has neither HyperFrames nor Chrome. It runs on the deployed worker.
+
+**Why.** A finish has its own life (working, done, failed, tried again, later stopped by the check and made again on a press) and holds what is worked out once per clip; `node_versions` is the canvas's shared table. The rules that break lines and size them are "code decides" rules (D726), so they must be testable and must be the same file in the test, the worker and the preview. HyperFrames is installed in the image and not in the app because installing it bumps three of the app's own packages.
+
+**Rejected.** Columns on `node_versions`. A `background_jobs` row for the finish (its state would be joined to a version on every list read, and old jobs are swept). The rules as a script inside the page, as the proof had them (not testable). A bundling step for the page (a generated file that can drift). Loading GSAP from a CDN at render time (the proof's one failed file load was never explained). The speech service the laptop test used.
+
+**Originated →** [2026-12-30-template-reels-finish-part-1-plain-captions.md](../plans/2026-12-30-template-reels-finish-part-1-plain-captions.md).

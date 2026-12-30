@@ -68,11 +68,11 @@ export function toReel(row: Row, shots: Row[], credits: number, now: number, cli
   };
 }
 
-export function toReelRow(row: Row, extra: Pick<ReelRow, "clientName" | "clientSlug" | "startedBy" | "mine" | "credits" | "clip">, now: number): ReelRow {
+export function toReelRow(row: Row, extra: Pick<ReelRow, "clientName" | "clientSlug" | "startedBy" | "mine" | "credits" | "clip"> & { finish?: ReelRow["finish"] }, now: number): ReelRow {
   const idea = isObj(row.idea) ? row.idea : {};
   return {
     id: str(row.id), batchId: str(row.batch_id), clientId: str(row.client_id), clientName: extra.clientName, clientSlug: extra.clientSlug,
     title: str(idea.title), productName: str(row.product_name), conceptName: str(row.concept_name),
-    ...stateNow(row, now), credits: extra.credits, startedBy: extra.startedBy, mine: extra.mine, createdAt: str(row.created_at), clip: extra.clip,
+    ...stateNow(row, now), credits: extra.credits, startedBy: extra.startedBy, mine: extra.mine, createdAt: str(row.created_at), clip: extra.clip, finish: extra.finish ?? null,
   };
 }

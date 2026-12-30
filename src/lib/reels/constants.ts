@@ -1,5 +1,5 @@
 import { templatePath } from "@/lib/products/constants";
-import type { ClipStatus, ReelRow, ReelStatus, ShotTextKey } from "./schema";
+import type { ClipStatus, FinishStepKey, ReelRow, ReelStatus, ShotTextKey } from "./schema";
 
 // Limits, screen words and paths of a reel from a template (spec 2026-12-22 §4).
 
@@ -15,11 +15,17 @@ export const REEL_STUCK_MS = 15 * 60 * 1000;
 export const REEL_STOPPED = "This reel stopped. Try again.";
 export const REEL_STATE_LABEL: Record<ReelStatus, string> =
   { writing: "Drawing the board", drawing: "Drawing the board", ready: "Check the board", failed: "Needs a fix" };
+/** A reel whose clip is made and is being finished (D728). */
+export const FINISH_STATE_LABEL = "Finishing the reel";
 export const CLIP_STATE_LABEL: Record<ClipStatus, string> = { making: "Making the clip", ready: "Clip made", failed: "Needs a fix" };
 
 /** A reel's state in the Reels list: its clip's once the board is ready and it has one, else its board's
  *  (a failed board's own error when it has one). */
-export function reelRowLabel(row: Pick<ReelRow, "status" | "clip" | "error">): string {
+export function reelRowLabel(row: Pick<ReelRow, "status" | "clip" | "error"> & { finish?: ReelRow["finish"] }): string {
+  // Its newest clip's finish, while that clip is ready (D728). A finished reel reads as the list
+  // always read a made clip, and a failed finish as any other fix: only "being finished" is new.
+  if (row.status === "ready" && row.clip === "ready" && row.finish === "working") return FINISH_STATE_LABEL;
+  if (row.status === "ready" && row.clip === "ready" && row.finish === "failed") return CLIP_STATE_LABEL.failed;
   if (row.status === "ready" && row.clip) return CLIP_STATE_LABEL[row.clip];
   if (row.status === "failed") return row.error ?? REEL_STATE_LABEL.failed;
   return REEL_STATE_LABEL[row.status];
@@ -72,3 +78,19 @@ export const SHOT_ADD_FAILED = "Could not add this shot. Try again.";
 export const FLOW_FAILED = "Could not rewrite the lines. Try again.";
 /** The seconds a new shot may bring, and the seconds it gets when its note gives none. */
 export const ADDED_SHOT_SECONDS = { min: 1, max: 5, fallback: 2 } as const;
+
+/** Finishing a reel's clip (D723, D730): one background task per clip. */
+export const REEL_FINISH_TASK = "template-reel-finish";
+/** The lines of a finish, in order: what it says while a step runs, and once it is done. */
+export const FINISH_STEP_LABEL: Record<FinishStepKey, { now: string; done: string }> = {
+  listen: { now: "Listening to the clip…", done: "Listened to the clip" },
+  render: { now: "Making the finished reel…", done: "Finished reel made" },
+};
+export const FINISH_STEP_KEYS = ["listen", "render"] as const satisfies readonly FinishStepKey[];
+export const FINISH_FAILED = "This reel could not be finished. Try again.";
+export const FINISH_NO_VOICE = "This clip has no voice, so there are no captions.";
+export const FINISH_WIDE = "Captions and an end card are for upright clips for now.";
+export const FINISH_BUSY = "This reel is still being finished.";
+export const FINISH_DONE = "This reel is already finished.";
+/** A finish left working this long has stopped: two attempts of the task's 15 minutes, and a margin. */
+export const FINISH_STUCK_MS = 35 * 60 * 1000;
