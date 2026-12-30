@@ -174,3 +174,14 @@ Cyril, on seeing the mock of the stopped state: "i dont want a sep screen for 3c
 - **Staging checks (task 8, step 3)** become: a clean clip finishes with the script's spelling of the product's name; a clip with an ad-lib is finished, names the word under the clip, and "Take them out of the captions" makes the reel again without it.
 
 D732 in the ADR log records the decision as it now stands.
+
+## After the review (2026-12-30)
+
+A fresh reviewer read the whole branch. Fixed, each with a test that failed first:
+
+- **Spelling (`spell.ts`).** A word is respelt only when it is plausibly the same word; a word is a stranger only when the script has it in no form (hyphens, joined numbers, number words, contractions, currency signs); letters of every alphabet keep their marks. Tests: the three "review of D732" groups in `spell.test.ts`.
+- **A finished reel stays finished.** A claim on a done finish keeps its file and what was found; `failFinishIfLive` puts such a row back to done instead of failing it. Tests in `reel-finishes.test.ts`.
+- **The deploy note** for 0131 now says what really breaks without it and the order: 0131, worker, website.
+- **The spec** carries a dated note at "The check" pointing to D732.
+
+Left as they are (minor): a trim's first poll says it is listening; an error from one button can show above the other until the next press; `trimmed` is read by the lists but not used; a quote mark that opens a caption is dropped; the earlier finished file stays in storage after a trim; a malformed request body is treated as Try again.

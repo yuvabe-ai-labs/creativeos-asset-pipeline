@@ -6,7 +6,7 @@ import type { FinishFault, FinishNote, HeardWord } from "../schema";
 // for a person to approve changing; a note is only said. It reads the same lines the page draws.
 
 /** A word as a person would name it: without the punctuation around it. */
-const bare = (text: string) => text.replace(/^[^\p{L}\p{N}]+/u, "").replace(/[^\p{L}\p{N}]+$/u, "") || text;
+const bare = (text: string) => text.replace(/^[^\p{L}\p{M}\p{N}]+/u, "").replace(/[^\p{L}\p{M}\p{N}]+$/u, "") || text;
 
 /** The words at these indexes, each named once, in the order they were said. */
 export function namesOf(words: HeardWord[], indexes: number[]): string[] {

@@ -26,6 +26,8 @@ describe("the check on a reel's captions", () => {
   });
   it("a word said twice is named once", () => {
     expect(namesOf(said("Um soft um."), [0, 2])).toEqual(["Um"]);
+    // A Hindi word keeps its last vowel sign.
+    expect(namesOf(said("नमस्ते, दोस्तों"), [0])).toEqual(["नमस्ते"]);
   });
   it("a caption on screen too briefly is only noted, in the singular and the plural", () => {
     const blink = (start: number): HeardWord => ({ text: "Wow.", start, end: start + 0.1 });

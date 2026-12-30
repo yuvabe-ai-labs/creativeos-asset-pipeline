@@ -11605,4 +11605,11 @@ A new shot is never refused for a category rule or for where it is put (Cyril, 2
 
 **Rejected.** Stopping the reel before its file is made, with two ways out (the first build). A screen or board of its own for the check. Making the clip again so the voice matches the script (costs the clip's credits, and the model may ad-lib again). Taking the words out without asking (a caption would silently differ from the voice). Checking against the board as it reads now. Flagging a line of the script the model skipped (only what is heard can be captioned).
 
+**After the review (2026-12-30).** Three rules were added so the check cannot do the opposite of its job.
+- A heard word takes the script's spelling only when the two are plausibly the same word: the same letters, a name a letter or two off, or a number as digits against a number as a word. Otherwise it stays as heard, so a caption never shows a word nobody said. Before, any gap of the same length was respelt, which turned "hello there my friend" into the script's four words.
+- A word is "not in the script" only when the script has it in no form. Words joined by a hyphen, dash or slash, a name with a number ("SPF50"), a number said in words, a contraction and its long form, and a currency sign said aloud all count as in the script. Before, "twenty five" against "25" was found, and taking it out left "It lasts hours".
+- Letters of every alphabet keep their marks (Hindi and Tamil vowel signs, accents). Before, each Hindi caption word lost its last vowel sign.
+- A finished reel is never turned into a failed one: if making it again without the words cannot start or fails, it goes back to finished as it was, with the words still offered.
+The number-word and contraction lists are English only; a name heard more than about two letters in five away from its spelling ("Naika" for "Nykaa") is still named as not in the script, and is the person's to leave alone.
+
 **Originated →** [2026-12-30-template-reels-finish-part-2-the-check.md](../plans/2026-12-30-template-reels-finish-part-2-the-check.md).

@@ -72,6 +72,33 @@ describe("a clip's finish, in the database", () => {
     expect(takeover.arg("update")).toMatchObject({ trimmed: true, status: "working" });
     expect(takeover.arg("or")).toBe("status.eq.failed,status.eq.done,and(status.eq.working,updated_at.lt.2026-12-30T09:25:00.000Z)");
   });
+  it("a claim on a finished reel keeps its file and what was found, so it can be put back", async () => {
+    const takeover = chain({ data: [{ id: "f1" }] });
+    queue(chain({ error: TAKEN }), takeover);
+    const token = await claimFinish(claim, { trimmed: true, redo: true });
+    expect(takeover.arg("update")).toEqual({ status: "working", steps: [], error: null, trimmed: true, run_token: token, updated_at: "2026-12-30T10:00:00.000Z" });
+  });
+  it("a new clip's first claim carries what was asked", async () => {
+    const insert = chain({});
+    queue(insert);
+    await claimFinish(claim, { trimmed: true });
+    expect(insert.arg("insert")).toMatchObject({ trimmed: true });
+  });
+  it("when taking words out fails, the reel goes back to finished as it was, and is not failed", async () => {
+    const back = chain({ data: [{ id: "f1" }] });
+    queue(back);
+    await failFinishIfLive("v1", "t1", "This reel could not be finished. Try again.");
+    expect(mockFrom).toHaveBeenCalledTimes(1);
+    expect(back.arg("update")).toEqual({ status: "done", trimmed: false, error: null, updated_at: "2026-12-30T10:00:00.000Z" });
+    // Only this run's row, only while it works, and only one that still has its finished file.
+    for (const filter of [["eq", "version_id", "v1"], ["eq", "run_token", "t1"], ["eq", "status", "working"], ["eq", "trimmed", true], ["not", "output", "is", null]]) expect(back.calls).toContainEqual(filter);
+  });
+  it("a finish with no earlier file to go back to is failed", async () => {
+    const [back, fail] = [chain({ data: [] }), chain({})];
+    queue(back, fail);
+    await failFinishIfLive("v1", "t1", "This reel could not be finished. Try again.");
+    expect(fail.arg("update")).toMatchObject({ status: "failed" });
+  });
   it("completing keeps what the check found and what it only notes", async () => {
     const write = chain({});
     queue(write);
@@ -91,7 +118,7 @@ describe("a clip's finish, in the database", () => {
     expect(read.calls).toContainEqual(["eq", "run_token", "t1"]);
   });
   it("every write is the owning run's alone", async () => {
-    const writes = [chain({}), chain({}), chain({}), chain({})];
+    const writes = [chain({}), chain({}), chain({}), chain({ data: [] }), chain({})];
     queue(...writes);
     await saveFinishWords("v1", "t1", [{ text: "Hi", start: 0, end: 0.3 }]);
     await setFinishSteps("v1", "t1", [{ key: "listen", result: null }]);
@@ -103,9 +130,9 @@ describe("a clip's finish, in the database", () => {
     }
     expect(writes[0].arg("update")).toMatchObject({ words: [{ text: "Hi", start: 0, end: 0.3 }] });
     expect(writes[2].arg("update")).toMatchObject({ status: "done", output: "https://files/finished.mp4", error: null });
-    expect(writes[3].arg("update")).toMatchObject({ status: "failed", error: "This reel could not be finished. Try again." });
+    expect(writes[4].arg("update")).toMatchObject({ status: "failed", error: "This reel could not be finished. Try again." });
     // A finish that is already done is never turned into a failed one.
-    expect(writes[3].calls).toContainEqual(["eq", "status", "working"]);
+    expect(writes[4].calls).toContainEqual(["eq", "status", "working"]);
   });
   it("reads the script a clip was made from: its spoken lines, in shot order, and only that column", async () => {
     const read = chain({ data: { inputs_used: { clip: { shape: "9:16", seconds: 8, shots: [{ line: "Meet DermDoc." }, { line: "" }, { line: "Your skin's friend." }] } } } });

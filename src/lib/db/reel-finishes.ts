@@ -23,19 +23,22 @@ const owned = (versionId: string, token: string) =>
 
 /** Takes a clip to finish and returns the new run's token. A clip that already has a finish is taken
  *  over only when that finish failed or has not moved for FINISH_STUCK_MS; with `redo`, a done one
- *  too. Its heard words are kept; what the last run found is cleared. `trimmed`: a person approved
+ *  too. Its heard words are kept; what the last run found is cleared, except with `redo`, where the
+ *  finished file and what was found stay on the row until the new run replaces them, so a run that
+ *  fails can put the reel back as it was (failFinishIfLive). `trimmed`: a person approved
  *  taking the words that are not in the script out of the captions (D732); left as it was when
  *  not given, so Try again after a failed attempt still takes them out.
  *  Null when a live run holds it, or it is done and `redo` was not asked. */
 export async function claimFinish(args: { orgId: string; reelId: string; versionId: string }, opts: { trimmed?: boolean; redo?: boolean } = {}): Promise<string | null> {
   const supabase = createServerSupabase();
   const token = randomUUID();
-  const { error } = await supabase.from(FINISHES).insert({ org_id: args.orgId, reel_id: args.reelId, version_id: args.versionId, run_token: token });
+  const asked = opts.trimmed === undefined ? {} : { trimmed: opts.trimmed };
+  const { error } = await supabase.from(FINISHES).insert({ org_id: args.orgId, reel_id: args.reelId, version_id: args.versionId, run_token: token, ...asked });
   if (!error) return token;
   if (error.code !== TAKEN) throw error;
   const stuckBefore = new Date(Date.now() - FINISH_STUCK_MS).toISOString();
   const { data, error: failed } = await supabase.from(FINISHES)
-    .update({ status: "working", steps: [], error: null, output: null, faults: [], notes: [], ...(opts.trimmed === undefined ? {} : { trimmed: opts.trimmed }), run_token: token, updated_at: stamp() })
+    .update({ status: "working", steps: [], error: null, ...(opts.redo ? {} : { output: null, faults: [], notes: [] }), ...asked, run_token: token, updated_at: stamp() })
     .eq("version_id", args.versionId)
     .or(`status.eq.failed,${opts.redo ? "status.eq.done," : ""}and(status.eq.working,updated_at.lt.${stuckBefore})`)
     .select("id");
@@ -67,9 +70,18 @@ export const setFinishSteps = (versionId: string, token: string, steps: FinishSt
  *  the script does not; `notes`: what is only said under the clip. */
 export const completeFinish = (versionId: string, token: string, output: string | null, found: { notes: FinishNote[]; faults: FinishFault[] }) =>
   patch(versionId, token, { status: "done", output, error: null, notes: found.notes, faults: found.faults });
-/** Fails the finish this run still holds, and only while it is working: a done finish is never undone. */
-export const failFinishIfLive = (versionId: string, token: string, error: string) =>
-  patch(versionId, token, { status: "failed", error }, true);
+/** Fails the finish this run still holds, and only while it is working: a done finish is never undone.
+ *  That holds for a finished reel being made again without some words too (D732): its file is still
+ *  on the row, so it goes back to finished as it was, with the words still offered to be taken out. */
+export async function failFinishIfLive(versionId: string, token: string, error: string): Promise<void> {
+  const { data, error: failed } = await createServerSupabase().from(FINISHES)
+    .update({ status: "done", trimmed: false, error: null, updated_at: stamp() })
+    .eq("version_id", versionId).eq("run_token", token).eq("status", "working").eq("trimmed", true).not("output", "is", null)
+    .select("id");
+  if (failed) throw failed;
+  if ((data ?? []).length > 0) return;
+  await patch(versionId, token, { status: "failed", error }, true);
+}
 
 /** Every finish of these reels' clips, in one query. */
 export async function listReelFinishes(reelIds: string[]): Promise<ReelFinishListRow[]> {

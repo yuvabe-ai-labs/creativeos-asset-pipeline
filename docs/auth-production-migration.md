@@ -2600,7 +2600,7 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 `supabase/migrations/0131_reel_finish_check.sql`. Paste into the Supabase SQL editor → Run, after 0130. `reel_clip_finishes` gains three columns: `faults`, `notes`, `trimmed`. No status changes, no other table, no row is rewritten. Re-running it changes nothing.
 
-**Apply before the code deploys:** the new code reads and writes these columns. Without them the board and the Reels list show every reel as unfinished (the read fails quietly and is logged) and no clip can be finished.
+**Apply before the code deploys, in this order: 0131, then the worker, then the website.** The new code reads these columns by name. Without them every read of a reel fails outright (a missing column is not the "table missing" case the read forgives): the board, the Reels list and the Trigger.dev tasks that read a reel all error, and a new clip's finish ends failed before it is listened to, so nothing is paid twice. The old code runs unchanged with the columns there, so applying 0131 early is safe.
 
 **Verify:**
 

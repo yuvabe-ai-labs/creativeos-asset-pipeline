@@ -147,6 +147,14 @@ can still be watched.
 
 ### The check
 
+> **Changed on 2026-12-30 (D732).** Nothing below that stops a reel is built that way. The reel is
+> always finished and stays under Done. Under the clip the app says which caption words are not in
+> the script, with one button, "Take them out of the captions", which makes the finished reel again
+> without them. There is no "Needs you" state for a finished reel, no "keep it anyway", and
+> captions off is the "None" style on board 3b (part 3). Wherever this spec still says the check
+> stops a reel, a reel waits under Needs you, or names those two ways out, D732 is what holds. The
+> other faults listed here belong to the parts that create them (styles, placement).
+
 Run on every finished reel, before it is shown.
 
 - **Stops the reel:** a caption word that is not in the script; a word still wider than the frame
