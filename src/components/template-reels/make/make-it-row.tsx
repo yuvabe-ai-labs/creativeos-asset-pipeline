@@ -10,8 +10,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Avatar } from "@/lib/avatars/schema";
 import { SEEDANCE_NO_PHOTO } from "@/lib/reels/clip/models";
 import type { Reel } from "@/lib/reels/schema";
+import { useRetryFinish } from "@/hooks/queries/reels";
 import { AvatarTile } from "./avatar-tile";
 import { ChoiceGroup } from "./choice-group";
+import { ClipFinishNote } from "./clip-finish-note";
 import { ClipPlayer } from "./clip-player";
 import { PictureChoices } from "./picture-choices";
 import { UploadPhotoTile } from "./upload-photo-tile";
@@ -61,8 +63,11 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
   );
   // The version viewed, kept with the clip it was chosen under: a new clip shows the newest again.
   const newestId = reel.clips[reel.clips.length - 1]?.id ?? null;
-  const [viewed, setViewed] = useState<{ under: string | null; id: string | null }>({ under: newestId, id: null });
-  const view = clipView(reel, viewed.under === newestId ? viewed.id : null);
+  const [viewed, setViewed] = useState<{ under: string | null; id: string | null; asMade: boolean }>({ under: newestId, id: null, asMade: false });
+  const current = viewed.under === newestId;
+  const view = clipView(reel, current ? viewed.id : null);
+  const asMade = current && viewed.asMade;
+  const retry = useRetryFinish(clientId, batchId);
   const shown = view.state === "ready" ? view.shown : null;
 
   return (
@@ -136,7 +141,18 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
       </div>
 
       <ChoiceGroup title={shown ? `Clip · version ${shown.version}` : "Clip"} className="xl:sticky xl:top-4">
-        <ClipPlayer view={view} onView={(id) => setViewed({ under: newestId, id })} emptyShape={m.choice.shape} conceptClipUrl={reel.conceptClipUrl} className="min-h-[340px]" />
+        <ClipPlayer
+          view={view} emptyShape={m.choice.shape} conceptClipUrl={reel.conceptClipUrl} className="min-h-[340px]"
+          // Stepping to another version goes back to the finished reel.
+          onView={(id) => setViewed({ under: newestId, id, asMade: false })}
+          asMade={asMade}
+          under={
+            <ClipFinishNote
+              view={view} asMade={asMade} onAsMade={(next) => setViewed({ under: newestId, id: current ? viewed.id : null, asMade: next })}
+              mayGenerate={mayGenerate} retrying={retry.isPending} retryError={retry.error?.message ?? null} onRetry={() => retry.mutate(reel.id)}
+            />
+          }
+        />
         {/* A clip that failed says why here, where it was started, not only on the clips page. */}
         {!locked && m.lastFailure && <p role="alert" className="text-sm font-medium text-destructive-text">{m.lastFailure}</p>}
         {making || m.making ? (
