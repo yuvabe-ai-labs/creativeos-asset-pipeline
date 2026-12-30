@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { ProductInProgress } from "@/lib/products/progress";
 import type { ReelRow } from "@/lib/reels/schema";
 
 vi.mock("@/hooks/queries/ai-models", () => ({ useAiCatalog: () => ({ isPending: false, data: undefined }) }));
@@ -63,5 +64,41 @@ describe("ReelsList", () => {
     expect(markup).not.toContain("/make");
     expect(text(markup).match(/Open reel/g)).toHaveLength(3);
     expect(text(markup)).not.toContain("Open board");
+  });
+  describe("products being added", () => {
+    const product = (over: Partial<ProductInProgress> = {}): ProductInProgress => ({
+      id: "p1", clientId: "c1", clientName: "Acme Skin", clientSlug: "acme", title: "shop.example.com/products/night-cream", group: "working",
+      label: "Reading the page…", failed: false, startedBy: "Asha", href: "/clients/acme/scripts/template?page=p1", createdAt: "2026-12-30T10:00:00Z", ...over,
+    });
+    it("a product being read is listed under The app is working, with its link, its line and a way back to it", () => {
+      const markup = render({ rows: [], products: [product()] });
+      const line = text(markup);
+      expect(line).toMatch(/The app is working 1/);
+      expect(line).toContain("shop.example.com/products/night-cream");
+      expect(line).toContain("Product being added");
+      expect(line).toContain("Started by Asha");
+      expect(line).toContain("Reading the page…");
+      expect(markup).toContain('href="/clients/acme/scripts/template?page=p1"');
+      expect(line).toContain("Open product");
+      expect(line).not.toContain("No reels yet");
+    });
+    it("a read that is done and not saved is under Needs you", () => {
+      const line = text(render({ rows: [], products: [product({ group: "needs_you", label: "Finish adding the product" })] }));
+      expect(line).toMatch(/Needs you 1/);
+      expect(line).toContain("Finish adding the product");
+    });
+    it("counts with the reels of its group, and comes before them", () => {
+      const line = text(render({ products: [product()] }));
+      expect(line).toMatch(/The app is working 2/);
+      expect(line.indexOf("shop.example.com")).toBeLessThan(line.indexOf("Drawing the board"));
+    });
+    it("names its brand across brands, and marks a failure like a failed reel", () => {
+      const markup = render({ rows: [], showBrand: true, products: [product({ group: "needs_you", failed: true, label: "Couldn't read that page. Add pictures instead." })] });
+      expect(text(markup)).toContain("Acme Skin · Product being added");
+      expect(markup).toMatch(/text-destructive-text[^>]*>Couldn(&#x27;|')t read that page/);
+    });
+    it("leaves the reel rows exactly as they were", () => {
+      expect(render({ products: [] })).toBe(render());
+    });
   });
 });

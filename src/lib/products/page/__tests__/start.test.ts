@@ -30,6 +30,11 @@ describe("starting and following a page read", () => {
     await expect(startProductPageRead(args)).rejects.toThrow("Couldn't start reading the page. Try again.");
     expect(m.failJob).toHaveBeenCalledWith("j1", "Couldn't start reading the page. Try again.");
   });
+  it("keeps the read it replaces and the saved product it is for on the job", async () => {
+    m.trigger.mockResolvedValue({ id: "run-1" });
+    await startProductPageRead({ ...args, replaces: "j0", productId: "prod-1" });
+    expect(m.insertJob.mock.calls[0][0].input).toEqual({ clientId: "c1", url: URL_, replaces: "j0", productId: "prod-1" });
+  });
   it("gives the screen the pictures and never the words", async () => {
     m.getJob.mockResolvedValue(row());
     const status = await getProductPageStatus("j1", "c1");
