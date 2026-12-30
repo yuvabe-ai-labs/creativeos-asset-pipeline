@@ -36,10 +36,22 @@ export type ClipRecord = { shape: ClipShape; seconds: number; avatar: ClipAvatar
  *  reads a brand avatar's front itself and checks a picture is this reel's or this brand's. */
 export type MakeClipBody = { modelId: ClipModelId; shape: ClipShape;
   avatar: { kind: "avatar"; avatarId: string } | { kind: "picture"; url: string } | null; skipped: string[] };
+/** One word heard in a clip, with when it starts and ends, in seconds. */
+export type HeardWord = { text: string; start: number; end: number };
+/** A clip's finish (D723): captions, and later transitions and an end card, laid over the made clip. */
+export type FinishStatus = "working" | "done" | "failed";
+export type FinishStepKey = "listen" | "render";
+/** One line of the finish's work. `result` is null while that step runs. */
+export type FinishStep = { key: FinishStepKey; result: string | null };
+/** `url` is the finished file; null while it is made, and when nothing was laid over the clip.
+ *  `noVoice`: done with nothing laid over, because no voice was heard. */
+export type ClipFinish = { status: FinishStatus; url: string | null; steps: FinishStep[]; error: string | null; noVoice: boolean };
 /** `id` is the version's id when ready, the run's id when making or failed.
  *  `version` counts the reel's ready clips from 1, oldest first; null unless ready. */
 export type ReelClip = { id: string; status: ClipStatus; error: string | null; modelId: string; shape: ClipShape;
-  seconds: number; videoUrl: string | null; avatar: ClipAvatar | null; skipped: string[]; version: number | null; createdAt: string };
+  seconds: number; videoUrl: string | null; avatar: ClipAvatar | null; skipped: string[]; version: number | null; createdAt: string;
+  /** The finish of a ready clip; null when it has none (a wide clip, one made before finishing existed) and for a clip being made or failed. */
+  finish: ClipFinish | null };
 /** `credits` is what the reel has really been charged so far, after refunds. */
 export type Reel = { id: string; clientId: string; batchId: string; productId: string; productName: string;
   conceptName: string;
@@ -61,7 +73,9 @@ export type ReelRow = { id: string; batchId: string; clientId: string; clientNam
   title: string; productName: string; conceptName: string; status: ReelStatus; error: string | null;
   credits: number; startedBy: string; mine: boolean; createdAt: string;
   /** The state of its newest video run; null when it has none. */
-  clip: ClipStatus | null };
+  clip: ClipStatus | null;
+  /** The finish of its newest clip; null when that clip has none. */
+  finish: FinishStatus | null };
 export type ReelGroup = "needs_you" | "working" | "done";
 /** A ticked idea, named by the job that wrote it: the server reads its words back, never the browser's. */
 export type IdeaPick = { jobId: string; ideaId: string };

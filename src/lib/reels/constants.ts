@@ -1,5 +1,5 @@
 import { templatePath } from "@/lib/products/constants";
-import type { ClipStatus, ReelRow, ReelStatus, ShotTextKey } from "./schema";
+import type { ClipStatus, FinishStepKey, ReelRow, ReelStatus, ShotTextKey } from "./schema";
 
 // Limits, screen words and paths of a reel from a template (spec 2026-12-22 §4).
 
@@ -72,3 +72,18 @@ export const SHOT_ADD_FAILED = "Could not add this shot. Try again.";
 export const FLOW_FAILED = "Could not rewrite the lines. Try again.";
 /** The seconds a new shot may bring, and the seconds it gets when its note gives none. */
 export const ADDED_SHOT_SECONDS = { min: 1, max: 5, fallback: 2 } as const;
+
+/** Finishing a reel's clip (D723, D730): one background task per clip. */
+export const REEL_FINISH_TASK = "template-reel-finish";
+/** The lines of a finish, in order: what it says while a step runs, and once it is done. */
+export const FINISH_STEP_LABEL: Record<FinishStepKey, { now: string; done: string }> = {
+  listen: { now: "Listening to the clip…", done: "Listened to the clip" },
+  render: { now: "Making the finished reel…", done: "Finished reel made" },
+};
+export const FINISH_STEP_KEYS = ["listen", "render"] as const satisfies readonly FinishStepKey[];
+export const FINISH_FAILED = "This reel could not be finished. Try again.";
+export const FINISH_NO_VOICE = "This clip has no voice, so there are no captions.";
+export const FINISH_WIDE = "Captions and an end card are for upright clips for now.";
+export const FINISH_BUSY = "This reel is still being finished.";
+/** A finish left working this long has stopped: two attempts of the task's 15 minutes, and a margin. */
+export const FINISH_STUCK_MS = 35 * 60 * 1000;

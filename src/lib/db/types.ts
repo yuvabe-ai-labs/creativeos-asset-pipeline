@@ -133,6 +133,23 @@ export type RecordOnlyType =
   | "compose" | "parse" | "split_scene" | "file_extract" | "scrape";
 
 /** A reel's finished clip (migration 0128): a row of the versions table owned by a reel. */
+/** A reel's clip, finished (migration 0130): one row per clip version. `words` null is "not listened
+ *  to yet", [] is a clip with no voice. Read on the server only. */
+export type ReelFinishRow = {
+  id: string;
+  org_id: string;
+  reel_id: string;
+  version_id: string;
+  status: "working" | "done" | "failed";
+  steps: unknown;
+  words: unknown;
+  output: string | null;
+  error: string | null;
+  run_token: string;
+  created_at: string;
+  updated_at: string;
+};
+
 export type ReelVersionRow = Pick<NodeVersionRow, "id" | "inputs_used" | "params_used" | "model_used" | "output" | "created_at"> & { reel_id: string };
 
 export type GenerationRow = {
