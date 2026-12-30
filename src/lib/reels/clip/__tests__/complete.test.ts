@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   uploadReelClip: vi.fn(async () => ({ url: "https://storage.googleapis.com/b/clients/c1/reels/r1/clips/g1.mp4", path: "p" })),
   settleFinishedVideo: vi.fn(async () => undefined),
   failAndRefund: vi.fn(async () => undefined),
+  startFinish: vi.fn(async (): Promise<"started" | "wide" | "busy"> => "started"),
 }));
 
 vi.mock("@/lib/db/reels", () => ({ getReelForRun: mocks.getReelForRun }));
@@ -23,7 +24,7 @@ import { SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
 
 const STORED = "https://storage.googleapis.com/b/clients/c1/reels/r1/clips/g1.mp4";
 let generation: GenerationRow;
-const deps = { failAndRefund: mocks.failAndRefund };
+const deps = { failAndRefund: mocks.failAndRefund, startFinish: mocks.startFinish };
 const succeeded = { generationId: "g1", status: "succeeded" as const, videoUrl: "https://provider.example/v.mp4", durationSeconds: 10 };
 
 beforeEach(() => {
@@ -43,6 +44,26 @@ afterEach(() => {
 });
 
 describe("completeReelClip", () => {
+  it("starts the clip's finish once it is kept and settled, with the stored clip and its shape", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(new Uint8Array([1, 2, 3])));
+    generation.inputs_snapshot = { prompt: "p", clip: { shape: "16:9", seconds: 10, shots: [] } };
+    await completeReelClip(generation, succeeded, deps);
+    expect(mocks.startFinish).toHaveBeenCalledTimes(1);
+    expect(mocks.startFinish).toHaveBeenCalledWith({ orgId: "org-1", clientId: "c1", reelId: "r1", versionId: "ver-1", clipUrl: STORED, shape: "16:9" });
+    expect(mocks.startFinish.mock.invocationCallOrder[0]).toBeGreaterThan(mocks.settleFinishedVideo.mock.invocationCallOrder[0]);
+  });
+  it("a finish that cannot start never fails a paid clip", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(new Uint8Array([1, 2, 3])));
+    mocks.startFinish.mockRejectedValueOnce(new Error("trigger is down"));
+    await expect(completeReelClip(generation, succeeded, deps)).resolves.toBeUndefined();
+    expect(mocks.insertVersion).toHaveBeenCalledTimes(1);
+    expect(mocks.settleFinishedVideo).toHaveBeenCalledTimes(1);
+    expect(mocks.failAndRefund).not.toHaveBeenCalled();
+  });
+  it("a clip that failed has nothing to finish", async () => {
+    await completeReelClip(generation, { generationId: "g1", status: "failed", error: "provider said no" }, deps);
+    expect(mocks.startFinish).not.toHaveBeenCalled();
+  });
   it("stores a finished clip under the reel, writes one version owned by the reel and settles once with it", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(new Uint8Array([1, 2, 3])));
     await completeReelClip(generation, succeeded, deps);

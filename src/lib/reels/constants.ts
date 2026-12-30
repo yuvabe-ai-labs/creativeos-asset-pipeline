@@ -85,5 +85,6 @@ export const FINISH_FAILED = "This reel could not be finished. Try again.";
 export const FINISH_NO_VOICE = "This clip has no voice, so there are no captions.";
 export const FINISH_WIDE = "Captions and an end card are for upright clips for now.";
 export const FINISH_BUSY = "This reel is still being finished.";
+export const FINISH_DONE = "This reel is already finished.";
 /** A finish left working this long has stopped: two attempts of the task's 15 minutes, and a margin. */
 export const FINISH_STUCK_MS = 35 * 60 * 1000;
