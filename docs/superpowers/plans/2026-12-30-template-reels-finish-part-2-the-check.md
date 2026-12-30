@@ -158,3 +158,19 @@ Order inside the run, after the words are known:
 - [ ] **Step 2: Stop and ask Cyril** to apply 0131 and to say yes to merging into `staging` and pushing.
 - [ ] **Step 3:** On staging, with a voice reel: a clean clip finishes with the script's spelling of the product's name; a clip with an ad-lib stops and names the word; Keep it anyway makes the file; Turn captions off leaves the clip as made; Turn captions on finishes it again. Count how many of the first five real clips the check stops, and tell Cyril: if most stop on small ad-libs, the "not in the script" rule is too strict as written and is his to loosen.
 - [ ] **Step 4:** Record what was seen in the spec's "Proven since" and in D732. Stop: part 3's plan comes next.
+
+---
+
+## Changed on 2026-12-30, after tasks 1 to 5 were built
+
+Cyril, on seeing the mock of the stopped state: "i dont want a sep screen for 3c it should be done internally say what was found and ask for approval to change it", and, asked what the change is: "take the words out of the captions". What that replaced above:
+
+- **Nothing stops.** There is no `stopped` status. The reel is finished by itself with the captions as heard and stays under Done.
+- **What is found** is one thing: caption words that are not in the script. It is said under the clip, in the Clip box that is already there, with one button: "Take them out of the captions".
+- **The press** (`action: "trim"`) makes the finished file again without those words. Free, no listening, the clip is not made again. The finish is marked `trimmed`; the heard words stay whole. The reel then says which words were taken out.
+- **Gone from this part:** "Keep it anyway", captions off and on, `template_reels.finish_settings`, `as_made`, the "past the end" fault (a word timed after the clip's end is simply never drawn). Captions off returns in part 3 as the "None" style on board 3b.
+- **Migration 0131** is now three columns on `reel_clip_finishes`: `faults`, `notes`, `trimmed`.
+- **Task 6** is void: board 3c was taken off the canvas. The state was agreed in words.
+- **Staging checks (task 8, step 3)** become: a clean clip finishes with the script's spelling of the product's name; a clip with an ad-lib is finished, names the word under the clip, and "Take them out of the captions" makes the reel again without it.
+
+D732 in the ADR log records the decision as it now stands.

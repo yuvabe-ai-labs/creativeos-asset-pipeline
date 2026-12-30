@@ -236,7 +236,7 @@ export function useMakeClip(clientId: string, batchId: string) {
   });
 }
 
-/** A press under a reel's newest clip: Try again, Keep it anyway, or its captions off or on (D732).
+/** A press under a reel's newest clip: Try again, or taking words out of its captions (D732).
  *  The board, and both lists, look again whether it started or not: a refusal means someone else
  *  already pressed, or the reel is no longer in the state the button was for. */
 export function useFinishAction(clientId: string, batchId: string) {

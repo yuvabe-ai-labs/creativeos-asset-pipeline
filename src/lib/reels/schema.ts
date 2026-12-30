@@ -39,22 +39,21 @@ export type MakeClipBody = { modelId: ClipModelId; shape: ClipShape;
 /** One word heard in a clip, with when it starts and ends, in seconds. */
 export type HeardWord = { text: string; start: number; end: number };
 /** A clip's finish (D723): captions, and later transitions and an end card, laid over the made clip. */
-/** `stopped`: the check found a fault before the file was made (D732). */
-export type FinishStatus = "working" | "done" | "failed" | "stopped";
+export type FinishStatus = "working" | "done" | "failed";
 export type FinishStepKey = "listen" | "render";
-/** What the check stopped a reel for, before its file was made (D732). `text` is the line a person reads. */
-export type FinishFault = { key: "not-in-script" | "past-the-end"; text: string };
-/** What the check let through and says under the clip. */
-export type FinishNote = { key: "too-brief"; text: string };
+/** What the check found in a finished reel's captions, for a person to approve changing (D732).
+ *  `text` is the line a person reads. */
+export type FinishFault = { key: "not-in-script"; text: string };
+/** What is only said under the clip: a caption too quick to read, or the words that were taken out. */
+export type FinishNote = { key: "too-brief" | "taken-out"; text: string };
 /** One line of the finish's work. `result` is null while that step runs. */
 export type FinishStep = { key: FinishStepKey; result: string | null };
 /** `url` is the finished file; null while it is made, and when nothing was laid over the clip.
- *  `noVoice`: done with nothing laid over, because no voice was heard. `captionsOff`: the same,
- *  because the reel's captions are turned off. `faults`: what the check stopped it for; they stay
- *  on a reel that was `kept` anyway. `notes`: what the check let through. */
+ *  `noVoice`: done with nothing laid over, because no voice was heard. `faults`: what the captions
+ *  say that the script does not, until a person has them taken out. `notes`: only said. */
 export type ClipFinish = {
   status: FinishStatus; url: string | null; steps: FinishStep[]; error: string | null; noVoice: boolean;
-  captionsOff: boolean; faults: FinishFault[]; notes: FinishNote[]; kept: boolean;
+  faults: FinishFault[]; notes: FinishNote[];
 };
 /** `id` is the version's id when ready, the run's id when making or failed.
  *  `version` counts the reel's ready clips from 1, oldest first; null unless ready. */

@@ -4,7 +4,7 @@ const mockFrom = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom }) }));
 vi.mock("server-only", () => ({}));
 
-import { claimFinish, completeFinish, getClipScript, getReelFinishSettings, setReelCaptions, stopFinish, failFinishIfLive, getFinishForRun, listReelFinishes, saveFinishWords, setFinishSteps } from "./reel-finishes";
+import { claimFinish, completeFinish, getClipScript, failFinishIfLive, getFinishForRun, listReelFinishes, saveFinishWords, setFinishSteps } from "./reel-finishes";
 
 type Call = [method: string, ...args: unknown[]];
 function chain(result: { data?: unknown; error?: unknown }) {
@@ -39,7 +39,7 @@ describe("a clip's finish, in the database", () => {
     expect(read.arg("select")).not.toBe("*");
     // Rule 8: the board polls this; the heard words and the run's token are never downloaded for it.
     expect(read.arg("select")).not.toMatch(/words|run_token/);
-    for (const column of ["reel_id", "version_id", "status", "steps", "output", "error", "faults", "notes", "kept", "as_made", "updated_at"]) expect(read.arg("select")).toContain(column);
+    for (const column of ["reel_id", "version_id", "status", "steps", "output", "error", "faults", "notes", "trimmed", "updated_at"]) expect(read.arg("select")).toContain(column);
   });
   it("claims a clip nobody has finished, and returns the run's token", async () => {
     const insert = chain({});
@@ -54,41 +54,30 @@ describe("a clip's finish, in the database", () => {
     expect(await claimFinish(claim)).toBeNull();
     expect(takeover.calls).toContainEqual(["eq", "version_id", "v1"]);
     // Only a failed row, or one nobody has touched for 35 minutes, can be taken over.
-    expect(takeover.arg("or")).toBe("status.eq.failed,status.eq.stopped,and(status.eq.working,updated_at.lt.2026-12-30T09:25:00.000Z)");
+    expect(takeover.arg("or")).toBe("status.eq.failed,and(status.eq.working,updated_at.lt.2026-12-30T09:25:00.000Z)");
   });
   it("takes over a failed finish and keeps the heard words", async () => {
     const takeover = chain({ data: [{ id: "f1" }] });
     queue(chain({ error: TAKEN }), takeover);
     const token = await claimFinish(claim);
     expect(token).toMatch(/^[0-9a-f-]{36}$/);
-    // What the last run found is cleared; the heard words are not in the update, so they are kept.
-    expect(takeover.arg("update")).toEqual({ status: "working", steps: [], error: null, output: null, faults: [], notes: [], as_made: null, kept: false, run_token: token, updated_at: "2026-12-30T10:00:00.000Z" });
+    // What the last run found is cleared. The heard words are not in the update, so they are kept;
+    // nor is `trimmed`, so Try again after a failed attempt still leaves the words out.
+    expect(takeover.arg("update")).toEqual({ status: "working", steps: [], error: null, output: null, faults: [], notes: [], run_token: token, updated_at: "2026-12-30T10:00:00.000Z" });
   });
-  it("a claim to keep a stopped reel says so on the row", async () => {
+  it("a claim to take words out of a finished reel's captions says so on the row, and may take a done finish", async () => {
     const takeover = chain({ data: [{ id: "f1" }] });
     queue(chain({ error: TAKEN }), takeover);
-    await claimFinish(claim, { kept: true });
-    expect(takeover.arg("update")).toMatchObject({ kept: true, status: "working" });
+    await claimFinish(claim, { trimmed: true, redo: true });
+    expect(takeover.arg("update")).toMatchObject({ trimmed: true, status: "working" });
+    expect(takeover.arg("or")).toBe("status.eq.failed,status.eq.done,and(status.eq.working,updated_at.lt.2026-12-30T09:25:00.000Z)");
   });
-  it("a finished reel is taken over only when asked (captions turned off or on)", async () => {
-    const takeover = chain({ data: [{ id: "f1" }] });
-    queue(chain({ error: TAKEN }), takeover);
-    await claimFinish(claim, { redo: true });
-    expect(takeover.arg("or")).toBe("status.eq.failed,status.eq.stopped,status.eq.done,and(status.eq.working,updated_at.lt.2026-12-30T09:25:00.000Z)");
-  });
-  it("stops the finish its run still holds, with what the check found", async () => {
+  it("completing keeps what the check found and what it only notes", async () => {
     const write = chain({});
     queue(write);
-    const faults = [{ key: "past-the-end" as const, text: "A caption runs past the end of the clip." }];
-    await stopFinish("v1", "t1", faults, []);
-    expect(write.arg("update")).toEqual({ status: "stopped", faults, notes: [], updated_at: "2026-12-30T10:00:00.000Z" });
-    expect(write.calls).toEqual(expect.arrayContaining([["eq", "version_id", "v1"], ["eq", "run_token", "t1"], ["eq", "status", "working"]]));
-  });
-  it("completing says why nothing was laid over, and keeps the notes and the kept faults", async () => {
-    const write = chain({});
-    queue(write);
-    await completeFinish("v1", "t1", null, { asMade: "captions-off", notes: [], faults: [] });
-    expect(write.arg("update")).toEqual({ status: "done", output: null, error: null, as_made: "captions-off", notes: [], faults: [], updated_at: "2026-12-30T10:00:00.000Z" });
+    const faults = [{ key: "not-in-script" as const, text: 'The captions say "um", which is not in the script.' }];
+    await completeFinish("v1", "t1", "https://files/f.mp4", { notes: [], faults });
+    expect(write.arg("update")).toEqual({ status: "done", output: "https://files/f.mp4", error: null, notes: [], faults, updated_at: "2026-12-30T10:00:00.000Z" });
   });
   it("throws when the claim fails for another reason", async () => {
     queue(chain({ error: { code: "42P01", message: "relation does not exist" } }));
@@ -106,7 +95,7 @@ describe("a clip's finish, in the database", () => {
     queue(...writes);
     await saveFinishWords("v1", "t1", [{ text: "Hi", start: 0, end: 0.3 }]);
     await setFinishSteps("v1", "t1", [{ key: "listen", result: null }]);
-    await completeFinish("v1", "t1", "https://files/finished.mp4", { asMade: null, notes: [], faults: [] });
+    await completeFinish("v1", "t1", "https://files/finished.mp4", { notes: [], faults: [] });
     await failFinishIfLive("v1", "t1", "This reel could not be finished. Try again.");
     for (const w of writes) {
       expect(w.calls).toContainEqual(["eq", "version_id", "v1"]);
@@ -128,20 +117,5 @@ describe("a clip's finish, in the database", () => {
     queue(chain({ data: { inputs_used: { prompt: "x" } } }), chain({ data: null }));
     expect(await getClipScript("v1")).toEqual([]);
     expect(await getClipScript("v1")).toEqual([]);
-  });
-  it("reads a reel's finish settings, and treats anything else as none", async () => {
-    queue(chain({ data: { finish_settings: { captions: "off" } } }), chain({ data: { finish_settings: {} } }), chain({ data: null }));
-    expect(await getReelFinishSettings("r1")).toEqual({ captionsOff: true });
-    expect(await getReelFinishSettings("r1")).toEqual({ captionsOff: false });
-    expect(await getReelFinishSettings("r1")).toEqual({ captionsOff: false });
-  });
-  it("turns a reel's captions off and on, for the brand's own reel", async () => {
-    const [off, on] = [chain({}), chain({})];
-    queue(off, on);
-    await setReelCaptions("c1", "r1", true);
-    await setReelCaptions("c1", "r1", false);
-    expect(off.arg("update")).toEqual({ finish_settings: { captions: "off" } });
-    expect(on.arg("update")).toEqual({ finish_settings: {} });
-    expect(off.calls).toEqual(expect.arrayContaining([["eq", "client_id", "c1"], ["eq", "id", "r1"]]));
   });
 });

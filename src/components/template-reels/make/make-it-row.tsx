@@ -150,6 +150,7 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
             <ClipFinishNote
               view={view} asMade={asMade} onAsMade={(next) => setViewed({ under: newestId, id: current ? viewed.id : null, asMade: next })}
               mayGenerate={mayGenerate} retrying={retry.isPending} retryError={retry.error?.message ?? null} onRetry={() => retry.mutate({ reelId: reel.id, action: "retry" })}
+              onTakeOut={() => retry.mutate({ reelId: reel.id, action: "trim" })}
             />
           }
         />

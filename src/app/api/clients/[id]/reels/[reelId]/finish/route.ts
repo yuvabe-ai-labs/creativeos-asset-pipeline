@@ -1,16 +1,15 @@
 import * as z from "zod";
 import { apiError, apiOk, withClient, withTryCatch } from "@/lib/api/route-helpers";
-import { CAPTIONS_ALREADY_OFF, CAPTIONS_ALREADY_ON, CLIP_BUSY, FINISH_ACTIONS, FINISH_BUSY, FINISH_DONE, FINISH_FAILED, FINISH_NOT_STOPPED, FINISH_STOPPED, FINISH_WIDE } from "@/lib/reels/constants";
+import { CLIP_BUSY, FINISH_ACTIONS, FINISH_BUSY, FINISH_DONE, FINISH_FAILED, FINISH_NOTHING_TO_TAKE_OUT, FINISH_WIDE } from "@/lib/reels/constants";
 import { startFinishOfNewest, type FinishPress } from "@/lib/reels/finish/start";
 
 type Ctx = { params: Promise<{ id: string; reelId: string }> };
 
 // POST /api/clients/:id/reels/:reelId/finish { action? } → 202 { started: true }
 // A press under the reel's newest clip. `retry` (the default: the board sent no body before D732)
-// is Try again after a finish that failed (D723). `keep` and `captions-off` are the two ways out
-// of a reel the check stopped, and `captions-on` undoes the second (D732). Nothing is charged, no
-// clip is made, and the clip is never listened to again. The first finish needs no request: it
-// starts when the clip is made.
+// is Try again after a finish that failed (D723). `trim` takes the words that are not in the script
+// out of the captions, once a person approves it (D732). Nothing is charged, no clip is made, and
+// the clip is never listened to again. The first finish needs no request: it starts when the clip is made.
 
 const bodySchema = z.object({ action: z.enum(FINISH_ACTIONS).default("retry") });
 
@@ -19,10 +18,7 @@ const REFUSED: Record<Exclude<FinishPress, "started">, [message: string, status:
   making: [CLIP_BUSY, 409],
   wide: [FINISH_WIDE, 409],
   done: [FINISH_DONE, 409],
-  stopped: [FINISH_STOPPED, 409],
-  "not-stopped": [FINISH_NOT_STOPPED, 409],
-  "captions-off-already": [CAPTIONS_ALREADY_OFF, 409],
-  "captions-on-already": [CAPTIONS_ALREADY_ON, 409],
+  "nothing-to-trim": [FINISH_NOTHING_TO_TAKE_OUT, 409],
   missing: ["Not found", 404],
   "no-clip": ["Not found", 404],
 };

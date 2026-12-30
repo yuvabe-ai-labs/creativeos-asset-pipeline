@@ -25,7 +25,7 @@ export function reelRowLabel(row: Pick<ReelRow, "status" | "clip" | "error"> & {
   // Its newest clip's finish, while that clip is ready (D728). A finished reel reads as the list
   // always read a made clip, and a failed finish as any other fix: only "being finished" is new.
   if (row.status === "ready" && row.clip === "ready" && row.finish === "working") return FINISH_STATE_LABEL;
-  if (row.status === "ready" && row.clip === "ready" && (row.finish === "failed" || row.finish === "stopped")) return CLIP_STATE_LABEL.failed;
+  if (row.status === "ready" && row.clip === "ready" && row.finish === "failed") return CLIP_STATE_LABEL.failed;
   if (row.status === "ready" && row.clip) return CLIP_STATE_LABEL[row.clip];
   if (row.status === "failed") return row.error ?? REEL_STATE_LABEL.failed;
   return REEL_STATE_LABEL[row.status];
@@ -92,23 +92,28 @@ export const FINISH_NO_VOICE = "This clip has no voice, so there are no captions
 export const FINISH_WIDE = "Captions and an end card are for upright clips for now.";
 export const FINISH_BUSY = "This reel is still being finished.";
 export const FINISH_DONE = "This reel is already finished.";
-/** The ways a person changes a reel's finish (D732). `retry` is Try again after a failure. */
-export const FINISH_ACTIONS = ["retry", "keep", "captions-off", "captions-on"] as const;
+/** What a person can press under a reel's newest clip: Try again after a failure, and taking the
+ *  words that are not in the script out of the captions (D732). */
+export const FINISH_ACTIONS = ["retry", "trim"] as const;
 export type FinishAction = (typeof FINISH_ACTIONS)[number];
-export const FINISH_STOPPED = "The check stopped this reel. Keep it anyway, or turn its captions off.";
-export const FINISH_NOT_STOPPED = "The check did not stop this reel, so there is nothing to keep.";
-export const CAPTIONS_ALREADY_OFF = "Captions are already off for this reel.";
-export const CAPTIONS_ALREADY_ON = "Captions are already on for this reel.";
+export const FINISH_NOTHING_TO_TAKE_OUT = "There is nothing to take out of this reel's captions.";
 /** The check (D732). A caption on screen for less than this is noted; seconds. */
 export const TOO_BRIEF_SECONDS = 0.35;
-/** A word may end this long after the clip (the speech service rounds) before it is a fault; seconds. */
-export const PAST_END_SECONDS = 0.05;
 /** How many words that are not in the script are named before the rest are counted. */
 export const FAULT_WORDS_SHOWN = 3;
-export const faultNotInScript = (word: string) => `A caption says "${word}", which is not in the script.`;
-export const faultMore = (count: number) => `and ${count} more`;
-export const FAULT_PAST_END = "A caption runs past the end of the clip.";
+/** `"um"` · `"um" and "honestly"` · `"a", "b", "c" and 2 more words`. */
+function namedWords(words: readonly string[]): string {
+  const shown = words.slice(0, FAULT_WORDS_SHOWN).map((w) => `"${w}"`);
+  const more = words.length - shown.length;
+  if (more > 0) return `${shown.join(", ")} and ${more} more ${more === 1 ? "word" : "words"}`;
+  return shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}` : shown[0] ?? "";
+}
+export const faultNotInScript = (words: readonly string[]) =>
+  `The captions say ${namedWords(words)}, which ${words.length === 1 ? "is" : "are"} not in the script.`;
+export const noteTakenOut = (words: readonly string[]) => `${namedWords(words)} ${words.length === 1 ? "was" : "were"} taken out of the captions.`;
 export const noteTooBrief = (count: number) =>
   count === 1 ? "One caption is on screen too briefly to read." : `${count} captions are on screen too briefly to read.`;
+/** The one press the check offers. */
+export const TAKE_OUT_LABEL = "Take them out of the captions";
 /** A finish left working this long has stopped: two attempts of the task's 15 minutes, and a margin. */
 export const FINISH_STUCK_MS = 35 * 60 * 1000;

@@ -47,7 +47,7 @@ describe("clipView", () => {
     expect(clipView(reel({ clips: [v1, v2] }), "gone").shown?.id).toBe("v2");
   });
   describe("the finished reel", () => {
-    const fin = (over: Partial<NonNullable<ReelClip["finish"]>>): ReelClip["finish"] => ({ status: "done", url: "https://x/v2-finished.mp4", steps: [], error: null, noVoice: false, captionsOff: false, faults: [], notes: [], kept: false, ...over });
+    const fin = (over: Partial<NonNullable<ReelClip["finish"]>>): ReelClip["finish"] => ({ status: "done", url: "https://x/v2-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], ...over });
     it("plays the finished file once the finish is done, and the clip as made when asked", () => {
       const view = clipView(reel({ clips: [v1, { ...v2, finish: fin({}) }] }), null);
       expect(view.finish?.status).toBe("done");
