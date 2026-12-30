@@ -106,4 +106,18 @@ describe("finishing a reel's clip", () => {
     await runReelFinish(payload, bad).catch(() => {});
     expect(bad.cleanUp).toHaveBeenCalledWith("/tmp/finish");
   });
+  it("words heard but never saved: final, and the clip was listened to once (rule 12)", async () => {
+    const d = deps({ saveWords: vi.fn(async () => { throw new Error("database down"); }) });
+    await expect(runReelFinish(payload, d)).rejects.toBeInstanceOf(FinalFinishFailure);
+    expect(d.listen).toHaveBeenCalledTimes(1);
+    expect(d.saveWords).toHaveBeenCalledTimes(3);
+    expect(d.render).not.toHaveBeenCalled();
+  });
+  it("a save of the words that fails once is tried again in place, without listening again", async () => {
+    const saveWords = vi.fn(async () => {}).mockRejectedValueOnce(new Error("blip"));
+    const d = deps({ saveWords });
+    expect(await runReelFinish(payload, d)).toBe("done");
+    expect(d.listen).toHaveBeenCalledTimes(1);
+    expect(saveWords).toHaveBeenCalledTimes(2);
+  });
 });

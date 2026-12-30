@@ -2,7 +2,7 @@ import "server-only";
 import { latestReelVideoRuns, reelPersons } from "@/lib/db/generations";
 import { resolveDisplayNames } from "@/lib/db/profiles";
 import { listReelFinishes } from "@/lib/db/reel-finishes";
-import type { ReelFinishRow } from "@/lib/db/types";
+import type { ReelFinishListRow } from "@/lib/db/types";
 import { conceptClipUrls } from "@/lib/db/templates";
 import { listReelVersions } from "@/lib/db/versions";
 import { clipStateOf, toReelClips } from "@/lib/reels/clip/rows";
@@ -96,14 +96,19 @@ export async function reelCredits(reelIds: string[]): Promise<Map<string, number
   return sums;
 }
 
-/** These reels' finishes (D730), in one query. A read that fails is logged and answers "none": the
- *  board and the list then show every reel as they did before finishing existed. It is never read
- *  as a failed finish (performance rule 13). */
-async function finishesOrNone(reelIds: string[]): Promise<ReelFinishRow[]> {
+/** Postgres and PostgREST: the table is not there (migration 0130 not applied yet). */
+const NO_TABLE = new Set(["42P01", "PGRST205"]);
+
+/** These reels' finishes (D730), in one query. Before the table exists it answers "none", and the
+ *  board and the list show every reel as they did before finishing existed. Any other failed read
+ *  fails the whole read: "none" would hide a finish that is running and stop the page looking again
+ *  (performance rule 13), while a failed read leaves the page with what it last had. */
+async function finishesOrNone(reelIds: string[]): Promise<ReelFinishListRow[]> {
   try {
     return await listReelFinishes(reelIds);
   } catch (e) {
-    console.error("[reel-finish] could not read the finishes; the reels are shown without them", { reels: reelIds.length, error: e instanceof Error ? e.message : e });
+    if (!NO_TABLE.has(String((e as { code?: unknown } | null)?.code))) throw e;
+    console.error("[reel-finish] the finishes table is not there yet; the reels are shown without them", { reels: reelIds.length, error: e instanceof Error ? e.message : e });
     return [];
   }
 }

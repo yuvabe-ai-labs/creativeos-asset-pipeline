@@ -62,10 +62,13 @@ export function reelGroup(row: { status: ReelStatus; clip: ClipStatus | null; fi
   return row.finish === "failed" ? "needs_you" : "done";
 }
 
-/** The reel's newest clip is ready and is being finished. An older version never counts: it is read-only. */
+/** The reel's newest ready clip is being finished, and no newer clip is being made: what the board
+ *  shows lines for. An older version never counts: it is read-only. A newer clip that failed to be
+ *  made changes nothing, since the board still shows the ready one. */
 export function isReelFinishing(reel: { clips: readonly { status: ClipStatus; finish: { status: FinishStatus } | null }[] }): boolean {
-  const newest = reel.clips[reel.clips.length - 1];
-  return newest?.status === "ready" && newest.finish?.status === "working";
+  if (reel.clips.some((c) => c.status === "making")) return false;
+  const newest = [...reel.clips].reverse().find((c) => c.status === "ready");
+  return newest?.finish?.status === "working";
 }
 
 /** The last clip of a reel: the one being made or failed, else the newest ready one. */

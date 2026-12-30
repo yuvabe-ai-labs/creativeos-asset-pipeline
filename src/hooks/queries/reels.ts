@@ -235,12 +235,13 @@ export function useMakeClip(clientId: string, batchId: string) {
   });
 }
 
-/** Try again on a reel that could not be finished. The board, and both lists, look again once it has started. */
+/** Try again on a reel that could not be finished. The board, and both lists, look again whether it
+ *  started or not: a refusal means someone else already started it, or it is already finished. */
 export function useRetryFinish(clientId: string, batchId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (reelId: string) => reelsService.retryFinish(clientId, reelId),
-    onSuccess: () => {
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: reelKeys.list(clientId) });
       void queryClient.invalidateQueries({ queryKey: reelKeys.all() });
       return queryClient.invalidateQueries({ queryKey: reelKeys.batch(clientId, batchId) });

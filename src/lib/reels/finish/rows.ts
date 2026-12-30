@@ -1,4 +1,4 @@
-import type { ReelFinishRow } from "@/lib/db/types";
+import type { ReelFinishListRow, ReelFinishRow } from "@/lib/db/types";
 import { FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STUCK_MS } from "../constants";
 import type { ClipFinish, FinishStep, FinishStatus, HeardWord } from "../schema";
 
@@ -25,7 +25,7 @@ export function finishStatusNow(row: Pick<ReelFinishRow, "status" | "updated_at"
   return row.status === "working" && now - Date.parse(row.updated_at) > FINISH_STUCK_MS ? "failed" : row.status;
 }
 
-export function toClipFinish(row: ReelFinishRow | undefined, now: number): ClipFinish | null {
+export function toClipFinish(row: ReelFinishListRow | undefined, now: number): ClipFinish | null {
   if (!row) return null;
   const status = finishStatusNow(row, now);
   return {

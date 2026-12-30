@@ -26,4 +26,8 @@ describe("listening to a clip", () => {
     expect(failure).toBeInstanceOf(Error);
     expect(failure).not.toBeInstanceOf(FinalFinishFailure);
   });
+  it("an error of any other kind may have come after the service answered: final", async () => {
+    const transcribe = async () => { throw new Error("terminated"); };
+    await expect(listenToClip("u", { transcribe, log: vi.fn() })).rejects.toBeInstanceOf(FinalFinishFailure);
+  });
 });

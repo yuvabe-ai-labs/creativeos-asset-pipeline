@@ -86,10 +86,13 @@ describe("a reel that is being finished (D728)", () => {
   it("is working while a clip is made again, whatever the older finish says", () => expect(reelGroup({ status: "ready", clip: "making", finish: "failed" })).toBe("working"));
   it("still needs you for a failed clip", () => expect(reelGroup({ status: "ready", clip: "failed", finish: null })).toBe("needs_you"));
   it("knows a board whose newest clip is being finished", () => {
-    const clip = (status: "ready" | "making", finish: "working" | "done" | null) => ({ status, finish: finish ? { status: finish } : null });
+    const clip = (status: "ready" | "making" | "failed", finish: "working" | "done" | null) => ({ status, finish: finish ? { status: finish } : null });
     expect(isReelFinishing({ clips: [clip("ready", "done"), clip("ready", "working")] })).toBe(true);
     expect(isReelFinishing({ clips: [clip("ready", "working"), clip("ready", "done")] })).toBe(false);
     expect(isReelFinishing({ clips: [clip("ready", "working"), clip("making", null)] })).toBe(false);
     expect(isReelFinishing({ clips: [] })).toBe(false);
+    // Make it again that failed: the board still shows the ready clip being finished, so it still counts.
+    expect(isReelFinishing({ clips: [clip("ready", "working"), clip("failed", null)] })).toBe(true);
+    expect(isReelFinishing({ clips: [clip("ready", "working"), clip("ready", "done"), clip("failed", null)] })).toBe(false);
   });
 });

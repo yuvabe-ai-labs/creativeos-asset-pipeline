@@ -37,6 +37,9 @@ describe("a clip's finish, in the database", () => {
     expect(mockFrom).toHaveBeenCalledTimes(1);
     expect(read.calls).toContainEqual(["in", "reel_id", ["r1", "r2"]]);
     expect(read.arg("select")).not.toBe("*");
+    // Rule 8: the board polls this; the heard words and the run's token are never downloaded for it.
+    expect(read.arg("select")).not.toMatch(/words|run_token/);
+    for (const column of ["reel_id", "version_id", "status", "steps", "output", "error", "updated_at"]) expect(read.arg("select")).toContain(column);
   });
   it("claims a clip nobody has finished, and returns the run's token", async () => {
     const insert = chain({});

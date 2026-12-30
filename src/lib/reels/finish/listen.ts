@@ -8,7 +8,8 @@ import { FinalFinishFailure } from "./errors";
 type Heard = Awaited<ReturnType<typeof transcribeUrl>>;
 
 /** The clip's words with their times. None for a clip with no speech. An error the service answered
- *  with is final (it may have billed, rule 12); one that never reached it may be tried again. */
+ *  with is final (it may have billed, rule 12), and so is any error of an unknown kind, which may have
+ *  come after the answer; only one known never to have reached the service may be tried again. */
 export async function listenToClip(url: string, deps: { transcribe: (url: string) => Promise<Heard>; log: (message: string, data?: Record<string, unknown>) => void }): Promise<HeardWord[]> {
   try {
     const heard = await deps.transcribe(url);
@@ -17,6 +18,7 @@ export async function listenToClip(url: string, deps: { transcribe: (url: string
   } catch (e) {
     if (e instanceof TranscribeError && e.reason === "no-speech") return [];
     if (e instanceof TranscribeError && e.answered) throw new FinalFinishFailure(`the speech service answered with an error: ${e.message}`);
-    throw e;
+    if (e instanceof TranscribeError) throw e;
+    throw new FinalFinishFailure(`listening failed, perhaps after the service answered: ${e instanceof Error ? e.message : String(e)}`);
   }
 }

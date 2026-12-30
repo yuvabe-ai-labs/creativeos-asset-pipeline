@@ -83,7 +83,7 @@ describe("reel db access", () => {
     expect(many.calls).toContainEqual(["is", "removed_at", null]);
     expect(many.calls).toContainEqual(["eq", "batch_id", "b1"]);
   });
-  it("reads a page of reels in six queries whatever their number, clips and each reel's person included", async () => {
+  it("reads a page of reels in six queries of its own (the finishes read is one more) whatever their number, clips and each reel's person included", async () => {
     const reels = chain({ data: [row(), row({ id: "r2" })] });
     const shots = chain({ data: [{ id: "s1", reel_id: "r2", position: 0, details: {}, sketch_status: "ready", sketch_url: "u" }] });
     const versions = chain({ data: [{ id: "v1", reel_id: "r1", inputs_used: {}, params_used: { durationSeconds: 8 }, model_used: "m", output: "https://x/v.mp4", created_at: "2026-12-22T10:00:00Z" }] });
@@ -160,9 +160,9 @@ describe("reel db access", () => {
     expect(mockFinishes).toHaveBeenCalledWith(["r1", "r2"]);
     expect(out[0].clips[0].finish).toMatchObject({ status: "done", url: "https://x/finished.mp4" });
   });
-  it("a finishes read that fails is never a failed finish: the board loads as it did before", async () => {
+  it("before the finishes table exists, the board loads as it did before", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    mockFinishes.mockRejectedValue(new Error("relation reel_clip_finishes does not exist"));
+    mockFinishes.mockRejectedValue(Object.assign(new Error("relation reel_clip_finishes does not exist"), { code: "42P01" }));
     pageOfOne();
     const out = await listBatch("c1", "b1");
     expect(out[0].clips.map((c) => [c.status, c.finish])).toEqual([["ready", null]]);
@@ -178,9 +178,14 @@ describe("reel db access", () => {
     expect(out.map((r) => [r.id, r.clip, r.finish])).toEqual([["r1", null, null], ["r2", "ready", "working"]]);
     expect(mockFinishes).toHaveBeenCalledTimes(1);
   });
-  it("a list whose finishes read fails still lists, with no finish", async () => {
-    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  it("a finishes read that fails is never read as 'no finish': the read fails, so the page keeps what it had (rule 13)", async () => {
     mockFinishes.mockRejectedValue(new Error("down"));
+    pageOfOne();
+    await expect(listBatch("c1", "b1")).rejects.toThrow("down");
+  });
+  it("a list read before the finishes table exists still lists, with no finish", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mockFinishes.mockRejectedValue(Object.assign(new Error("missing"), { code: "PGRST205" }));
     mockRpc.mockResolvedValueOnce({ data: [], error: null });
     mockRpc.mockResolvedValueOnce({ data: [{ id: "g1", reel_id: "r1", status: "succeeded", error: null, model_used: "m", params_snapshot: {}, inputs_snapshot: {}, version_id: "v1", created_at: "2026-12-22T10:00:00Z" }], error: null });
     queue(chain({ data: [row()] }), chain({ data: [{ id: "c1", name: "DermDoc", slug: "dermdoc" }] }));

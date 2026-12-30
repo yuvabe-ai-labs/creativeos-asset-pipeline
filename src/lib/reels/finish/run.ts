@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { ReelFinishRow } from "@/lib/db/types";
 import type { FinishStep, HeardWord } from "../schema";
+import { FinalFinishFailure } from "./errors";
 import { fileFaults, type Measured } from "./render";
 import { readHeardWords } from "./rows";
 
@@ -29,6 +30,23 @@ export type FinishDeps = {
   log: (message: string, data?: Record<string, unknown>) => void;
 };
 
+/** How many times the heard words are saved before giving up. */
+const SAVE_TRIES = 3;
+
+/** Listening has been paid for by now, so the words must not be lost to a retry that would listen
+ *  again (rule 12): the save is tried again in place, and if it never lands the finish fails for good. */
+async function keepWords(deps: FinishDeps, versionId: string, token: string, words: HeardWord[]): Promise<void> {
+  let last: unknown;
+  for (let i = 0; i < SAVE_TRIES; i++) {
+    try {
+      return await deps.saveWords(versionId, token, words);
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw new FinalFinishFailure(`the heard words could not be saved: ${last instanceof Error ? last.message : String(last)}`);
+}
+
 const heardLine = (count: number) => (count === 0 ? "No voice heard" : `${count} ${count === 1 ? "word" : "words"} heard`);
 
 /** "replaced": a newer run holds this clip's finish, and this one did nothing. Throws when the
@@ -43,7 +61,7 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
   if (words === null) {
     await deps.setSteps(versionId, token, [{ key: "listen", result: null }]);
     words = await deps.listen(clipUrl);
-    await deps.saveWords(versionId, token, words);
+    await keepWords(deps, versionId, token, words);
   }
   const listened: FinishStep = { key: "listen", result: heardLine(words.length) };
   if (words.length === 0) {

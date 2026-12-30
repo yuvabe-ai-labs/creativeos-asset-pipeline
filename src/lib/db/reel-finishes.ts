@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import type { ReelFinishRow } from "@/lib/db/types";
+import type { ReelFinishListRow, ReelFinishRow } from "@/lib/db/types";
 import { FINISH_STUCK_MS } from "@/lib/reels/constants";
 import type { FinishStep, HeardWord } from "@/lib/reels/schema";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -11,6 +11,8 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 const FINISHES = "reel_clip_finishes";
 const COLUMNS = "id, org_id, reel_id, version_id, status, steps, words, output, error, run_token, created_at, updated_at";
+/** For the board and the lists, which poll: only what they show (rule 8). */
+const LIST_COLUMNS = "reel_id, version_id, status, steps, output, error, updated_at";
 /** Postgres: a row with this unique value is already there. */
 const TAKEN = "23505";
 
@@ -65,9 +67,9 @@ export const failFinishIfLive = (versionId: string, token: string, error: string
   patch(versionId, token, { status: "failed", error }, true);
 
 /** Every finish of these reels' clips, in one query. */
-export async function listReelFinishes(reelIds: string[]): Promise<ReelFinishRow[]> {
+export async function listReelFinishes(reelIds: string[]): Promise<ReelFinishListRow[]> {
   if (reelIds.length === 0) return [];
-  const { data, error } = await createServerSupabase().from(FINISHES).select(COLUMNS).in("reel_id", reelIds);
+  const { data, error } = await createServerSupabase().from(FINISHES).select(LIST_COLUMNS).in("reel_id", reelIds);
   if (error) throw error;
-  return (data ?? []) as ReelFinishRow[];
+  return (data ?? []) as ReelFinishListRow[];
 }

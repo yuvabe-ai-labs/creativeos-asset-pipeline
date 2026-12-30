@@ -1,4 +1,4 @@
-import type { ReelFinishRow, ReelVersionRow, ReelVideoRun } from "@/lib/db/types";
+import type { ReelFinishListRow, ReelVersionRow, ReelVideoRun } from "@/lib/db/types";
 import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_STOPPED, CLIP_STUCK_MS } from "../constants";
 import { toClipFinish } from "../finish/rows";
 import { toShotText } from "../rows";
@@ -48,7 +48,7 @@ function runStatusNow(run: Pick<ReelVideoRun, "status" | "created_at">, now: num
 /** Every version is a ready clip, numbered from 1; a running run is one more (making), a failed or
  *  stopped run one more (failed). `finishes` is each clip's finish by its version's id (D730): a
  *  ready clip carries its own, and one with none carries null. */
-export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoRun | null, now: number, finishes: ReadonlyMap<string, ReelFinishRow> = new Map()): ReelClip[] {
+export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoRun | null, now: number, finishes: ReadonlyMap<string, ReelFinishListRow> = new Map()): ReelClip[] {
   const clips: ReelClip[] = versions.map((v, i) => {
     const record = readClipRecord(v.inputs_used);
     return {
