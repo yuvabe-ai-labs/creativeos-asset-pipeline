@@ -11561,3 +11561,20 @@ A new shot is never refused for a category rule or for where it is put (Cyril, 2
 **Rejected.** The person typing the words from empty fields. Making the end card with the brand's name whenever the logo is missing, without asking. Writing the words before a clip exists (the script can still change).
 
 **Originated →** [2026-12-30-template-reels-finish-design.md](2026-12-30-template-reels-finish-design.md).
+
+### D730 — How a reel's finish is stored and made *(recorded 2026-12-30; refines D723)*
+
+**Decision.** Seven calls made for the build's first part.
+1. A finish is a row of a new table, `reel_clip_finishes`, one per clip version (migration 0130). It holds the finish's state, the lines shown while it works, the heard words and the finished file's address. The clip's own row in `node_versions` is not touched.
+2. The page that is recorded lives in `public/reel-finish/` as plain JavaScript modules with no build step. The worker copies the folder into its image, the tests import the same modules, and the later preview loads the same files.
+3. GSAP 3.15.0 is copied into the page's folder, so a render never loads it from a CDN.
+4. Listening uses the app's own speech service (ElevenLabs), called directly. Its cost is logged on the run and charged to nobody, since a finish is free (D723).
+5. Until the four styles are built, captions have one plain look: Highlight's lines without its moving box.
+6. A finished file with no sound, the wrong shape, or a length more than 0.15 s off the clip's own is a failed finish.
+7. Finishing does not run on a laptop's `trigger dev`, which has neither HyperFrames nor Chrome. It runs on the deployed worker.
+
+**Why.** A finish has its own life (working, done, failed, tried again, later stopped by the check and made again on a press) and holds what is worked out once per clip; `node_versions` is the canvas's shared table. The rules that break lines and size them are "code decides" rules (D726), so they must be testable and must be the same file in the test, the worker and the preview. HyperFrames is installed in the image and not in the app because installing it bumps three of the app's own packages.
+
+**Rejected.** Columns on `node_versions`. A `background_jobs` row for the finish (its state would be joined to a version on every list read, and old jobs are swept). The rules as a script inside the page, as the proof had them (not testable). A bundling step for the page (a generated file that can drift). Loading GSAP from a CDN at render time (the proof's one failed file load was never explained). The speech service the laptop test used.
+
+**Originated →** [2026-12-30-template-reels-finish-part-1-plain-captions.md](../plans/2026-12-30-template-reels-finish-part-1-plain-captions.md).

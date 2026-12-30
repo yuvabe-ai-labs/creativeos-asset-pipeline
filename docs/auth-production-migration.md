@@ -2596,6 +2596,27 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 ---
 
+## Migration 0130 — a reel's finished clips (D723, D730, 2026-12-30)
+
+`supabase/migrations/0130_reel_clip_finishes.sql`. Paste into the Supabase SQL editor → Run, after 0129. One new table, `reel_clip_finishes`: a row per clip version of a reel, holding the finish's state, its lines, the heard words and the finished file's address. Row level security on, no policy: the server reads it with the service role. No existing table or row changes. Re-running it changes nothing.
+
+**Apply before the code deploys:** without it a made clip is still kept and charged as before, but it is never finished, and the board and the Reels list show every reel as they did before this (the read of this table fails quietly and is logged).
+
+**Verify:**
+
+```sql
+-- expect 12
+select count(*) from information_schema.columns where table_name = 'reel_clip_finishes';
+-- expect true
+select relrowsecurity from pg_class where relname = 'reel_clip_finishes';
+-- expect 0
+select count(*) from pg_policies where tablename = 'reel_clip_finishes';
+```
+
+**Rollback:** with the earlier code deployed first: `drop table if exists reel_clip_finishes;`. Every clip stays as it was made; only the finished files' addresses are lost (the files stay in storage).
+
+---
+
 ## Migration 0129 — the order of a reel's shots (D721, 2026-12-27)
 
 `supabase/migrations/0129_reel_shot_order.sql`. Paste into the Supabase SQL editor → Run, after 0128. No table or column changes. Adds one function, `set_template_reel_shots(uuid, uuid[], uuid)`, service role only: it sets a reel's shots to the ids given, in that order, and deletes only the one shot it is told to. It refuses a change that does not name every other shot of the reel, so a shot added at the same moment is never lost. Adding, removing and moving a shot on a board each use it. No existing row changes. Re-running it changes nothing.
