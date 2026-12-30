@@ -49,8 +49,13 @@ export type FinishNote = { key: "too-brief"; text: string };
 /** One line of the finish's work. `result` is null while that step runs. */
 export type FinishStep = { key: FinishStepKey; result: string | null };
 /** `url` is the finished file; null while it is made, and when nothing was laid over the clip.
- *  `noVoice`: done with nothing laid over, because no voice was heard. */
-export type ClipFinish = { status: FinishStatus; url: string | null; steps: FinishStep[]; error: string | null; noVoice: boolean };
+ *  `noVoice`: done with nothing laid over, because no voice was heard. `captionsOff`: the same,
+ *  because the reel's captions are turned off. `faults`: what the check stopped it for; they stay
+ *  on a reel that was `kept` anyway. `notes`: what the check let through. */
+export type ClipFinish = {
+  status: FinishStatus; url: string | null; steps: FinishStep[]; error: string | null; noVoice: boolean;
+  captionsOff: boolean; faults: FinishFault[]; notes: FinishNote[]; kept: boolean;
+};
 /** `id` is the version's id when ready, the run's id when making or failed.
  *  `version` counts the reel's ready clips from 1, oldest first; null unless ready. */
 export type ReelClip = { id: string; status: ClipStatus; error: string | null; modelId: string; shape: ClipShape;

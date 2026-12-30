@@ -1,4 +1,4 @@
-import { FINISH_FAILED } from "@/lib/reels/constants";
+import { FINISH_FAILED, type FinishAction } from "@/lib/reels/constants";
 import type { IdeaPick, MakeClipBody, Reel, ReelPerson, ReelRow, ShotTextKey } from "@/lib/reels/schema";
 import type { IdeasJobInput, IdeasStatus } from "@/lib/reels/ideas/types";
 import { readJson } from "./read-json";
@@ -80,9 +80,9 @@ export const reelsService = {
     return readJson(await post(`${base(clientId)}/${reelId}/clip`, body), "Could not make the clip. Try again.");
   },
 
-  /** Try again on a reel that could not be finished: finishes its newest clip. */
-  async retryFinish(clientId: string, reelId: string): Promise<{ started: true }> {
-    return readJson(await post(`${base(clientId)}/${reelId}/finish`, {}), FINISH_FAILED);
+  /** A press under a reel's newest clip: Try again, Keep it anyway, or its captions off or on. */
+  async finishAction(clientId: string, reelId: string, action: FinishAction): Promise<{ started: true }> {
+    return readJson(await post(`${base(clientId)}/${reelId}/finish`, { action }), FINISH_FAILED);
   },
 
   /** The reel's own picture of its person, made new each time. `description`: the person, in the person's own words. */

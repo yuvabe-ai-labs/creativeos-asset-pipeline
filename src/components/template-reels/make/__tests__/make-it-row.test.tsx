@@ -12,7 +12,7 @@ vi.mock("@/hooks/queries/reels", () => {
   const limits = { min: 4, max: 20 };
   const shapes = ["9:16", "16:9"];
   return {
-    useMakeClip: mutation, useCreateReelAvatar: mutation, useRetryFinish: () => ({ mutate: vi.fn(), isPending: false, error: null }), useClipCredits: () => 90, useAvatarCredits: () => 6,
+    useMakeClip: mutation, useCreateReelAvatar: mutation, useFinishAction: () => ({ mutate: vi.fn(), isPending: false, error: null }), useClipCredits: () => 90, useAvatarCredits: () => 6,
     useClipModels: () => [
       { id: "seedance:seedance-2-5", label: "Seedance 2.5", limits, shapes },
       { id: "alibaba:happy-wan", label: "HappyWan", limits, shapes },
@@ -154,7 +154,7 @@ describe("MakeItRow: the original concept", () => {
   });
   describe("the finished reel in the Clip box", () => {
     type Finish = NonNullable<ReelClip["finish"]>;
-    const fin = (over: Partial<Finish>): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, ...over });
+    const fin = (over: Partial<Finish>): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, captionsOff: false, faults: [], notes: [], kept: false, ...over });
     const made = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1,
       avatar: { kind: "avatar", avatarId: "a1", url: "https://x/a1.png" }, ...over });
     const tryAgain = (markup: string) => (markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => text(b).includes("Try again")) ?? "";

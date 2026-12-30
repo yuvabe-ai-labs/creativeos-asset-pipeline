@@ -12,7 +12,7 @@ vi.mock("@/hooks/queries/reels", () => {
   return {
     useAddShot: () => ({ mutate: vi.fn(), isPending: pending.add }), useOrderShots: mutation, useRemoveShot: mutation,
     useFlowReel: () => ({ mutate: vi.fn(), isPending: pending.flow }),
-    useSaveShotText: mutation, useDrawReel: mutation, useRemoveReel: mutation, useMakeClip: mutation, useCreateReelAvatar: mutation, useRetryFinish: () => ({ mutate: vi.fn(), isPending: false, error: null }),
+    useSaveShotText: mutation, useDrawReel: mutation, useRemoveReel: mutation, useMakeClip: mutation, useCreateReelAvatar: mutation, useFinishAction: () => ({ mutate: vi.fn(), isPending: false, error: null }),
     useClipModels: () => models, useClipCredits: () => 90, useAvatarCredits: () => 6,
   };
 });

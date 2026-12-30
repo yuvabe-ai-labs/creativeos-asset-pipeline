@@ -51,7 +51,8 @@ export function reelStatusNow(status: ReelStatus, updatedAt: string, now: number
 }
 
 /** Who a reel waits for (D728): working while its board is written or drawn, its clip is made, or
- *  that clip is finished; needs you when any of those failed; done once its newest clip is ready
+ *  that clip is finished; needs you when any of those failed or the check stopped the finish (D732);
+ *  done once its newest clip is ready
  *  and finished. A ready clip with no finish (a wide clip, a reel made before finishing) is done.
  *  `finish` is the newest ready clip's, so it counts only while that clip is the reel's newest. */
 export function reelGroup(row: { status: ReelStatus; clip: ClipStatus | null; finish?: FinishStatus | null }): ReelGroup {
@@ -59,7 +60,7 @@ export function reelGroup(row: { status: ReelStatus; clip: ClipStatus | null; fi
   if (row.status === "failed" || row.clip === "failed") return "needs_you";
   if (row.clip !== "ready") return "needs_you";
   if (row.finish === "working") return "working";
-  return row.finish === "failed" ? "needs_you" : "done";
+  return row.finish === "failed" || row.finish === "stopped" ? "needs_you" : "done";
 }
 
 /** The reel's newest ready clip is being finished, and no newer clip is being made: what the board

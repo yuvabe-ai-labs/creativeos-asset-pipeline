@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { ClipFinish } from "@/lib/reels/schema";
 import { FinishLines, finishLines } from "../finish-lines";
 
-const finish = (steps: ClipFinish["steps"]): ClipFinish => ({ status: "working", url: null, steps, error: null, noVoice: false });
+const finish = (steps: ClipFinish["steps"]): ClipFinish => ({ status: "working", url: null, steps, error: null, noVoice: false, captionsOff: false, faults: [], notes: [], kept: false });
 const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 
 describe("FinishLines", () => {
