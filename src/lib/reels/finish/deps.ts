@@ -2,7 +2,7 @@ import "server-only";
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { completeFinish, getFinishForRun, saveFinishWords, setFinishSteps } from "@/lib/db/reel-finishes";
+import { completeFinish, getClipScript, getFinishForRun, getReelFinishSettings, saveFinishWords, setFinishSteps, stopFinish } from "@/lib/db/reel-finishes";
 import { uploadReelFinish } from "@/lib/storage";
 import { transcribeUrl } from "@/lib/transcribe/elevenlabs";
 import { FinalFinishFailure } from "./errors";
@@ -24,6 +24,9 @@ export function finishDeps(payload: FinishPayload, log: FinishDeps["log"]): Fini
     saveWords: saveFinishWords,
     setSteps: setFinishSteps,
     complete: completeFinish,
+    stop: stopFinish,
+    getScript: getClipScript,
+    getSettings: getReelFinishSettings,
     listen: (url) => {
       const apiKey = process.env.ELEVEN_LABS_API_KEY;
       // No key is a setting to fix, not something a second attempt cures.

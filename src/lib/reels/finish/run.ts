@@ -1,11 +1,14 @@
 import path from "node:path";
 import type { ReelFinishRow } from "@/lib/db/types";
-import type { FinishStep, HeardWord } from "../schema";
+import type { FinishFault, FinishNote, FinishStep, HeardWord } from "../schema";
+import { checkCaptions } from "./check";
 import { FinalFinishFailure } from "./errors";
 import { fileFaults, type Measured } from "./render";
 import { readHeardWords } from "./rows";
+import { spellFromScript } from "./spell";
 
-// Finishing one clip (D723, D730): listen, lay the captions over it, check the file, keep it. Every
+// Finishing one clip (D723, D730, D732): listen, spell the words as the script does, check the
+// captions, lay them over the clip, check the file, keep it. Every
 // outside thing it touches comes in as a dep, so the order and the rules are tested without a
 // browser, a database or a speech service. The clip itself is never changed.
 
@@ -16,7 +19,14 @@ export type FinishDeps = {
   getFinish: (versionId: string, token: string) => Promise<ReelFinishRow | null>;
   saveWords: (versionId: string, token: string, words: HeardWord[]) => Promise<void>;
   setSteps: (versionId: string, token: string, steps: FinishStep[]) => Promise<void>;
-  complete: (versionId: string, token: string, output: string | null) => Promise<void>;
+  /** `asMade`: why nothing was laid over the clip. `faults`: only on a reel a person kept with them. */
+  complete: (versionId: string, token: string, output: string | null, outcome: { asMade: "no-voice" | "captions-off" | null; notes: FinishNote[]; faults: FinishFault[] }) => Promise<void>;
+  /** The check found a fault: the finish waits for a person, with its words kept. */
+  stop: (versionId: string, token: string, faults: FinishFault[], notes: FinishNote[]) => Promise<void>;
+  /** The spoken lines of the script the clip was made from, in shot order; none for a clip kept without them. */
+  getScript: (versionId: string) => Promise<string[]>;
+  /** What a person chose for this reel's finish. */
+  getSettings: (reelId: string) => Promise<{ captionsOff: boolean }>;
   listen: (clipUrl: string) => Promise<HeardWord[]>;
   tmpDir: () => Promise<string>;
   download: (url: string, toFile: string) => Promise<void>;
@@ -49,12 +59,21 @@ async function keepWords(deps: FinishDeps, versionId: string, token: string, wor
 
 const heardLine = (count: number) => (count === 0 ? "No voice heard" : `${count} ${count === 1 ? "word" : "words"} heard`);
 
-/** "replaced": a newer run holds this clip's finish, and this one did nothing. Throws when the
- *  finish could not be made; the caller decides whether it is tried again. */
-export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): Promise<"done" | "no-voice" | "replaced"> {
+/** "replaced": a newer run holds this clip's finish, and this one did nothing. "stopped": the check
+ *  found a fault and no file was made. Throws when the finish could not be made; the caller decides
+ *  whether it is tried again. */
+export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): Promise<"done" | "no-voice" | "captions-off" | "stopped" | "replaced"> {
   const { versionId, token, clipUrl } = payload;
   const row = await deps.getFinish(versionId, token);
   if (!row) return "replaced";
+
+  // Captions off: the clip is left as it was made. Asked first, so a clip nobody will caption is
+  // never listened to (listening is the one paid step); turning captions on listens then.
+  if ((await deps.getSettings(payload.reelId)).captionsOff) {
+    await deps.setSteps(versionId, token, []);
+    await deps.complete(versionId, token, null, { asMade: "captions-off", notes: [], faults: [] });
+    return "captions-off";
+  }
 
   // Listening is paid for: words kept by an earlier attempt are used, never asked for again.
   let words = readHeardWords(row.words);
@@ -66,7 +85,7 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
   const listened: FinishStep = { key: "listen", result: heardLine(words.length) };
   if (words.length === 0) {
     await deps.setSteps(versionId, token, [listened]);
-    await deps.complete(versionId, token, null);
+    await deps.complete(versionId, token, null, { asMade: "no-voice", notes: [], faults: [] });
     return "no-voice";
   }
 
@@ -76,17 +95,26 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
     const clipFile = path.join(dir, "clip.mp4");
     await deps.download(clipUrl, clipFile);
     const clip = await deps.measure(clipFile);
-    await deps.buildPage(dir, { clipFile, seconds: clip.seconds, words });
+
+    // The script the clip was made from spells the names; then the check, before anything is made.
+    const spelt = spellFromScript(words, await deps.getScript(versionId));
+    const { faults, notes } = checkCaptions({ words: spelt.words, strangers: spelt.strangers, clipSeconds: clip.seconds });
+    if (faults.length > 0 && !row.kept) {
+      await deps.setSteps(versionId, token, [listened]);
+      await deps.stop(versionId, token, faults, notes);
+      return "stopped";
+    }
+    await deps.buildPage(dir, { clipFile, seconds: clip.seconds, words: spelt.words });
     const out = path.join(dir, "finished.mp4");
     const render = await deps.render({ dir, out });
     if (!render.ok) throw new Error(`the render failed after ${render.seconds.toFixed(0)} s: ${render.tail.slice(-2000)}`);
     const made = await deps.measure(out);
-    const faults = fileFaults(made, clip.seconds);
-    if (faults.length > 0) throw new Error(`the finished file is wrong: ${faults.join("; ")}`);
+    const wrong = fileFaults(made, clip.seconds);
+    if (wrong.length > 0) throw new Error(`the finished file is wrong: ${wrong.join("; ")}`);
     deps.log("[reel-finish] rendered", { versionId, renderSeconds: render.seconds, clipSeconds: clip.seconds, finishedSeconds: made.seconds, tail: render.tail.slice(-600) });
     const url = await deps.upload(out);
     await deps.setSteps(versionId, token, [listened, { key: "render", result: "Done" }]);
-    await deps.complete(versionId, token, url);
+    await deps.complete(versionId, token, url, { asMade: null, notes, faults }); // faults: only a kept reel has any here
     return "done";
   } finally {
     await deps.cleanUp(dir).catch(() => {});

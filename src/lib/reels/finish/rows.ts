@@ -20,6 +20,11 @@ export function readHeardWords(words: unknown): HeardWord[] | null {
     isObj(w) && typeof w.text === "string" && typeof w.start === "number" && typeof w.end === "number" ? [{ text: w.text, start: w.start, end: w.end }] : []);
 }
 
+/** A reel's finish settings (D732). Only captions off is read so far. */
+export function readFinishSettings(settings: unknown): { captionsOff: boolean } {
+  return { captionsOff: isObj(settings) && settings.captions === "off" };
+}
+
 /** A finish left working past FINISH_STUCK_MS has stopped without a word: it reads as failed, so Try again shows. */
 export function finishStatusNow(row: Pick<ReelFinishRow, "status" | "updated_at">, now: number): FinishStatus {
   return row.status === "working" && now - Date.parse(row.updated_at) > FINISH_STUCK_MS ? "failed" : row.status;
