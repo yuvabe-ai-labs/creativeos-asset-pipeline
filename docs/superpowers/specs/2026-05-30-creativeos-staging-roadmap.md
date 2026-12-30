@@ -11500,6 +11500,8 @@ A new shot is never refused for a category rule or for where it is put (Cyril, 2
 
 **Originated →** [2026-12-30-template-reels-finish-design.md](2026-12-30-template-reels-finish-design.md).
 
+**Proven (2026-12-30).** The browser runs on the worker: the test reel rendered on a Trigger.dev medium-2x machine in about 54 seconds, with frames matching the laptop's. Memory needed, and how transitions look without a graphics card, are not yet settled (spec, "Proven since").
+
 ### D724 — The finish comes after the clip, by itself, and is adjusted on the reel's board *(recorded 2026-12-30; refines D716)*
 
 **Decision.** Nothing about the finish is asked while a reel is made, and nothing about it is on the board until the reel has a clip. When a reel's newest clip is made the app finishes it by itself, with a line saying what it is doing at each step (D514). The three settings (caption style, the transitions that may be used, end card) belong to one reel and sit in the board's Make it section beside the clip. A changed setting shows in the preview at once and makes nothing; the finished file is made again only on a press, and never as a new clip. Only the newest clip is finished: older versions are read-only for now and play as they were left. A reel made before this has its newest clip finished the first time it is opened. With every setting on None nothing is laid over the clip and the reel plays it as made.

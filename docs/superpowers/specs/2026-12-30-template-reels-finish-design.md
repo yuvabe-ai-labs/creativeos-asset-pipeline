@@ -364,7 +364,7 @@ also already measures a clip's cuts, holds each brand's logo and each product's 
    web page with the clip under it; the worker opens it in a browser and records it. This is what
    the test used. It gives the four moving caption styles, the transitions and the end card as
    tested, and the preview in the person's browser is the same page, so preview and result cannot
-   differ. Its costs: the worker has never run a browser (untried); and the app would have two
+   differ. Its costs: the worker had never run a browser (proven since, 30 December; see "Proven since" below); and the app would have two
    caption looks, the Editor's and this one.
 2. **Extend the Editor's captions.** No browser and one caption system. But its captions are plain
    subtitles: a word can change colour, and nothing else moves. Slam, Editorial's larger stressed
@@ -492,7 +492,15 @@ page comes back to Cyril before anything else is built.
   copied from them unread; two faults were found and fixed there during the test (a caption
   outlasting the clip, a wrong mid-sentence test).
 
-**Not proven by the test:** a browser on the worker; picking a caption style and end card from a
+**Not proven by the test:** picking a caption style and end card from a
 story (not tried at all); clips with music under the voice; any
 language but English; a word that hits the 55% floor; a shot with no clear place for a caption;
 transitions on more than one script; a real brand logo.
+
+**Proven since (30 December 2026):** a browser on the worker. The test reel was rendered twice on a
+Trigger.dev machine (medium-2x, Chrome 159, in a scratch project, not staging). Each run took about
+54 seconds and gave an upright 20-second video with sound; its frames match the laptop's, captions
+and end card included. Not settled by it: how much memory the render needs (it could not be read
+on the worker, so only "it fits a medium-2x" is known); one file that failed to load on the worker
+with no visible effect; and how the transitions look there, since the worker draws without a
+graphics card and no sampled frame landed on a transition.
