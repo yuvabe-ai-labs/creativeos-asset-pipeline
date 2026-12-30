@@ -17,8 +17,10 @@ import { isDraftLost } from "@/hooks/queries/template-drafts";
  *  starts. The read's id lives in the address as `?page=`, beside the reading's `?job=`, so the
  *  pictures are found again when the page is opened again; a saved product's own page is used when
  *  the address names none. */
-export function useProductPage({ clientId, saved, readingLive, onStarted, onArrived }: {
+export function useProductPage({ clientId, productId, saved, readingLive, onStarted, onArrived }: {
   clientId: string;
+  /** The saved product this screen is of; null while a product is being added. */
+  productId: string | null;
   /** The page the form holds: a saved product's, or the one that last arrived. */
   saved: ProductPage | null;
   /** Fill in details is starting or running: the page is not read again under it. */
@@ -77,7 +79,8 @@ export function useProductPage({ clientId, saved, readingLive, onStarted, onArri
     if (!canGet) return;
     if (!cleaned) return setProblem(LINK_PROBLEM);
     const again = readAgain(saved, cleaned);
-    start.mutate(cleaned, {
+    // The read on the screen is replaced by this one: the Reels list stops showing it.
+    start.mutate({ url: cleaned, replaces: pageId, productId }, {
       onSuccess: ({ jobId: next }) => {
         startedHere.current.add(next);
         setPendingStart({ job: next, from: address.current.page });

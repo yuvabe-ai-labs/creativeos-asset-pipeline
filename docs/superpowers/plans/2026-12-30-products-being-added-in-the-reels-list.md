@@ -46,3 +46,15 @@
 **Files:** create `reels-list/list-row-shell.tsx`, `reels-list/product-progress-row.tsx`; modify `reel-list-row.tsx` (uses the shell), `reels-list.tsx`, `use-reels-view.ts`, `brand-reels.tsx`, `home-reels.tsx`, their tests.
 - [ ] Failing tests (a working row under "The app is working" with its line and link; a ready one under "Needs you"; the group counts include them; products alone are not "No reels yet"; the reel rows' markup unchanged) → implement → pass.
 - [ ] Whole suite, `tsc`, lint on touched files → commit. Then stop and ask Cyril before merging to `staging`.
+
+## After the review (2026-12-30)
+
+A fresh reviewer found four cases where a row showed when it should not. What changed:
+
+- **Get pictures pressed again.** The new read's job keeps the id of the read it replaced (`replaces`). The list drops the replaced read, whatever the two links are.
+- **A read started from a saved product's screen.** Its job keeps that product's id (`productId`). It is never listed: that product is not being added.
+- **A read that failed.** It is dropped once the brand has added a product after it. My call: a failed read is saved with nothing, so nothing ties it to the product added from pictures instead. If two people add products for one brand at once, one person's failed row can go early.
+- **The whole agency's list.** The jobs are always asked for by brand, which the existing index covers. For an owner the agency's brands are read first. Still no migration.
+- Fill in details and saving a product now refresh both lists.
+
+Left as they are: the Reels tab count does not count product rows; the list calls a read stopped after 10 minutes while the Add product screen can wait longer; a viewer sees a row they cannot finish; a failed load of the product rows shows nothing; at most 200 jobs a day are read.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { productsService } from "@/services/products.service";
 import type { ClientProduct, ProductForm } from "@/lib/products/schema";
 import type { ReadStatus } from "@/lib/products/read/types";
@@ -23,6 +23,12 @@ export const productKeys = {
   /** The same across brands, for the home page. */
   allInProgress: () => ["products", "all", "in-progress"] as const,
 };
+
+/** What is "being added" changed: both Reels lists read it again. */
+function refreshInProgress(queryClient: QueryClient, clientId: string) {
+  void queryClient.invalidateQueries({ queryKey: productKeys.inProgress(clientId) });
+  void queryClient.invalidateQueries({ queryKey: productKeys.allInProgress() });
+}
 
 /** When to check a reading again: the same rule as a concept's reading (live, through blips, until lost). */
 export function productReadPollMs(data: ReadStatus | undefined, error: unknown): number | false {
@@ -71,9 +77,7 @@ export function useAddProduct(clientId: string) {
     mutationFn: (form: ProductForm) => productsService.add(clientId, form),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: productKeys.pages(clientId) }); // its unchosen pictures are gone now
-      // It is no longer "being added": both Reels lists drop its row.
-      void queryClient.invalidateQueries({ queryKey: productKeys.inProgress(clientId) });
-      void queryClient.invalidateQueries({ queryKey: productKeys.allInProgress() });
+      refreshInProgress(queryClient, clientId); // it is no longer "being added"
       return queryClient.invalidateQueries({ queryKey: productKeys.list(clientId) });
     },
   });
@@ -86,6 +90,7 @@ export function useSaveProduct(clientId: string, productId: string) {
     onSuccess: (_data, form) => {
       queryClient.setQueryData<ClientProduct>(productKeys.detail(clientId, productId), { ...form, id: productId, clientId });
       void queryClient.invalidateQueries({ queryKey: productKeys.pages(clientId) }); // its unchosen pictures are gone now
+      refreshInProgress(queryClient, clientId); // a link it read is saved with it now
       return queryClient.invalidateQueries({ queryKey: productKeys.list(clientId) });
     },
   });
@@ -98,7 +103,11 @@ export function useUploadProductPicture(clientId: string) {
 }
 
 export function useStartProductReading(clientId: string) {
-  return useMutation({ mutationFn: (body: { pictures: string[]; pageJobId: string | null }) => productsService.startReading(clientId, body) });
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { pictures: string[]; pageJobId: string | null }) => productsService.startReading(clientId, body),
+    onSuccess: () => refreshInProgress(queryClient, clientId), // "Finish adding" is "Filling in the details" now
+  });
 }
 
 /** A reading's status, line and (once it succeeds) result. Polled until the reading ends. */
@@ -115,12 +124,9 @@ export function useProductReadingStatus(clientId: string, jobId: string | null) 
 export function useStartProductPage(clientId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (url: string) => productsService.startPage(clientId, url),
+    mutationFn: (body: { url: string; replaces: string | null; productId: string | null }) => productsService.startPage(clientId, body),
     // A product is now being added: both Reels lists show it the next time they are opened.
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: productKeys.inProgress(clientId) });
-      void queryClient.invalidateQueries({ queryKey: productKeys.allInProgress() });
-    },
+    onSuccess: () => refreshInProgress(queryClient, clientId),
   });
 }
 

@@ -11,8 +11,8 @@ export type ProductJob = {
   id: string; client_id: string | null; kind: string; status: JobStatus; phase_message: string | null; error: string | null;
   input: unknown; created_by: string | null; created_at: string; updated_at: string;
 };
-/** A saved product's link and the page read it came with. */
-export type SavedPage = { client_id: string; page_url: string | null; page_job_id: string | null };
+/** A saved product: its link, the page read it came with, and when it was added. */
+export type SavedPage = { client_id: string; page_url: string | null; page_job_id: string | null; created_at: string };
 
 export type ProductInProgress = {
   /** The page read's id. */
@@ -60,7 +60,13 @@ function standOf(job: ProductJob, now: number, words: { live: string; failed: st
 }
 
 /** The rows, newest first. `jobs` are the brands' page reads and detail readings, newest first;
- *  `saved` every product of those brands that came from a page. */
+ *  `saved` every product of those brands.
+ *
+ *  A read is no longer "a product being added" when a product holds it or its link, when a newer
+ *  read of the brand replaced it (Get pictures pressed again on the same screen), when it was
+ *  started from a saved product's screen, or when it failed and the brand has added a product
+ *  since: a read that fails is saved with nothing, so the product added after it (from pictures)
+ *  is taken to be the one it was for. */
 export function productsInProgress(args: {
   jobs: readonly ProductJob[]; saved: readonly SavedPage[];
   brands: ReadonlyMap<string, { name: string; slug: string }>; names: ReadonlyMap<string, string>; now: number;
@@ -68,11 +74,15 @@ export function productsInProgress(args: {
   const { jobs, saved, brands, names, now } = args;
   const savedReads = new Set(saved.flatMap((p) => (p.page_job_id ? [p.page_job_id] : [])));
   const savedLinks = new Set(saved.flatMap((p) => (p.page_url ? [`${p.client_id}|${p.page_url}`] : [])));
-  // The newest reading of each page's details.
-  const readingOf = new Map<string, ProductJob>();
+  const lastAdded = new Map<string, number>(); // by brand: when its newest product was added
+  for (const p of saved) lastAdded.set(p.client_id, Math.max(lastAdded.get(p.client_id) ?? 0, Date.parse(p.created_at)));
+  const readingOf = new Map<string, ProductJob>(); // the newest reading of each page's details
+  const replaced = new Set<string>(); // reads a newer read of the same brand took the place of
   for (const job of jobs) {
     const pageId = job.kind === PRODUCT_READ_JOB_KIND ? field(job.input, "pageJobId") : "";
     if (pageId && !readingOf.has(pageId)) readingOf.set(pageId, job);
+    const old = job.kind === PRODUCT_PAGE_JOB_KIND ? field(job.input, "replaces") : "";
+    if (old) replaced.add(`${job.client_id}|${old}`);
   }
 
   const seen = new Set<string>();
@@ -86,11 +96,13 @@ export function productsInProgress(args: {
     seen.add(link); // the same link read twice is one row, the newest
     if (now - Date.parse(job.created_at) > PRODUCT_PROGRESS_WINDOW_MS) continue;
     if (savedReads.has(job.id) || savedLinks.has(link)) continue;
+    if (replaced.has(`${job.client_id}|${job.id}`) || field(job.input, "productId")) continue;
 
     const reading = readingOf.get(job.id);
     const stand = standOf(job, now, { live: "Reading the product's page…", failed: PAGE_FAILED })
       ?? (reading ? standOf(reading, now, { live: "Filling in the details…", failed: READ_FAILED }) : null)
       ?? { group: "needs_you" as const, label: PRODUCT_READY_LABEL, failed: false };
+    if (stand.failed && (lastAdded.get(job.client_id) ?? 0) > Date.parse(job.created_at)) continue;
     rows.push({
       id: job.id, clientId: job.client_id, clientName: brand.name, clientSlug: brand.slug, title: linkTitle(url), ...stand,
       startedBy: job.created_by ? names.get(job.created_by) ?? null : null,

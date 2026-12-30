@@ -17,8 +17,8 @@ const read = (over: Partial<ProductJob> = {}): ProductJob => ({
 });
 const brands = new Map([["c1", { name: "DermDoc", slug: "dermdoc" }], ["c2", { name: "Acme", slug: "acme" }]]);
 const names = new Map([["u1", "Priya"]]);
-const list = (jobs: ProductJob[], saved: Array<{ client_id: string; page_url: string | null; page_job_id: string | null }> = []) =>
-  productsInProgress({ jobs, saved, brands, names, now: NOW });
+const list = (jobs: ProductJob[], saved: Array<{ client_id: string; page_url: string | null; page_job_id: string | null; created_at?: string }> = []) =>
+  productsInProgress({ jobs, saved: saved.map((p) => ({ created_at: ago(60 * 24 * 30), ...p })), brands, names, now: NOW });
 
 describe("a product being added, for the Reels list", () => {
   it("names a link by its site and path, without the protocol or the query", () => {
@@ -54,6 +54,27 @@ describe("a product being added, for the Reels list", () => {
     expect(list([page({ status: "succeeded" })], [{ client_id: "c1", page_url: LINK, page_job_id: "older" }])).toEqual([]);
     // Another brand's product with the same link hides nothing.
     expect(list([page({ status: "succeeded" })], [{ client_id: "c2", page_url: LINK, page_job_id: "x" }])).toHaveLength(1);
+  });
+  it("a read started from a saved product's screen is not a product being added", () => {
+    expect(list([page({ input: { clientId: "c1", url: LINK, productId: "prod-1" } })])).toEqual([]);
+  });
+  it("a read replaced by a newer one is gone, whatever the new link", () => {
+    const other = "https://shop.example.com/products/day-cream";
+    const old = page({ id: "p1", status: "succeeded", created_at: ago(5) });
+    expect(list([page({ id: "p2", input: { clientId: "c1", url: other, replaces: "p1" } }), old]).map((r) => r.id)).toEqual(["p2"]);
+    // Replaced from a saved product's screen: the old read goes, and the new one is not listed either.
+    expect(list([page({ id: "p2", input: { clientId: "c1", url: other, replaces: "p1", productId: "prod-1" } }), old])).toEqual([]);
+    // Another brand's read naming it hides nothing.
+    expect(list([page({ id: "p2", client_id: "c2", input: { clientId: "c2", url: other, replaces: "p1" } }), old]).map((r) => r.id)).toEqual(["p2", "p1"]);
+  });
+  it("a read that failed is gone once the brand has added a product after it", () => {
+    const failed = page({ status: "failed", created_at: ago(20), updated_at: ago(19) });
+    const product = (minutes: number, client_id = "c1") => ({ client_id, page_url: null, page_job_id: null, created_at: ago(minutes) });
+    expect(list([failed], [product(5)])).toEqual([]);
+    expect(list([failed], [product(40)])).toHaveLength(1); // added before the read: not this one
+    expect(list([failed], [product(5, "c2")])).toHaveLength(1);
+    // A read that worked is still waiting to be finished.
+    expect(list([page({ status: "succeeded", created_at: ago(20) })], [product(5)])).toHaveLength(1);
   });
   it("the same link read twice is one row, the newest", () => {
     const rows = list([page({ id: "p2", created_at: ago(1) }), page({ id: "p1", status: "failed", created_at: ago(20) })]);

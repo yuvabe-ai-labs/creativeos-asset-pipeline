@@ -61,8 +61,9 @@ export const productsService = {
     return readJson(await fetch(`${base(clientId)}/readings/${jobId}`), "Could not check on the reading.");
   },
 
-  async startPage(clientId: string, url: string): Promise<{ jobId: string }> {
-    const res = await fetch(`${base(clientId)}/pages`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ url }) });
+  /** `replaces`: the read on the screen until now. `productId`: the saved product whose screen this is. */
+  async startPage(clientId: string, body: { url: string; replaces: string | null; productId: string | null }): Promise<{ jobId: string }> {
+    const res = await fetch(`${base(clientId)}/pages`, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
     return readJson(res, "Couldn't start reading the page. Try again.");
   },
 

@@ -30,6 +30,15 @@ describe("POST /api/clients/[id]/products/pages", () => {
     expect(await res.json()).toEqual({ jobId: "j1" });
     expect(m.startProductPageRead).toHaveBeenCalledWith({ clientId: "client-1", orgId: "org-1", userId: "user-1", url: "https://shop.example/p/night-cream" });
   });
+  it("passes on the read this one replaces and the saved product it is for, when they are ids", async () => {
+    m.startProductPageRead.mockResolvedValue({ jobId: "j2" });
+    const replaces = "11111111-1111-4111-8111-111111111111";
+    const productId = "22222222-2222-4222-8222-222222222222";
+    await post({ url: "https://shop.example/p/1", replaces, productId });
+    expect(m.startProductPageRead).toHaveBeenLastCalledWith({ clientId: "client-1", orgId: "org-1", userId: "user-1", url: "https://shop.example/p/1", replaces, productId });
+    await post({ url: "https://shop.example/p/1", replaces: "not an id", productId: 7 });
+    expect(m.startProductPageRead).toHaveBeenLastCalledWith({ clientId: "client-1", orgId: "org-1", userId: "user-1", url: "https://shop.example/p/1" });
+  });
   it("refuses anything that is not a link to a page, and starts nothing", async () => {
     for (const body of [{ url: "night cream" }, { url: "ftp://shop.example/p" }, { url: "https://user:pw@shop.example/p" }, { url: "https://localhost/p" }, { url: "" }, { url: 7 }, {}, "not json"]) {
       const res = await post(body);

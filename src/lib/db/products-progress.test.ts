@@ -52,12 +52,24 @@ describe("the products being added, from the database", () => {
     expect(jobs.calls).toContainEqual(["in", "client_id", ["c1", "c2"]]);
     expect(jobs.calls).toContainEqual(["gte", "created_at", "2026-12-29T12:00:00.000Z"]);
     expect(products.calls).toContainEqual(["in", "client_id", ["c1", "c2"]]);
+    // Every product of the brands, with when it was added: a failed read is dropped by that.
+    expect(products.arg("select")).toBe("client_id, page_url, page_job_id, created_at");
+    expect(products.calls.some((c) => c[0] === "not")).toBe(false);
   });
-  it("every brand of the agency when no brands are named", async () => {
+  it("every brand of the agency when no brands are named: its brands first, so the jobs are still found by brand", async () => {
+    const all = chain({ data: [{ id: "c1" }, { id: "c2" }] });
     const jobs = chain({ data: [] });
-    queue(jobs);
+    queue(all, jobs);
     await listProductsInProgress({ clientIds: null, orgId: "o1" });
-    expect(jobs.calls.some((c) => c[0] === "in" && c[1] === "client_id")).toBe(false);
+    expect(all.calls).toContainEqual(["eq", "org_id", "o1"]);
+    expect(jobs.calls).toContainEqual(["in", "client_id", ["c1", "c2"]]);
+  });
+  it("an agency with no brands asks for no jobs", async () => {
+    queue(chain({ data: [] }));
+    expect(await listProductsInProgress({ clientIds: null, orgId: "o1" })).toEqual([]);
+    expect(mockFrom).toHaveBeenCalledTimes(1);
+    queue(chain({ error: new Error("brands down") }));
+    await expect(listProductsInProgress({ clientIds: null, orgId: "o1" })).rejects.toThrow("brands down");
   });
   it("a failed read throws: it is never 'no products being added'", async () => {
     queue(chain({ error: new Error("down") }));

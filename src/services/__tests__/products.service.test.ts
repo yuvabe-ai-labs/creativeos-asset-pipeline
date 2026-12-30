@@ -19,3 +19,15 @@ describe("productsService.uploadPicture", () => {
     expect(upload).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ contentType: "image/jpeg" }));
   });
 });
+
+describe("productsService.startPage", () => {
+  it("posts the link with the read it replaces and the saved product it is for", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ jobId: "j1" }), { status: 202 }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await productsService.startPage("c1", { url: "https://shop.example/p", replaces: "j0", productId: null })).toEqual({ jobId: "j1" });
+    const [address, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(address).toBe("/api/clients/c1/products/pages");
+    expect(JSON.parse(String(init.body))).toEqual({ url: "https://shop.example/p", replaces: "j0", productId: null });
+    vi.unstubAllGlobals();
+  });
+});

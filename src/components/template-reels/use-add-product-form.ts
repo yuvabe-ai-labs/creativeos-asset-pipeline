@@ -123,7 +123,7 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
 
   const again = useRef(false); // the page being read is the one whose pictures were already offered
   const page = useProductPage({
-    clientId, saved: form.page, readingLive: live,
+    clientId, productId: product?.id ?? null, saved: form.page, readingLive: live,
     // The form keeps the page it holds until the new read arrives (Fill in details waits for it
     // meanwhile): a read that fails then costs the product nothing.
     onStarted: (same) => { again.current = same; },
