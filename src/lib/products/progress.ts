@@ -32,6 +32,7 @@ export const PRODUCT_PROGRESS_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const PRODUCT_PROGRESS_STUCK_MS = 10 * 60 * 1000;
 export const PRODUCT_READY_LABEL = "Finish adding the product";
 export const PRODUCTS_POLL_MS = 4000;
+export const PRODUCTS_IN_PROGRESS_FAILED = "Could not load the products being added.";
 
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const field = (input: unknown, key: string): string => (input && typeof input === "object" ? str((input as Record<string, unknown>)[key]) : "");

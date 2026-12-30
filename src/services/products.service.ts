@@ -3,6 +3,7 @@ import { contentTypeForExt } from "@/lib/storage/paths";
 import type { ClientProduct, ProductForm, ProductSummary } from "@/lib/products/schema";
 import type { ReadStatus } from "@/lib/products/read/types";
 import type { PageStatus } from "@/lib/products/page/types";
+import { PRODUCTS_IN_PROGRESS_FAILED, type ProductInProgress } from "@/lib/products/progress";
 import { readJson } from "./read-json";
 
 // A brand's products and the reading of their pictures (template reels, slice 2). One route per function.
@@ -13,6 +14,16 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 export const productsService = {
   async list(clientId: string): Promise<{ products: ProductSummary[] }> {
     return readJson(await fetch(base(clientId)), "Could not load the products.");
+  },
+
+  /** The brand's products that are being added, for its Reels list. */
+  async inProgress(clientId: string): Promise<{ products: ProductInProgress[] }> {
+    return readJson(await fetch(`${base(clientId)}/in-progress`), PRODUCTS_IN_PROGRESS_FAILED);
+  },
+
+  /** The same across the brands the person is on, for the home page. */
+  async allInProgress(): Promise<{ products: ProductInProgress[] }> {
+    return readJson(await fetch("/api/products/in-progress"), PRODUCTS_IN_PROGRESS_FAILED);
   },
 
   async get(clientId: string, productId: string): Promise<{ product: ClientProduct }> {

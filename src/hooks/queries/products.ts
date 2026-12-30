@@ -6,6 +6,7 @@ import type { ClientProduct, ProductForm } from "@/lib/products/schema";
 import type { ReadStatus } from "@/lib/products/read/types";
 import { isReadingLive } from "@/lib/products/read/view";
 import { isPageLive } from "@/lib/products/page/view";
+import { productsPollMs } from "@/lib/products/progress";
 import { pollWhileLive, retryDraftStatus } from "./template-drafts";
 
 // A brand's products and the reading of their pictures, through TanStack Query (D300). The keys
@@ -17,6 +18,10 @@ export const productKeys = {
   /** Every page read of the brand: what a save refreshes. */
   pages: (clientId: string) => ["products", clientId, "page"] as const,
   page: (clientId: string, jobId: string) => ["products", clientId, "page", jobId] as const,
+  /** The brand's products being added, for its Reels list. */
+  inProgress: (clientId: string) => ["products", clientId, "in-progress"] as const,
+  /** The same across brands, for the home page. */
+  allInProgress: () => ["products", "all", "in-progress"] as const,
 };
 
 /** When to check a reading again: the same rule as a concept's reading (live, through blips, until lost). */
@@ -34,6 +39,24 @@ export function useProducts(clientId: string, { enabled = true }: { enabled?: bo
   });
 }
 
+/** The brand's products being added. Looked at again only while one is still being read. */
+export function useProductsInProgress(clientId: string) {
+  return useQuery({
+    queryKey: productKeys.inProgress(clientId),
+    queryFn: async () => (await productsService.inProgress(clientId)).products,
+    refetchInterval: (query) => productsPollMs(query.state.data),
+  });
+}
+
+/** The products being added across the brands the person is on. */
+export function useAllProductsInProgress() {
+  return useQuery({
+    queryKey: productKeys.allInProgress(),
+    queryFn: async () => (await productsService.allInProgress()).products,
+    refetchInterval: (query) => productsPollMs(query.state.data),
+  });
+}
+
 export function useProduct(clientId: string, productId: string, initialData?: ClientProduct) {
   return useQuery({
     queryKey: productKeys.detail(clientId, productId),
@@ -48,6 +71,9 @@ export function useAddProduct(clientId: string) {
     mutationFn: (form: ProductForm) => productsService.add(clientId, form),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: productKeys.pages(clientId) }); // its unchosen pictures are gone now
+      // It is no longer "being added": both Reels lists drop its row.
+      void queryClient.invalidateQueries({ queryKey: productKeys.inProgress(clientId) });
+      void queryClient.invalidateQueries({ queryKey: productKeys.allInProgress() });
       return queryClient.invalidateQueries({ queryKey: productKeys.list(clientId) });
     },
   });
@@ -87,7 +113,15 @@ export function useProductReadingStatus(clientId: string, jobId: string | null) 
 }
 
 export function useStartProductPage(clientId: string) {
-  return useMutation({ mutationFn: (url: string) => productsService.startPage(clientId, url) });
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (url: string) => productsService.startPage(clientId, url),
+    // A product is now being added: both Reels lists show it the next time they are opened.
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: productKeys.inProgress(clientId) });
+      void queryClient.invalidateQueries({ queryKey: productKeys.allInProgress() });
+    },
+  });
 }
 
 /** A page read's status, line and (once it succeeds) pictures. Polled until the read ends. */
