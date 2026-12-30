@@ -6,6 +6,7 @@ import { toClipFinish } from "../rows";
 const NOW = Date.parse("2026-12-30T10:00:00Z");
 const row = (over: Partial<ReelFinishRow> = {}): ReelFinishRow => ({
   id: "f1", org_id: "o1", reel_id: "r1", version_id: "v1", status: "working", steps: [], words: null, output: null, error: null,
+  faults: [], notes: [], kept: false, as_made: null,
   run_token: "t1", created_at: "2026-12-30T09:59:00Z", updated_at: "2026-12-30T09:59:00Z", ...over,
 });
 

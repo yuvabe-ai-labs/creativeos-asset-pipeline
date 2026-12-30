@@ -11590,3 +11590,19 @@ A new shot is never refused for a category rule or for where it is put (Cyril, 2
 **Refines.** D707.
 
 **Originated →** [2026-12-30-reel-sound-lines-no-music.md](../plans/2026-12-30-reel-sound-lines-no-music.md).
+
+### D732 — The check on a reel's captions, and where a reel's finish settings live *(recorded 2026-12-30; refines D723, D726, D730)*
+
+**Decision.** Six calls made for the build's second part.
+1. Before the finished file is made, code gives each heard word the spelling of the script the clip was made from (the lines kept with the clip, never the board as it reads now), then checks the captions. No model is asked.
+2. The check answers with two kinds of result. A **fault** stops the reel before its file is made: a caption word that is not in the script, or a caption still on screen after the clip ends. A **note** is let through and said under the clip: a caption on screen for under 0.35 s.
+3. A stopped reel has two ways out, both free: "Keep it anyway" makes the file with the faults in it and keeps showing them, and "Turn captions off" leaves the clip as the video model made it. Captions can be turned on again.
+4. A stop keeps the heard words on the finish, so no way out listens again.
+5. A reel's finish settings are one jsonb column on the reel, `template_reels.finish_settings`. Captions off is the first; the style, placement and end card join it later.
+6. Three checks the spec lists wait for the part that creates their risk: a word wider than the frame and a caption outside the safe area (part 3, the styles), text that cannot be read against the footage (part 3), and a caption over a face or the label (part 4, placement). The file checks of D730 stay a failed finish, not a stop.
+
+**Why.** D726: spelling and whether a reel passes are code. The plain style at its smallest size fits a 45-letter word and has a dark edge on every letter, so the width, safe-area and contrast checks could not fail yet and would be untested code. Listening is the one paid step of a finish (rule 12), so every state after it must be reachable without it. Settings are one value per reel that grows a key at a time.
+
+**Rejected.** Checking against the board as it reads now (a line edited after the clip was made would stop a correct reel). Stopping on a line of the script the model skipped (only what is heard can be captioned). A table for settings. A column per setting. Treating a stop as a failed finish (a failure offers Try again, which would stop again).
+
+**Originated →** [2026-12-30-template-reels-finish-part-2-the-check.md](../plans/2026-12-30-template-reels-finish-part-2-the-check.md).

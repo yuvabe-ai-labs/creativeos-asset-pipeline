@@ -2596,6 +2596,39 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 ---
 
+## Migration 0131 — the check on a reel's captions (D732, 2026-12-30)
+
+`supabase/migrations/0131_reel_finish_check.sql`. Paste into the Supabase SQL editor → Run, after 0130. `reel_clip_finishes` gains a fourth status, `stopped`, and four columns: `faults`, `notes`, `kept`, `as_made`. `template_reels` gains `finish_settings`. One backfill: every finish that is done with no file gets `as_made = 'no-voice'` (until now that was the only reason for having no file). Re-running it changes nothing.
+
+**Apply before the code deploys:** the new code reads and writes these columns. Without them the board and the Reels list show every reel as unfinished (the read fails quietly and is logged) and no clip can be finished.
+
+**Verify:**
+
+```sql
+-- expect 16
+select count(*) from information_schema.columns where table_name = 'reel_clip_finishes';
+-- expect 1
+select count(*) from information_schema.columns where table_name = 'template_reels' and column_name = 'finish_settings';
+-- expect a definition that names 'stopped'
+select pg_get_constraintdef(oid) from pg_constraint where conname = 'reel_clip_finishes_status_check';
+-- expect 0
+select count(*) from reel_clip_finishes where status = 'done' and output is null and as_made is null;
+```
+
+**Rollback:** with the earlier code deployed first:
+
+```sql
+update reel_clip_finishes set status = 'failed', error = 'This reel could not be finished. Try again.' where status = 'stopped';
+alter table reel_clip_finishes drop constraint if exists reel_clip_finishes_status_check;
+alter table reel_clip_finishes add constraint reel_clip_finishes_status_check check (status in ('working', 'done', 'failed'));
+alter table reel_clip_finishes drop column if exists faults, drop column if exists notes, drop column if exists kept, drop column if exists as_made;
+alter table template_reels drop column if exists finish_settings;
+```
+
+A stopped reel then reads as failed, and Try again finishes it without the check. A reel whose captions were turned off shows "no voice" under its clip.
+
+---
+
 ## Migration 0130 — a reel's finished clips (D723, D730, 2026-12-30)
 
 `supabase/migrations/0130_reel_clip_finishes.sql`. Paste into the Supabase SQL editor → Run, after 0129. One new table, `reel_clip_finishes`: a row per clip version of a reel, holding the finish's state, its lines, the heard words and the finished file's address. Row level security on, no policy: the server reads it with the service role. No existing table or row changes. Re-running it changes nothing.

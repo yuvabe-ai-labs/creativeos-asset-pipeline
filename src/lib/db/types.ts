@@ -134,7 +134,7 @@ export type RecordOnlyType =
 
 /** A reel's finished clip (migration 0128): a row of the versions table owned by a reel. */
 /** What the board and the Reels list read of a finish: never the heard words or the run's token. */
-export type ReelFinishListRow = Pick<ReelFinishRow, "reel_id" | "version_id" | "status" | "steps" | "output" | "error" | "updated_at">;
+export type ReelFinishListRow = Pick<ReelFinishRow, "reel_id" | "version_id" | "status" | "steps" | "output" | "error" | "faults" | "notes" | "kept" | "as_made" | "updated_at">;
 
 /** A reel's clip, finished (migration 0130): one row per clip version. `words` null is "not listened
  *  to yet", [] is a clip with no voice. Read on the server only. */
@@ -143,11 +143,18 @@ export type ReelFinishRow = {
   org_id: string;
   reel_id: string;
   version_id: string;
-  status: "working" | "done" | "failed";
+  status: "working" | "done" | "failed" | "stopped";
   steps: unknown;
   words: unknown;
   output: string | null;
   error: string | null;
+  /** What the check stopped it for, and what it let through (migration 0131). */
+  faults: unknown;
+  notes: unknown;
+  /** A person kept it with its faults. */
+  kept: boolean;
+  /** Why nothing was laid over the clip; null on a finish that has, or will have, a file. */
+  as_made: "no-voice" | "captions-off" | null;
   run_token: string;
   created_at: string;
   updated_at: string;

@@ -39,7 +39,8 @@ export type MakeClipBody = { modelId: ClipModelId; shape: ClipShape;
 /** One word heard in a clip, with when it starts and ends, in seconds. */
 export type HeardWord = { text: string; start: number; end: number };
 /** A clip's finish (D723): captions, and later transitions and an end card, laid over the made clip. */
-export type FinishStatus = "working" | "done" | "failed";
+/** `stopped`: the check found a fault before the file was made (D732). */
+export type FinishStatus = "working" | "done" | "failed" | "stopped";
 export type FinishStepKey = "listen" | "render";
 /** One line of the finish's work. `result` is null while that step runs. */
 export type FinishStep = { key: FinishStepKey; result: string | null };
