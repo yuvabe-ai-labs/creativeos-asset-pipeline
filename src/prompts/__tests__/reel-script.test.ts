@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { REEL_SOUND_RULE } from "../reel-sound-rule";
 import { reel } from "@/lib/reels/__tests__/fixtures";
 import { REEL_SCRIPT_SYSTEM, buildScriptUser, rawScriptSchema, reelScriptPrompt } from "../reel-script";
 
@@ -25,7 +26,7 @@ describe("the script prompt", () => {
   });
   it("accepts the shape it asks for", () => {
     expect(rawScriptSchema.parse({ shots: [{ seconds: 3, sound: "s", line: "l", speaker: "p" }] }).shots).toHaveLength(1);
-    expect(reelScriptPrompt).toEqual({ id: "reel-script", version: "1.3.0", model: "gemini-3.8-flash" });
+    expect(reelScriptPrompt).toEqual({ id: "reel-script", version: "1.4.0", model: "gemini-3.8-flash" });
   });
 
   it("hands the writer the reel's story in one line, when the idea has one (D720)", () => {
@@ -42,5 +43,10 @@ describe("the script prompt", () => {
 
   it("puts the shots before a rule (D718)", () => {
     expect(REEL_SCRIPT_SYSTEM).toContain("The shots come first: never reorder them or change what happens in one to fit a rule.");
+  });
+  it("a shot's sound is what is really heard, never music: the clip is made with no music (D731)", () => {
+    expect(REEL_SCRIPT_SYSTEM).toContain(REEL_SOUND_RULE);
+    expect(REEL_SCRIPT_SYSTEM).not.toContain("(room sound, music, an action)");
+    expect(REEL_SOUND_RULE).toContain("Never music");
   });
 });

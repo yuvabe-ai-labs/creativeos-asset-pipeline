@@ -11578,3 +11578,15 @@ A new shot is never refused for a category rule or for where it is put (Cyril, 2
 **Rejected.** Columns on `node_versions`. A `background_jobs` row for the finish (its state would be joined to a version on every list read, and old jobs are swept). The rules as a script inside the page, as the proof had them (not testable). A bundling step for the page (a generated file that can drift). Loading GSAP from a CDN at render time (the proof's one failed file load was never explained). The speech service the laptop test used.
 
 **Originated →** [2026-12-30-template-reels-finish-part-1-plain-captions.md](../plans/2026-12-30-template-reels-finish-part-1-plain-captions.md).
+
+### D731 — A reel's Sound lines never name music *(recorded 2026-12-30)*
+
+**Decision.** What a reel's board says is heard in a shot is what the clip can really have: the room, an action, an object. The three writers of a shot's Sound line (the reel's script, Add a shot, a shot changed by a note) share one rule, `REEL_SOUND_RULE`, that never names music, on a voice reel as on a music one, whatever a note asks. The clip request is unchanged and still ends "No music." A concept's Sound keeps its two values; "music" still means nobody speaks.
+
+**Why.** Cyril, 2026-12-30, on a music concept whose board said "Upbeat music continues" while its clip had ambient sound only: "it should be consistent if it says music then there should be music", "the board and output should match", then "A yes remove the music". The script writer's rule named music as something to write, and D707 keeps music out of every clip, so the board promised what the clip is told not to make.
+
+**Rejected.** Asking the video model for music (D707: the spike found models refuse such clips; not re-tested). Adding music when a reel is finished (a part of its own, needing a source of music; not decided). Rewriting the lines of reels already written, or what a person types into a Sound line by hand (theirs).
+
+**Refines.** D707.
+
+**Originated →** [2026-12-30-reel-sound-lines-no-music.md](../plans/2026-12-30-reel-sound-lines-no-music.md).

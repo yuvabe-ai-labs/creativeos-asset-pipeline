@@ -2,6 +2,7 @@ import * as z from "zod";
 import { BEAT_LABELS } from "@/lib/templates/schema";
 import { WORDS_PER_SECOND, wordsThatFit } from "@/lib/reels/pace";
 import { REEL_WRITE_MODEL } from "./reel-ideas";
+import { REEL_SOUND_RULE } from "./reel-sound-rule";
 import { productLines, reelLines, type ScriptInput } from "./reel-script";
 
 // What the model is asked when a person adds a shot to a board (D721): one new shot, written from
@@ -15,6 +16,7 @@ export const REEL_SHOT_ADD_SYSTEM = `You write one new shot for a short product 
 - It is one shot with one action. It sits between the shot before it and the shot after it: begins says how it picks up from the shot before.
 - label: the kind of beat it is.
 - seconds: how long it runs, a whole number from 1 to 5.
+${REEL_SOUND_RULE}
 - The product is the real one described. Never invent an ingredient, a result or a claim.
 - line is what is said in this shot, in the reel's own voice. A voice says about ${WORDS_PER_SECOND} words a second: a 1-second shot holds at most ${wordsThatFit(1)} words, a 2-second shot ${wordsThatFit(2)}, a 3-second shot ${wordsThatFit(3)}. It claims only what a "may say" line says. Leave it empty when the shot is better silent, when the reel's sound is music, or when nobody is on screen. speaker is who says it; empty when line is.
 - The person comes first: where they put the shot and what they ask it to show are never a broken rule, even when a rule asks for another order. Write the shot they asked for. A rule applies only to how you write it.
@@ -45,4 +47,4 @@ export function buildAddUser(input: ScriptInput & { at: number; note: string }):
   ].join("\n");
 }
 
-export const reelShotAddPrompt = { id: "reel-shot-add", version: "1.1.0", model: REEL_WRITE_MODEL } as const;
+export const reelShotAddPrompt = { id: "reel-shot-add", version: "1.2.0", model: REEL_WRITE_MODEL } as const;

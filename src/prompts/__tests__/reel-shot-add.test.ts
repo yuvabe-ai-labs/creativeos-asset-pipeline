@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { REEL_SOUND_RULE } from "../reel-sound-rule";
 import { reel } from "@/lib/reels/__tests__/fixtures";
 import { REEL_SHOT_ADD_SYSTEM, buildAddUser, rawShotAddSchema, reelShotAddPrompt } from "../reel-shot-add";
 
@@ -16,7 +17,7 @@ describe("the new shot prompt", () => {
     expect(REEL_SHOT_ADD_SYSTEM).toContain("where they put the shot and what they ask it to show are never a broken rule");
     expect(REEL_SHOT_ADD_SYSTEM).toContain("Never refuse because of a rule, or because of where the shot goes.");
     expect(REEL_SHOT_ADD_SYSTEM).not.toContain("it breaks a rule");
-    expect(reelShotAddPrompt.version).toBe("1.1.0");
+    expect(reelShotAddPrompt.version).toBe("1.2.0");
   });
   it("gives the note, every shot's line, what may be said and the rules", () => {
     const user = at(2);
@@ -30,5 +31,8 @@ describe("the new shot prompt", () => {
     expect(REEL_SHOT_ADD_SYSTEM).toContain("about 2.5 words a second");
     expect(reelShotAddPrompt.id).toBe("reel-shot-add");
     expect(rawShotAddSchema.safeParse({}).success).toBe(false);
+  });
+  it("a new shot's sound is what is really heard, never music (D731)", () => {
+    expect(REEL_SHOT_ADD_SYSTEM).toContain(REEL_SOUND_RULE);
   });
 });

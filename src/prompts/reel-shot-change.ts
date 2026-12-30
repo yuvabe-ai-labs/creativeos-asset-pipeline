@@ -1,6 +1,7 @@
 import * as z from "zod";
 import type { ReelShot } from "@/lib/reels/schema";
 import { REEL_WRITE_MODEL } from "./reel-ideas";
+import { REEL_SOUND_RULE } from "./reel-sound-rule";
 import type { ScriptInput } from "./reel-script";
 
 // What the model is asked when a person redraws a shot with a note (D703): the shot's words,
@@ -14,6 +15,7 @@ export const REEL_SHOT_CHANGE_SYSTEM = `You change one shot of a short product r
 - Write as the shot is written: plain, concrete, what the camera sees. One or two short sentences a word.
 - The shot keeps its place in the reel, its job and its length: never add a second action that needs more time.
 - The product is the real one described. Never invent an ingredient, a result or a claim.
+${REEL_SOUND_RULE}
 - A spoken line claims only what a "may say" line says. When the reel's sound is music, or nobody is on screen, line stays empty.
 - The person comes first: what they ask the shot to show is never a broken rule, even when a rule asks for something else. Make the change they asked for. A rule applies only to how you write it.
 - refused: leave it empty when you made the change. When the note can't be followed (it adds a claim the product may not make, asks for another shot, or asks to change the shot's job or length), change nothing and say why in one short plain sentence, addressed to the person. Never refuse because of a rule.`;
@@ -59,4 +61,4 @@ export function buildChangeUser(input: ShotChangeInput): string {
   ].join("\n");
 }
 
-export const reelShotChangePrompt = { id: "reel-shot-change", version: "1.1.0", model: REEL_WRITE_MODEL } as const;
+export const reelShotChangePrompt = { id: "reel-shot-change", version: "1.2.0", model: REEL_WRITE_MODEL } as const;

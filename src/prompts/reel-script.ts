@@ -3,6 +3,7 @@ import type { Reel } from "@/lib/reels/schema";
 import { WORDS_PER_SECOND, wordsThatFit } from "@/lib/reels/pace";
 import { REEL_LIMITS } from "@/lib/reels/constants";
 import { REEL_WRITE_MODEL } from "./reel-ideas";
+import { REEL_SOUND_RULE } from "./reel-sound-rule";
 
 // What the model is asked when a reel's script is written (D701): for each shot of a ticked idea,
 // how long it runs, what is heard, and the spoken line. It reads the reel's own shots, the
@@ -13,7 +14,7 @@ export const REEL_SCRIPT_SYSTEM = `You write the script of a short product reel 
 
 - One entry per shot, in the same order. Never add, drop or merge a shot.
 - seconds: how long the shot runs. All the shots together run about 20 seconds.
-- sound: what is heard under the shot (room sound, music, an action), in a few words.
+${REEL_SOUND_RULE}
 - line: what is said during the shot, in plain spoken words. A shot may have no line: then line is empty.
 - Pace: a voice says about ${WORDS_PER_SECOND} words a second. Count the words of every line: a 1-second shot holds at most ${wordsThatFit(1)} words, a 2-second shot ${wordsThatFit(2)}, a 3-second shot ${wordsThatFit(3)}, a 4-second shot ${wordsThatFit(4)}. All the lines together hold at most ${wordsThatFit(REEL_LIMITS.seconds)} words. Never one full sentence per shot when the shots are short: leave short shots silent, or let one sentence run over neighbouring shots, a few words in each. Say less, never faster.
 - speaker: who says the line (a few words, such as "Her" or "Voice-over"). Empty when there is no line.
@@ -82,4 +83,4 @@ export function paceNote(over: Array<{ shot: number; seconds: number; words: num
   ].join("\n");
 }
 
-export const reelScriptPrompt = { id: "reel-script", version: "1.3.0", model: REEL_WRITE_MODEL } as const;
+export const reelScriptPrompt = { id: "reel-script", version: "1.4.0", model: REEL_WRITE_MODEL } as const;
