@@ -7,8 +7,13 @@ import type { PageJobInput } from "./types";
 export const PAGE_COULD_NOT_START = "Couldn't start reading the page. Try again.";
 
 /** Queues the reading of one product page. The job belongs to the brand, with no lock key. */
-export async function startProductPageRead(args: { clientId: string; orgId: string; userId: string; url: string }): Promise<{ jobId: string }> {
-  const input: PageJobInput = { clientId: args.clientId, url: args.url };
+export async function startProductPageRead(args: {
+  clientId: string; orgId: string; userId: string; url: string; replaces?: string; productId?: string;
+}): Promise<{ jobId: string }> {
+  const input: PageJobInput = {
+    clientId: args.clientId, url: args.url,
+    ...(args.replaces ? { replaces: args.replaces } : {}), ...(args.productId ? { productId: args.productId } : {}),
+  };
   const job = await insertJob({ orgId: args.orgId, clientId: args.clientId, kind: PRODUCT_PAGE_JOB_KIND, input, phaseMessage: "Queued…", createdBy: args.userId });
   try {
     const run = await tasks.trigger(PRODUCT_PAGE_JOB_KIND, { jobId: job.id });
