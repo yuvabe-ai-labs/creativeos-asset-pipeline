@@ -400,6 +400,12 @@ export function pathForReelClip(args: { clientId: string; reelId: string; genera
   return `clients/${args.clientId}/reels/${args.reelId}/clips/${args.generationId}.${args.ext}`;
 }
 
+/** D730 — a reel's clip, finished. The run's token is in the name, so a finish made again never
+ *  overwrites a file someone is watching. */
+export function pathForReelFinish(args: { clientId: string; reelId: string; versionId: string; token: string }): string {
+  return `clients/${args.clientId}/reels/${args.reelId}/finished/${args.versionId}-${args.token}.mp4`;
+}
+
 // ── Reel templates (D658) ──────────────────────────────────────────────
 // A concept's example video. The first platform-level paths: a template belongs to no client,
 // so these do not sit under `clients/`.
