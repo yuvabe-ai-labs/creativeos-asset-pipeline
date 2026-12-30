@@ -19,4 +19,12 @@ describe("reelRowLabel", () => {
   it("names the board's state when the board is not ready, whatever its clip", () => {
     expect(reelRowLabel({ status: "drawing", clip: "ready", error: null })).toBe("Drawing the board");
   });
+  it("says a reel is being finished, in the list's own words for the rest (board Wa)", () => {
+    expect(reelRowLabel({ status: "ready", clip: "ready", error: null, finish: "working" })).toBe("Finishing the reel");
+    expect(reelRowLabel({ status: "ready", clip: "ready", error: null, finish: "failed" })).toBe("Needs a fix");
+    expect(reelRowLabel({ status: "ready", clip: "ready", error: null, finish: "done" })).toBe("Clip made");
+    expect(reelRowLabel({ status: "ready", clip: "ready", error: null, finish: null })).toBe("Clip made");
+    // A clip being made again is what the reel is doing now, whatever its older finish says.
+    expect(reelRowLabel({ status: "ready", clip: "making", error: null, finish: "failed" })).toBe("Making the clip");
+  });
 });

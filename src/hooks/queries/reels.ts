@@ -11,8 +11,8 @@ import { asResolutionString, isVideoAudioEnabled } from "@/lib/video-gen/cost";
 import { sketchCredits } from "@/lib/reels/cost";
 import { isIdeasLive } from "@/lib/reels/ideas/view";
 import type { IdeasJobInput } from "@/lib/reels/ideas/types";
-import { isReelLive } from "@/lib/reels/rules";
-import type { ClipShape, ClipStatus, MakeClipBody, Reel, ReelRow } from "@/lib/reels/schema";
+import { isReelFinishing, isReelLive } from "@/lib/reels/rules";
+import type { ClipShape, ClipStatus, FinishStatus, MakeClipBody, Reel, ReelClip, ReelRow } from "@/lib/reels/schema";
 import { PANEL_MODEL_ID } from "@/lib/scripts/visualise/constants";
 import { useCreditSettings, useImageModels, useModelPrice, useVideoModels } from "./ai-models";
 import { pollWhileLive, retryDraftStatus } from "./template-drafts";
@@ -28,12 +28,14 @@ export const reelKeys = {
 /** How often a screen with a reel being written or drawn looks again. */
 export const REELS_POLL_MS = 4000;
 
-type Pollable = { status: Reel["status"]; clips?: readonly { status: ClipStatus }[]; clip?: ClipStatus | null };
+type Pollable = { status: Reel["status"]; clips?: readonly Pick<ReelClip, "status" | "finish">[]; clip?: ClipStatus | null; finish?: FinishStatus | null };
 
-/** When to look again: only while something on screen is still being written, drawn or made as a
- *  clip. A board carries its `clips`; a list row carries its newest `clip`. */
+/** When to look again: only while something on screen is still being written, drawn, made as a
+ *  clip, or finished (D728). A board carries its `clips`; a list row carries its newest `clip` and
+ *  that clip's `finish`. */
 export function reelsPollMs(reels: readonly Pollable[] | undefined): number | false {
-  const live = (r: Pollable) => isReelLive(r) || r.clip === "making" || (r.clips?.some((c) => c.status === "making") ?? false);
+  const live = (r: Pollable) => isReelLive(r) || r.clip === "making" || (r.clips?.some((c) => c.status === "making") ?? false)
+    || (r.clip === "ready" && r.finish === "working") || (r.clips ? isReelFinishing({ clips: r.clips }) : false);
   return reels?.some(live) ? REELS_POLL_MS : false;
 }
 

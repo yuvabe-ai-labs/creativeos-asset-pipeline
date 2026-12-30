@@ -6,7 +6,7 @@ import { clipView } from "../use-clip-view";
 
 const clip = (over: Partial<ReelClip>): ReelClip => ({
   id: "v1", status: "ready", error: null, modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: "https://x/v1.mp4",
-  avatar: null, skipped: [], version: 1, createdAt: "2026-12-22T10:00:00.000Z", ...over,
+  avatar: null, skipped: [], version: 1, finish: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
 });
 const v1 = clip({});
 const v2 = clip({ id: "v2", version: 2, videoUrl: "https://x/v2.mp4" });

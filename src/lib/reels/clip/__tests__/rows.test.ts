@@ -89,3 +89,21 @@ describe("clipStateOf", () => {
     expect(clipStateOf(null, NOW)).toBeNull();
   });
 });
+
+describe("a clip's finish, read with the clip", () => {
+  const finish = (versionId: string, over: Record<string, unknown> = {}) => ({
+    id: "f-" + versionId, org_id: "o1", reel_id: "r1", version_id: versionId, status: "done" as const, steps: [], words: [], output: "https://x/finished.mp4",
+    error: null, run_token: "t", created_at: "2026-12-22T10:05:00Z", updated_at: "2026-12-22T10:05:00Z", ...over,
+  });
+  it("each ready clip carries its own finish, and a clip with none has none", () => {
+    const clips = toReelClips([version(1), version(2)], null, NOW, new Map([["v2", finish("v2")]]));
+    expect(clips.map((c) => c.finish?.url ?? null)).toEqual([null, "https://x/finished.mp4"]);
+    expect(clips[1].finish).toMatchObject({ status: "done", noVoice: false });
+  });
+  it("a clip being made or failed has no finish", () => {
+    expect(toReelClips([version(1)], run("running"), NOW, new Map([["v1", finish("v1")]])).map((c) => c.finish === null)).toEqual([false, true]);
+  });
+  it("works as before when no finishes are given", () => {
+    expect(toReelClips([version(1)], null, NOW)[0].finish).toBeNull();
+  });
+});

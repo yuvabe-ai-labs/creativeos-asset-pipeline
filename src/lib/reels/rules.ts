@@ -3,7 +3,7 @@ import type { ProductDetails } from "@/lib/products/schema";
 import { angleFields } from "@/lib/templates/fields";
 import type { ScaffoldField, TemplateConcept } from "@/lib/templates/schema";
 import { REEL_LIMITS, REEL_STUCK_MS, SKETCH_RUNNING_TIMEOUT_MS } from "./constants";
-import type { ClipStatus, ReelClip, ReelGroup, ReelIdea, ReelStatus, SketchStatus } from "./schema";
+import type { ClipStatus, FinishStatus, ReelClip, ReelGroup, ReelIdea, ReelStatus, SketchStatus } from "./schema";
 
 // Pure rules of a reel from a template: no reads, no writes.
 
@@ -50,11 +50,22 @@ export function reelStatusNow(status: ReelStatus, updatedAt: string, now: number
   return now - Date.parse(updatedAt) > REEL_STUCK_MS ? "failed" : status;
 }
 
-/** Who a reel waits for: working while its board is written or drawn or its clip is made; done once a clip is ready. */
-export function reelGroup(row: { status: ReelStatus; clip: ClipStatus | null }): ReelGroup {
+/** Who a reel waits for (D728): working while its board is written or drawn, its clip is made, or
+ *  that clip is finished; needs you when any of those failed; done once its newest clip is ready
+ *  and finished. A ready clip with no finish (a wide clip, a reel made before finishing) is done.
+ *  `finish` is the newest ready clip's, so it counts only while that clip is the reel's newest. */
+export function reelGroup(row: { status: ReelStatus; clip: ClipStatus | null; finish?: FinishStatus | null }): ReelGroup {
   if (isReelLive(row) || row.clip === "making") return "working";
   if (row.status === "failed" || row.clip === "failed") return "needs_you";
-  return row.clip === "ready" ? "done" : "needs_you";
+  if (row.clip !== "ready") return "needs_you";
+  if (row.finish === "working") return "working";
+  return row.finish === "failed" ? "needs_you" : "done";
+}
+
+/** The reel's newest clip is ready and is being finished. An older version never counts: it is read-only. */
+export function isReelFinishing(reel: { clips: readonly { status: ClipStatus; finish: { status: FinishStatus } | null }[] }): boolean {
+  const newest = reel.clips[reel.clips.length - 1];
+  return newest?.status === "ready" && newest.finish?.status === "working";
 }
 
 /** The last clip of a reel: the one being made or failed, else the newest ready one. */

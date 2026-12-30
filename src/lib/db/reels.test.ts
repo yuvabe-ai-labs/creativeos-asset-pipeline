@@ -5,6 +5,8 @@ const mockFrom = vi.fn();
 const mockRpc = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom, rpc: mockRpc }) }));
 vi.mock("server-only", () => ({}));
+const mockFinishes = vi.fn(async (_reelIds: string[]): Promise<unknown[]> => []);
+vi.mock("@/lib/db/reel-finishes", () => ({ listReelFinishes: (ids: string[]) => mockFinishes(ids) }));
 vi.mock("@/lib/db/profiles", () => ({ resolveDisplayNames: vi.fn(async () => new Map([["u1", "Priya"]])) }));
 
 import { ReelShotsChangedError, claimReel, countReelsOfIdeas, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveScript, insertReelShot, saveShotChanges, saveShotsChanges, saveShotText, setReelShots, setSketch, takeReel } from "./reels";
@@ -32,7 +34,7 @@ const row = (over: Record<string, unknown> = {}) => ({
 /** What the sum in SQL answers: one row per reel that was charged. */
 const charged = (...rows: Array<[string, number]>) => mockRpc.mockResolvedValueOnce({ data: rows.map(([reel_id, credits]) => ({ reel_id, credits })), error: null });
 
-beforeEach(() => { mockFrom.mockReset(); mockRpc.mockReset(); mockRpc.mockResolvedValue({ data: [], error: null }); vi.useFakeTimers(); vi.setSystemTime(NOW); });
+beforeEach(() => { mockFinishes.mockReset(); mockFinishes.mockResolvedValue([]); mockFrom.mockReset(); mockRpc.mockReset(); mockRpc.mockResolvedValue({ data: [], error: null }); vi.useFakeTimers(); vi.setSystemTime(NOW); });
 afterEach(() => vi.useRealTimers());
 
 describe("reel db access", () => {
@@ -140,6 +142,51 @@ describe("reel db access", () => {
     expect(q.arg("update")).toMatchObject({ status: "failed", error: "This reel stopped. Try again." });
     expect(q.calls).toContainEqual(["eq", "id", "r1"]);
     expect(q.calls).toContainEqual(["in", "status", ["writing", "drawing"]]);
+  });
+  const finishRow = (over: Record<string, unknown> = {}) => ({
+    id: "f1", org_id: "o1", reel_id: "r1", version_id: "v1", status: "working", steps: [], words: null, output: null, error: null,
+    run_token: "t", created_at: "2026-12-22T10:25:00Z", updated_at: "2026-12-22T10:25:00Z", ...over,
+  });
+  const pageOfOne = () => {
+    queue(chain({ data: [row()] }), chain({ data: [] }),
+      chain({ data: [{ id: "v1", reel_id: "r1", inputs_used: {}, params_used: {}, model_used: "m", output: "https://x/v.mp4", created_at: "2026-12-22T10:00:00Z" }] }), chain({ data: [] }));
+  };
+  it("reads every reel's finishes in one more query, whatever the number of reels (D730)", async () => {
+    mockFinishes.mockResolvedValue([finishRow({ status: "done", output: "https://x/finished.mp4" })]);
+    queue(chain({ data: [row(), row({ id: "r2" })] }), chain({ data: [] }),
+      chain({ data: [{ id: "v1", reel_id: "r1", inputs_used: {}, params_used: {}, model_used: "m", output: "https://x/v.mp4", created_at: "2026-12-22T10:00:00Z" }] }), chain({ data: [] }));
+    const out = await listBatch("c1", "b1");
+    expect(mockFinishes).toHaveBeenCalledTimes(1);
+    expect(mockFinishes).toHaveBeenCalledWith(["r1", "r2"]);
+    expect(out[0].clips[0].finish).toMatchObject({ status: "done", url: "https://x/finished.mp4" });
+  });
+  it("a finishes read that fails is never a failed finish: the board loads as it did before", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mockFinishes.mockRejectedValue(new Error("relation reel_clip_finishes does not exist"));
+    pageOfOne();
+    const out = await listBatch("c1", "b1");
+    expect(out[0].clips.map((c) => [c.status, c.finish])).toEqual([["ready", null]]);
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
+  });
+  it("a list row carries the finish of its newest clip", async () => {
+    mockFinishes.mockResolvedValue([finishRow({ reel_id: "r2", version_id: "v1" }), finishRow({ id: "f0", reel_id: "r2", version_id: "v0", status: "failed" })]);
+    mockRpc.mockResolvedValueOnce({ data: [], error: null });
+    mockRpc.mockResolvedValueOnce({ data: [{ id: "g1", reel_id: "r2", status: "succeeded", error: null, model_used: "m", params_snapshot: {}, inputs_snapshot: {}, version_id: "v1", created_at: "2026-12-22T10:00:00Z" }], error: null });
+    queue(chain({ data: [row(), row({ id: "r2" })] }), chain({ data: [{ id: "c1", name: "DermDoc", slug: "dermdoc" }] }));
+    const out = await listReelRows({ clientIds: ["c1"], orgId: "o1", userId: "u1" });
+    expect(out.map((r) => [r.id, r.clip, r.finish])).toEqual([["r1", null, null], ["r2", "ready", "working"]]);
+    expect(mockFinishes).toHaveBeenCalledTimes(1);
+  });
+  it("a list whose finishes read fails still lists, with no finish", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mockFinishes.mockRejectedValue(new Error("down"));
+    mockRpc.mockResolvedValueOnce({ data: [], error: null });
+    mockRpc.mockResolvedValueOnce({ data: [{ id: "g1", reel_id: "r1", status: "succeeded", error: null, model_used: "m", params_snapshot: {}, inputs_snapshot: {}, version_id: "v1", created_at: "2026-12-22T10:00:00Z" }], error: null });
+    queue(chain({ data: [row()] }), chain({ data: [{ id: "c1", name: "DermDoc", slug: "dermdoc" }] }));
+    const out = await listReelRows({ clientIds: ["c1"], orgId: "o1", userId: "u1" });
+    expect(out.map((r) => [r.clip, r.finish])).toEqual([["ready", null]]);
+    logged.mockRestore();
   });
   it("lists nothing, and asks nothing, for a person with no brands", async () => {
     expect(await listReelRows({ clientIds: [], orgId: "o1", userId: "u1" })).toEqual([]);

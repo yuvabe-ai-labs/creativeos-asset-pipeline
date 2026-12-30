@@ -15,11 +15,17 @@ export const REEL_STUCK_MS = 15 * 60 * 1000;
 export const REEL_STOPPED = "This reel stopped. Try again.";
 export const REEL_STATE_LABEL: Record<ReelStatus, string> =
   { writing: "Drawing the board", drawing: "Drawing the board", ready: "Check the board", failed: "Needs a fix" };
+/** A reel whose clip is made and is being finished (D728). */
+export const FINISH_STATE_LABEL = "Finishing the reel";
 export const CLIP_STATE_LABEL: Record<ClipStatus, string> = { making: "Making the clip", ready: "Clip made", failed: "Needs a fix" };
 
 /** A reel's state in the Reels list: its clip's once the board is ready and it has one, else its board's
  *  (a failed board's own error when it has one). */
-export function reelRowLabel(row: Pick<ReelRow, "status" | "clip" | "error">): string {
+export function reelRowLabel(row: Pick<ReelRow, "status" | "clip" | "error"> & { finish?: ReelRow["finish"] }): string {
+  // Its newest clip's finish, while that clip is ready (D728). A finished reel reads as the list
+  // always read a made clip, and a failed finish as any other fix: only "being finished" is new.
+  if (row.status === "ready" && row.clip === "ready" && row.finish === "working") return FINISH_STATE_LABEL;
+  if (row.status === "ready" && row.clip === "ready" && row.finish === "failed") return CLIP_STATE_LABEL.failed;
   if (row.status === "ready" && row.clip) return CLIP_STATE_LABEL[row.clip];
   if (row.status === "failed") return row.error ?? REEL_STATE_LABEL.failed;
   return REEL_STATE_LABEL[row.status];
