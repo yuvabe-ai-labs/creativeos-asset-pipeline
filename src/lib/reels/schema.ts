@@ -42,6 +42,10 @@ export type HeardWord = { text: string; start: number; end: number };
 /** `stopped`: the check found a fault before the file was made (D732). */
 export type FinishStatus = "working" | "done" | "failed" | "stopped";
 export type FinishStepKey = "listen" | "render";
+/** What the check stopped a reel for, before its file was made (D732). `text` is the line a person reads. */
+export type FinishFault = { key: "not-in-script" | "past-the-end"; text: string };
+/** What the check let through and says under the clip. */
+export type FinishNote = { key: "too-brief"; text: string };
 /** One line of the finish's work. `result` is null while that step runs. */
 export type FinishStep = { key: FinishStepKey; result: string | null };
 /** `url` is the finished file; null while it is made, and when nothing was laid over the clip.

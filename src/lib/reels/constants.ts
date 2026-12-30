@@ -92,5 +92,16 @@ export const FINISH_NO_VOICE = "This clip has no voice, so there are no captions
 export const FINISH_WIDE = "Captions and an end card are for upright clips for now.";
 export const FINISH_BUSY = "This reel is still being finished.";
 export const FINISH_DONE = "This reel is already finished.";
+/** The check (D732). A caption on screen for less than this is noted; seconds. */
+export const TOO_BRIEF_SECONDS = 0.35;
+/** A word may end this long after the clip (the speech service rounds) before it is a fault; seconds. */
+export const PAST_END_SECONDS = 0.05;
+/** How many words that are not in the script are named before the rest are counted. */
+export const FAULT_WORDS_SHOWN = 3;
+export const faultNotInScript = (word: string) => `A caption says "${word}", which is not in the script.`;
+export const faultMore = (count: number) => `and ${count} more`;
+export const FAULT_PAST_END = "A caption runs past the end of the clip.";
+export const noteTooBrief = (count: number) =>
+  count === 1 ? "One caption is on screen too briefly to read." : `${count} captions are on screen too briefly to read.`;
 /** A finish left working this long has stopped: two attempts of the task's 15 minutes, and a margin. */
 export const FINISH_STUCK_MS = 35 * 60 * 1000;
