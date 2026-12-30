@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  The page a reel is finished from (D723, D730): the made clip with captions laid over it.
+  HyperFrames opens it in Chrome on the worker and records it, frame by frame.
+
+  This is a template. Before a render, every __SECONDS__ is replaced with the clip's length
+  (src/lib/reels/finish/page.ts): HyperFrames reads durations from the markup, before any script runs.
+  Beside it at render time: assets/reel.mp4 (the clip) and assets/fonts/Gilroy-SemiBold.ttf.
+-->
+<html
+  lang="en"
+  data-resolution="portrait"
+  data-composition-variables='[
+    {"id":"words","type":"string","label":"The heard words and their times, as JSON: [{text,start,end}]","default":"[]"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="vendor/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Gilroy"; src: url("assets/fonts/Gilroy-SemiBold.ttf") format("truetype"); font-weight: 600; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+      #root { position: relative; width: 100%; height: 100%; font-family: "Gilroy", sans-serif; background: transparent; }
+      .clip { position: absolute; inset: 0; }
+      #footage { width: 100%; height: 100%; object-fit: cover; }
+
+      /* Captions stay inside the safe area: 60px from each side, their bottom edge 420px from the bottom. */
+      #caps { position: absolute; left: 60px; right: 60px; bottom: 420px; height: 420px; }
+      .line {
+        position: absolute; left: 0; right: 0; bottom: 0;
+        display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px 18px;
+        opacity: 0; visibility: hidden;
+      }
+      /* Readable on the brightest frame without dimming the picture: a dark edge drawn behind each
+         letter and a soft shadow, no scrim. A thin shadow alone was lost over a white product. */
+      .word {
+        display: inline-block; white-space: nowrap;
+        font: 600 72px/1.12 "Gilroy", sans-serif; color: #fff;
+        -webkit-text-stroke: 10px rgba(11, 15, 25, 0.8); paint-order: stroke fill;
+        text-shadow: 0 4px 16px rgba(11, 15, 25, 0.55);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__SECONDS__" data-width="1080" data-height="1920">
+      <video id="footage" class="clip" src="assets/reel.mp4" playsinline data-has-audio="true" data-start="0" data-duration="__SECONDS__" data-track-index="0"></video>
+      <div id="caps-layer" class="clip" data-start="0" data-duration="__SECONDS__" data-track-index="1"><div id="caps"></div></div>
+    </div>
+    <script type="module" src="page.mjs"></script>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+gsap.min.js in this folder is GSAP 3.15.0, copied unchanged from the npm package gsap@3.15.0
+(dist/gsap.min.js). Copyright 2026, GreenSock. All rights reserved.
+It is used under GreenSock's standard "no charge" license: https://gsap.com/standard-license
+It is kept here, not loaded from a CDN, so that finishing a reel never depends on another site (D730).
