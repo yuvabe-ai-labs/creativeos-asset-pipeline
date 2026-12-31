@@ -30,7 +30,7 @@ import { MakeItRow } from "../make-it-row";
 
 const failed = (over: Partial<ReelClip>): ReelClip => ({
   id: "run-1", status: "failed", error: "x", modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: null,
-  avatar: null, skipped: [], version: null, finish: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
+  avatar: null, skipped: [], version: null, finish: null, sent: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
 });
 const brand = (id: string, name: string, modelId: string): Avatar => ({
   id, name, front: { url: `https://x/${id}.png`, source: { kind: "generated", modelId }, width: null, height: null, sizeBytes: 1 }, archivedAt: null,

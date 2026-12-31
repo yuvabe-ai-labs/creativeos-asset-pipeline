@@ -114,7 +114,7 @@ describe("POST /api/clients/[id]/reels/[reelId]/draw", () => {
     expect((await post()).status).toBe(409);
   });
   it("refuses with 409 CLIP_BUSY while a clip of the reel is being made, before anything is changed or drawn", async () => {
-    const making = { id: "gen-1", finish: null, status: "making" as const, error: null, modelId: "m", shape: "9:16" as const, seconds: 18, videoUrl: null,
+    const making = { id: "gen-1", finish: null, sent: null, status: "making" as const, error: null, modelId: "m", shape: "9:16" as const, seconds: 18, videoUrl: null,
       avatar: null, skipped: [], version: null, createdAt: "2026-12-22T00:00:00Z" };
     m.getReelForRun.mockResolvedValue(found({ clips: [making] }));
     const res = await post({ shotId: U(2), note: "Pump into the palm" });

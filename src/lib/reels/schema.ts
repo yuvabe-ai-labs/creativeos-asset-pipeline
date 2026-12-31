@@ -62,12 +62,18 @@ export type ClipFinish = {
   status: FinishStatus; url: string | null; steps: FinishStep[]; error: string | null; noVoice: boolean;
   faults: FinishFault[]; notes: FinishNote[]; madeWith: FinishSettings | null;
 };
+/** What a clip's video model was sent, as kept with the clip when it was made (D735): never rebuilt
+ *  from the board. `pictures` are the addresses the model received, in order (a converted copy
+ *  included); `avatarAt` is where the avatar's picture sits among them, or null. */
+export type ClipSent = { prompt: string; pictures: string[]; avatarAt: number | null };
 /** `id` is the version's id when ready, the run's id when making or failed.
  *  `version` counts the reel's ready clips from 1, oldest first; null unless ready. */
 export type ReelClip = { id: string; status: ClipStatus; error: string | null; modelId: string; shape: ClipShape;
   seconds: number; videoUrl: string | null; avatar: ClipAvatar | null; skipped: string[]; version: number | null; createdAt: string;
   /** The finish of a ready clip; null when it has none (a wide clip, one made before finishing existed) and for a clip being made or failed. */
-  finish: ClipFinish | null };
+  finish: ClipFinish | null;
+  /** What it was sent; null when nothing was kept with it. */
+  sent: ClipSent | null };
 /** `credits` is what the reel has really been charged so far, after refunds. */
 export type Reel = { id: string; clientId: string; batchId: string; productId: string; productName: string;
   conceptName: string;
