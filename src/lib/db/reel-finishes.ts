@@ -22,9 +22,12 @@ const owned = (versionId: string, token: string) =>
   ({ version_id: versionId, run_token: token });
 
 /** Takes a clip to finish and returns the new run's token. A clip that already has a finish is taken
- *  over only when that finish failed or has not moved for FINISH_STUCK_MS. Its heard words are kept;
- *  what the last run found is cleared. Null when a live run holds it, or it is done. */
-export async function claimFinish(args: { orgId: string; reelId: string; versionId: string }): Promise<string | null> {
+ *  over only when that finish failed or has not moved for FINISH_STUCK_MS; with `redo` (Finish
+ *  again, D734), a done one too. Its heard words and its ranking are kept; what the last run found is
+ *  cleared, except with `redo`, where the finished file, what was found and what it was made with
+ *  stay on the row until the new run replaces them, so a run that fails can put the reel back as it
+ *  was (failFinishIfLive). Null when a live run holds it, or it is done and `redo` was not asked. */
+export async function claimFinish(args: { orgId: string; reelId: string; versionId: string }, opts: { redo?: boolean } = {}): Promise<string | null> {
   const supabase = createServerSupabase();
   const token = randomUUID();
   const { error } = await supabase.from(FINISHES).insert({ org_id: args.orgId, reel_id: args.reelId, version_id: args.versionId, run_token: token });
@@ -32,9 +35,9 @@ export async function claimFinish(args: { orgId: string; reelId: string; version
   if (error.code !== TAKEN) throw error;
   const stuckBefore = new Date(Date.now() - FINISH_STUCK_MS).toISOString();
   const { data, error: failed } = await supabase.from(FINISHES)
-    .update({ status: "working", steps: [], error: null, output: null, faults: [], notes: [], run_token: token, updated_at: stamp() })
+    .update({ status: "working", steps: [], error: null, ...(opts.redo ? {} : { output: null, faults: [], notes: [] }), run_token: token, updated_at: stamp() })
     .eq("version_id", args.versionId)
-    .or(`status.eq.failed,and(status.eq.working,updated_at.lt.${stuckBefore})`)
+    .or(`status.eq.failed,${opts.redo ? "status.eq.done," : ""}and(status.eq.working,updated_at.lt.${stuckBefore})`)
     .select("id");
   if (failed) throw failed;
   return (data ?? []).length > 0 ? token : null;
@@ -66,9 +69,18 @@ export const saveFinishStressed = (versionId: string, token: string, stressed: n
  *  the script does not; `notes`: what is only said under the clip. `madeWith`: the settings it was made with. */
 export const completeFinish = (versionId: string, token: string, output: string | null, found: { notes: FinishNote[]; faults: FinishFault[] }, madeWith: FinishSettings) =>
   patch(versionId, token, { status: "done", output, error: null, notes: found.notes, faults: found.faults, made_with: madeWith });
-/** Fails the finish this run still holds, and only while it is working: a done finish is never undone. */
-export const failFinishIfLive = (versionId: string, token: string, error: string) =>
-  patch(versionId, token, { status: "failed", error }, true);
+/** Fails the finish this run still holds, and only while it is working: a done finish is never undone.
+ *  That holds for a finished reel being made again too (D734): its earlier file is still on the row,
+ *  so it goes back to finished as it was, never to "could not be finished". */
+export async function failFinishIfLive(versionId: string, token: string, error: string): Promise<void> {
+  const { data, error: failed } = await createServerSupabase().from(FINISHES)
+    .update({ status: "done", error: null, updated_at: stamp() })
+    .eq("version_id", versionId).eq("run_token", token).eq("status", "working").not("output", "is", null)
+    .select("id");
+  if (failed) throw failed;
+  if ((data ?? []).length > 0) return;
+  await patch(versionId, token, { status: "failed", error }, true);
+}
 
 /** Every finish of these reels' clips, in one query. */
 export async function listReelFinishes(reelIds: string[]): Promise<ReelFinishListRow[]> {

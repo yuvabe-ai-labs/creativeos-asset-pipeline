@@ -1,9 +1,13 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import { reel, shot } from "@/lib/reels/__tests__/fixtures";
 import { HAPPY_WAN_MODEL_ID, HAPPY_WAN_PRIME_MODEL_ID, SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
 import type { VideoModels } from "@/lib/ai-models/model-lists";
 import type { ReelClip } from "@/lib/reels/schema";
-import { clipModelsFrom, reelsPollMs, REELS_POLL_MS, withShotOrder, withShotText } from "./reels";
+import { clipModelsFrom, reelKeys, reelsPollMs, REELS_POLL_MS, saveFinishSettingsOptions, withFinishSettings, withShotOrder, withShotText } from "./reels";
+
+const saveFinishSettings = vi.hoisted(() => vi.fn());
+vi.mock("@/services/reels.service", () => ({ reelsService: { saveFinishSettings } }));
 
 describe("reelsPollMs", () => {
   it("looks again only while a reel is being written or drawn", () => {
@@ -106,5 +110,43 @@ describe("withShotOrder", () => {
     expect(withShotOrder(page, "a", ["shot-1", "shot-1"])).toBe(page);
     expect(withShotOrder(page, "a", ["shot-1", "shot-9"])).toBe(page);
     expect(withShotOrder(page, "z", ["shot-1"])).toBe(page);
+  });
+});
+
+describe("a reel's caption style on the board (D734)", () => {
+  const A = reel({ id: "a", finishSettings: { captionStyle: "highlight" } });
+  const B = reel({ id: "b", finishSettings: { captionStyle: "highlight" } });
+  it("changes the one reel, and leaves the others as they are", () => {
+    const next = withFinishSettings([A, B], "b", { captionStyle: "slam" });
+    expect(next[1].finishSettings).toEqual({ captionStyle: "slam" });
+    expect(next[0]).toBe(A);
+  });
+  it("gives the same list back when nothing changes (rule 4)", () => {
+    const list = [A, B];
+    expect(withFinishSettings(list, "a", { captionStyle: "highlight" })).toBe(list);
+    expect(withFinishSettings(list, "nope", { captionStyle: "slam" })).toBe(list);
+  });
+
+  const key = reelKeys.batch("c1", "batch-1");
+  const press = (client: QueryClient) => new MutationObserver(client, saveFinishSettingsOptions(client, "c1", "batch-1")).mutate({ reelId: "b", settings: { captionStyle: "slam" } });
+  it("the tile shows at once, and the save names the reel and the style", async () => {
+    const client = new QueryClient();
+    client.setQueryData(key, [A, B]);
+    let seenWhileSaving: unknown;
+    saveFinishSettings.mockImplementation(async () => {
+      seenWhileSaving = client.getQueryData<typeof A[]>(key)?.[1].finishSettings;
+      return { settings: { captionStyle: "slam" } };
+    });
+    await press(client);
+    expect(saveFinishSettings).toHaveBeenCalledWith("c1", "b", { captionStyle: "slam" });
+    expect(seenWhileSaving).toEqual({ captionStyle: "slam" });
+    expect(client.getQueryData<typeof A[]>(key)?.[1].finishSettings).toEqual({ captionStyle: "slam" });
+  });
+  it("is put back when the save fails", async () => {
+    const client = new QueryClient();
+    client.setQueryData(key, [A, B]);
+    saveFinishSettings.mockRejectedValue(new Error("offline"));
+    await press(client).catch(() => undefined);
+    expect(client.getQueryData<typeof A[]>(key)?.[1].finishSettings).toEqual({ captionStyle: "highlight" });
   });
 });

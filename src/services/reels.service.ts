@@ -1,5 +1,5 @@
-import { FINISH_FAILED, type FinishAction } from "@/lib/reels/constants";
-import type { IdeaPick, MakeClipBody, Reel, ReelPerson, ReelRow, ShotTextKey } from "@/lib/reels/schema";
+import { FINISH_FAILED, FINISH_SETTINGS_FAILED, type FinishAction } from "@/lib/reels/constants";
+import type { FinishSettings, IdeaPick, MakeClipBody, Reel, ReelPerson, ReelRow, ShotTextKey } from "@/lib/reels/schema";
 import type { IdeasJobInput, IdeasStatus } from "@/lib/reels/ideas/types";
 import { readJson } from "./read-json";
 
@@ -80,7 +80,12 @@ export const reelsService = {
     return readJson(await post(`${base(clientId)}/${reelId}/clip`, body), "Could not make the clip. Try again.");
   },
 
-  /** A press under a reel's newest clip: Try again after a finish that failed. */
+  /** Keeps how a reel is finished (its caption style). Nothing is made: the file waits for Finish again. */
+  async saveFinishSettings(clientId: string, reelId: string, settings: FinishSettings): Promise<{ settings: FinishSettings }> {
+    return readJson(await fetch(`${base(clientId)}/${reelId}/finish/settings`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(settings) }), FINISH_SETTINGS_FAILED);
+  },
+
+  /** A press under a reel's newest clip: Try again after a finish that failed, or Finish again after its settings changed. */
   async finishAction(clientId: string, reelId: string, action: FinishAction): Promise<{ started: true }> {
     return readJson(await post(`${base(clientId)}/${reelId}/finish`, { action }), FINISH_FAILED);
   },

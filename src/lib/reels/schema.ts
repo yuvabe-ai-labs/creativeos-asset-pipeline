@@ -83,7 +83,10 @@ export type Reel = { id: string; clientId: string; batchId: string; productId: s
   /** The product's pictures as they were at Next. */
   pictures: string[];
   /** The reel's own picture of its person; null when it has none (nobody on screen, or not made yet). */
-  person: ReelPerson | null };
+  person: ReelPerson | null;
+  /** How the reel is finished: what a person last chose, or the default. The finished file may still
+   *  have an earlier look: each clip's finish says what it was made with. */
+  finishSettings: FinishSettings };
 /** A reel as a line of the Reels list. */
 export type ReelRow = { id: string; batchId: string; clientId: string; clientName: string; clientSlug: string;
   title: string; productName: string; conceptName: string; status: ReelStatus; error: string | null;

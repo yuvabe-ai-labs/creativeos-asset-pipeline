@@ -96,8 +96,12 @@ export const FINISH_STYLE_NONE = "Captions are off for this reel.";
 export const FINISH_WIDE = "Captions and an end card are for upright clips for now.";
 export const FINISH_BUSY = "This reel is still being finished.";
 export const FINISH_DONE = "This reel is already finished.";
-/** What a person can press under a reel's newest clip: Try again after a finish that failed. */
-export const FINISH_ACTIONS = ["retry"] as const;
+/** Finish again was pressed on a reel whose finished file already has the reel's settings. */
+export const FINISH_SAME = "This reel already has this look.";
+export const FINISH_SETTINGS_FAILED = "Could not save the caption style. Try again.";
+/** What a person can press under a reel's newest clip: Try again after a finish that failed, and
+ *  Finish again after its settings changed (D734). */
+export const FINISH_ACTIONS = ["retry", "again"] as const;
 export type FinishAction = (typeof FINISH_ACTIONS)[number];
 /** The check (D732). A caption on screen for less than this is noted; seconds. */
 export const TOO_BRIEF_SECONDS = 0.35;

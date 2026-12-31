@@ -2,26 +2,29 @@ import "server-only";
 import { tasks } from "@trigger.dev/sdk";
 import { claimFinish, failFinishIfLive } from "@/lib/db/reel-finishes";
 import { getReel } from "@/lib/db/reels";
-import { FINISH_FAILED, REEL_FINISH_TASK } from "../constants";
+import { FINISH_FAILED, REEL_FINISH_TASK, type FinishAction } from "../constants";
 import type { ClipShape } from "../schema";
 import type { FinishPayload } from "./run";
 
-// Starting a clip's finish (D724): by itself when the clip is made, and again on Try again after a
-// finish that failed. The clip is claimed
+// Starting a clip's finish (D724): by itself when the clip is made, again on Try again after a
+// finish that failed, and on Finish again after the reel's settings changed (D734). The clip is claimed
 // in one write before its task starts, so two starts at once make one finish. No start here
 // charges anything, and none listens again: the heard words stay on the finish.
 
 type Deps = { trigger?: typeof tasks.trigger };
 
 /** "wide": only an upright clip is finished, and nothing is written. "busy": a live run already holds this clip.
- *  Throws when the task could not be started; the finish it claimed is then failed, so Try again shows. */
+ *  `redo`: a finish that is done may be made again, and keeps its file until the new one is made.
+ *  Throws when the task could not be started; the finish it claimed is then failed, so Try again
+ *  shows, or put back to finished when it still has its earlier file. */
 export async function startReelFinish(
   args: { orgId: string; clientId: string; reelId: string; versionId: string; clipUrl: string; shape: ClipShape },
   deps: Deps = {},
+  opts: { redo?: boolean } = {},
 ): Promise<"started" | "wide" | "busy"> {
   if (args.shape !== "9:16") return "wide";
   const trigger = deps.trigger ?? tasks.trigger;
-  const token = await claimFinish({ orgId: args.orgId, reelId: args.reelId, versionId: args.versionId });
+  const token = await claimFinish({ orgId: args.orgId, reelId: args.reelId, versionId: args.versionId }, { redo: opts.redo === true });
   if (!token) return "busy";
   const payload: FinishPayload = { reelId: args.reelId, clientId: args.clientId, versionId: args.versionId, clipUrl: args.clipUrl, token };
   // REEL_FINISH_MACHINE: set on a Trigger.dev project to try another machine size without a deploy.
@@ -35,16 +38,25 @@ export async function startReelFinish(
   return "started";
 }
 
-export type FinishPress = "started" | "busy" | "wide" | "done" | "making" | "no-clip" | "missing";
+export type FinishPress = "started" | "busy" | "wide" | "done" | "same" | "making" | "no-clip" | "missing";
 
-/** Try again, under the reel's newest ready clip and only that one (older versions are read-only):
- *  any finish that is not done. */
-export async function startFinishOfNewest(args: { orgId: string; clientId: string; reelId: string }, deps: Deps = {}): Promise<FinishPress> {
+/** A press under the reel's newest ready clip, and only that one (older versions are read-only).
+ *  `retry`, Try again: any finish that is not done. `again`, Finish again: also a done one, unless
+ *  the finished file already has the reel's settings ("same"), or it is being finished ("busy").
+ *  The run reads the reel's settings itself when it starts, so the last saved style is the one made. */
+export async function startFinishOfNewest(args: { orgId: string; clientId: string; reelId: string }, action: FinishAction = "retry", deps: Deps = {}): Promise<FinishPress> {
   const reel = await getReel(args.clientId, args.reelId);
   if (!reel) return "missing";
   if (reel.clips.some((c) => c.status === "making")) return "making";
   const newest = [...reel.clips].reverse().find((c) => c.status === "ready" && c.videoUrl);
   if (!newest?.videoUrl) return "no-clip";
+  const clip = { ...args, versionId: newest.id, clipUrl: newest.videoUrl, shape: newest.shape };
+  if (action === "again") {
+    if (newest.finish?.status === "working") return "busy";
+    const made = newest.finish?.status === "done" ? newest.finish.madeWith : null;
+    if (made && made.captionStyle === reel.finishSettings.captionStyle) return "same";
+    return startReelFinish(clip, deps, { redo: true });
+  }
   if (newest.finish?.status === "done") return "done";
-  return startReelFinish({ ...args, versionId: newest.id, clipUrl: newest.videoUrl, shape: newest.shape }, deps);
+  return startReelFinish(clip, deps);
 }
