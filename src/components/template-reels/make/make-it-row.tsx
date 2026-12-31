@@ -9,12 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Avatar } from "@/lib/avatars/schema";
 import { SEEDANCE_NO_PHOTO } from "@/lib/reels/clip/models";
-import type { Reel } from "@/lib/reels/schema";
-import { useFinishAction } from "@/hooks/queries/reels";
+import type { CaptionStyle, Reel } from "@/lib/reels/schema";
+import { useFinishAction, useFinishPreview, useSaveFinishSettings } from "@/hooks/queries/reels";
 import { AvatarTile } from "./avatar-tile";
 import { ChoiceGroup } from "./choice-group";
 import { ClipFinishNote } from "./clip-finish-note";
 import { ClipPlayer } from "./clip-player";
+import { FinishPreview } from "./finish-preview";
+import { FinishSettings } from "./finish-settings";
 import { PictureChoices } from "./picture-choices";
 import { UploadPhotoTile } from "./upload-photo-tile";
 import { clipView } from "./use-clip-view";
@@ -31,7 +33,9 @@ const fieldLabel = "text-xs font-semibold text-muted-foreground";
  *    ways to set it (one of the brand's avatars; on the models that take a photo, also one of the
  *    product's pictures or an upload). A reel with nobody on screen has the product's pictures only.
  *  On the right (under them on a narrow screen), the clip itself: empty until one is made, then the
- *  video with its versions, the same player as the clips page; Make it sits under it.
+ *  video with its versions, the same player as the clips page; Make it sits under it. Once the newest
+ *  clip is finished, its caption style is chosen under the pictures (D734): the clip then plays with
+ *  the captions of the style pressed, and Finish again makes the finished reel in it.
  *  While the clip is made the section stays as it was sent, locked, and the button says so. */
 export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, making = false, locked: held = false }: {
   reel: Reel;
@@ -69,6 +73,18 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
   const asMade = current && viewed.asMade;
   const retry = useFinishAction(clientId, batchId);
   const shown = view.state === "ready" ? view.shown : null;
+  const { captions } = view;
+  const saveStyle = useSaveFinishSettings(clientId, batchId);
+  // The clip's words are read only once another style is tried, and once for each finished reel.
+  const trying = shown !== null && captions.offered && captions.changed;
+  const previewed = useFinishPreview(clientId, reel.id, shown?.id ?? "", view.finish?.url ?? "", trying);
+  const preview = trying && !asMade && previewed.data?.versionId === shown.id ? previewed.data : null;
+  const pickStyle = (captionStyle: CaptionStyle) => {
+    if (captionStyle === captions.chosen) return;
+    saveStyle.mutate({ reelId: reel.id, settings: { captionStyle } });
+    // The style pressed is what plays, not the clip as made.
+    setViewed({ under: newestId, id: current ? viewed.id : null, asMade: false });
+  };
 
   return (
     <div role="group" aria-label="Make this reel" className="flex flex-col gap-3 rounded-2xl bg-muted/50 p-4">
@@ -138,6 +154,12 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
           <ChoiceGroup title="Select product pictures">{productPictures}</ChoiceGroup>
         )}
       </div>
+      {shown && captions.offered && (
+        <FinishSettings
+          chosen={captions.chosen} onPick={pickStyle} disabled={!mayGenerate || locked || captions.busy}
+          error={saveStyle.error instanceof Error ? saveStyle.error.message : null}
+        />
+      )}
       </div>
 
       <ChoiceGroup title={shown ? `Clip · version ${shown.version}` : "Clip"} className="xl:sticky xl:top-4">
@@ -146,10 +168,12 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
           // Stepping to another version goes back to the finished reel.
           onView={(id) => setViewed({ under: newestId, id, asMade: false })}
           asMade={asMade}
+          preview={preview && <FinishPreview clipUrl={preview.clipUrl} words={preview.words} ranked={preview.ranked} style={captions.chosen} className="size-full" />}
           under={
             <ClipFinishNote
               view={view} asMade={asMade} onAsMade={(next) => setViewed({ under: newestId, id: current ? viewed.id : null, asMade: next })}
               mayGenerate={mayGenerate} retrying={retry.isPending} retryError={retry.error?.message ?? null} onRetry={() => retry.mutate({ reelId: reel.id, action: "retry" })}
+              onAgain={() => retry.mutate({ reelId: reel.id, action: "again" })}
             />
           }
         />
