@@ -56,7 +56,7 @@ export default defineConfig({
       ffmpeg(),
       puppeteer(),
       additionalPackages({ packages: ["hyperframes@0.9.65"] }),
-      additionalFiles({ files: ["./src/fonts/captions/**", "./src/fonts/gilroy/**", "./public/reel-finish/**"] }),
+      additionalFiles({ files: ["./src/fonts/captions/**", "./src/fonts/gilroy/**", "./src/fonts/clash-display/**", "./public/reel-finish/**"] }),
     ],
   },
   maxDuration: 1200,

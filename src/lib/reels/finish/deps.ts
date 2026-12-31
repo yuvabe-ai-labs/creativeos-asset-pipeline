@@ -16,7 +16,8 @@ import type { FinishDeps, FinishPayload } from "./run";
 
 /** Where trigger.config.ts copies the page and its font in the worker's image. */
 const PAGE_DIR = path.join("public", "reel-finish");
-const FONT_FILE = path.join("src", "fonts", "gilroy", "Gilroy-SemiBold.ttf");
+/** The page's two faces: Gilroy for every style, Clash Display for Slam and Editorial's stressed word. */
+const FONT_FILES = [path.join("src", "fonts", "gilroy", "Gilroy-SemiBold.ttf"), path.join("src", "fonts", "clash-display", "ClashDisplaySemibold.woff2")];
 
 export function finishDeps(payload: FinishPayload, log: FinishDeps["log"]): FinishDeps {
   return {
@@ -41,10 +42,10 @@ export function finishDeps(payload: FinishPayload, log: FinishDeps["log"]): Fini
     buildPage: async (dir, { clipFile, seconds, words }) => {
       await cp(path.join(process.cwd(), PAGE_DIR), dir, { recursive: true });
       await mkdir(path.join(dir, "assets", "fonts"), { recursive: true });
-      await cp(path.join(process.cwd(), FONT_FILE), path.join(dir, "assets", "fonts", "Gilroy-SemiBold.ttf"));
+      await Promise.all(FONT_FILES.map((file) => cp(path.join(process.cwd(), file), path.join(dir, "assets", "fonts", path.basename(file)))));
       await rename(clipFile, path.join(dir, "assets", "reel.mp4"));
       await writeFile(path.join(dir, "index.html"), pageHtml(await readFile(path.join(dir, "index.template.html"), "utf8"), seconds));
-      await writeFile(path.join(dir, "vars.json"), JSON.stringify(renderVars(words)));
+      await writeFile(path.join(dir, "vars.json"), JSON.stringify(renderVars(words, "highlight", [])));
     },
     render: renderPage,
     upload: async (file) =>

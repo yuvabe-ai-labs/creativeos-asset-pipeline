@@ -5,13 +5,16 @@
 
   This is a template. Before a render, every __SECONDS__ is replaced with the clip's length
   (src/lib/reels/finish/page.ts): HyperFrames reads durations from the markup, before any script runs.
-  Beside it at render time: assets/reel.mp4 (the clip) and assets/fonts/Gilroy-SemiBold.ttf.
+  Beside it at render time: assets/reel.mp4 (the clip), assets/fonts/Gilroy-SemiBold.ttf and
+  assets/fonts/ClashDisplaySemibold.woff2.
 -->
 <html
   lang="en"
   data-resolution="portrait"
   data-composition-variables='[
-    {"id":"words","type":"string","label":"The heard words and their times, as JSON: [{text,start,end}]","default":"[]"}
+    {"id":"words","type":"string","label":"The caption words and their times, as JSON: [{text,start,end}]","default":"[]"},
+    {"id":"style","type":"string","label":"Caption style: highlight | karaoke | slam | editorial","default":"highlight"},
+    {"id":"stressed","type":"string","label":"The indexes of the stressed words, as JSON: [2,7]","default":"[]"}
   ]'
 >
   <head>
@@ -20,6 +23,7 @@
     <script src="vendor/gsap.min.js"></script>
     <style>
       @font-face { font-family: "Gilroy"; src: url("assets/fonts/Gilroy-SemiBold.ttf") format("truetype"); font-weight: 600; }
+      @font-face { font-family: "Clash Display"; src: url("assets/fonts/ClashDisplaySemibold.woff2") format("woff2"); font-weight: 600; }
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
       #root { position: relative; width: 100%; height: 100%; font-family: "Gilroy", sans-serif; background: transparent; }
@@ -30,17 +34,47 @@
       #caps { position: absolute; left: 60px; right: 60px; bottom: 420px; height: 420px; }
       .line {
         position: absolute; left: 0; right: 0; bottom: 0;
-        display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px 18px;
+        display: flex; justify-content: center; align-items: flex-end;
         opacity: 0; visibility: hidden;
       }
+      .box { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px 18px; max-width: 100%; }
       /* Readable on the brightest frame without dimming the picture: a dark edge drawn behind each
-         letter and a soft shadow, no scrim. A thin shadow alone was lost over a white product. */
+         letter and a soft shadow, no scrim. A thin shadow alone was lost over a white product.
+         Every style below keeps that edge, or sits on a dark backing of its own. */
       .word {
-        display: inline-block; white-space: nowrap;
+        position: relative; z-index: 0; display: inline-block; white-space: nowrap;
         font: 600 72px/1.12 "Gilroy", sans-serif; color: #fff;
         -webkit-text-stroke: 10px rgba(11, 15, 25, 0.8); paint-order: stroke fill;
         text-shadow: 0 4px 16px rgba(11, 15, 25, 0.55);
       }
+      .word .bg { position: absolute; z-index: -1; opacity: 0; }
+
+      /* Highlight: upper case, the word being said on a brand-purple backing. */
+      #caps[data-style="highlight"] .box { gap: 14px 30px; }
+      #caps[data-style="highlight"] .word { text-transform: uppercase; letter-spacing: 0.01em; }
+      #caps[data-style="highlight"] .word .bg { inset: -4px -14px -6px; background: #5829c7; border-radius: 14px; }
+
+      /* Karaoke: the line on a dark rounded backing; words light up as they are said, the stressed one in yellow. */
+      #caps[data-style="karaoke"] .box { gap: 4px 16px; padding: 22px 40px; border-radius: 40px; background: rgba(11, 15, 25, 0.78); }
+      #caps[data-style="karaoke"] .word {
+        font-size: 56px; color: rgba(255, 255, 255, 0.5); -webkit-text-stroke: 0; text-shadow: none;
+      }
+
+      /* Slam: one word at a time, mid-frame, in the display face; the stressed word in yellow. */
+      #caps[data-style="slam"] { bottom: 860px; }
+      #caps[data-style="slam"] .word {
+        font: 600 150px/0.95 "Clash Display", "Gilroy", sans-serif; text-transform: uppercase; letter-spacing: -0.03em;
+        -webkit-text-stroke: 14px rgba(11, 15, 25, 0.8); text-shadow: 0 6px 30px rgba(11, 15, 25, 0.6);
+      }
+      #caps[data-style="slam"] .word.key { color: #ffca2d; }
+
+      /* Editorial: words appear as they are said; the stressed word larger, in the display face, underlined. */
+      #caps[data-style="editorial"] .box { gap: 4px 18px; align-items: baseline; }
+      #caps[data-style="editorial"] .word { font-size: 60px; -webkit-text-stroke: 8px rgba(11, 15, 25, 0.8); opacity: 0; }
+      #caps[data-style="editorial"] .word.key {
+        font: 600 96px/1 "Clash Display", "Gilroy", sans-serif; letter-spacing: -0.02em; -webkit-text-stroke: 12px rgba(11, 15, 25, 0.8);
+      }
+      #caps[data-style="editorial"] .word.key .bg { opacity: 1; left: 0; right: 0; bottom: -6px; height: 9px; background: #8b6be0; border-radius: 5px; box-shadow: 0 0 0 4px rgba(11, 15, 25, 0.8); }
     </style>
   </head>
   <body>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildLines, fitScale } from "../../../../../public/reel-finish/captions.mjs";
+import { STYLE_RULES } from "../../../../../public/reel-finish/styles.mjs";
 
 // The rules the finish page breaks and sizes caption lines by (D726: code decides). The page, the
 // worker's browser and this test all load the same file.
@@ -20,6 +21,13 @@ describe("where a caption line breaks", () => {
     expect(spans(buildLines([w("stubborn", 0, 0.4), w("pigmentation", 0.4, 0.9), w("used", 0.9, 1.1)], 20))).toEqual([[0, 1], [2, 2]]);
   });
   it("no words, no lines", () => expect(buildLines([], 20)).toEqual([]));
+  const six = [w("a", 0, 0.1), w("b", 0.1, 0.2), w("c", 0.2, 0.3), w("d", 0.3, 0.4), w("e", 0.4, 0.5), w("f", 0.5, 0.6)];
+  it("Slam's limits give one word a line", () => {
+    expect(spans(buildLines(six, 20, STYLE_RULES.slam))).toEqual([[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]);
+  });
+  it("Karaoke's limits give up to five words a line", () => {
+    expect(spans(buildLines(six, 20, STYLE_RULES.karaoke))).toEqual([[0, 4], [5, 5]]);
+  });
 });
 
 describe("how long a caption line stays", () => {
