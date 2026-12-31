@@ -10,15 +10,15 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-30-template-reels-finish-design.md` (§3 "Three choices", §4 "Captions", "Finishing again", "Everything set to None", "Who decides what"). Decisions: D723 to D733 in `docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md` §7. The mock is board 3b, "The finished reel", on canvas `PQ99yagfc2yvXFiLa3uWnX` (file `project/R2bCaptions.dc.html`): read it before any screen work.
 
-## Yours to answer, Cyril
+## Answered by Cyril, 31 December 2026
 
-These are product calls. Each has what I would do; nothing below is settled until you say so.
+The five product calls this part turns on. All settled; D734 records them.
 
-1. **Which style does a new reel start with,** until the app's own first pick exists (part 7)? I would start every reel on **Highlight**, which the spec calls the safe choice.
-2. **Which model ranks the words to stress?** I would use **Gemini 3.8 Flash**, the model that already writes the ideas and the script. The cost is small, is ours, and takes no credits from the brand.
-3. **A word still too wide at 55% of its size.** I would draw it at 55% and say so under the reel in one line. It needs a single word of about 40 letters, so it should almost never happen.
-4. **What board 3b shows in this part.** Only the Caption style tiles, the preview and Finish again. The Transitions and End card sections come with their own parts, and the line "The app picked Editorial for this story" comes with part 7.
-5. **A change of style is saved on the reel at once,** so a colleague opening the reel sees the same choice and the same "settings changed" line. Only the file waits for the press.
+1. **A new reel starts on Highlight,** until the app's own first pick exists (part 7).
+2. **Gemini 3.8 Flash ranks the words to stress.** The cost is ours and takes no credits from the brand.
+3. **A word still too wide at 55% of its size** is drawn at 55%, and a line under the reel says so.
+4. **Board 3b in this part** shows only the Caption style tiles, the preview and Finish again. Transitions and End card come with their own parts; "The app picked … for this story" comes with part 7.
+5. **The tile a person clicks is remembered on the reel at once** ("yes remember the tile"). It survives closing the page and a colleague sees it. Only the video file waits for Finish again.
 
 ## Global Constraints
 
@@ -90,7 +90,7 @@ Load the `database-schema` skill first. Columns, not a table: each is one value 
 
 - [ ] **Step 1: Failing tests.** `migration-0132.test.ts` pins: the three `add column if not exists` lines with their types and defaults, `notify pgrst, 'reload schema'`, and that no existing column is dropped or altered. In `src/lib/reels/finish/__tests__/rows.test.ts`: `readFinishSettings({})`, `readFinishSettings(null)`, `readFinishSettings({ captionStyle: "wavy" })` all equal `{ captionStyle: "highlight" }`; `readFinishSettings({ captionStyle: "slam" })` keeps it.
 - [ ] **Step 2:** Run `npx vitest run src/lib/reels/__tests__/migration-0132.test.ts src/lib/reels/finish/__tests__/rows.test.ts`. Expected: FAIL, file and function missing.
-- [ ] **Step 3:** Write the migration, the types, the constants and `readFinishSettings`. Update the schema map ("up to 0132"), the 0132 section of the deploy doc (apply first; verify: 16 columns on `reel_clip_finishes`, `finish_settings` on `template_reels`; rollback), and D734 (Decision / Why / Rejected / Refines D725, D726, D733 / Originated). D734 records Cyril's answers to "Yours to answer".
+- [ ] **Step 3:** Write the migration, the types, the constants and `readFinishSettings`. Update the schema map ("up to 0132"), the 0132 section of the deploy doc (apply first; verify: 16 columns on `reel_clip_finishes`, `finish_settings` on `template_reels`; rollback), and D734 (Decision / Why / Rejected / Refines D725, D726, D733 / Originated). D734 records the five answers under "Answered by Cyril".
 - [ ] **Step 4:** Run the two test files and `npx vitest run src/lib/db/schema-map.test.ts`. Expected: PASS. `npx tsc --noEmit`: only errors in fixtures that lack the new fields; add them.
 - [ ] **Step 5:** Commit `feat(reels): where a reel's caption style and a clip's stressed words are kept (0132, D734)`.
 
