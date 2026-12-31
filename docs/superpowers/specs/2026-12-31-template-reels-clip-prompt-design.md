@@ -36,8 +36,11 @@ Anyone who can open the board can open the prompt.
 
 - **As sent, never rebuilt.** The prompt and the pictures shown are the ones kept with that clip when
   it was made. The board may have changed since; the dialog does not follow it.
-- **The pictures are the ones the model received.** A product picture the app converted before
+- **The pictures are the ones handed to the video step.** A product picture the app converted before
   sending is shown as the converted copy, because that step is one place a picture can change.
+  Two limits, found in review (31 December 2026) and accepted for this piece: a picture a model
+  needs resized is resized after this point and that copy is not kept; and a browser turns a photo
+  by its orientation tag, so a photo that looks upright in the dialog can reach a model turned.
 - **Opening the board costs nothing more.** No extra request and no extra query when the board loads,
   however many reels and versions it holds.
 - **Nothing new is stored.** Every clip already keeps all of this.

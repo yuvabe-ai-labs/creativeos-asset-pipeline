@@ -364,7 +364,10 @@ describe("what a clip was sent, on the board (D735)", () => {
     expect(render(reel({ clips: [ready()] }))).toContain(">Prompt<");
   });
   it("a clip with nothing kept has none", () => {
-    expect(render(reel({ clips: [ready({ sent: null })] }))).not.toContain(">Prompt<");
+    const html = render(reel({ clips: [ready({ sent: null })] }));
+    expect(html).not.toContain(">Prompt<");
+    // Nothing is left where the button would be: the clip's column is as it was before.
+    expect(html).not.toContain('<div class="self-center"></div>');
   });
   it("a failed clip offers what it was sent beside why it failed, and the version on screen keeps its own", () => {
     const html = render(reel({ clips: [ready(), failed({ sent })] }));

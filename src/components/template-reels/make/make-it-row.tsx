@@ -178,7 +178,7 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
           asMade={asMade}
           // What the version on screen was sent (D735). The player keeps an earlier version on screen
           // when the newest clip failed, so this follows the player's clip, not this row's own `shown`.
-          tools={view.shown && <ClipPromptButton clip={view.shown} modelLabel={labelOf(view.shown.modelId)}>Prompt</ClipPromptButton>}
+          tools={view.shown?.sent && <ClipPromptButton clip={view.shown} modelLabel={labelOf(view.shown.modelId)}>Prompt</ClipPromptButton>}
           preview={preview && <FinishPreview clipUrl={preview.clipUrl} words={preview.words} ranked={preview.ranked} style={captions.chosen} className="size-full" />}
           under={
             <ClipFinishNote

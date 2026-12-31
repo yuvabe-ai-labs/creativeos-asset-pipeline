@@ -41,7 +41,9 @@ export function ClipPromptBody({ clip, modelLabel }: { clip: ReelClip & { sent: 
               const isAvatar = i === sent.avatarAt;
               return (
                 <li key={`${i}-${url}`} className="flex flex-col items-center gap-1">
-                  {/* The whole picture, never cropped: a picture sent upside down or on its side has to show as it went. */}
+                  {/* The whole picture, never cropped. A browser turns a photo by its own orientation tag,
+                      and a video model may not: a photo that looks upright here can still reach the model
+                      turned. The link opens the file itself, to check. */}
                   <a href={url} target="_blank" rel="noreferrer" className="block size-20 overflow-hidden rounded-lg border bg-muted">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={url} alt={isAvatar ? `Image ${i + 1}, the avatar` : `Image ${i + 1}`} loading="lazy" className="size-full object-contain" />

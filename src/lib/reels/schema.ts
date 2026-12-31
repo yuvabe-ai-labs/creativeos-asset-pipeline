@@ -63,8 +63,9 @@ export type ClipFinish = {
   faults: FinishFault[]; notes: FinishNote[]; madeWith: FinishSettings | null;
 };
 /** What a clip's video model was sent, as kept with the clip when it was made (D735): never rebuilt
- *  from the board. `pictures` are the addresses the model received, in order (a converted copy
- *  included); `avatarAt` is where the avatar's picture sits among them, or null. */
+ *  from the board. `pictures` are the addresses handed to the video step, in order (an avif's jpg
+ *  copy included). A model's own resizing after that (provider-images.ts) is not kept, and a photo's
+ *  orientation tag goes as it is. `avatarAt` is where the avatar's picture sits among them, or null. */
 export type ClipSent = { prompt: string; pictures: string[]; avatarAt: number | null };
 /** `id` is the version's id when ready, the run's id when making or failed.
  *  `version` counts the reel's ready clips from 1, oldest first; null unless ready. */
