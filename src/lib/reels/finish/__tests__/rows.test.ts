@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ReelFinishRow } from "@/lib/db/types";
 import { FINISH_FAILED } from "../../constants";
-import { toClipFinish } from "../rows";
+import { readFinishSettings, toClipFinish } from "../rows";
 
 const NOW = Date.parse("2026-12-30T10:00:00Z");
 const row = (over: Partial<ReelFinishRow> = {}): ReelFinishRow => ({
   id: "f1", org_id: "o1", reel_id: "r1", version_id: "v1", status: "working", steps: [], words: null, output: null, error: null,
-  faults: [], notes: [], trimmed: false,
+  faults: [], notes: [], trimmed: false, made_with: null, stressed: null,
   run_token: "t1", created_at: "2026-12-30T09:59:00Z", updated_at: "2026-12-30T09:59:00Z", ...over,
 });
 
@@ -50,4 +50,13 @@ describe("what the check left on a finish (D732)", () => {
   it("reads faults and notes loosely: a wrong shape becomes none", () => {
     expect(toClipFinish(row({ status: "done", faults: "x", notes: [{ key: "other", text: "y" }, { key: "too-brief" }] }), NOW)).toMatchObject({ faults: [], notes: [] });
   });
+});
+
+describe("a reel's finish settings, as kept on the reel (0132)", () => {
+  it("anything unknown becomes the default, Highlight", () => {
+    expect(readFinishSettings({})).toEqual({ captionStyle: "highlight" });
+    expect(readFinishSettings(null)).toEqual({ captionStyle: "highlight" });
+    expect(readFinishSettings({ captionStyle: "wavy" })).toEqual({ captionStyle: "highlight" });
+  });
+  it("a known style is kept", () => expect(readFinishSettings({ captionStyle: "slam" })).toEqual({ captionStyle: "slam" }));
 });

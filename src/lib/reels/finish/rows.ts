@@ -1,6 +1,6 @@
 import type { ReelFinishListRow, ReelFinishRow } from "@/lib/db/types";
-import { FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STUCK_MS } from "../constants";
-import type { ClipFinish, FinishFault, FinishNote, FinishStep, FinishStatus, HeardWord } from "../schema";
+import { CAPTION_STYLES, DEFAULT_CAPTION_STYLE, FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STUCK_MS } from "../constants";
+import type { CaptionStyle, ClipFinish, FinishFault, FinishNote, FinishSettings, FinishStep, FinishStatus, HeardWord } from "../schema";
 
 // A clip's finish as the board reads it (D730). Read loosely: a wrong shape becomes empty, never a crash.
 
@@ -22,6 +22,12 @@ function readFound<T extends { key: string; text: string }>(list: unknown, keys:
 /** What the check found (D732): faults are offered to be taken out, notes are only said. */
 export const readFinishFaults = (faults: unknown) => readFound<FinishFault>(faults, FAULT_KEYS);
 export const readFinishNotes = (notes: unknown) => readFound<FinishNote>(notes, NOTE_KEYS);
+
+const isStyle = (v: unknown): v is CaptionStyle => (CAPTION_STYLES as readonly unknown[]).includes(v);
+/** A reel's finish settings, or what a finish was made with (0132). Anything unknown becomes the default. */
+export function readFinishSettings(value: unknown): FinishSettings {
+  return { captionStyle: isObj(value) && isStyle(value.captionStyle) ? value.captionStyle : DEFAULT_CAPTION_STYLE };
+}
 
 /** The heard words kept on a finish. Null when the clip has not been listened to. */
 export function readHeardWords(words: unknown): HeardWord[] | null {

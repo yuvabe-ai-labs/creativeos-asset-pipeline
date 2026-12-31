@@ -41,6 +41,10 @@ export type HeardWord = { text: string; start: number; end: number };
 /** A clip's finish (D723): captions, and later transitions and an end card, laid over the made clip. */
 export type FinishStatus = "working" | "done" | "failed";
 export type FinishStepKey = "listen" | "check" | "render";
+/** How a reel's captions look (D734). "none": no captions, the clip plays as it was made. */
+export type CaptionStyle = "none" | "highlight" | "karaoke" | "slam" | "editorial";
+/** How a reel is finished: kept on the reel, and on each finish as what it was made with. */
+export type FinishSettings = { captionStyle: CaptionStyle };
 /** What the check found in a finished reel's captions, for a person to approve changing (D732).
  *  `text` is the line a person reads. */
 export type FinishFault = { key: "not-in-script"; text: string };

@@ -1,5 +1,5 @@
 import { templatePath } from "@/lib/products/constants";
-import type { ClipStatus, FinishStepKey, ReelRow, ReelStatus, ShotTextKey } from "./schema";
+import type { CaptionStyle, ClipStatus, FinishStepKey, ReelRow, ReelStatus, ShotTextKey } from "./schema";
 
 // Limits, screen words and paths of a reel from a template (spec 2026-12-22 §4).
 
@@ -116,5 +116,11 @@ export const noteTakenOut = (words: readonly string[]) =>
   `${namedWords(words)} ${words.length === 1 ? "was" : "were"} left out of the captions, because ${words.length === 1 ? "it is" : "they are"} not in the script.`;
 export const noteTooBrief = (count: number) =>
   count === 1 ? "One caption is on screen too briefly to read." : `${count} captions are on screen too briefly to read.`;
+/** The caption styles, in the order of their tiles (D734). */
+export const CAPTION_STYLES = ["none", "highlight", "karaoke", "slam", "editorial"] as const satisfies readonly CaptionStyle[];
+export const CAPTION_STYLE_LABEL: Record<CaptionStyle, string> =
+  { none: "None", highlight: "Highlight", karaoke: "Karaoke", slam: "Slam", editorial: "Editorial" };
+/** What a new reel starts on, until the app makes its own first pick. */
+export const DEFAULT_CAPTION_STYLE: CaptionStyle = "highlight";
 /** A finish left working this long has stopped: two attempts of the task's 15 minutes, and a margin. */
 export const FINISH_STUCK_MS = 35 * 60 * 1000;
