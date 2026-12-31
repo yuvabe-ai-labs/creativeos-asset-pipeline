@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { ReelFinishListRow, ReelFinishRow } from "@/lib/db/types";
 import { readClipRecord } from "@/lib/reels/clip/rows";
-import { FINISH_STUCK_MS } from "@/lib/reels/constants";
+import { FINISH_AGAIN_FAILED, FINISH_STUCK_MS } from "@/lib/reels/constants";
 import type { FinishFault, FinishNote, FinishSettings, FinishStep, HeardWord } from "@/lib/reels/schema";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -35,7 +35,7 @@ export async function claimFinish(args: { orgId: string; reelId: string; version
   if (error.code !== TAKEN) throw error;
   const stuckBefore = new Date(Date.now() - FINISH_STUCK_MS).toISOString();
   const { data, error: failed } = await supabase.from(FINISHES)
-    .update({ status: "working", steps: [], error: null, ...(opts.redo ? {} : { output: null, faults: [], notes: [] }), run_token: token, updated_at: stamp() })
+    .update({ status: "working", steps: [], error: null, ...(opts.redo ? {} : { output: null, faults: [], notes: [], made_with: null }), run_token: token, updated_at: stamp() })
     .eq("version_id", args.versionId)
     .or(`status.eq.failed,${opts.redo ? "status.eq.done," : ""}and(status.eq.working,updated_at.lt.${stuckBefore})`)
     .select("id");
@@ -70,12 +70,13 @@ export const saveFinishStressed = (versionId: string, token: string, stressed: n
 export const completeFinish = (versionId: string, token: string, output: string | null, found: { notes: FinishNote[]; faults: FinishFault[] }, madeWith: FinishSettings) =>
   patch(versionId, token, { status: "done", output, error: null, notes: found.notes, faults: found.faults, made_with: madeWith });
 /** Fails the finish this run still holds, and only while it is working: a done finish is never undone.
- *  That holds for a finished reel being made again too (D734): its earlier file is still on the row,
- *  so it goes back to finished as it was, never to "could not be finished". */
+ *  That holds for a finished reel being made again too (D734): what it had is still on the row (its
+ *  earlier file, or what it was made with when captions were off; only a redo claim keeps either), so it
+ *  goes back to finished as it was, never to "could not be finished", with a line that says so. */
 export async function failFinishIfLive(versionId: string, token: string, error: string): Promise<void> {
   const { data, error: failed } = await createServerSupabase().from(FINISHES)
-    .update({ status: "done", error: null, updated_at: stamp() })
-    .eq("version_id", versionId).eq("run_token", token).eq("status", "working").not("output", "is", null)
+    .update({ status: "done", error: FINISH_AGAIN_FAILED, updated_at: stamp() })
+    .eq("version_id", versionId).eq("run_token", token).eq("status", "working").or("output.not.is.null,made_with.not.is.null")
     .select("id");
   if (failed) throw failed;
   if ((data ?? []).length > 0) return;

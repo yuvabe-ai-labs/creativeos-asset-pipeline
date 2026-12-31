@@ -15,7 +15,7 @@ const note = "text-center text-[0.8125rem] text-muted-foreground";
  *  and what it only notes. Nothing is asked. After another caption style is chosen (D734) it says the
  *  finished reel still has the last look, with Finish again. Only the newest clip is ever finished again: an older
  *  version says nothing while working or failed, and offers no press. */
-export function ClipFinishNote({ view, asMade, onAsMade, mayGenerate, retrying, retryError, onRetry, onAgain }: {
+export function ClipFinishNote({ view, asMade, onAsMade, mayGenerate, retrying, retryError, onRetry, onAgain, againHeld = false }: {
   view: ClipView;
   /** The clip as made is playing, not the finished reel. */
   asMade: boolean;
@@ -28,6 +28,8 @@ export function ClipFinishNote({ view, asMade, onAsMade, mayGenerate, retrying, 
   onRetry: () => void;
   /** Finish again, where the reel's settings can be changed (the board). */
   onAgain?: () => void;
+  /** The style pressed is still being saved: Finish again waits for it. */
+  againHeld?: boolean;
 }) {
   const { shown, finish, isNewest } = view;
   if (!shown) return null;
@@ -38,8 +40,9 @@ export function ClipFinishNote({ view, asMade, onAsMade, mayGenerate, retrying, 
     const again = changed && (
       <div className="flex flex-col gap-2">
         <p className="text-[0.8125rem] text-foreground">You changed the settings. The finished reel still has the last look.</p>
-        {retryError && <p role="alert" className="text-sm font-medium text-destructive-text">{retryError}</p>}
-        <GatedButton allowed={mayGenerate} className="w-full" triggerClassName="block" disabled={retrying} onClick={onAgain}>
+        {/* Why the press did not start, or that the last Finish again could not be made. */}
+        {(retryError ?? finish.error) && <p role="alert" className="text-sm font-medium text-destructive-text">{retryError ?? finish.error}</p>}
+        <GatedButton allowed={mayGenerate} className="w-full" triggerClassName="block" disabled={retrying || againHeld} onClick={onAgain}>
           {retrying && <Loader2 className="animate-spin" strokeWidth={1.5} aria-hidden />}
           Finish again
         </GatedButton>

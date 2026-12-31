@@ -41,9 +41,12 @@ export function readHeardWords(words: unknown): HeardWord[] | null {
     isObj(w) && typeof w.text === "string" && typeof w.start === "number" && typeof w.end === "number" ? [{ text: w.text, start: w.start, end: w.end }] : []);
 }
 
-/** A finish left working past FINISH_STUCK_MS has stopped without a word: it reads as failed, so Try again shows. */
-export function finishStatusNow(row: Pick<ReelFinishRow, "status" | "updated_at">, now: number): FinishStatus {
-  return row.status === "working" && now - Date.parse(row.updated_at) > FINISH_STUCK_MS ? "failed" : row.status;
+/** A finish left working past FINISH_STUCK_MS has stopped without a word: it reads as failed, so Try again shows.
+ *  Unless it was a finished reel being made again (D734): what it had is still on the row (its file, or
+ *  what it was made with when captions were off), so it reads as finished, as it was. */
+export function finishStatusNow(row: Pick<ReelFinishRow, "status" | "updated_at"> & Partial<Pick<ReelFinishRow, "output" | "made_with">>, now: number): FinishStatus {
+  if (row.status !== "working" || now - Date.parse(row.updated_at) <= FINISH_STUCK_MS) return row.status;
+  return row.output != null || row.made_with != null ? "done" : "failed";
 }
 
 export function toClipFinish(row: ReelFinishListRow | undefined, now: number): ClipFinish | null {
@@ -54,7 +57,8 @@ export function toClipFinish(row: ReelFinishListRow | undefined, now: number): C
     status,
     url: status === "done" ? row.output : null,
     steps: readFinishSteps(row.steps),
-    error: status === "failed" ? row.error ?? FINISH_FAILED : null,
+    // On a finished reel: the line a Finish again that could not be made leaves (FINISH_AGAIN_FAILED).
+    error: status === "failed" ? row.error ?? FINISH_FAILED : status === "done" && row.status === "done" ? row.error : null,
     // Done with no file: no voice was heard, unless the reel was finished with captions off.
     noVoice: status === "done" && row.output === null && madeWith?.captionStyle !== "none",
     faults: status === "done" ? readFinishFaults(row.faults) : [],

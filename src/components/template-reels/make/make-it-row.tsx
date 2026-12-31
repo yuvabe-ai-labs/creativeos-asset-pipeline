@@ -75,19 +75,23 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
   const shown = view.state === "ready" ? view.shown : null;
   const { captions } = view;
   const saveStyle = useSaveFinishSettings(clientId, batchId);
-  // The clip's words are read only once another style is tried, and once for each finished reel.
+  // The clip's words are read only once another style is tried and this row is used (a board of
+  // many reels reads nothing for them when it opens, rule 1), and once for each finished reel.
+  const [used, setUsed] = useState(false);
+  const markUsed = () => { if (!used) setUsed(true); };
   const trying = shown !== null && captions.offered && captions.changed;
-  const previewed = useFinishPreview(clientId, reel.id, shown?.id ?? "", view.finish?.url ?? "", trying);
+  const previewed = useFinishPreview(clientId, reel.id, shown?.id ?? "", view.finish?.url ?? "", trying && used);
   const preview = trying && !asMade && previewed.data?.versionId === shown.id ? previewed.data : null;
   const pickStyle = (captionStyle: CaptionStyle) => {
     if (captionStyle === captions.chosen) return;
+    markUsed();
     saveStyle.mutate({ reelId: reel.id, settings: { captionStyle } });
     // The style pressed is what plays, not the clip as made.
     setViewed({ under: newestId, id: current ? viewed.id : null, asMade: false });
   };
 
   return (
-    <div role="group" aria-label="Make this reel" className="flex flex-col gap-3 rounded-2xl bg-muted/50 p-4">
+    <div role="group" aria-label="Make this reel" onPointerEnter={markUsed} onFocus={markUsed} className="flex flex-col gap-3 rounded-2xl bg-muted/50 p-4">
       <h3 className="font-display text-base font-semibold text-foreground">Make it</h3>
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="flex min-w-0 flex-col gap-3">
@@ -157,7 +161,7 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
       {shown && captions.offered && (
         <FinishSettings
           chosen={captions.chosen} onPick={pickStyle} disabled={!mayGenerate || locked || captions.busy}
-          error={saveStyle.error instanceof Error ? saveStyle.error.message : null}
+          error={saveStyle.error instanceof Error ? saveStyle.error.message : trying && previewed.error instanceof Error ? previewed.error.message : null}
         />
       )}
       </div>
@@ -173,7 +177,7 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
             <ClipFinishNote
               view={view} asMade={asMade} onAsMade={(next) => setViewed({ under: newestId, id: current ? viewed.id : null, asMade: next })}
               mayGenerate={mayGenerate} retrying={retry.isPending} retryError={retry.error?.message ?? null} onRetry={() => retry.mutate({ reelId: reel.id, action: "retry" })}
-              onAgain={() => retry.mutate({ reelId: reel.id, action: "again" })}
+              onAgain={() => retry.mutate({ reelId: reel.id, action: "again" })} againHeld={saveStyle.isPending}
             />
           }
         />

@@ -97,6 +97,10 @@ export const FINISH_WIDE = "Captions and an end card are for upright clips for n
 export const FINISH_BUSY = "This reel is still being finished.";
 export const FINISH_DONE = "This reel is already finished.";
 /** Finish again was pressed on a reel whose finished file already has the reel's settings. */
+/** A finished reel that could not be made again: it is put back as it was, and this is said above Finish again. */
+export const FINISH_AGAIN_FAILED = "This reel could not be finished again. It still has the last look.";
+/** The first line while a finished reel is made again: the clip is not listened to twice. */
+export const FINISH_AGAIN_STARTING = "Finishing the reel again…";
 export const FINISH_SAME = "This reel already has this look.";
 export const FINISH_PREVIEW_FAILED = "Could not load the preview. Try again.";
 export const FINISH_SETTINGS_FAILED = "Could not save the caption style. Try again.";

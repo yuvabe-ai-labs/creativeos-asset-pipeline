@@ -17,4 +17,5 @@ describe("the preview of a reel's captions", () => {
     expect(previewMessage({ clipUrl: "https://files/clip.mp4", words, ranked: [0], style: "slam" }))
       .toEqual({ type: "reel-finish", clipUrl: "https://files/clip.mp4", words, ranked: [0], style: "slam" });
   });
+
 });

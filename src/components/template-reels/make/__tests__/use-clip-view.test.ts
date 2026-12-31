@@ -111,4 +111,11 @@ describe("the caption style of a reel's newest clip (D734)", () => {
   it("a reel finished with captions off was made in None", () => {
     expect(of(fin({ url: null, madeWith: { captionStyle: "none" } }), {}, { captionStyle: "none" })).toMatchObject({ offered: true, made: "none", changed: false });
   });
+
+  it("a clip with no voice, or with every word left out, has nothing a style could change", () => {
+    expect(of(fin({ url: null, noVoice: true }))).toMatchObject({ offered: true, chosen: "slam", made: "highlight", changed: false });
+  });
+  it("a reel finished with captions off changes when a style is chosen", () => {
+    expect(of(fin({ url: null, madeWith: { captionStyle: "none" } }))).toMatchObject({ made: "none", changed: true });
+  });
 });

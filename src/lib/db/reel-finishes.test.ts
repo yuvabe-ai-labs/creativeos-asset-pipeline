@@ -62,7 +62,7 @@ describe("a clip's finish, in the database", () => {
     const token = await claimFinish(claim);
     expect(token).toMatch(/^[0-9a-f-]{36}$/);
     // What the last run found is cleared. The heard words are not in the update, so they are kept.
-    expect(takeover.arg("update")).toEqual({ status: "working", steps: [], error: null, output: null, faults: [], notes: [], run_token: token, updated_at: "2026-12-30T10:00:00.000Z" });
+    expect(takeover.arg("update")).toEqual({ status: "working", steps: [], error: null, output: null, faults: [], notes: [], made_with: null, run_token: token, updated_at: "2026-12-30T10:00:00.000Z" });
   });
   it("completing keeps what the check found and what it only notes", async () => {
     const write = chain({});
@@ -135,6 +135,12 @@ describe("a clip's finish, in the database", () => {
       expect(takeover.arg("update")).toEqual({ status: "working", steps: [], error: null, run_token: token, updated_at: "2026-12-30T10:00:00.000Z" });
       expect(takeover.arg("or")).toBe("status.eq.failed,status.eq.done,and(status.eq.working,updated_at.lt.2026-12-30T09:25:00.000Z)");
     });
+    it("without it, nothing of the last finish is kept: a run that then fails has no finished reel to go back to", async () => {
+      const takeover = chain({ data: [{ id: "f1" }] });
+      queue(chain({ error: TAKEN }), takeover);
+      await claimFinish(claim);
+      expect(takeover.arg("update")).toMatchObject({ output: null, made_with: null, faults: [], notes: [] });
+    });
     it("without it, a done finish is never taken", async () => {
       const takeover = chain({ data: [] });
       queue(chain({ error: TAKEN }), takeover);
@@ -146,11 +152,13 @@ describe("a clip's finish, in the database", () => {
       queue(restore);
       await failFinishIfLive("v1", "t1", "This reel could not be finished. Try again.");
       expect(mockFrom).toHaveBeenCalledTimes(1);
-      expect(restore.arg("update")).toEqual({ status: "done", error: null, updated_at: "2026-12-30T10:00:00.000Z" });
+      // It says so: the person pressed Finish again and the reel has the last look still.
+      expect(restore.arg("update")).toEqual({ status: "done", error: "This reel could not be finished again. It still has the last look.", updated_at: "2026-12-30T10:00:00.000Z" });
       expect(restore.calls).toContainEqual(["eq", "version_id", "v1"]);
       expect(restore.calls).toContainEqual(["eq", "run_token", "t1"]);
       expect(restore.calls).toContainEqual(["eq", "status", "working"]);
-      expect(restore.calls).toContainEqual(["not", "output", "is", null]);
+      // A file, or a reel finished with captions off (no file, but made with a style): both are a finished reel to go back to.
+      expect(restore.calls).toContainEqual(["or", "output.not.is.null,made_with.not.is.null"]);
     });
     it("with no file to go back to, it fails as before", async () => {
       const restore = chain({ data: [] });

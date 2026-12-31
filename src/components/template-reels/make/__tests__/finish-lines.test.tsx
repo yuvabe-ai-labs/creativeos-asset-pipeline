@@ -19,4 +19,8 @@ describe("FinishLines", () => {
   it("before the first step is written, says it is listening", () => {
     expect(finishLines(finish([]))).toEqual([{ text: "Listening to the clip…", state: "running" }]);
   });
+
+  it("a finished reel being made again never says it is listening: the clip is not listened to twice", () => {
+    expect(finishLines({ ...finish([]), madeWith: { captionStyle: "highlight" } })).toEqual([{ text: "Finishing the reel again…", state: "running" }]);
+  });
 });

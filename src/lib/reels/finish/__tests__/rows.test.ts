@@ -75,4 +75,21 @@ describe("what a finish was made with (D734)", () => {
     const WIDE = { key: "too-wide", text: "x" };
     expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4", notes: [WIDE] }), NOW)?.notes).toEqual([WIDE]);
   });
+
+  describe("a finished reel being made again (D734)", () => {
+    const STUCK = "2026-12-30T09:24:00Z";
+    it("stopped without a word while it still has its earlier file: it reads as finished with that file, never as failed", () => {
+      expect(toClipFinish(row({ updated_at: STUCK, output: "https://files/f.mp4", made_with: { captionStyle: "highlight" } }), NOW))
+        .toMatchObject({ status: "done", url: "https://files/f.mp4", error: null, madeWith: { captionStyle: "highlight" } });
+    });
+    it("stopped without a word after captions were off: it reads as finished with captions off", () => {
+      expect(toClipFinish(row({ updated_at: STUCK, made_with: { captionStyle: "none" } }), NOW)).toMatchObject({ status: "done", url: null, noVoice: false });
+    });
+    it("a first finish that stopped without a word has still failed", () => {
+      expect(toClipFinish(row({ updated_at: STUCK }), NOW)).toMatchObject({ status: "failed" });
+    });
+    it("a finished reel keeps the line that says it could not be finished again", () => {
+      expect(toClipFinish(row({ status: "done", output: "https://files/f.mp4", error: "again failed" }), NOW)).toMatchObject({ status: "done", error: "again failed" });
+    });
+  });
 });

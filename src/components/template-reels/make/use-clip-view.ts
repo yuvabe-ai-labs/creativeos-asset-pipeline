@@ -32,7 +32,7 @@ export type CaptionView = {
   chosen: CaptionStyle;
   /** The style the finished reel has; null while there is no finished reel to compare with. */
   made: CaptionStyle | null;
-  /** Another style was chosen since the reel was finished. */
+  /** Another style was chosen since the reel was finished, and it would change the reel. */
   changed: boolean;
 };
 
@@ -58,7 +58,8 @@ export function clipView(reel: Pick<Reel, "clips"> & Partial<Pick<Reel, "finishS
       offered: isNewest && shown?.shape !== "16:9" && finish !== null && hasListened(finish),
       busy: finish?.status === "working",
       chosen, made,
-      changed: made !== null && chosen !== made,
+      // A clip with no voice, or with every word left out, has no captions in any style.
+      changed: made !== null && chosen !== made && (finish?.url != null || made === "none"),
     },
     playUrl: (asMade) => (asMade ? null : finished) ?? shown?.videoUrl ?? null,
     state: newest?.status ?? "ready",

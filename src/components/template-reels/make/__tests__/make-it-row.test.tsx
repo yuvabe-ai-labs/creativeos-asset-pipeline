@@ -7,15 +7,15 @@ import { reel } from "@/lib/reels/__tests__/fixtures";
 import type { Reel, ReelClip } from "@/lib/reels/schema";
 
 vi.mock("@/hooks/queries/ai-models", () => ({ useAiCatalog: () => ({ isPending: false, data: undefined }) }));
-const h = vi.hoisted(() => ({ finishError: null as string | null, saveError: null as string | null, preview: null as unknown, previewArgs: [] as unknown[][] }));
+const h = vi.hoisted(() => ({ finishError: null as string | null, saveError: null as string | null, savePending: false, previewError: null as string | null, preview: null as unknown, previewArgs: [] as unknown[][] }));
 vi.mock("@/hooks/queries/reels", () => {
   const mutation = () => ({ mutate: vi.fn(), isPending: false });
   const limits = { min: 4, max: 20 };
   const shapes = ["9:16", "16:9"];
   return {
     useMakeClip: mutation, useCreateReelAvatar: mutation, useFinishAction: () => ({ mutate: vi.fn(), isPending: false, error: h.finishError ? new Error(h.finishError) : null }),
-    useSaveFinishSettings: () => ({ mutate: vi.fn(), isPending: false, error: h.saveError ? new Error(h.saveError) : null }),
-    useFinishPreview: (...args: unknown[]) => { h.previewArgs.push(args); return { data: args[4] ? h.preview : undefined }; }, useClipCredits: () => 90, useAvatarCredits: () => 6,
+    useSaveFinishSettings: () => ({ mutate: vi.fn(), isPending: h.savePending, error: h.saveError ? new Error(h.saveError) : null }),
+    useFinishPreview: (...args: unknown[]) => { h.previewArgs.push(args); return { data: args[4] ? h.preview : undefined, error: h.previewError ? new Error(h.previewError) : null }; }, useClipCredits: () => 90, useAvatarCredits: () => 6,
     useClipModels: () => [
       { id: "seedance:seedance-2-5", label: "Seedance 2.5", limits, shapes },
       { id: "alibaba:happy-wan", label: "HappyWan", limits, shapes },
@@ -242,7 +242,7 @@ describe("MakeItRow: the original concept", () => {
     const finishAgain = (markup: string) => buttons(markup).find((b) => text(b).includes("Finish again")) ?? "";
     const CHANGED = "You changed the settings. The finished reel still has the last look.";
     const PREVIEW = { versionId: "v1", clipUrl: "https://x/v1.mp4", words: [{ text: "Hi", start: 0, end: 0.3 }], ranked: [0] };
-    beforeEach(() => { h.finishError = null; h.saveError = null; h.preview = null; h.previewArgs = []; });
+    beforeEach(() => { h.finishError = null; h.saveError = null; h.savePending = false; h.previewError = null; h.preview = null; h.previewArgs = []; });
 
     it("five tiles in the board's order, under the heading, with the reel's style pressed", () => {
       const markup = render(styled("highlight"));
@@ -266,12 +266,33 @@ describe("MakeItRow: the original concept", () => {
       expect(finishAgain(markup)).not.toContain('disabled=""');
       expect(text(markup)).toContain("Watch the clip as it was made");
     });
-    it("another style chosen: the preview takes the player's place, on this clip, in the chosen style", () => {
+    it("a board opened on a reel whose style was changed reads nothing for the preview (rule 1): the finished reel plays until the row is used", () => {
       h.preview = PREVIEW;
       const markup = render(styled("slam"));
-      expect(markup).toContain('src="/reel-finish/index.template.html?preview=1"');
-      expect(markup).not.toMatch(/<video/);
-      expect(h.previewArgs.at(-1)).toEqual(["c1", reel().id, "v1", "https://x/v1-finished.mp4", true]);
+      expect(h.previewArgs.at(-1)).toEqual(["c1", reel().id, "v1", "https://x/v1-finished.mp4", false]);
+      expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1-finished\.mp4"/);
+      expect(markup).not.toContain("<iframe");
+    });
+    it("Finish again waits for the style pressed to be saved", () => {
+      h.savePending = true;
+      expect(finishAgain(render(styled("slam")))).toContain('disabled=""');
+    });
+    it("a Finish again that could not be made says so above the button", () => {
+      const AGAIN = "This reel could not be finished again. It still has the last look.";
+      const markup = render(styled("slam", fin({ error: AGAIN })));
+      expect(markup.slice(0, markup.indexOf("Finish again"))).toContain(AGAIN);
+      // Nothing is said once the style is put back: there is no button it belongs to.
+      expect(text(render(styled("highlight", fin({ error: AGAIN }))))).not.toContain(AGAIN);
+    });
+    it("a clip with no voice has no Finish again, whatever tile is pressed", () => {
+      const markup = render(styled("slam", fin({ url: null, noVoice: true })));
+      expect(tiles(markup)).toHaveLength(5);
+      expect(finishAgain(markup)).toBe("");
+      expect(text(markup)).not.toContain(CHANGED);
+    });
+    it("a preview that could not be read says so under the tiles", () => {
+      h.previewError = "Could not load the preview. Try again.";
+      expect(render(styled("slam"))).toMatch(/role="alert"[^>]*>Could not load the preview\. Try again\./);
     });
     it("until the preview's words are read, the finished reel goes on playing", () => {
       const markup = render(styled("slam"));

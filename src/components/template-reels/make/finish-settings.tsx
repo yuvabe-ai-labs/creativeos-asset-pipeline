@@ -11,7 +11,7 @@ export function FinishSettings({ chosen, onPick, disabled, error }: {
   chosen: CaptionStyle;
   onPick: (style: CaptionStyle) => void;
   disabled: boolean;
-  /** Why the style pressed was not saved. */
+  /** Why the style pressed was not saved, or its preview not read. */
   error: string | null;
 }) {
   return (
