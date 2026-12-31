@@ -9,7 +9,7 @@ const mockFinishes = vi.fn(async (_reelIds: string[]): Promise<unknown[]> => [])
 vi.mock("@/lib/db/reel-finishes", () => ({ listReelFinishes: (ids: string[]) => mockFinishes(ids) }));
 vi.mock("@/lib/db/profiles", () => ({ resolveDisplayNames: vi.fn(async () => new Map([["u1", "Priya"]])) }));
 
-import { ReelShotsChangedError, claimReel, countReelsOfIdeas, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveScript, insertReelShot, saveShotChanges, saveShotsChanges, saveShotText, setReelShots, setSketch, takeReel } from "./reels";
+import { ReelShotsChangedError, getReelFinishInfo, setReelFinishSettings, claimReel, countReelsOfIdeas, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveScript, insertReelShot, saveShotChanges, saveShotsChanges, saveShotText, setReelShots, setSketch, takeReel } from "./reels";
 
 type Call = [method: string, ...args: unknown[]];
 function chain(result: { data?: unknown; error?: unknown; count?: number }) {
@@ -357,5 +357,57 @@ describe("reel db access", () => {
     mockFrom.mockReset();
     expect(await saveShotsChanges("c1", "r1", [])).toBe("saved");
     expect(mockFrom).not.toHaveBeenCalled();
+  });
+
+  describe("a reel's finish settings (0132, D734)", () => {
+    it("saves a new style on this brand's reel, over what is kept", async () => {
+      const read = chain({ data: { finish_settings: { captionStyle: "highlight" } } });
+      const write = chain({ data: [{ id: "r1" }] });
+      queue(read, write);
+      expect(await setReelFinishSettings("c1", "r1", { captionStyle: "slam" })).toEqual({ captionStyle: "slam" });
+      expect(read.arg("select")).toBe("finish_settings");
+      for (const q of [read, write]) {
+        expect(q.calls).toContainEqual(["eq", "client_id", "c1"]);
+        expect(q.calls).toContainEqual(["eq", "id", "r1"]);
+        expect(q.calls).toContainEqual(["is", "removed_at", null]);
+      }
+      expect(write.arg("update")).toEqual({ finish_settings: { captionStyle: "slam" } });
+    });
+    it("writes nothing when the style is the one already kept (rule 4)", async () => {
+      queue(chain({ data: { finish_settings: { captionStyle: "slam" } } }));
+      expect(await setReelFinishSettings("c1", "r1", { captionStyle: "slam" })).toEqual({ captionStyle: "slam" });
+      expect(mockFrom).toHaveBeenCalledTimes(1);
+    });
+    it("a reel never given a style holds the default: choosing it writes nothing, choosing another writes", async () => {
+      queue(chain({ data: { finish_settings: {} } }));
+      await setReelFinishSettings("c1", "r1", { captionStyle: "highlight" });
+      expect(mockFrom).toHaveBeenCalledTimes(1);
+      const write = chain({ data: [{ id: "r1" }] });
+      queue(chain({ data: { finish_settings: {} } }), write);
+      await setReelFinishSettings("c1", "r1", { captionStyle: "none" });
+      expect(write.arg("update")).toEqual({ finish_settings: { captionStyle: "none" } });
+    });
+    it("another brand's reel, or one that is gone, is null and nothing is written", async () => {
+      queue(chain({ data: null }));
+      expect(await setReelFinishSettings("c2", "r1", { captionStyle: "slam" })).toBeNull();
+      expect(mockFrom).toHaveBeenCalledTimes(1);
+    });
+    it("a finish run reads the reel's style and its product's name in one query", async () => {
+      const read = chain({ data: { finish_settings: { captionStyle: "karaoke" }, product_name: "Cream" } });
+      queue(read);
+      expect(await getReelFinishInfo("r1")).toEqual({ settings: { captionStyle: "karaoke" }, productName: "Cream" });
+      expect(read.arg("select")).toBe("finish_settings, product_name");
+      expect(mockFrom).toHaveBeenCalledTimes(1);
+    });
+    it("the board reads a reel's style with the reel", async () => {
+      const read = chain({ data: row({ finish_settings: { captionStyle: "editorial" } }) });
+      queue(read, chain({ data: [] }), chain({ data: [] }), chain({ data: [] }));
+      const reel = await getReel("c1", "r1");
+      expect(read.arg("select")).toContain("finish_settings");
+      expect(reel?.finishSettings).toEqual({ captionStyle: "editorial" });
+      // A reel never given a style reads as the default.
+      queue(chain({ data: row() }), chain({ data: [] }), chain({ data: [] }), chain({ data: [] }));
+      expect((await getReel("c1", "r1"))?.finishSettings).toEqual({ captionStyle: "highlight" });
+    });
   });
 });

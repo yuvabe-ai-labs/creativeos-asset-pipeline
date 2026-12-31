@@ -1,6 +1,7 @@
 import { BEAT_LABELS, type BeatLabel, type OnScreen, type Sound } from "@/lib/templates/schema";
 import { REEL_STOPPED, SKETCH_TIMED_OUT } from "./constants";
 import { sketchPictures } from "./cost";
+import { readFinishSettings } from "./finish/rows";
 import { reelStatusNow, sketchStatusNow } from "./rules";
 import type { AngleAnswer, ReelClip, Reel, ReelPerson, ReelRow, ReelShot, ReelStatus, ShotText, SketchStatus } from "./schema";
 
@@ -9,7 +10,7 @@ import type { AngleAnswer, ReelClip, Reel, ReelPerson, ReelRow, ReelShot, ReelSt
 
 /** A reel as a line of a list: no pictures, no shots. */
 export const REEL_ROW_COLUMNS = "id, client_id, batch_id, product_id, product_name, concept_name, on_screen, sound, idea, status, error, created_by, created_at, updated_at";
-export const REEL_COLUMNS = `${REEL_ROW_COLUMNS}, org_id, pictures, concept_id`;
+export const REEL_COLUMNS = `${REEL_ROW_COLUMNS}, org_id, pictures, concept_id, finish_settings`;
 export const SHOT_COLUMNS = "id, reel_id, position, details, sketch_status, sketch_url, sketch_error, sketch_started_at";
 
 type Row = Record<string, unknown>;
@@ -63,7 +64,7 @@ export function toReel(row: Row, shots: Row[], credits: number, now: number, cli
     productName: str(row.product_name), conceptName: str(row.concept_name), conceptClipUrl, onScreen: row.on_screen as OnScreen, sound: row.sound as Sound,
     title: str(idea.title), angle: toAngle(idea.angle), place: str(idea.place), story: orNull(idea.story), premise: str(idea.premise),
     ...stateNow(row, now), credits, pictureCount: sketchPictures(Array.isArray(row.pictures) ? row.pictures.length : 0, person !== null),
-    clips, pictures: pictureUrls(row.pictures), person,
+    clips, pictures: pictureUrls(row.pictures), person, finishSettings: readFinishSettings(row.finish_settings),
     shots: shots.map((s) => toReelShot(s, now)).sort((a, b) => a.position - b.position),
   };
 }

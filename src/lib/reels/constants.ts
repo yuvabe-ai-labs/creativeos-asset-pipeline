@@ -1,5 +1,5 @@
 import { templatePath } from "@/lib/products/constants";
-import type { ClipStatus, FinishStepKey, ReelRow, ReelStatus, ShotTextKey } from "./schema";
+import type { CaptionStyle, ClipStatus, FinishStepKey, ReelRow, ReelStatus, ShotTextKey } from "./schema";
 
 // Limits, screen words and paths of a reel from a template (spec 2026-12-22 §4).
 
@@ -85,16 +85,28 @@ export const REEL_FINISH_TASK = "template-reel-finish";
 export const FINISH_STEP_LABEL: Record<FinishStepKey, { now: string; done: string }> = {
   listen: { now: "Listening to the clip…", done: "Listened to the clip" },
   check: { now: "Checking the captions against the script…", done: "Checked against the script" },
+  stress: { now: "Choosing words to stress…", done: "Words to stress chosen" },
   render: { now: "Making the finished reel…", done: "Finished reel made" },
 };
-export const FINISH_STEP_KEYS = ["listen", "check", "render"] as const satisfies readonly FinishStepKey[];
+export const FINISH_STEP_KEYS = ["listen", "check", "stress", "render"] as const satisfies readonly FinishStepKey[];
 export const FINISH_FAILED = "This reel could not be finished. Try again.";
 export const FINISH_NO_VOICE = "This clip has no voice, so there are no captions.";
+/** Said under a reel finished in the style None: the clip plays as it was made. */
+export const FINISH_STYLE_NONE = "Captions are off for this reel.";
 export const FINISH_WIDE = "Captions and an end card are for upright clips for now.";
 export const FINISH_BUSY = "This reel is still being finished.";
 export const FINISH_DONE = "This reel is already finished.";
-/** What a person can press under a reel's newest clip: Try again after a finish that failed. */
-export const FINISH_ACTIONS = ["retry"] as const;
+/** Finish again was pressed on a reel whose finished file already has the reel's settings. */
+/** A finished reel that could not be made again: it is put back as it was, and this is said above Finish again. */
+export const FINISH_AGAIN_FAILED = "This reel could not be finished again. It still has the last look.";
+/** The first line while a finished reel is made again: the clip is not listened to twice. */
+export const FINISH_AGAIN_STARTING = "Finishing the reel again…";
+export const FINISH_SAME = "This reel already has this look.";
+export const FINISH_PREVIEW_FAILED = "Could not load the preview. Try again.";
+export const FINISH_SETTINGS_FAILED = "Could not save the caption style. Try again.";
+/** What a person can press under a reel's newest clip: Try again after a finish that failed, and
+ *  Finish again after its settings changed (D734). */
+export const FINISH_ACTIONS = ["retry", "again"] as const;
 export type FinishAction = (typeof FINISH_ACTIONS)[number];
 /** The check (D732). A caption on screen for less than this is noted; seconds. */
 export const TOO_BRIEF_SECONDS = 0.35;
@@ -116,5 +128,16 @@ export const noteTakenOut = (words: readonly string[]) =>
   `${namedWords(words)} ${words.length === 1 ? "was" : "were"} left out of the captions, because ${words.length === 1 ? "it is" : "they are"} not in the script.`;
 export const noteTooBrief = (count: number) =>
   count === 1 ? "One caption is on screen too briefly to read." : `${count} captions are on screen too briefly to read.`;
+/** The stress step's result: how many words code picked from the ranking. */
+export const stressChosen = (count: number) => (count === 0 ? "None chosen" : `${count} chosen`);
+/** Said under the finished reel: a word still wider than the frame at the smallest size it may be drawn at. */
+export const noteTooWide = (words: readonly string[]) =>
+  `${namedWords(words)} ${words.length === 1 ? "is" : "are"} too long for the frame, so ${words.length === 1 ? "it is" : "they are"} drawn at the smallest caption size.`;
+/** The caption styles, in the order of their tiles (D734). */
+export const CAPTION_STYLES = ["none", "highlight", "karaoke", "slam", "editorial"] as const satisfies readonly CaptionStyle[];
+export const CAPTION_STYLE_LABEL: Record<CaptionStyle, string> =
+  { none: "None", highlight: "Highlight", karaoke: "Karaoke", slam: "Slam", editorial: "Editorial" };
+/** What a new reel starts on, until the app makes its own first pick. */
+export const DEFAULT_CAPTION_STYLE: CaptionStyle = "highlight";
 /** A finish left working this long has stopped: two attempts of the task's 15 minutes, and a margin. */
 export const FINISH_STUCK_MS = 35 * 60 * 1000;

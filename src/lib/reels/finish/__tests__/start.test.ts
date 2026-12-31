@@ -16,6 +16,8 @@ const args = { orgId: "o1", clientId: "c1", reelId: "r1", versionId: "v1", clipU
 const trigger = vi.fn(async () => ({ id: "run-1" }));
 const deps = { trigger: trigger as never };
 const clip = (over: Record<string, unknown> = {}) => ({ id: "v1", status: "ready", shape: "9:16", videoUrl: "https://files/clip.mp4", finish: null, ...over });
+const HIGHLIGHT = { captionStyle: "highlight" };
+const SLAM = { captionStyle: "slam" };
 
 beforeEach(() => { vi.clearAllMocks(); m.claimFinish.mockResolvedValue("t1"); delete process.env.REEL_FINISH_MACHINE; });
 
@@ -27,7 +29,7 @@ describe("starting a clip's finish", () => {
   });
   it("claims the clip and starts one task with the claim's token", async () => {
     expect(await startReelFinish(args, deps)).toBe("started");
-    expect(m.claimFinish).toHaveBeenCalledWith({ orgId: "o1", reelId: "r1", versionId: "v1" });
+    expect(m.claimFinish).toHaveBeenCalledWith({ orgId: "o1", reelId: "r1", versionId: "v1" }, { redo: false });
     expect(trigger).toHaveBeenCalledTimes(1);
     expect(trigger).toHaveBeenCalledWith(REEL_FINISH_TASK, { reelId: "r1", clientId: "c1", versionId: "v1", clipUrl: "https://files/clip.mp4", token: "t1" }, undefined);
   });
@@ -49,7 +51,7 @@ describe("starting a clip's finish", () => {
 });
 
 describe("Try again: finishing a reel's newest clip", () => {
-  const press = () => startFinishOfNewest({ orgId: "o1", clientId: "c1", reelId: "r1" }, deps);
+  const press = () => startFinishOfNewest({ orgId: "o1", clientId: "c1", reelId: "r1" }, "retry", deps);
   it("a reel that is gone or another brand's is missing", async () => {
     m.getReel.mockResolvedValue(null);
     expect(await press()).toBe("missing");
@@ -66,7 +68,7 @@ describe("Try again: finishing a reel's newest clip", () => {
   it("finishes the newest ready clip, never an older one", async () => {
     m.getReel.mockResolvedValue({ clips: [clip({ id: "v1" }), clip({ id: "v2", videoUrl: "https://files/clip2.mp4", finish: { status: "failed" } })] });
     expect(await press()).toBe("started");
-    expect(m.claimFinish).toHaveBeenCalledWith({ orgId: "o1", reelId: "r1", versionId: "v2" });
+    expect(m.claimFinish).toHaveBeenCalledWith({ orgId: "o1", reelId: "r1", versionId: "v2" }, { redo: false });
     expect(trigger).toHaveBeenCalledWith(REEL_FINISH_TASK, expect.objectContaining({ versionId: "v2", clipUrl: "https://files/clip2.mp4" }), undefined);
   });
   it("does not make a finished reel again", async () => {
@@ -77,5 +79,52 @@ describe("Try again: finishing a reel's newest clip", () => {
   it("says so for a wide clip", async () => {
     m.getReel.mockResolvedValue({ clips: [clip({ shape: "16:9" })] });
     expect(await press()).toBe("wide");
+  });
+});
+
+describe("Finish again: making a finished reel again in the reel's style (D734)", () => {
+  const again = () => startFinishOfNewest({ orgId: "o1", clientId: "c1", reelId: "r1" }, "again", deps);
+  const reel = (finish: unknown, finishSettings: unknown = SLAM, over: Record<string, unknown> = {}) => ({ finishSettings, clips: [clip({ finish, ...over })] });
+
+  it("a done finish made in another style is started again, keeping its file until the new one is made", async () => {
+    m.getReel.mockResolvedValue(reel({ status: "done", madeWith: HIGHLIGHT }));
+    expect(await again()).toBe("started");
+    expect(m.claimFinish).toHaveBeenCalledWith({ orgId: "o1", reelId: "r1", versionId: "v1" }, { redo: true });
+    expect(trigger).toHaveBeenCalledTimes(1);
+  });
+  it("a reel that already has this look is not made again", async () => {
+    m.getReel.mockResolvedValue(reel({ status: "done", madeWith: SLAM }));
+    expect(await again()).toBe("same");
+    expect(m.claimFinish).not.toHaveBeenCalled();
+    expect(trigger).not.toHaveBeenCalled();
+  });
+  it("waits while the reel is being finished", async () => {
+    m.getReel.mockResolvedValue(reel({ status: "working", madeWith: HIGHLIGHT }));
+    expect(await again()).toBe("busy");
+    expect(m.claimFinish).not.toHaveBeenCalled();
+  });
+  it("a finish made before caption styles (nothing kept of how) is started", async () => {
+    m.getReel.mockResolvedValue(reel({ status: "done", madeWith: null }, HIGHLIGHT));
+    expect(await again()).toBe("started");
+    expect(m.claimFinish).toHaveBeenCalledWith(expect.anything(), { redo: true });
+  });
+  it("two presses at once make one finish: the second finds the clip claimed", async () => {
+    m.getReel.mockResolvedValue(reel({ status: "done", madeWith: HIGHLIGHT }));
+    m.claimFinish.mockResolvedValueOnce("t1").mockResolvedValueOnce(null);
+    expect(await Promise.all([again(), again()])).toEqual(["started", "busy"]);
+    expect(trigger).toHaveBeenCalledTimes(1);
+  });
+  it("a finish that failed is started again too", async () => {
+    m.getReel.mockResolvedValue(reel({ status: "failed", madeWith: null }));
+    expect(await again()).toBe("started");
+  });
+  it("never while a clip is being made, never a wide clip, never a reel that is gone", async () => {
+    m.getReel.mockResolvedValue({ finishSettings: SLAM, clips: [clip({ finish: { status: "done", madeWith: HIGHLIGHT } }), { id: "g2", status: "making" }] });
+    expect(await again()).toBe("making");
+    m.getReel.mockResolvedValue(reel(null, SLAM, { shape: "16:9" }));
+    expect(await again()).toBe("wide");
+    m.getReel.mockResolvedValue(null);
+    expect(await again()).toBe("missing");
+    expect(m.claimFinish).not.toHaveBeenCalled();
   });
 });

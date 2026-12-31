@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ReelFinishRow } from "@/lib/db/types";
 import { FINISH_FAILED } from "../../constants";
-import { toClipFinish } from "../rows";
+import { readFinishSettings, toClipFinish } from "../rows";
 
 const NOW = Date.parse("2026-12-30T10:00:00Z");
 const row = (over: Partial<ReelFinishRow> = {}): ReelFinishRow => ({
   id: "f1", org_id: "o1", reel_id: "r1", version_id: "v1", status: "working", steps: [], words: null, output: null, error: null,
-  faults: [], notes: [], trimmed: false,
+  faults: [], notes: [], trimmed: false, made_with: null, stressed: null,
   run_token: "t1", created_at: "2026-12-30T09:59:00Z", updated_at: "2026-12-30T09:59:00Z", ...over,
 });
 
@@ -14,7 +14,7 @@ describe("a clip's finish, as the board reads it", () => {
   it("a clip with no row has no finish", () => expect(toClipFinish(undefined, NOW)).toBeNull());
   it("a finished clip gives its file", () => {
     expect(toClipFinish(row({ status: "done", output: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }] }), NOW))
-      .toEqual({ status: "done", url: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }], error: null, noVoice: false, faults: [], notes: [] });
+      .toEqual({ status: "done", url: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }], error: null, noVoice: false, faults: [], notes: [], madeWith: null });
   });
   it("done with no file is a clip with no voice", () => {
     expect(toClipFinish(row({ status: "done", output: null }), NOW)).toMatchObject({ status: "done", url: null, noVoice: true });
@@ -49,5 +49,47 @@ describe("what the check left on a finish (D732)", () => {
   });
   it("reads faults and notes loosely: a wrong shape becomes none", () => {
     expect(toClipFinish(row({ status: "done", faults: "x", notes: [{ key: "other", text: "y" }, { key: "too-brief" }] }), NOW)).toMatchObject({ faults: [], notes: [] });
+  });
+});
+
+describe("a reel's finish settings, as kept on the reel (0132)", () => {
+  it("anything unknown becomes the default, Highlight", () => {
+    expect(readFinishSettings({})).toEqual({ captionStyle: "highlight" });
+    expect(readFinishSettings(null)).toEqual({ captionStyle: "highlight" });
+    expect(readFinishSettings({ captionStyle: "wavy" })).toEqual({ captionStyle: "highlight" });
+  });
+  it("a known style is kept", () => expect(readFinishSettings({ captionStyle: "slam" })).toEqual({ captionStyle: "slam" }));
+});
+
+describe("what a finish was made with (D734)", () => {
+  it("a finish made before caption styles has none", () => {
+    expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4" }), NOW)?.madeWith).toBeNull();
+  });
+  it("a finish says the style it was made in", () => {
+    expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4", made_with: { captionStyle: "slam" } }), NOW)?.madeWith).toEqual({ captionStyle: "slam" });
+  });
+  it("done with no file in the style None is not a clip with no voice", () => {
+    expect(toClipFinish(row({ status: "done", output: null, made_with: { captionStyle: "none" } }), NOW)).toMatchObject({ url: null, noVoice: false, madeWith: { captionStyle: "none" } });
+  });
+  it("reads a too-wide note", () => {
+    const WIDE = { key: "too-wide", text: "x" };
+    expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4", notes: [WIDE] }), NOW)?.notes).toEqual([WIDE]);
+  });
+
+  describe("a finished reel being made again (D734)", () => {
+    const STUCK = "2026-12-30T09:24:00Z";
+    it("stopped without a word while it still has its earlier file: it reads as finished with that file, never as failed", () => {
+      expect(toClipFinish(row({ updated_at: STUCK, output: "https://files/f.mp4", made_with: { captionStyle: "highlight" } }), NOW))
+        .toMatchObject({ status: "done", url: "https://files/f.mp4", error: null, madeWith: { captionStyle: "highlight" } });
+    });
+    it("stopped without a word after captions were off: it reads as finished with captions off", () => {
+      expect(toClipFinish(row({ updated_at: STUCK, made_with: { captionStyle: "none" } }), NOW)).toMatchObject({ status: "done", url: null, noVoice: false });
+    });
+    it("a first finish that stopped without a word has still failed", () => {
+      expect(toClipFinish(row({ updated_at: STUCK }), NOW)).toMatchObject({ status: "failed" });
+    });
+    it("a finished reel keeps the line that says it could not be finished again", () => {
+      expect(toClipFinish(row({ status: "done", output: "https://files/f.mp4", error: "again failed" }), NOW)).toMatchObject({ status: "done", error: "again failed" });
+    });
   });
 });

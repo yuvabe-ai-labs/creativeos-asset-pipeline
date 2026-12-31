@@ -16,6 +16,8 @@ describe("the worker image for finishing a reel", () => {
   it("copies the page and its fonts", () => {
     expect(config).toContain("./public/reel-finish/**");
     expect(config).toContain("./src/fonts/gilroy/**");
+    // Slam and Editorial draw in Clash Display (D734).
+    expect(config).toContain("./src/fonts/clash-display/**");
   });
   it("keeps HyperFrames out of the app", () => expect({ ...pkg.dependencies, ...pkg.devDependencies }).not.toHaveProperty("hyperframes"));
 });

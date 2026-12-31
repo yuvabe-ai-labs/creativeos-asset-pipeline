@@ -1,17 +1,21 @@
 import path from "node:path";
 import type { ReelFinishRow } from "@/lib/db/types";
-import type { FinishFault, FinishNote, FinishStep, HeardWord } from "../schema";
-import { CHECK_CLEAN, CHECK_NO_SCRIPT, checkFound, noteTakenOut } from "../constants";
+import type { RecordFor } from "@/lib/generations/record-for";
+import { buildLines, chooseStressed, tooWide } from "../../../../public/reel-finish/captions.mjs";
+import { STYLE_RULES } from "../../../../public/reel-finish/styles.mjs";
+import type { CaptionStyle, FinishFault, FinishNote, FinishSettings, FinishStep, HeardWord } from "../schema";
+import { CHECK_CLEAN, CHECK_NO_SCRIPT, checkFound, noteTakenOut, noteTooWide, stressChosen } from "../constants";
 import { checkCaptions, namesOf } from "./check";
 import { FinalFinishFailure } from "./errors";
 import { fileFaults, type Measured } from "./render";
-import { readHeardWords } from "./rows";
-import { spellFromScript } from "./spell";
+import { readHeardWords, readStressed } from "./rows";
+import { captionWords } from "./words";
 
-// Finishing one clip (D723, D730, D732): listen, spell the words as the script does, leave out the
-// words the script does not have, lay the captions over the clip, check the file, keep it. Every
-// outside thing it touches comes in as a dep, so the order and the rules are tested without a
-// browser, a database or a speech service. The clip itself is never changed.
+// Finishing one clip (D723, D730, D732, D734): listen, spell the words as the script does, leave out
+// the words the script does not have, choose the words to stress, lay the captions over the clip in
+// the reel's own style, check the file, keep it. Every outside thing it touches comes in as a dep,
+// so the order and the rules are tested without a browser, a database, a speech service or a model.
+// The clip itself is never changed.
 
 export type FinishPayload = { reelId: string; clientId: string; versionId: string; clipUrl: string; token: string };
 
@@ -21,7 +25,14 @@ export type FinishDeps = {
   saveWords: (versionId: string, token: string, words: HeardWord[]) => Promise<void>;
   setSteps: (versionId: string, token: string, steps: FinishStep[]) => Promise<void>;
   /** `output` null: nothing was laid over the clip. `faults` is always empty now: what was found is left out. */
-  complete: (versionId: string, token: string, output: string | null, found: { notes: FinishNote[]; faults: FinishFault[] }) => Promise<void>;
+  complete: (versionId: string, token: string, output: string | null, found: { notes: FinishNote[]; faults: FinishFault[] }, madeWith: FinishSettings) => Promise<void>;
+  /** How the reel is finished now: read when the run starts, never from its payload. */
+  getSettings: (reelId: string) => Promise<FinishSettings>;
+  getProductName: (reelId: string) => Promise<string>;
+  /** Asks a model to rank the caption words to stress. Throws when the call fails. */
+  rank: (args: { words: HeardWord[]; lines: string[]; product: string; recordFor?: RecordFor }) => Promise<number[]>;
+  /** Keeps the ranking, so no later finish of this clip asks again. */
+  saveStressed: (versionId: string, token: string, stressed: number[]) => Promise<void>;
   /** The spoken lines of the script the clip was made from, in shot order; none for a clip kept without them. */
   getScript: (versionId: string) => Promise<string[]>;
   listen: (clipUrl: string) => Promise<HeardWord[]>;
@@ -29,7 +40,7 @@ export type FinishDeps = {
   download: (url: string, toFile: string) => Promise<void>;
   measure: (file: string) => Promise<Measured>;
   /** Puts the page, its font, the clip and its variables in `dir`, ready to record. */
-  buildPage: (dir: string, args: { clipFile: string; seconds: number; words: HeardWord[] }) => Promise<void>;
+  buildPage: (dir: string, args: { clipFile: string; seconds: number; words: HeardWord[]; style: Exclude<CaptionStyle, "none">; stressed: number[] }) => Promise<void>;
   render: (args: { dir: string; out: string }) => Promise<{ ok: boolean; seconds: number; tail: string }>;
   /** Stores the finished file and returns its address. */
   upload: (file: string) => Promise<string>;
@@ -56,12 +67,36 @@ async function keepWords(deps: FinishDeps, versionId: string, token: string, wor
 
 const heardLine = (count: number) => (count === 0 ? "No voice heard" : `${count} ${count === 1 ? "word" : "words"} heard`);
 
+/** The clip's ranking of words to stress: the one kept on the finish, or asked for now and kept.
+ *  A ranking that fails, or that cannot be kept, never fails the finish: it goes on, and a failed
+ *  ranking is not kept, so the next finish asks again. */
+async function rankedFor(payload: FinishPayload, deps: FinishDeps, row: ReelFinishRow, shown: HeardWord[], script: string[]): Promise<number[]> {
+  const kept = readStressed(row.stressed);
+  if (kept) return kept;
+  let ranked: number[];
+  try {
+    ranked = await deps.rank({ words: shown, lines: script, product: await deps.getProductName(payload.reelId), recordFor: { orgId: row.org_id, clientId: payload.clientId } });
+  } catch (e) {
+    deps.log("[reel-finish] the ranking of words to stress failed; finishing with none", { versionId: payload.versionId, error: e instanceof Error ? e.message : String(e) });
+    return [];
+  }
+  await deps.saveStressed(payload.versionId, payload.token, ranked).catch((e) =>
+    deps.log("[reel-finish] the ranking could not be kept; the next finish asks again", { versionId: payload.versionId, error: e instanceof Error ? e.message : String(e) }));
+  return ranked;
+}
+
 /** "replaced": a newer run holds this clip's finish, and this one did nothing. Throws when the
  *  finish could not be made; the caller decides whether it is tried again. */
 export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): Promise<"done" | "no-voice" | "replaced"> {
   const { versionId, token, clipUrl } = payload;
-  const row = await deps.getFinish(versionId, token);
+  const [row, settings] = await Promise.all([deps.getFinish(versionId, token), deps.getSettings(payload.reelId)]);
   if (!row) return "replaced";
+  const style = settings.captionStyle;
+  if (style === "none") {
+    // Captions off: the clip plays as it was made. Nothing is listened to, asked or made.
+    await deps.complete(versionId, token, null, { notes: [], faults: [] }, settings);
+    return "done";
+  }
 
   // Listening is paid for: words kept by an earlier attempt are used, never asked for again.
   let words = readHeardWords(row.words);
@@ -73,7 +108,7 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
   const listened: FinishStep = { key: "listen", result: heardLine(words.length) };
   if (words.length === 0) {
     await deps.setSteps(versionId, token, [listened]);
-    await deps.complete(versionId, token, null, { notes: [], faults: [] });
+    await deps.complete(versionId, token, null, { notes: [], faults: [] }, settings);
     return "no-voice";
   }
 
@@ -84,35 +119,43 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
     await deps.download(clipUrl, clipFile);
     const clip = await deps.measure(clipFile);
 
-    // A word timed after the clip's end can never be on screen.
-    const heard = words.filter((w) => w.start < clip.seconds);
-    // The script the clip was made from spells the names. A word it does not have at all (an
-    // ad-lib) is left out of the captions without asking, and said: while it works, and under the reel.
+    // The words as drawn: spelt as the script the clip was made from spells them, without the words
+    // it does not have. What was left out is said: while it works, and under the reel.
     const script = await deps.getScript(versionId);
-    const spelt = spellFromScript(heard, script);
-    const takenOut = namesOf(spelt.words, spelt.strangers);
-    const shown = spelt.words.filter((_, i) => !spelt.strangers.includes(i));
-    const checked: FinishStep = { key: "check", result: script.length === 0 ? CHECK_NO_SCRIPT : takenOut.length > 0 ? checkFound(takenOut) : CHECK_CLEAN };
-    const found = checkCaptions({ words: shown, clipSeconds: clip.seconds });
-    const notes: FinishNote[] = takenOut.length > 0 ? [...found.notes, { key: "taken-out", text: noteTakenOut(takenOut) }] : found.notes;
+    const { shown, leftOut } = captionWords(words, script, clip.seconds);
+    const rules = STYLE_RULES[style];
+    const checked: FinishStep = { key: "check", result: script.length === 0 ? CHECK_NO_SCRIPT : leftOut.length > 0 ? checkFound(leftOut) : CHECK_CLEAN };
+    // Slam shows one word at a time by design, so a brief line is not a fault of this clip.
+    const found = style === "slam" ? { notes: [] } : checkCaptions({ words: shown, clipSeconds: clip.seconds, limits: rules });
+    const notes: FinishNote[] = leftOut.length > 0 ? [...found.notes, { key: "taken-out", text: noteTakenOut(leftOut) }] : found.notes;
     if (shown.length === 0) {
       // Every word was left out: there is nothing to lay over the clip.
       await deps.setSteps(versionId, token, [listened, checked]);
-      await deps.complete(versionId, token, null, { notes, faults: [] });
+      await deps.complete(versionId, token, null, { notes, faults: [] }, settings);
       return "no-voice";
     }
-    await deps.setSteps(versionId, token, [listened, checked, { key: "render", result: null }]);
-    await deps.buildPage(dir, { clipFile, seconds: clip.seconds, words: shown });
+
+    // A model ranks, code picks (D726): one a line of this style, never a joining word, one in five.
+    await deps.setSteps(versionId, token, [listened, checked, { key: "stress", result: null }]);
+    const ranked = await rankedFor(payload, deps, row, shown, script);
+    const stressed = chooseStressed(ranked, buildLines(shown, clip.seconds, rules), shown);
+    const chosen: FinishStep = { key: "stress", result: stressChosen(stressed.length) };
+    // A word still wider than the frame at the smallest size is drawn there, and said.
+    const wide = shown.flatMap((w, i) => (tooWide(w.text, rules, stressed.includes(i)) ? [i] : []));
+    if (wide.length > 0) notes.push({ key: "too-wide", text: noteTooWide(namesOf(shown, wide)) });
+
+    await deps.setSteps(versionId, token, [listened, checked, chosen, { key: "render", result: null }]);
+    await deps.buildPage(dir, { clipFile, seconds: clip.seconds, words: shown, style, stressed });
     const out = path.join(dir, "finished.mp4");
     const render = await deps.render({ dir, out });
     if (!render.ok) throw new Error(`the render failed after ${render.seconds.toFixed(0)} s: ${render.tail.slice(-2000)}`);
     const made = await deps.measure(out);
     const wrong = fileFaults(made, clip.seconds);
     if (wrong.length > 0) throw new Error(`the finished file is wrong: ${wrong.join("; ")}`);
-    deps.log("[reel-finish] rendered", { versionId, renderSeconds: render.seconds, clipSeconds: clip.seconds, finishedSeconds: made.seconds, tail: render.tail.slice(-600) });
+    deps.log("[reel-finish] rendered", { versionId, style, renderSeconds: render.seconds, clipSeconds: clip.seconds, finishedSeconds: made.seconds, tail: render.tail.slice(-600) });
     const url = await deps.upload(out);
-    await deps.setSteps(versionId, token, [listened, checked, { key: "render", result: "Done" }]);
-    await deps.complete(versionId, token, url, { notes, faults: [] });
+    await deps.setSteps(versionId, token, [listened, checked, chosen, { key: "render", result: "Done" }]);
+    await deps.complete(versionId, token, url, { notes, faults: [] }, settings);
     return "done";
   } finally {
     await deps.cleanUp(dir).catch(() => {});

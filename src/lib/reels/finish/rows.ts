@@ -1,6 +1,6 @@
 import type { ReelFinishListRow, ReelFinishRow } from "@/lib/db/types";
-import { FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STUCK_MS } from "../constants";
-import type { ClipFinish, FinishFault, FinishNote, FinishStep, FinishStatus, HeardWord } from "../schema";
+import { CAPTION_STYLES, DEFAULT_CAPTION_STYLE, FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STUCK_MS } from "../constants";
+import type { CaptionStyle, ClipFinish, FinishFault, FinishNote, FinishSettings, FinishStep, FinishStatus, HeardWord } from "../schema";
 
 // A clip's finish as the board reads it (D730). Read loosely: a wrong shape becomes empty, never a crash.
 
@@ -14,7 +14,7 @@ export function readFinishSteps(steps: unknown): FinishStep[] {
 }
 
 const FAULT_KEYS: readonly unknown[] = ["not-in-script"] satisfies FinishFault["key"][];
-const NOTE_KEYS: readonly unknown[] = ["too-brief", "taken-out"] satisfies FinishNote["key"][];
+const NOTE_KEYS: readonly unknown[] = ["too-brief", "taken-out", "too-wide"] satisfies FinishNote["key"][];
 function readFound<T extends { key: string; text: string }>(list: unknown, keys: readonly unknown[]): T[] {
   if (!Array.isArray(list)) return [];
   return list.flatMap((f) => (isObj(f) && keys.includes(f.key) && typeof f.text === "string" ? [{ key: f.key, text: f.text } as T] : []));
@@ -23,6 +23,17 @@ function readFound<T extends { key: string; text: string }>(list: unknown, keys:
 export const readFinishFaults = (faults: unknown) => readFound<FinishFault>(faults, FAULT_KEYS);
 export const readFinishNotes = (notes: unknown) => readFound<FinishNote>(notes, NOTE_KEYS);
 
+const isStyle = (v: unknown): v is CaptionStyle => (CAPTION_STYLES as readonly unknown[]).includes(v);
+/** A reel's finish settings, or what a finish was made with (0132). Anything unknown becomes the default. */
+export function readFinishSettings(value: unknown): FinishSettings {
+  return { captionStyle: isObj(value) && isStyle(value.captionStyle) ? value.captionStyle : DEFAULT_CAPTION_STYLE };
+}
+
+/** A clip's kept ranking of words to stress, as word indexes. Null when it has not been ranked. */
+export function readStressed(value: unknown): number[] | null {
+  return Array.isArray(value) ? value.filter((i): i is number => Number.isInteger(i) && i >= 0) : null;
+}
+
 /** The heard words kept on a finish. Null when the clip has not been listened to. */
 export function readHeardWords(words: unknown): HeardWord[] | null {
   if (!Array.isArray(words)) return null;
@@ -30,21 +41,28 @@ export function readHeardWords(words: unknown): HeardWord[] | null {
     isObj(w) && typeof w.text === "string" && typeof w.start === "number" && typeof w.end === "number" ? [{ text: w.text, start: w.start, end: w.end }] : []);
 }
 
-/** A finish left working past FINISH_STUCK_MS has stopped without a word: it reads as failed, so Try again shows. */
-export function finishStatusNow(row: Pick<ReelFinishRow, "status" | "updated_at">, now: number): FinishStatus {
-  return row.status === "working" && now - Date.parse(row.updated_at) > FINISH_STUCK_MS ? "failed" : row.status;
+/** A finish left working past FINISH_STUCK_MS has stopped without a word: it reads as failed, so Try again shows.
+ *  Unless it was a finished reel being made again (D734): what it had is still on the row (its file, or
+ *  what it was made with when captions were off), so it reads as finished, as it was. */
+export function finishStatusNow(row: Pick<ReelFinishRow, "status" | "updated_at"> & Partial<Pick<ReelFinishRow, "output" | "made_with">>, now: number): FinishStatus {
+  if (row.status !== "working" || now - Date.parse(row.updated_at) <= FINISH_STUCK_MS) return row.status;
+  return row.output != null || row.made_with != null ? "done" : "failed";
 }
 
 export function toClipFinish(row: ReelFinishListRow | undefined, now: number): ClipFinish | null {
   if (!row) return null;
   const status = finishStatusNow(row, now);
+  const madeWith = row.made_with == null ? null : readFinishSettings(row.made_with);
   return {
     status,
     url: status === "done" ? row.output : null,
     steps: readFinishSteps(row.steps),
-    error: status === "failed" ? row.error ?? FINISH_FAILED : null,
-    noVoice: status === "done" && row.output === null,
+    // On a finished reel: the line a Finish again that could not be made leaves (FINISH_AGAIN_FAILED).
+    error: status === "failed" ? row.error ?? FINISH_FAILED : status === "done" && row.status === "done" ? row.error : null,
+    // Done with no file: no voice was heard, unless the reel was finished with captions off.
+    noVoice: status === "done" && row.output === null && madeWith?.captionStyle !== "none",
     faults: status === "done" ? readFinishFaults(row.faults) : [],
     notes: status === "done" ? readFinishNotes(row.notes) : [],
+    madeWith,
   };
 }

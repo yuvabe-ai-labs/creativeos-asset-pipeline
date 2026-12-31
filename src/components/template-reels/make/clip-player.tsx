@@ -12,7 +12,7 @@ import type { ClipView } from "./use-clip-view";
 /** A reel's clip on screen, the same on the clips page and on the board: the video with its
  *  versions to step through, a dark frame while it is made, a dashed one when there is none yet.
  *  It holds no state: its parent keeps the version viewed. */
-export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl = null, asMade = false, under, className }: {
+export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl = null, asMade = false, preview = null, under, className }: {
   view: ClipView;
   /** Steps to another version. */
   onView: (id: string | null) => void;
@@ -22,6 +22,8 @@ export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl =
   conceptClipUrl?: string | null;
   /** Plays the clip as it was made, not the finished reel. */
   asMade?: boolean;
+  /** Shown in place of the video: the clip with its captions in a style not yet made (D734). */
+  preview?: ReactNode;
   /** What is said about the clip's finish, straight under the video. */
   under?: ReactNode;
   className?: string;
@@ -39,7 +41,7 @@ export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl =
   return (
     <div className={cn("flex flex-col justify-center gap-2", className)}>
       <div className={cn("relative self-center overflow-hidden rounded-[10px]", wide ? "aspect-video w-full" : "aspect-[9/16] w-[190px]")}>
-        {video && src ? (
+        {video && preview ? preview : video && src ? (
           <video key={src} src={src} controls playsInline preload="metadata" aria-label={`Version ${video.version} of this clip`}
             className="size-full bg-foreground/90 object-contain" />
         ) : (

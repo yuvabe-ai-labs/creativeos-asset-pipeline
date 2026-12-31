@@ -1,5 +1,6 @@
 import { latestClip } from "@/lib/reels/rules";
-import type { ClipFinish, Reel, ReelClip } from "@/lib/reels/schema";
+import { DEFAULT_CAPTION_STYLE } from "@/lib/reels/constants";
+import type { CaptionStyle, ClipFinish, Reel, ReelClip } from "@/lib/reels/schema";
 
 // What a reel's card on the clips page shows (board 4a). Pure: the card holds no rules.
 
@@ -18,19 +19,48 @@ export type ClipView = {
   isNewest: boolean;
   /** What the video plays: the finished reel once there is one, unless the clip as made is asked for. */
   playUrl: (asMade: boolean) => string | null;
+  /** The caption style of the reel, against the one its finished reel was made in (D734). */
+  captions: CaptionView;
 };
 
+export type CaptionView = {
+  /** The tiles show: the newest clip, upright, and listened to at least once. */
+  offered: boolean;
+  /** The reel is being finished: no tile can be pressed. */
+  busy: boolean;
+  /** The style chosen on the reel. */
+  chosen: CaptionStyle;
+  /** The style the finished reel has; null while there is no finished reel to compare with. */
+  made: CaptionStyle | null;
+  /** Another style was chosen since the reel was finished, and it would change the reel. */
+  changed: boolean;
+};
+
+/** A finish has listened once it is done, was made in a style before, or its listening has a result. */
+const hasListened = (finish: ClipFinish) =>
+  finish.status === "done" || finish.madeWith !== null || finish.steps.some((s) => s.key === "listen" && s.result !== null);
+
 /** `viewedId` is the version stepped to, or null to follow the newest. */
-export function clipView(reel: Pick<Reel, "clips">, viewedId: string | null): ClipView {
+export function clipView(reel: Pick<Reel, "clips"> & Partial<Pick<Reel, "finishSettings">>, viewedId: string | null): ClipView {
   const ready = reel.clips.filter((c) => c.status === "ready");
   const newest = latestClip(reel.clips);
   const shown = (viewedId ? ready.find((c) => c.id === viewedId) : undefined) ?? ready[ready.length - 1] ?? null;
   const at = shown ? ready.indexOf(shown) : -1;
   const finish = shown?.finish ?? null;
   const finished = finish?.status === "done" ? finish.url : null;
+  const isNewest = at !== -1 && at === ready.length - 1;
+  const chosen = reel.finishSettings?.captionStyle ?? DEFAULT_CAPTION_STYLE;
+  // A reel finished before caption styles was made in the one look there was.
+  const made = finish?.status === "done" ? finish.madeWith?.captionStyle ?? DEFAULT_CAPTION_STYLE : null;
   return {
-    ready, shown, newest, finish,
-    isNewest: at !== -1 && at === ready.length - 1,
+    ready, shown, newest, finish, isNewest,
+    captions: {
+      offered: isNewest && shown?.shape !== "16:9" && finish !== null && hasListened(finish),
+      busy: finish?.status === "working",
+      chosen, made,
+      // A clip with no voice, or with every word left out, has no captions in any style.
+      changed: made !== null && chosen !== made && (finish?.url != null || made === "none"),
+    },
     playUrl: (asMade) => (asMade ? null : finished) ?? shown?.videoUrl ?? null,
     state: newest?.status ?? "ready",
     canStep: { earlier: at > 0, later: at !== -1 && at < ready.length - 1 },

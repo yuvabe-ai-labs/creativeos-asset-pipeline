@@ -11627,3 +11627,20 @@ The number-word and contraction lists are English only; a name heard more than a
 **Rejected.** Keeping the button (D732's call 3 and 4). Leaving the words out silently, with no line (a caption would differ from the voice with nothing to say why). **Known cost:** a brand name heard very differently from its spelling ("Naika" for "Nykaa") is left out of the captions with nobody asked; the line under the reel is the only signal. Loosen the likeness rule if it happens on a real reel.
 
 **Originated →** this entry; the plan it amends is [2026-12-30-template-reels-finish-part-2-the-check.md](../plans/2026-12-30-template-reels-finish-part-2-the-check.md).
+
+### D734 — Caption styles: four and None, one stressed word a line, kept on the reel *(recorded 2026-12-31; refines D725, D726, D733)*
+
+**Decision.** The third part of finishing a reel. Five calls, answered by Cyril on 31 December 2026.
+1. **A new reel starts on Highlight,** until the app's own first pick exists (D725, a later part). The other styles are Karaoke, Slam and Editorial, and None, which leaves the clip as it was made.
+2. **A model ranks the words to stress, code picks.** Gemini 3.8 Flash is given the caption words numbered and returns indexes, most important first. Code keeps at most one a line, never a small joining word, and at most one word in five (D726). The ranking is asked once per clip and kept beside the heard words; the cost is ours and takes no credits from the brand. A ranking that fails never fails a finish: the reel is finished with no stressed words and the next finish asks again.
+3. **A word still too wide at 55% of its size** is drawn at 55%, and a line under the reel says so.
+4. **The board shows only what this part builds:** the Caption style tiles, the preview and Finish again. Transitions and End card come with their own parts; "The app picked … for this story" comes with the first pick.
+5. **The tile a person clicks is remembered on the reel at once.** It survives closing the page and a colleague sees it. Only the video file waits for Finish again, which makes the finished reel again without making or listening to the clip again.
+
+The preview is the finish page itself, loaded in the board, so what a person sees and what the worker records come from the same code. A reel keeps its style in `template_reels.finish_settings`; each finish keeps what it was made with in `reel_clip_finishes.made_with` and the ranking in `stressed` (migration 0132). Columns, not a table: each is one value of one reel or one finish.
+
+**Why.** A style has to be seen on the reel's own clip before it is chosen, and choosing must not cost a new clip or a second listen (performance rule 12). Keeping the style on the reel, apart from the file, is what lets a tile press be instant and Finish again be one deliberate press.
+
+**Rejected.** A separate preview drawn in React (it would drift from the recorded file). Letting the model choose the stressed words outright (D726: a model ranks, code decides). Ranking again on every finish (paid and slow for the same clip). Making the file on every tile press (a render per click). A `reel_finish_settings` table (one value per reel). Failing a finish when the ranking fails.
+
+**Originated →** the plan [2026-12-31-template-reels-finish-part-3-caption-styles.md](../plans/2026-12-31-template-reels-finish-part-3-caption-styles.md); spec [2026-12-30-template-reels-finish-design.md](2026-12-30-template-reels-finish-design.md) §3 and §4.

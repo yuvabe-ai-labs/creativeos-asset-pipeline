@@ -1,14 +1,13 @@
-// Draws a reel's captions over its clip (D723). The rules are in captions.mjs; this file only puts
-// them on the page: one element per line, shown and hidden on the timeline HyperFrames plays.
-import { buildLines, fitScale } from "./captions.mjs";
+// Draws a reel's captions over its clip (D723, D734). The rules are in captions.mjs and styles.mjs;
+// this file only puts them on the page: one element per line, shown and hidden on the timeline
+// HyperFrames plays. Each style adds its own steps for the word being said.
+import { buildLines, chooseStressed, fitScale } from "./captions.mjs";
+import { startPreview } from "./preview.mjs";
+import { FALLBACK_STYLE, STYLE_RULES } from "./styles.mjs";
 
 /* global gsap */
 
-// In a render HyperFrames supplies the variables. Opened in a plain browser, ?words=<json> does.
-const given = window.__hyperframes ? window.__hyperframes.getVariables() : { words: new URLSearchParams(location.search).get("words") };
-const words = JSON.parse(given.words || "[]");
 const footage = document.getElementById("footage");
-const clipSeconds = parseFloat(footage.dataset.duration);
 const caps = document.getElementById("caps");
 
 // The design system's easing, cubic-bezier(0.22, 1, 0.36, 1): no springs.
@@ -30,43 +29,133 @@ const ease = bezier(0.22, 1, 0.36, 1);
 const easeIn = (x) => 1 - ease(1 - x);
 
 const FADE_IN = 0.12, FADE_OUT = 0.1;
-const tl = gsap.timeline({ paused: true });
+/** The lines on the page now, kept so their sizes can be worked out again once the fonts have loaded. */
+let drawn = [];
 
-const lines = buildLines(words, clipSeconds).map((line) => {
-  const el = document.createElement("div");
-  el.className = "line";
-  const wordEls = [];
-  for (let i = line.from; i <= line.to; i++) {
-    const w = document.createElement("span");
-    w.className = "word";
-    w.textContent = words[i].text;
-    el.appendChild(w);
-    wordEls.push(w);
+/** Slam shows one bare word: the comma or full stop after it is not drawn. */
+const shownText = (text, kind) => (kind === "slam" ? text.replace(/[.,!?;:]+$/, "") || text : text);
+
+function wordEl(text, stressed) {
+  const el = document.createElement("span");
+  el.className = stressed ? "word key" : "word";
+  const bg = document.createElement("span");
+  bg.className = "bg";
+  const tx = document.createElement("span");
+  tx.className = "tx";
+  tx.textContent = text;
+  el.append(bg, tx);
+  return { el, bg };
+}
+
+/** The steps a style adds for one word, at the moment it is said. */
+function sayWord(tl, kind, { el, bg }, word, nextStart, lineStart) {
+  if (kind === "highlight") {
+    // The backing sits behind the word being said, and leaves when the next word starts.
+    tl.set(bg, { opacity: 1 }, word.start);
+    tl.set(bg, { opacity: 0 }, Math.max(word.start, nextStart));
+  } else if (kind === "karaoke") {
+    // Dim until said; the stressed word lights up in yellow.
+    tl.set(el, { color: el.classList.contains("key") ? "#ffca2d" : "#ffffff" }, word.start);
+  } else if (kind === "editorial") {
+    tl.fromTo(el, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.28, ease }, Math.max(lineStart, word.start - 0.04));
   }
-  caps.appendChild(el);
-  tl.set(el, { visibility: "visible" }, line.start);
-  tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: FADE_IN, ease }, line.start);
-  tl.to(el, { opacity: 0, duration: FADE_OUT, ease: easeIn }, Math.max(line.start, line.end - FADE_OUT));
-  tl.set(el, { visibility: "hidden" }, line.end);
-  return { el, wordEls };
-});
+}
 
-// Sizes are not on the timeline, so they can be worked out again once the font has loaded.
+// How many rows the words take: a word that starts left of the one before it began a new row.
+const rowsOf = (wordEls) => wordEls.reduce((rows, w, i) => rows + (i > 0 && w.offsetLeft <= wordEls[i - 1].offsetLeft ? 1 : 0), 1);
+
+// Sizes are not on the timeline, so they can be worked out again once the fonts have loaded.
 function fitAll() {
-  lines.forEach(({ el, wordEls }) => {
+  drawn.forEach(({ box, wordEls }) => {
     wordEls.forEach((w) => { w.style.fontSize = ""; });
-    const base = parseFloat(getComputedStyle(wordEls[0]).fontSize);
+    const bases = wordEls.map((w) => parseFloat(getComputedStyle(w).fontSize));
+    const boxStyle = getComputedStyle(box);
+    // A backing's own padding takes room the words cannot use.
+    const pad = parseFloat(boxStyle.paddingLeft) + parseFloat(boxStyle.paddingRight);
     const widths = wordEls.map((w) => w.offsetWidth);
-    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
-    const rows = Math.round(el.offsetHeight / wordEls[0].offsetHeight);
-    const scale = fitScale({ widestWord: Math.max(...widths), rows, lineWidth: widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1) });
-    if (scale < 1) wordEls.forEach((w) => { w.style.fontSize = base * scale + "px"; });
+    const gap = parseFloat(boxStyle.columnGap) || 0;
+    const scale = fitScale({ widestWord: Math.max(...widths) + pad, rows: rowsOf(wordEls), lineWidth: widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1) + 2 * pad });
+    if (scale < 1) wordEls.forEach((w, i) => { w.style.fontSize = bases[i] * scale + "px"; });
   });
 }
-fitAll();
-document.fonts.load('600 72px "Gilroy"');
-document.fonts.ready.then(fitAll);
 
-window.__timelines = window.__timelines || {};
-window.__timelines["main"] = tl;
-tl.seek(0);
+/** Takes the captions off the page. */
+export function clear() {
+  caps.replaceChildren();
+  drawn = [];
+}
+
+/**
+ * Draws the captions and gives back their timeline. Drawing again replaces what was drawn.
+ * @param {{ words: Array<{ text: string, start: number, end: number }>, style: string, stressed?: number[], ranked?: number[], clipSeconds: number }} inputs
+ *   `stressed` holds the stressed words' indexes, as the worker chose them. The preview hands
+ *   `ranked` instead, and the same rule picks from it here, on this style's lines. A style this
+ *   page does not know is drawn as the fallback.
+ */
+export function draw({ words, style, stressed, ranked, clipSeconds }) {
+  const kind = STYLE_RULES[style] ? style : FALLBACK_STYLE;
+  const lines = buildLines(words, clipSeconds, STYLE_RULES[kind]);
+  const chosen = stressed ?? chooseStressed(ranked ?? [], lines, words);
+  // Highlight marks only the word being said; the other three mark the stressed word.
+  const marked = new Set(kind === "highlight" ? [] : chosen);
+  clear();
+  caps.dataset.style = kind;
+  const tl = gsap.timeline({ paused: true });
+
+  drawn = lines.map((line) => {
+    const el = document.createElement("div");
+    el.className = "line";
+    const box = document.createElement("div");
+    box.className = "box";
+    el.appendChild(box);
+    const parts = [];
+    for (let i = line.from; i <= line.to; i++) {
+      const part = wordEl(shownText(words[i].text, kind), marked.has(i));
+      box.appendChild(part.el);
+      parts.push(part);
+    }
+    caps.appendChild(el);
+
+    tl.set(el, { visibility: "visible" }, line.start);
+    if (kind === "slam") tl.fromTo(el, { opacity: 0, scale: 1.18 }, { opacity: 1, scale: 1, duration: 0.2, ease }, line.start);
+    else if (kind === "karaoke") tl.fromTo(el, { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.22, ease }, line.start);
+    else tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: FADE_IN, ease }, line.start);
+    parts.forEach((part, n) => {
+      const i = line.from + n;
+      sayWord(tl, kind, part, words[i], i < line.to ? words[i + 1].start : line.end, line.start);
+    });
+    tl.to(el, { opacity: 0, duration: FADE_OUT, ease: easeIn }, Math.max(line.start, line.end - FADE_OUT));
+    tl.set(el, { visibility: "hidden" }, line.end);
+    return { box, wordEls: parts.map((p) => p.el) };
+  });
+
+  fitAll();
+  window.__timelines = window.__timelines || {};
+  window.__timelines["main"] = tl;
+  tl.seek(0);
+  return tl;
+}
+
+function parseList(text) {
+  try {
+    const list = JSON.parse(text || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+// In a render HyperFrames supplies the variables. Opened in a plain browser, the address does:
+// ?words=<json>&style=slam&stressed=[2]. With ?preview=1 the page waits to be told (preview.mjs).
+const query = new URLSearchParams(location.search);
+if (query.has("preview") && !window.__hyperframes) {
+  // Inside the app, as the board's preview: the framing page supplies the clip and the words.
+  startPreview({ footage, draw, clear });
+} else {
+  const given = window.__hyperframes ? window.__hyperframes.getVariables() : { words: query.get("words"), style: query.get("style"), stressed: query.get("stressed") };
+  draw({ words: parseList(given.words), style: given.style || FALLBACK_STYLE, stressed: parseList(given.stressed), clipSeconds: parseFloat(footage.dataset.duration) });
+}
+
+document.fonts.load('600 72px "Gilroy"');
+document.fonts.load('600 150px "Clash Display"');
+document.fonts.ready.then(fitAll);

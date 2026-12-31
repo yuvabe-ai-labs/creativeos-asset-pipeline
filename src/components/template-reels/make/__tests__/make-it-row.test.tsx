@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HAPPY_WAN_MODEL_ID, SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
 import { SEEDANCE_FACE_MODEL_ID } from "@/lib/avatars/constants";
@@ -7,12 +7,15 @@ import { reel } from "@/lib/reels/__tests__/fixtures";
 import type { Reel, ReelClip } from "@/lib/reels/schema";
 
 vi.mock("@/hooks/queries/ai-models", () => ({ useAiCatalog: () => ({ isPending: false, data: undefined }) }));
+const h = vi.hoisted(() => ({ finishError: null as string | null, saveError: null as string | null, savePending: false, previewError: null as string | null, preview: null as unknown, previewArgs: [] as unknown[][] }));
 vi.mock("@/hooks/queries/reels", () => {
   const mutation = () => ({ mutate: vi.fn(), isPending: false });
   const limits = { min: 4, max: 20 };
   const shapes = ["9:16", "16:9"];
   return {
-    useMakeClip: mutation, useCreateReelAvatar: mutation, useFinishAction: () => ({ mutate: vi.fn(), isPending: false, error: null }), useClipCredits: () => 90, useAvatarCredits: () => 6,
+    useMakeClip: mutation, useCreateReelAvatar: mutation, useFinishAction: () => ({ mutate: vi.fn(), isPending: false, error: h.finishError ? new Error(h.finishError) : null }),
+    useSaveFinishSettings: () => ({ mutate: vi.fn(), isPending: h.savePending, error: h.saveError ? new Error(h.saveError) : null }),
+    useFinishPreview: (...args: unknown[]) => { h.previewArgs.push(args); return { data: args[4] ? h.preview : undefined, error: h.previewError ? new Error(h.previewError) : null }; }, useClipCredits: () => 90, useAvatarCredits: () => 6,
     useClipModels: () => [
       { id: "seedance:seedance-2-5", label: "Seedance 2.5", limits, shapes },
       { id: "alibaba:happy-wan", label: "HappyWan", limits, shapes },
@@ -33,8 +36,8 @@ const brand = (id: string, name: string, modelId: string): Avatar => ({
   id, name, front: { url: `https://x/${id}.png`, source: { kind: "generated", modelId }, width: null, height: null, sizeBytes: 1 }, archivedAt: null,
 } as unknown as Avatar);
 const avatars = [brand("a1", "Priya", SEEDANCE_FACE_MODEL_ID), brand("a2", "Anita", "openai:gpt-image-1")];
-const render = (r: Reel, list: Avatar[] = avatars) =>
-  renderToStaticMarkup(<TooltipProvider><MakeItRow reel={r} clientId="c1" batchId="b1" avatars={list} mayGenerate /></TooltipProvider>);
+const render = (r: Reel, list: Avatar[] = avatars, mayGenerate = true) =>
+  renderToStaticMarkup(<TooltipProvider><MakeItRow reel={r} clientId="c1" batchId="b1" avatars={list} mayGenerate={mayGenerate} /></TooltipProvider>);
 const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 const makeButton = (markup: string) => (markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => text(b).includes("Make it")) ?? "";
 
@@ -154,7 +157,7 @@ describe("MakeItRow: the original concept", () => {
   });
   describe("the finished reel in the Clip box", () => {
     type Finish = NonNullable<ReelClip["finish"]>;
-    const fin = (over: Partial<Finish>): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], ...over });
+    const fin = (over: Partial<Finish>): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: null, ...over });
     const made = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1,
       avatar: { kind: "avatar", avatarId: "a1", url: "https://x/a1.png" }, ...over });
     const tryAgain = (markup: string) => (markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => text(b).includes("Try again")) ?? "";
@@ -195,7 +198,8 @@ describe("MakeItRow: the original concept", () => {
         expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1-finished\.mp4"/);
         expect(text(markup)).toContain(LEFT_OUT);
         expect(text(markup)).toContain("Watch the clip as it was made");
-        expect(buttons(markup).join(" ")).not.toMatch(/Take them out|captions/);
+        // No button is about the words left out (the caption style tiles are buttons, and are not).
+        expect(buttons(markup).join(" ")).not.toMatch(/Take them out|left out|the captions/);
       });
       it("every word left out: the clip plays as made and says why", () => {
         const markup = render(reel({ clips: [made({ finish: fin({ url: null, noVoice: true, notes: [{ key: "taken-out", text: LEFT_OUT }] }) })] }));
@@ -223,6 +227,131 @@ describe("MakeItRow: the original concept", () => {
     it("a clip made before reels were finished shows nothing more", () => {
       const markup = render(reel({ clips: [made()] }));
       for (const words of ["Try again", "Watch the clip as it was made", "upright clips", "no voice", "Listening"]) expect(text(markup)).not.toContain(words);
+    });
+  });
+
+  describe("caption styles on the reel's board (D734, board 3b)", () => {
+    type Finish = NonNullable<ReelClip["finish"]>;
+    const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: { captionStyle: "highlight" }, ...over });
+    const made = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1, ...over });
+    const styled = (captionStyle: Reel["finishSettings"]["captionStyle"], finish: ReelClip["finish"] = fin(), clip: Partial<ReelClip> = {}) =>
+      reel({ finishSettings: { captionStyle }, clips: [made({ finish, ...clip })] });
+    const buttons = (markup: string) => markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? [];
+    const tiles = (markup: string) => buttons(markup).filter((b) => /aria-pressed=/.test(b) && /None|Highlight|Karaoke|Slam|Editorial/.test(text(b)) && !/aria-label=/.test(b));
+    const tileNames = (markup: string) => tiles(markup).map((b) => ["None", "Highlight", "Karaoke", "Slam", "Editorial"].find((n) => text(b).trim().endsWith(n)));
+    const finishAgain = (markup: string) => buttons(markup).find((b) => text(b).includes("Finish again")) ?? "";
+    const CHANGED = "You changed the settings. The finished reel still has the last look.";
+    const PREVIEW = { versionId: "v1", clipUrl: "https://x/v1.mp4", words: [{ text: "Hi", start: 0, end: 0.3 }], ranked: [0] };
+    beforeEach(() => { h.finishError = null; h.saveError = null; h.savePending = false; h.previewError = null; h.preview = null; h.previewArgs = []; });
+
+    it("five tiles in the board's order, under the heading, with the reel's style pressed", () => {
+      const markup = render(styled("highlight"));
+      expect(text(markup)).toContain("Caption style");
+      expect(tileNames(markup)).toEqual(["None", "Highlight", "Karaoke", "Slam", "Editorial"]);
+      expect(tiles(markup).map((b) => /aria-pressed="true"/.test(b))).toEqual([false, true, false, false, false]);
+    });
+    it("the same finished and chosen style: the finished reel plays, and nothing asks to finish again", () => {
+      const markup = render(styled("highlight"));
+      expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1-finished\.mp4"/);
+      expect(text(markup)).not.toContain(CHANGED);
+      expect(finishAgain(markup)).toBe("");
+      // The preview's words are not asked for until a style is tried.
+      expect(h.previewArgs.every((a) => a[4] === false)).toBe(true);
+    });
+    it("another style chosen: the line says so and Finish again is the primary button", () => {
+      const markup = render(styled("slam"));
+      expect(tiles(markup).map((b) => /aria-pressed="true"/.test(b))).toEqual([false, false, false, true, false]);
+      expect(text(markup)).toContain(CHANGED);
+      expect(finishAgain(markup)).not.toBe("");
+      expect(finishAgain(markup)).not.toContain('disabled=""');
+      expect(text(markup)).toContain("Watch the clip as it was made");
+    });
+    it("a board opened on a reel whose style was changed reads nothing for the preview (rule 1): the finished reel plays until the row is used", () => {
+      h.preview = PREVIEW;
+      const markup = render(styled("slam"));
+      expect(h.previewArgs.at(-1)).toEqual(["c1", reel().id, "v1", "https://x/v1-finished.mp4", false]);
+      expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1-finished\.mp4"/);
+      expect(markup).not.toContain("<iframe");
+    });
+    it("Finish again waits for the style pressed to be saved", () => {
+      h.savePending = true;
+      expect(finishAgain(render(styled("slam")))).toContain('disabled=""');
+    });
+    it("a Finish again that could not be made says so above the button", () => {
+      const AGAIN = "This reel could not be finished again. It still has the last look.";
+      const markup = render(styled("slam", fin({ error: AGAIN })));
+      expect(markup.slice(0, markup.indexOf("Finish again"))).toContain(AGAIN);
+      // Nothing is said once the style is put back: there is no button it belongs to.
+      expect(text(render(styled("highlight", fin({ error: AGAIN }))))).not.toContain(AGAIN);
+    });
+    it("a clip with no voice has no Finish again, whatever tile is pressed", () => {
+      const markup = render(styled("slam", fin({ url: null, noVoice: true })));
+      expect(tiles(markup)).toHaveLength(5);
+      expect(finishAgain(markup)).toBe("");
+      expect(text(markup)).not.toContain(CHANGED);
+    });
+    it("a preview that could not be read says so under the tiles", () => {
+      h.previewError = "Could not load the preview. Try again.";
+      expect(render(styled("slam"))).toMatch(/role="alert"[^>]*>Could not load the preview\. Try again\./);
+    });
+    it("until the preview's words are read, the finished reel goes on playing", () => {
+      const markup = render(styled("slam"));
+      expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1-finished\.mp4"/);
+      expect(markup).not.toContain("<iframe");
+    });
+    it("a reel finished before caption styles shows Highlight pressed and no Finish again", () => {
+      const markup = render(styled("highlight", fin({ madeWith: null })));
+      expect(tiles(markup).map((b) => /aria-pressed="true"/.test(b))).toEqual([false, true, false, false, false]);
+      expect(finishAgain(markup)).toBe("");
+      expect(text(markup)).not.toContain(CHANGED);
+    });
+    it("no tiles on a wide clip, a clip with no finish, or a first finish that has not listened yet", () => {
+      for (const r of [styled("slam", null, { shape: "16:9" }), styled("slam", null), styled("slam", fin({ status: "working", url: null, madeWith: null, steps: [{ key: "listen", result: null }] }))]) {
+        const markup = render(r);
+        expect(tiles(markup)).toHaveLength(0);
+        expect(text(markup)).not.toContain("Caption style");
+        expect(finishAgain(markup)).toBe("");
+      }
+    });
+    it("finished with captions off: the clip plays as made, the line says so, and there is no link to the clip as made", () => {
+      const markup = render(styled("none", fin({ url: null, madeWith: { captionStyle: "none" } })));
+      expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1\.mp4"/);
+      expect(text(markup)).toContain("Captions are off for this reel.");
+      expect(text(markup)).not.toContain("no voice");
+      expect(text(markup)).not.toContain("Watch the clip as it was made");
+      expect(tiles(markup).map((b) => /aria-pressed="true"/.test(b))).toEqual([true, false, false, false, false]);
+    });
+    it("someone who may not make things sees the tiles and what is chosen, and can press neither a tile nor Finish again", () => {
+      const markup = render(styled("slam"), avatars, false);
+      expect(tiles(markup)).toHaveLength(5);
+      expect(tiles(markup).every((b) => /disabled=""/.test(b))).toBe(true);
+      expect(finishAgain(markup)).toContain('disabled=""');
+    });
+    it("why Finish again did not start is said above the button", () => {
+      h.finishError = "This reel is still being finished.";
+      const markup = render(styled("slam"));
+      const said = markup.indexOf("This reel is still being finished.");
+      expect(said).toBeGreaterThan(-1);
+      expect(markup.slice(0, markup.indexOf("Finish again"))).toMatch(/role="alert"[^>]*>This reel is still being finished\./);
+      expect(said).toBeLessThan(markup.indexOf("Finish again"));
+    });
+    it("a style that could not be saved says so under the tiles", () => {
+      h.saveError = "Could not save the caption style. Try again.";
+      expect(render(styled("slam"))).toMatch(/role="alert"[^>]*>Could not save the caption style\. Try again\./);
+    });
+    it("a clip with every word left out shows the tiles and its note", () => {
+      const LEFT = '"um" was left out of the captions, because it is not in the script.';
+      const markup = render(styled("highlight", fin({ url: null, noVoice: true, notes: [{ key: "taken-out", text: LEFT }] })));
+      expect(tiles(markup)).toHaveLength(5);
+      expect(text(markup)).toContain(LEFT);
+    });
+    it("while the reel is finished again: the lines show as for any finish, the tiles are off, and nothing asks to finish again", () => {
+      const markup = render(styled("slam", fin({ status: "working", url: null, steps: [{ key: "listen", result: "48 words heard" }, { key: "check", result: "Every word is in the script" }, { key: "stress", result: null }] })));
+      expect(text(markup)).toContain("Choosing words to stress…");
+      expect(tiles(markup)).toHaveLength(5);
+      expect(tiles(markup).every((b) => /disabled=""/.test(b))).toBe(true);
+      expect(finishAgain(markup)).toBe("");
+      expect(markup).not.toContain("<iframe");
     });
   });
 });

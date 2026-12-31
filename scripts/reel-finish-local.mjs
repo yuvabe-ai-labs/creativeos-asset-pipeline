@@ -1,6 +1,7 @@
 // Renders the reel finish page on this laptop, to look at it before it goes to the worker (D730).
-//   node --experimental-strip-types scripts/reel-finish-local.mjs <clip.mp4> <words.json> <out.mp4>
-// words.json is [{ text, start, end }]. HyperFrames is fetched by npx into a temp folder: it is
+//   node --experimental-strip-types scripts/reel-finish-local.mjs <clip.mp4> <words.json> <out.mp4> [style] [stressed]
+// words.json is [{ text, start, end }]. style is highlight (the default), karaoke, slam or editorial;
+// stressed is the stressed words' indexes as JSON, e.g. "[2,7]". HyperFrames is fetched by npx into a temp folder: it is
 // never installed in the app (it bumps the app's own packages). Needs ffprobe on the PATH.
 import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -9,9 +10,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { pageHtml, renderVars } from "../src/lib/reels/finish/page.ts";
 
-const [clip, wordsFile, out] = process.argv.slice(2);
+const [clip, wordsFile, out, style = "highlight", stressed = "[]"] = process.argv.slice(2);
 if (!clip || !wordsFile || !out) {
-  console.error("Usage: node --experimental-strip-types scripts/reel-finish-local.mjs <clip.mp4> <words.json> <out.mp4>");
+  console.error("Usage: node --experimental-strip-types scripts/reel-finish-local.mjs <clip.mp4> <words.json> <out.mp4> [style] [stressed]");
   process.exit(1);
 }
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,10 +27,11 @@ const dir = mkdtempSync(path.join(os.tmpdir(), "reel-finish-"));
 cpSync(path.join(root, "public", "reel-finish"), dir, { recursive: true });
 mkdirSync(path.join(dir, "assets", "fonts"), { recursive: true });
 cpSync(path.join(root, "src", "fonts", "gilroy", "Gilroy-SemiBold.ttf"), path.join(dir, "assets", "fonts", "Gilroy-SemiBold.ttf"));
+cpSync(path.join(root, "src", "fonts", "clash-display", "ClashDisplaySemibold.woff2"), path.join(dir, "assets", "fonts", "ClashDisplaySemibold.woff2"));
 cpSync(path.resolve(clip), path.join(dir, "assets", "reel.mp4"));
 const made = measure(path.resolve(clip));
 writeFileSync(path.join(dir, "index.html"), pageHtml(readFileSync(path.join(dir, "index.template.html"), "utf8"), made.seconds));
-writeFileSync(path.join(dir, "vars.json"), JSON.stringify(renderVars(JSON.parse(readFileSync(path.resolve(wordsFile), "utf8")))));
+writeFileSync(path.join(dir, "vars.json"), JSON.stringify(renderVars(JSON.parse(readFileSync(path.resolve(wordsFile), "utf8")), style, JSON.parse(stressed))));
 
 const outFile = path.resolve(out);
 const started = Date.now();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { reelsService, type DrawBody, type ShotTextChange, type StartReelsBody } from "@/services/reels.service";
 import { paramDefaults, type VideoModels } from "@/lib/ai-models/model-lists";
 import { estimateAvatarImageCredits } from "@/lib/avatars/generation";
@@ -12,7 +12,7 @@ import { sketchCredits } from "@/lib/reels/cost";
 import { isIdeasLive } from "@/lib/reels/ideas/view";
 import type { IdeasJobInput } from "@/lib/reels/ideas/types";
 import { isReelFinishing, isReelLive } from "@/lib/reels/rules";
-import type { ClipShape, ClipStatus, FinishStatus, MakeClipBody, Reel, ReelClip, ReelRow } from "@/lib/reels/schema";
+import type { ClipShape, ClipStatus, FinishSettings, FinishStatus, MakeClipBody, Reel, ReelClip, ReelRow } from "@/lib/reels/schema";
 import { PANEL_MODEL_ID } from "@/lib/scripts/visualise/constants";
 import type { FinishAction } from "@/lib/reels/constants";
 import { useCreditSettings, useImageModels, useModelPrice, useVideoModels } from "./ai-models";
@@ -24,6 +24,9 @@ export const reelKeys = {
   list: (clientId: string) => ["reels", clientId, "list"] as const,
   all: () => ["reels", "all"] as const,
   batch: (clientId: string, batchId: string) => ["reels", clientId, "batch", batchId] as const,
+  /** `stamp` changes with each finish of the clip (its finished file's address), so the ranking a
+   *  finish has just kept is read once more; nothing else ever reads it again. */
+  finishPreview: (clientId: string, reelId: string, versionId: string, stamp: string) => ["reels", clientId, "finish-preview", reelId, versionId, stamp] as const,
 };
 
 /** How often a screen with a reel being written or drawn looks again. */
@@ -236,7 +239,52 @@ export function useMakeClip(clientId: string, batchId: string) {
   });
 }
 
-/** A press under a reel's newest clip: Try again, or taking words out of its captions (D732).
+/** What the preview of a reel's newest clip draws (D734): the caption words and the ranking. Read
+ *  once per finish of a clip and kept; never polled, and never part of the board's own read, since
+ *  the words are large (rule 8). */
+export function useFinishPreview(clientId: string, reelId: string, versionId: string, stamp: string, enabled: boolean) {
+  return useQuery({
+    queryKey: reelKeys.finishPreview(clientId, reelId, versionId, stamp),
+    queryFn: () => reelsService.finishPreview(clientId, reelId),
+    enabled,
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+/** One reel's finish settings changed. The same array back when nothing changes (rule 4). */
+export function withFinishSettings(reels: Reel[], reelId: string, settings: FinishSettings): Reel[] {
+  const reel = reels.find((r) => r.id === reelId);
+  if (!reel || reel.finishSettings.captionStyle === settings.captionStyle) return reels;
+  return reels.map((r) => (r === reel ? { ...r, finishSettings: settings } : r));
+}
+
+/** What saving a reel's caption style does to the board's reels: shown at once, put back if the save fails. */
+export function saveFinishSettingsOptions(queryClient: QueryClient, clientId: string, batchId: string) {
+  const key = reelKeys.batch(clientId, batchId);
+  return {
+    mutationFn: ({ reelId, settings }: { reelId: string; settings: FinishSettings }) => reelsService.saveFinishSettings(clientId, reelId, settings),
+    onMutate: async ({ reelId, settings }: { reelId: string; settings: FinishSettings }) => {
+      // An older read in flight would put the old style back (rule 10).
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<Reel[]>(key);
+      if (before) queryClient.setQueryData<Reel[]>(key, withFinishSettings(before, reelId, settings));
+      return { before };
+    },
+    onError: (_e: unknown, _vars: unknown, context: { before: Reel[] | undefined } | undefined) => {
+      if (context?.before) queryClient.setQueryData<Reel[]>(key, context.before);
+    },
+  };
+}
+
+/** A press on a caption style tile (D734): remembered on the reel at once. Nothing is made; only
+ *  Finish again makes the file. */
+export function useSaveFinishSettings(clientId: string, batchId: string) {
+  const queryClient = useQueryClient();
+  return useMutation(saveFinishSettingsOptions(queryClient, clientId, batchId));
+}
+
+/** A press under a reel's newest clip: Try again, or Finish again after its settings changed (D734).
  *  The board, and both lists, look again whether it started or not: a refusal means someone else
  *  already pressed, or the reel is no longer in the state the button was for. */
 export function useFinishAction(clientId: string, batchId: string) {

@@ -13,7 +13,8 @@ export function pageHtml(template: string, seconds: number): string {
   return template.replaceAll(SECONDS_TOKEN, seconds.toFixed(3));
 }
 
-/** The page's variables file. HyperFrames variables are strings, so the words travel as JSON text. */
-export function renderVars(words: readonly Word[]): { words: string } {
-  return { words: JSON.stringify(words.map(({ text, start, end }) => ({ text, start, end }))) };
+/** The page's variables file. HyperFrames variables are strings, so the words and the stressed word
+ *  indexes travel as JSON text. `style` is one of the drawn styles (public/reel-finish/styles.mjs). */
+export function renderVars(words: readonly Word[], style: string, stressed: readonly number[]): { words: string; style: string; stressed: string } {
+  return { words: JSON.stringify(words.map(({ text, start, end }) => ({ text, start, end }))), style, stressed: JSON.stringify(stressed) };
 }

@@ -40,20 +40,27 @@ export type MakeClipBody = { modelId: ClipModelId; shape: ClipShape;
 export type HeardWord = { text: string; start: number; end: number };
 /** A clip's finish (D723): captions, and later transitions and an end card, laid over the made clip. */
 export type FinishStatus = "working" | "done" | "failed";
-export type FinishStepKey = "listen" | "check" | "render";
+export type FinishStepKey = "listen" | "check" | "stress" | "render";
+/** How a reel's captions look (D734). "none": no captions, the clip plays as it was made. */
+export type CaptionStyle = "none" | "highlight" | "karaoke" | "slam" | "editorial";
+/** How a reel is finished: kept on the reel, and on each finish as what it was made with. */
+export type FinishSettings = { captionStyle: CaptionStyle };
 /** What the check found in a finished reel's captions, for a person to approve changing (D732).
  *  `text` is the line a person reads. */
 export type FinishFault = { key: "not-in-script"; text: string };
-/** What is only said under the clip: a caption too quick to read, or the words that were taken out. */
-export type FinishNote = { key: "too-brief" | "taken-out"; text: string };
+/** What is only said under the clip: a caption too quick to read, the words that were taken out, or
+ *  a word too long for the frame even at the smallest size (D734). */
+export type FinishNote = { key: "too-brief" | "taken-out" | "too-wide"; text: string };
 /** One line of the finish's work. `result` is null while that step runs. */
 export type FinishStep = { key: FinishStepKey; result: string | null };
 /** `url` is the finished file; null while it is made, and when nothing was laid over the clip.
  *  `noVoice`: done with nothing laid over, because no voice was heard. `faults`: what the captions
- *  say that the script does not, until a person has them taken out. `notes`: only said. */
+ *  say that the script does not, until a person has them taken out. `notes`: only said.
+ *  `madeWith`: the settings the finished reel was made with; null for one made before caption
+ *  styles, and until a first finish is done. With the style None there is no file and no captions. */
 export type ClipFinish = {
   status: FinishStatus; url: string | null; steps: FinishStep[]; error: string | null; noVoice: boolean;
-  faults: FinishFault[]; notes: FinishNote[];
+  faults: FinishFault[]; notes: FinishNote[]; madeWith: FinishSettings | null;
 };
 /** `id` is the version's id when ready, the run's id when making or failed.
  *  `version` counts the reel's ready clips from 1, oldest first; null unless ready. */
@@ -76,7 +83,10 @@ export type Reel = { id: string; clientId: string; batchId: string; productId: s
   /** The product's pictures as they were at Next. */
   pictures: string[];
   /** The reel's own picture of its person; null when it has none (nobody on screen, or not made yet). */
-  person: ReelPerson | null };
+  person: ReelPerson | null;
+  /** How the reel is finished: what a person last chose, or the default. The finished file may still
+   *  have an earlier look: each clip's finish says what it was made with. */
+  finishSettings: FinishSettings };
 /** A reel as a line of the Reels list. */
 export type ReelRow = { id: string; batchId: string; clientId: string; clientName: string; clientSlug: string;
   title: string; productName: string; conceptName: string; status: ReelStatus; error: string | null;
