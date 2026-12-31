@@ -1,15 +1,15 @@
 import path from "node:path";
 import type { ReelFinishRow } from "@/lib/db/types";
 import type { FinishFault, FinishNote, FinishStep, HeardWord } from "../schema";
-import { noteTakenOut } from "../constants";
+import { CHECK_CLEAN, CHECK_NO_SCRIPT, checkFound, noteTakenOut } from "../constants";
 import { checkCaptions, namesOf } from "./check";
 import { FinalFinishFailure } from "./errors";
 import { fileFaults, type Measured } from "./render";
 import { readHeardWords } from "./rows";
 import { spellFromScript } from "./spell";
 
-// Finishing one clip (D723, D730, D732): listen, spell the words as the script does, check the
-// captions, lay them over the clip, check the file, keep it. Every
+// Finishing one clip (D723, D730, D732): listen, spell the words as the script does, leave out the
+// words the script does not have, lay the captions over the clip, check the file, keep it. Every
 // outside thing it touches comes in as a dep, so the order and the rules are tested without a
 // browser, a database or a speech service. The clip itself is never changed.
 
@@ -20,7 +20,7 @@ export type FinishDeps = {
   getFinish: (versionId: string, token: string) => Promise<ReelFinishRow | null>;
   saveWords: (versionId: string, token: string, words: HeardWord[]) => Promise<void>;
   setSteps: (versionId: string, token: string, steps: FinishStep[]) => Promise<void>;
-  /** `output` null: nothing was laid over the clip. `faults`: what a person may have taken out. */
+  /** `output` null: nothing was laid over the clip. `faults` is always empty now: what was found is left out. */
   complete: (versionId: string, token: string, output: string | null, found: { notes: FinishNote[]; faults: FinishFault[] }) => Promise<void>;
   /** The spoken lines of the script the clip was made from, in shot order; none for a clip kept without them. */
   getScript: (versionId: string) => Promise<string[]>;
@@ -77,7 +77,7 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
     return "no-voice";
   }
 
-  await deps.setSteps(versionId, token, [listened, { key: "render", result: null }]);
+  await deps.setSteps(versionId, token, [listened, { key: "check", result: null }]);
   const dir = await deps.tmpDir();
   try {
     const clipFile = path.join(dir, "clip.mp4");
@@ -86,19 +86,22 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
 
     // A word timed after the clip's end can never be on screen.
     const heard = words.filter((w) => w.start < clip.seconds);
-    // The script the clip was made from spells the names; then the check says what it found.
-    const spelt = spellFromScript(heard, await deps.getScript(versionId));
-    // Approved by a person (D732): the words that are not in the script are left out of the captions.
-    const takenOut = row.trimmed ? namesOf(spelt.words, spelt.strangers) : [];
-    const shown = row.trimmed ? spelt.words.filter((_, i) => !spelt.strangers.includes(i)) : spelt.words;
-    const found = checkCaptions({ words: shown, strangers: row.trimmed ? [] : spelt.strangers, clipSeconds: clip.seconds });
+    // The script the clip was made from spells the names. A word it does not have at all (an
+    // ad-lib) is left out of the captions without asking, and said: while it works, and under the reel.
+    const script = await deps.getScript(versionId);
+    const spelt = spellFromScript(heard, script);
+    const takenOut = namesOf(spelt.words, spelt.strangers);
+    const shown = spelt.words.filter((_, i) => !spelt.strangers.includes(i));
+    const checked: FinishStep = { key: "check", result: script.length === 0 ? CHECK_NO_SCRIPT : takenOut.length > 0 ? checkFound(takenOut) : CHECK_CLEAN };
+    const found = checkCaptions({ words: shown, clipSeconds: clip.seconds });
     const notes: FinishNote[] = takenOut.length > 0 ? [...found.notes, { key: "taken-out", text: noteTakenOut(takenOut) }] : found.notes;
     if (shown.length === 0) {
-      // Every word was taken out: there is nothing to lay over the clip.
-      await deps.setSteps(versionId, token, [listened]);
+      // Every word was left out: there is nothing to lay over the clip.
+      await deps.setSteps(versionId, token, [listened, checked]);
       await deps.complete(versionId, token, null, { notes, faults: [] });
       return "no-voice";
     }
+    await deps.setSteps(versionId, token, [listened, checked, { key: "render", result: null }]);
     await deps.buildPage(dir, { clipFile, seconds: clip.seconds, words: shown });
     const out = path.join(dir, "finished.mp4");
     const render = await deps.render({ dir, out });
@@ -108,8 +111,8 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
     if (wrong.length > 0) throw new Error(`the finished file is wrong: ${wrong.join("; ")}`);
     deps.log("[reel-finish] rendered", { versionId, renderSeconds: render.seconds, clipSeconds: clip.seconds, finishedSeconds: made.seconds, tail: render.tail.slice(-600) });
     const url = await deps.upload(out);
-    await deps.setSteps(versionId, token, [listened, { key: "render", result: "Done" }]);
-    await deps.complete(versionId, token, url, { notes, faults: found.faults });
+    await deps.setSteps(versionId, token, [listened, checked, { key: "render", result: "Done" }]);
+    await deps.complete(versionId, token, url, { notes, faults: [] });
     return "done";
   } finally {
     await deps.cleanUp(dir).catch(() => {});

@@ -154,6 +154,9 @@ can still be watched.
 > captions off is the "None" style on board 3b (part 3). Wherever this spec still says the check
 > stops a reel, a reel waits under Needs you, or names those two ways out, D732 is what holds. The
 > other faults listed here belong to the parts that create them (styles, placement).
+>
+> **Changed again on 2026-12-31 (D733).** There is no button either. The words are left out of the
+> captions by themselves; a line says so while the reel is finished and under it afterwards.
 
 Run on every finished reel, before it is shown.
 

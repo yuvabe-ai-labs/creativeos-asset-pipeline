@@ -11613,3 +11613,17 @@ A new shot is never refused for a category rule or for where it is put (Cyril, 2
 The number-word and contraction lists are English only; a name heard more than about two letters in five away from its spelling ("Naika" for "Nykaa") is still named as not in the script, and is the person's to leave alone.
 
 **Originated →** [2026-12-30-template-reels-finish-part-2-the-check.md](../plans/2026-12-30-template-reels-finish-part-2-the-check.md).
+
+### D733 — Caption words that are not in the script are left out without asking, and said *(recorded 2026-12-31; refines D732)*
+
+**Decision.**
+1. A caption word the script does not have in any form is left out of the captions when the reel is first finished. Nothing is pressed. The voice still says it.
+2. While the reel is finished, a line of its own says so, between listening and making the file: `Checked against the script · Found "um" and "honestly", not in the script. Removing them.` A clean clip reads "Every word is in the script"; a clip kept with no script reads "No script kept with this clip".
+3. Under the finished reel it says which words were left out and why.
+4. The button "Take them out of the captions", the `trim` action behind it, and finishing a done reel again are removed. `reel_clip_finishes.trimmed` and `faults` (0131) stay as columns and are no longer written with anything but their defaults; a reel finished under D732 still shows what was found, with nothing to press.
+
+**Why.** Cyril, 2026-12-31, on being told what the button was: "actually just automate this", then "but show the results like --- found words not in script - removing them". One press per action and no approval step for something the app can do itself.
+
+**Rejected.** Keeping the button (D732's call 3 and 4). Leaving the words out silently, with no line (a caption would differ from the voice with nothing to say why). **Known cost:** a brand name heard very differently from its spelling ("Naika" for "Nykaa") is left out of the captions with nobody asked; the line under the reel is the only signal. Loosen the likeness rule if it happens on a real reel.
+
+**Originated →** this entry; the plan it amends is [2026-12-30-template-reels-finish-part-2-the-check.md](../plans/2026-12-30-template-reels-finish-part-2-the-check.md).

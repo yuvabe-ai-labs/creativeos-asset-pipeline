@@ -27,7 +27,7 @@ describe("starting a clip's finish", () => {
   });
   it("claims the clip and starts one task with the claim's token", async () => {
     expect(await startReelFinish(args, deps)).toBe("started");
-    expect(m.claimFinish).toHaveBeenCalledWith({ orgId: "o1", reelId: "r1", versionId: "v1" }, {});
+    expect(m.claimFinish).toHaveBeenCalledWith({ orgId: "o1", reelId: "r1", versionId: "v1" });
     expect(trigger).toHaveBeenCalledTimes(1);
     expect(trigger).toHaveBeenCalledWith(REEL_FINISH_TASK, { reelId: "r1", clientId: "c1", versionId: "v1", clipUrl: "https://files/clip.mp4", token: "t1" }, undefined);
   });
@@ -49,7 +49,7 @@ describe("starting a clip's finish", () => {
 });
 
 describe("Try again: finishing a reel's newest clip", () => {
-  const press = () => startFinishOfNewest({ orgId: "o1", clientId: "c1", reelId: "r1" }, "retry", deps);
+  const press = () => startFinishOfNewest({ orgId: "o1", clientId: "c1", reelId: "r1" }, deps);
   it("a reel that is gone or another brand's is missing", async () => {
     m.getReel.mockResolvedValue(null);
     expect(await press()).toBe("missing");
@@ -66,7 +66,7 @@ describe("Try again: finishing a reel's newest clip", () => {
   it("finishes the newest ready clip, never an older one", async () => {
     m.getReel.mockResolvedValue({ clips: [clip({ id: "v1" }), clip({ id: "v2", videoUrl: "https://files/clip2.mp4", finish: { status: "failed" } })] });
     expect(await press()).toBe("started");
-    expect(m.claimFinish).toHaveBeenCalledWith({ orgId: "o1", reelId: "r1", versionId: "v2" }, {});
+    expect(m.claimFinish).toHaveBeenCalledWith({ orgId: "o1", reelId: "r1", versionId: "v2" });
     expect(trigger).toHaveBeenCalledWith(REEL_FINISH_TASK, expect.objectContaining({ versionId: "v2", clipUrl: "https://files/clip2.mp4" }), undefined);
   });
   it("does not make a finished reel again", async () => {
@@ -77,36 +77,5 @@ describe("Try again: finishing a reel's newest clip", () => {
   it("says so for a wide clip", async () => {
     m.getReel.mockResolvedValue({ clips: [clip({ shape: "16:9" })] });
     expect(await press()).toBe("wide");
-  });
-});
-
-describe("Take them out of the captions (D732)", () => {
-  const press = (action: "retry" | "trim") => startFinishOfNewest({ orgId: "o1", clientId: "c1", reelId: "r1" }, action, deps);
-  const UM = { key: "not-in-script", text: 'The captions say "um", which is not in the script.' };
-  const reelWith = (finish: unknown, over: Record<string, unknown> = {}) => m.getReel.mockResolvedValue({ clips: [clip({ finish, ...over })] });
-
-  it("makes a finished reel again without the words that were found", async () => {
-    reelWith({ status: "done", faults: [UM] });
-    expect(await press("trim")).toBe("started");
-    expect(m.claimFinish).toHaveBeenCalledWith({ orgId: "o1", reelId: "r1", versionId: "v1" }, { trimmed: true, redo: true });
-  });
-  it.each([
-    ["a finished reel with nothing found", { status: "done", faults: [] }],
-    ["a reel that could not be finished", { status: "failed", faults: [] }],
-    ["a clip with no finish", null],
-  ])("there is nothing to take out of %s", async (_name, finish) => {
-    reelWith(finish);
-    expect(await press("trim")).toBe("nothing-to-trim");
-    expect(m.claimFinish).not.toHaveBeenCalled();
-  });
-  it("waits while the reel is being finished", async () => {
-    reelWith({ status: "working", faults: [] });
-    expect(await press("trim")).toBe("busy");
-  });
-  it("two presses at once start one run: the second finds the clip taken", async () => {
-    reelWith({ status: "done", faults: [UM] });
-    m.claimFinish.mockResolvedValueOnce("t1").mockResolvedValueOnce(null);
-    expect(await Promise.all([press("trim"), press("trim")])).toEqual(["started", "busy"]);
-    expect(trigger).toHaveBeenCalledTimes(1);
   });
 });

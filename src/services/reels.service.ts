@@ -80,7 +80,7 @@ export const reelsService = {
     return readJson(await post(`${base(clientId)}/${reelId}/clip`, body), "Could not make the clip. Try again.");
   },
 
-  /** A press under a reel's newest clip: Try again, or taking words out of its captions. */
+  /** A press under a reel's newest clip: Try again after a finish that failed. */
   async finishAction(clientId: string, reelId: string, action: FinishAction): Promise<{ started: true }> {
     return readJson(await post(`${base(clientId)}/${reelId}/finish`, { action }), FINISH_FAILED);
   },

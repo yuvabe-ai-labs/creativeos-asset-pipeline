@@ -23,9 +23,7 @@ vi.mock("@/hooks/queries/reels", () => {
 vi.mock("@/hooks/queries/products", () => ({ useUploadProductPicture: () => ({ mutate: vi.fn(), isPending: false }) }));
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ClipFinishNote } from "../clip-finish-note";
 import { MakeItRow } from "../make-it-row";
-import { clipView } from "../use-clip-view";
 
 const failed = (over: Partial<ReelClip>): ReelClip => ({
   id: "run-1", status: "failed", error: "x", modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: null,
@@ -189,53 +187,33 @@ describe("MakeItRow: the original concept", () => {
       expect(tryAgain(markup)).not.toBe("");
       expect(tryAgain(markup)).not.toContain('disabled=""');
     });
-    describe("what the check found (D732)", () => {
-      const UM = { key: "not-in-script" as const, text: 'The captions say "um" and "honestly", which are not in the script.' };
-      const takeOut = (markup: string) => (markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => text(b).includes("Take them out of the captions")) ?? "";
-
-      it("says which caption words are not in the script, and offers to take them out, under the finished reel", () => {
-        const markup = render(reel({ clips: [made({ finish: fin({ faults: [UM] }) })] }));
-        expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1-finished\.mp4"/); // the reel is finished all the same
-        expect(text(markup)).toContain('The captions say "um" and "honestly", which are not in the script.');
-        expect(takeOut(markup)).not.toBe("");
-        expect(takeOut(markup)).not.toContain('disabled=""');
+    describe("what the check did (D732)", () => {
+      const LEFT_OUT = '"um" and "honestly" were left out of the captions, because they are not in the script.';
+      const buttons = (markup: string) => (markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).map(text);
+      it("says which words were left out of the captions, under the finished reel, and asks nothing", () => {
+        const markup = render(reel({ clips: [made({ finish: fin({ notes: [{ key: "taken-out", text: LEFT_OUT }] }) })] }));
+        expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1-finished\.mp4"/);
+        expect(text(markup)).toContain(LEFT_OUT);
         expect(text(markup)).toContain("Watch the clip as it was made");
+        expect(buttons(markup).join(" ")).not.toMatch(/Take them out|captions/);
       });
-      const note = (r: Reel, viewedId: string | null, over: { mayGenerate?: boolean; error?: string | null } = {}) => renderToStaticMarkup(
-        <TooltipProvider>
-          <ClipFinishNote view={clipView(r, viewedId)} asMade={false} onAsMade={() => {}} mayGenerate={over.mayGenerate ?? true}
-            retrying={false} retryError={over.error ?? null} onRetry={() => {}} onTakeOut={() => {}} />
-        </TooltipProvider>);
-      it("someone who may not make things sees the words, and cannot press", () => {
-        const markup = note(reel({ clips: [made({ finish: fin({ faults: [UM] }) })] }), null, { mayGenerate: false });
-        expect(text(markup)).toContain("which are not in the script.");
-        expect(takeOut(markup)).toMatch(/disabled=""|aria-disabled="true"/);
+      it("every word left out: the clip plays as made and says why", () => {
+        const markup = render(reel({ clips: [made({ finish: fin({ url: null, noVoice: true, notes: [{ key: "taken-out", text: LEFT_OUT }] }) })] }));
+        expect(text(markup)).toContain(LEFT_OUT);
+        expect(text(markup)).not.toContain("no voice");
       });
-      it("an older version offers nothing: only the newest clip is finished again", () => {
-        const older = made({ id: "v1", version: 1, finish: fin({ faults: [UM] }) });
-        const newer = made({ id: "v2", version: 2, videoUrl: "https://x/v2.mp4", finish: fin({ url: "https://x/v2-finished.mp4" }) });
-        const markup = note(reel({ clips: [older, newer] }), "v1");
-        expect(text(markup)).toContain("which are not in the script.");
-        expect(takeOut(markup)).toBe("");
-      });
-      it("says why the press did not start, where the button is", () => {
-        const markup = note(reel({ clips: [made({ finish: fin({ faults: [UM] }) })] }), null, { error: "This reel is still being finished." });
-        expect(markup).toMatch(/role="alert"[^>]*>This reel is still being finished\./);
-      });
-      it("once they are taken out, says so, with no button", () => {
-        const markup = render(reel({ clips: [made({ finish: fin({ notes: [{ key: "taken-out", text: '"um" and "honestly" were taken out of the captions.' }] }) })] }));
-        expect(text(markup)).toContain('"um" and "honestly" were taken out of the captions.');
-        expect(takeOut(markup)).toBe("");
+      it("a reel finished before words were left out by themselves still says what was found, with nothing to press", () => {
+        const markup = render(reel({ clips: [made({ finish: fin({ faults: [{ key: "not-in-script", text: 'The captions say "um", which is not in the script.' }] }) })] }));
+        expect(text(markup)).toContain('The captions say "um", which is not in the script.');
+        expect(buttons(markup).join(" ")).not.toContain("Take them out");
       });
       it("a note is only said", () => {
         const markup = render(reel({ clips: [made({ finish: fin({ notes: [{ key: "too-brief", text: "One caption is on screen too briefly to read." }] }) })] }));
         expect(text(markup)).toContain("One caption is on screen too briefly to read.");
-        expect(takeOut(markup)).toBe("");
       });
       it("nothing found: nothing more is said", () => {
         const markup = render(reel({ clips: [made({ finish: fin({}) })] }));
         expect(text(markup)).not.toContain("not in the script");
-        expect(takeOut(markup)).toBe("");
       });
     });
     it("a wide clip says captions are for upright clips", () => {
