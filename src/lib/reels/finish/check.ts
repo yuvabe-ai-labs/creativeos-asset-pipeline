@@ -18,10 +18,11 @@ export function namesOf(words: HeardWord[], indexes: number[]): string[] {
   return [...named.values()];
 }
 
-/** `words` are the captions' words as they will be drawn; `clipSeconds` the clip's own length. */
-export function checkCaptions(args: { words: HeardWord[]; clipSeconds: number }): { notes: FinishNote[] } {
-  const { words, clipSeconds } = args;
-  const lines = buildLines(words, clipSeconds) as Array<{ start: number; end: number }>;
+/** `words` are the captions' words as they will be drawn; `clipSeconds` the clip's own length;
+ *  `limits` the line limits of the style they are drawn in (the plain ones when none is given). */
+export function checkCaptions(args: { words: HeardWord[]; clipSeconds: number; limits?: { maxWords: number; maxChars: number } }): { notes: FinishNote[] } {
+  const { words, clipSeconds, limits } = args;
+  const lines = buildLines(words, clipSeconds, limits) as Array<{ start: number; end: number }>;
   const brief = lines.filter((line) => line.end - line.start < TOO_BRIEF_SECONDS).length;
   const notes: FinishNote[] = brief > 0 ? [{ key: "too-brief", text: noteTooBrief(brief) }] : [];
   return { notes };

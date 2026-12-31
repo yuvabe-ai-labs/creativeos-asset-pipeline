@@ -14,7 +14,7 @@ describe("a clip's finish, as the board reads it", () => {
   it("a clip with no row has no finish", () => expect(toClipFinish(undefined, NOW)).toBeNull());
   it("a finished clip gives its file", () => {
     expect(toClipFinish(row({ status: "done", output: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }] }), NOW))
-      .toEqual({ status: "done", url: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }], error: null, noVoice: false, faults: [], notes: [] });
+      .toEqual({ status: "done", url: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }], error: null, noVoice: false, faults: [], notes: [], madeWith: null });
   });
   it("done with no file is a clip with no voice", () => {
     expect(toClipFinish(row({ status: "done", output: null }), NOW)).toMatchObject({ status: "done", url: null, noVoice: true });
@@ -59,4 +59,20 @@ describe("a reel's finish settings, as kept on the reel (0132)", () => {
     expect(readFinishSettings({ captionStyle: "wavy" })).toEqual({ captionStyle: "highlight" });
   });
   it("a known style is kept", () => expect(readFinishSettings({ captionStyle: "slam" })).toEqual({ captionStyle: "slam" }));
+});
+
+describe("what a finish was made with (D734)", () => {
+  it("a finish made before caption styles has none", () => {
+    expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4" }), NOW)?.madeWith).toBeNull();
+  });
+  it("a finish says the style it was made in", () => {
+    expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4", made_with: { captionStyle: "slam" } }), NOW)?.madeWith).toEqual({ captionStyle: "slam" });
+  });
+  it("done with no file in the style None is not a clip with no voice", () => {
+    expect(toClipFinish(row({ status: "done", output: null, made_with: { captionStyle: "none" } }), NOW)).toMatchObject({ url: null, noVoice: false, madeWith: { captionStyle: "none" } });
+  });
+  it("reads a too-wide note", () => {
+    const WIDE = { key: "too-wide", text: "x" };
+    expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4", notes: [WIDE] }), NOW)?.notes).toEqual([WIDE]);
+  });
 });

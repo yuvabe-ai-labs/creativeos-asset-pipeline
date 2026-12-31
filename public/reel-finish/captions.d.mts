@@ -10,4 +10,5 @@ export const SMALL_WORDS: Set<string>;
 export const STRESS_ONE_IN: number;
 export function buildLines(words: readonly CaptionWord[], clipSeconds: number, limits?: { maxWords: number; maxChars: number }): CaptionLine[];
 export function chooseStressed(ranked: readonly number[], lines: ReadonlyArray<{ from: number; to: number }>, words: ReadonlyArray<{ text: string }>): number[];
+export function tooWide(text: string, rule: { size: number; letter: number; pad: number; keySize?: number }, stressed?: boolean): boolean;
 export function fitScale(measured: { widestWord: number; rows: number; lineWidth: number }): number;

@@ -4,7 +4,7 @@ const mockFrom = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom }) }));
 vi.mock("server-only", () => ({}));
 
-import { claimFinish, completeFinish, getClipScript, failFinishIfLive, getFinishForRun, listReelFinishes, saveFinishWords, setFinishSteps } from "./reel-finishes";
+import { claimFinish, completeFinish, getClipScript, failFinishIfLive, getFinishForRun, listReelFinishes, saveFinishStressed, saveFinishWords, setFinishSteps } from "./reel-finishes";
 
 type Call = [method: string, ...args: unknown[]];
 function chain(result: { data?: unknown; error?: unknown }) {
@@ -38,8 +38,8 @@ describe("a clip's finish, in the database", () => {
     expect(read.calls).toContainEqual(["in", "reel_id", ["r1", "r2"]]);
     expect(read.arg("select")).not.toBe("*");
     // Rule 8: the board polls this; the heard words and the run's token are never downloaded for it.
-    expect(read.arg("select")).not.toMatch(/words|run_token/);
-    for (const column of ["reel_id", "version_id", "status", "steps", "output", "error", "faults", "notes", "trimmed", "updated_at"]) expect(read.arg("select")).toContain(column);
+    expect(read.arg("select")).not.toMatch(/words|run_token|stressed/);
+    for (const column of ["reel_id", "version_id", "status", "steps", "output", "error", "faults", "notes", "trimmed", "made_with", "updated_at"]) expect(read.arg("select")).toContain(column);
   });
   it("claims a clip nobody has finished, and returns the run's token", async () => {
     const insert = chain({});
@@ -68,8 +68,22 @@ describe("a clip's finish, in the database", () => {
     const write = chain({});
     queue(write);
     const faults = [{ key: "not-in-script" as const, text: 'The captions say "um", which is not in the script.' }];
-    await completeFinish("v1", "t1", "https://files/f.mp4", { notes: [], faults });
-    expect(write.arg("update")).toEqual({ status: "done", output: "https://files/f.mp4", error: null, notes: [], faults, updated_at: "2026-12-30T10:00:00.000Z" });
+    await completeFinish("v1", "t1", "https://files/f.mp4", { notes: [], faults }, { captionStyle: "slam" });
+    expect(write.arg("update")).toEqual({ status: "done", output: "https://files/f.mp4", error: null, notes: [], faults, made_with: { captionStyle: "slam" }, updated_at: "2026-12-30T10:00:00.000Z" });
+  });
+  it("keeps a clip's ranking by itself, for the run that owns the finish", async () => {
+    const write = chain({});
+    queue(write);
+    await saveFinishStressed("v1", "t1", [7, 1]);
+    expect(write.arg("update")).toEqual({ stressed: [7, 1], updated_at: "2026-12-30T10:00:00.000Z" });
+    expect(write.calls).toContainEqual(["eq", "version_id", "v1"]);
+    expect(write.calls).toContainEqual(["eq", "run_token", "t1"]);
+  });
+  it("the run's own read names what it was made with and its ranking", async () => {
+    const read = chain({ data: null });
+    queue(read);
+    await getFinishForRun("v1", "t1");
+    for (const column of ["made_with", "stressed", "words"]) expect(read.arg("select")).toContain(column);
   });
   it("throws when the claim fails for another reason", async () => {
     queue(chain({ error: { code: "42P01", message: "relation does not exist" } }));
@@ -87,7 +101,7 @@ describe("a clip's finish, in the database", () => {
     queue(...writes);
     await saveFinishWords("v1", "t1", [{ text: "Hi", start: 0, end: 0.3 }]);
     await setFinishSteps("v1", "t1", [{ key: "listen", result: null }]);
-    await completeFinish("v1", "t1", "https://files/finished.mp4", { notes: [], faults: [] });
+    await completeFinish("v1", "t1", "https://files/finished.mp4", { notes: [], faults: [] }, { captionStyle: "highlight" });
     await failFinishIfLive("v1", "t1", "This reel could not be finished. Try again.");
     for (const w of writes) {
       expect(w.calls).toContainEqual(["eq", "version_id", "v1"]);

@@ -85,3 +85,15 @@ export function chooseStressed(ranked, lines, words) {
   }
   return chosen.sort((a, b) => a - b);
 }
+
+/**
+ * Whether a word is still wider than the frame at the smallest size it may be drawn at. Worked out
+ * from its letters, without a browser, so the worker can say so; the page itself measures the real font.
+ * @param {string} text
+ * @param {{ size: number, letter: number, pad: number, keySize?: number }} rule the style's (styles.mjs)
+ * @param {boolean} [stressed]
+ */
+export function tooWide(text, rule, stressed = false) {
+  const size = (stressed && rule.keySize) || rule.size;
+  return text.length * size * rule.letter * FLOOR > SAFE.width - rule.pad;
+}

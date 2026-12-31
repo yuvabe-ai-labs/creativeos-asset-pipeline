@@ -2,7 +2,8 @@ import "server-only";
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { completeFinish, getClipScript, getFinishForRun, saveFinishWords, setFinishSteps } from "@/lib/db/reel-finishes";
+import { completeFinish, getClipScript, getFinishForRun, saveFinishStressed, saveFinishWords, setFinishSteps } from "@/lib/db/reel-finishes";
+import { getReelFinishInfo } from "@/lib/db/reels";
 import { uploadReelFinish } from "@/lib/storage";
 import { transcribeUrl } from "@/lib/transcribe/elevenlabs";
 import { FinalFinishFailure } from "./errors";
@@ -10,6 +11,7 @@ import { listenToClip } from "./listen";
 import { pageHtml, renderVars } from "./page";
 import { measure, renderPage } from "./render";
 import type { FinishDeps, FinishPayload } from "./run";
+import { rankStressed } from "./stress";
 
 // The real things a finish touches (D730): the database, the speech service, the worker's disk,
 // its browser and storage. Built once per run by the finish task.
@@ -20,7 +22,14 @@ const PAGE_DIR = path.join("public", "reel-finish");
 const FONT_FILES = [path.join("src", "fonts", "gilroy", "Gilroy-SemiBold.ttf"), path.join("src", "fonts", "clash-display", "ClashDisplaySemibold.woff2")];
 
 export function finishDeps(payload: FinishPayload, log: FinishDeps["log"]): FinishDeps {
+  // The reel's style and its product's name are one row: read once, whichever is asked for first.
+  let info: ReturnType<typeof getReelFinishInfo> | null = null;
+  const reelInfo = (reelId: string) => (info ??= getReelFinishInfo(reelId));
   return {
+    getSettings: async (reelId) => (await reelInfo(reelId)).settings,
+    getProductName: async (reelId) => (await reelInfo(reelId)).productName,
+    rank: rankStressed,
+    saveStressed: saveFinishStressed,
     getFinish: getFinishForRun,
     saveWords: saveFinishWords,
     setSteps: setFinishSteps,
@@ -39,13 +48,13 @@ export function finishDeps(payload: FinishPayload, log: FinishDeps["log"]): Fini
       await writeFile(toFile, Buffer.from(await res.arrayBuffer()));
     },
     measure,
-    buildPage: async (dir, { clipFile, seconds, words }) => {
+    buildPage: async (dir, { clipFile, seconds, words, style, stressed }) => {
       await cp(path.join(process.cwd(), PAGE_DIR), dir, { recursive: true });
       await mkdir(path.join(dir, "assets", "fonts"), { recursive: true });
       await Promise.all(FONT_FILES.map((file) => cp(path.join(process.cwd(), file), path.join(dir, "assets", "fonts", path.basename(file)))));
       await rename(clipFile, path.join(dir, "assets", "reel.mp4"));
       await writeFile(path.join(dir, "index.html"), pageHtml(await readFile(path.join(dir, "index.template.html"), "utf8"), seconds));
-      await writeFile(path.join(dir, "vars.json"), JSON.stringify(renderVars(words, "highlight", [])));
+      await writeFile(path.join(dir, "vars.json"), JSON.stringify(renderVars(words, style, stressed)));
     },
     render: renderPage,
     upload: async (file) =>

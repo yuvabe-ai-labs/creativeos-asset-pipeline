@@ -85,11 +85,14 @@ export const REEL_FINISH_TASK = "template-reel-finish";
 export const FINISH_STEP_LABEL: Record<FinishStepKey, { now: string; done: string }> = {
   listen: { now: "Listening to the clip…", done: "Listened to the clip" },
   check: { now: "Checking the captions against the script…", done: "Checked against the script" },
+  stress: { now: "Choosing words to stress…", done: "Words to stress chosen" },
   render: { now: "Making the finished reel…", done: "Finished reel made" },
 };
-export const FINISH_STEP_KEYS = ["listen", "check", "render"] as const satisfies readonly FinishStepKey[];
+export const FINISH_STEP_KEYS = ["listen", "check", "stress", "render"] as const satisfies readonly FinishStepKey[];
 export const FINISH_FAILED = "This reel could not be finished. Try again.";
 export const FINISH_NO_VOICE = "This clip has no voice, so there are no captions.";
+/** Said under a reel finished in the style None: the clip plays as it was made. */
+export const FINISH_STYLE_NONE = "Captions are off for this reel.";
 export const FINISH_WIDE = "Captions and an end card are for upright clips for now.";
 export const FINISH_BUSY = "This reel is still being finished.";
 export const FINISH_DONE = "This reel is already finished.";
@@ -116,6 +119,11 @@ export const noteTakenOut = (words: readonly string[]) =>
   `${namedWords(words)} ${words.length === 1 ? "was" : "were"} left out of the captions, because ${words.length === 1 ? "it is" : "they are"} not in the script.`;
 export const noteTooBrief = (count: number) =>
   count === 1 ? "One caption is on screen too briefly to read." : `${count} captions are on screen too briefly to read.`;
+/** The stress step's result: how many words code picked from the ranking. */
+export const stressChosen = (count: number) => (count === 0 ? "None chosen" : `${count} chosen`);
+/** Said under the finished reel: a word still wider than the frame at the smallest size it may be drawn at. */
+export const noteTooWide = (words: readonly string[]) =>
+  `${namedWords(words)} ${words.length === 1 ? "is" : "are"} too long for the frame, so ${words.length === 1 ? "it is" : "they are"} drawn at the smallest caption size.`;
 /** The caption styles, in the order of their tiles (D734). */
 export const CAPTION_STYLES = ["none", "highlight", "karaoke", "slam", "editorial"] as const satisfies readonly CaptionStyle[];
 export const CAPTION_STYLE_LABEL: Record<CaptionStyle, string> =

@@ -134,7 +134,7 @@ export type RecordOnlyType =
 
 /** A reel's finished clip (migration 0128): a row of the versions table owned by a reel. */
 /** What the board and the Reels list read of a finish: never the heard words or the run's token. */
-export type ReelFinishListRow = Pick<ReelFinishRow, "reel_id" | "version_id" | "status" | "steps" | "output" | "error" | "faults" | "notes" | "trimmed" | "updated_at">;
+export type ReelFinishListRow = Pick<ReelFinishRow, "reel_id" | "version_id" | "status" | "steps" | "output" | "error" | "faults" | "notes" | "trimmed" | "made_with" | "updated_at">;
 
 /** A reel's clip, finished (migration 0130): one row per clip version. `words` null is "not listened
  *  to yet", [] is a clip with no voice. Read on the server only. */

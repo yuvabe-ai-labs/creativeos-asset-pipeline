@@ -93,7 +93,7 @@ describe("clipStateOf", () => {
 describe("a clip's finish, read with the clip", () => {
   const finish = (versionId: string, over: Record<string, unknown> = {}) => ({
     id: "f-" + versionId, org_id: "o1", reel_id: "r1", version_id: versionId, status: "done" as const, steps: [], words: [], output: "https://x/finished.mp4",
-    error: null, faults: [], notes: [], trimmed: false, run_token: "t", created_at: "2026-12-22T10:05:00Z", updated_at: "2026-12-22T10:05:00Z", ...over,
+    error: null, faults: [], notes: [], trimmed: false, made_with: null, stressed: null, run_token: "t", created_at: "2026-12-22T10:05:00Z", updated_at: "2026-12-22T10:05:00Z", ...over,
   });
   it("each ready clip carries its own finish, and a clip with none has none", () => {
     const clips = toReelClips([version(1), version(2)], null, NOW, new Map([["v2", finish("v2")]]));

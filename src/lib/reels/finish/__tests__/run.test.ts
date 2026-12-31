@@ -28,10 +28,16 @@ function deps(over: Partial<FinishDeps> = {}): FinishDeps {
     upload: vi.fn(async () => "https://files/finished.mp4"),
     cleanUp: vi.fn(async () => {}),
     log: vi.fn(),
+    getSettings: vi.fn(async () => HIGHLIGHT),
+    getProductName: vi.fn(async () => "Calm Night Cream"),
+    rank: vi.fn(async () => []),
+    saveStressed: vi.fn(async () => {}),
     ...over,
   };
 }
 const PLAIN = { notes: [], faults: [] };
+const HIGHLIGHT = { captionStyle: "highlight" as const };
+const NONE_CHOSEN = { key: "stress", result: "None chosen" };
 const said = (text: string) => text.split(" ").map((t, i) => ({ text: t, start: i * 0.4, end: i * 0.4 + 0.3 }));
 const order = (fn: unknown) => (fn as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0];
 
@@ -41,8 +47,8 @@ describe("finishing a reel's clip", () => {
     expect(await runReelFinish(payload, d)).toBe("done");
     expect(d.listen).toHaveBeenCalledWith("https://files/clip.mp4");
     expect(d.buildPage).toHaveBeenCalledWith("/tmp/finish", expect.objectContaining({ seconds: 20.04, words }));
-    expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN);
-    expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, { key: "render", result: "Done" }]);
+    expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN, HIGHLIGHT);
+    expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, NONE_CHOSEN, { key: "render", result: "Done" }]);
   });
   it("says what it is doing now, one step at a time", async () => {
     const d = deps();
@@ -50,8 +56,9 @@ describe("finishing a reel's clip", () => {
     expect((d.setSteps as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[2])).toEqual([
       [{ key: "listen", result: null }],
       [{ key: "listen", result: "48 words heard" }, { key: "check", result: null }],
-      [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, { key: "render", result: null }],
-      [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, { key: "render", result: "Done" }],
+      [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, { key: "stress", result: null }],
+      [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, NONE_CHOSEN, { key: "render", result: null }],
+      [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, NONE_CHOSEN, { key: "render", result: "Done" }],
     ]);
   });
   it("does not listen twice: words already on the row are used", async () => {
@@ -69,7 +76,7 @@ describe("finishing a reel's clip", () => {
   it("one word is said as one word", async () => {
     const d = deps({ listen: vi.fn(async () => words.slice(0, 1)) });
     await runReelFinish(payload, d);
-    expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "1 word heard" }, { key: "check", result: "No script kept with this clip" }, { key: "render", result: "Done" }]);
+    expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "1 word heard" }, { key: "check", result: "No script kept with this clip" }, NONE_CHOSEN, { key: "render", result: "Done" }]);
   });
   it("a clip with no voice is done with no file and no render", async () => {
     const d = deps({ listen: vi.fn(async () => []) });
@@ -77,7 +84,7 @@ describe("finishing a reel's clip", () => {
     expect(d.saveWords).toHaveBeenCalledWith("v1", "t1", []);
     expect(d.render).not.toHaveBeenCalled();
     expect(d.upload).not.toHaveBeenCalled();
-    expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN);
+    expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, HIGHLIGHT);
     expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "No voice heard" }]);
   });
   it("stops quietly when a newer run holds the row", async () => {
@@ -147,7 +154,7 @@ describe("finishing a reel's clip", () => {
       const [, built] = (d.buildPage as ReturnType<typeof vi.fn>).mock.calls[0] as [string, { words: Array<{ text: string; start: number }> }];
       expect(built.words.map((w) => w.text)).toEqual(["Try", "DermDoc", "today"]);
       expect(built.words.map((w) => w.start)).toEqual([0, 0.8, 1.2000000000000002]); // each word keeps its own time
-      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", { notes: [LEFT_OUT], faults: [] });
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", { notes: [LEFT_OUT], faults: [] }, HIGHLIGHT);
     });
     it("while it works, a line says what was found and that it is being removed", async () => {
       const d = withWords("try um honestly dermdoc today");
@@ -155,6 +162,7 @@ describe("finishing a reel's clip", () => {
       expect(steps(d).at(-1)).toEqual([
         { key: "listen", result: "5 words heard" },
         { key: "check", result: 'Found "um" and "honestly", not in the script. Removing them.' },
+        NONE_CHOSEN,
         { key: "render", result: "Done" },
       ]);
     });
@@ -167,27 +175,115 @@ describe("finishing a reel's clip", () => {
       const d = withWords("um honestly");
       expect(await runReelFinish(payload, d)).toBe("no-voice");
       expect(d.render).not.toHaveBeenCalled();
-      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, { notes: [{ key: "taken-out", text: '"um" and "honestly" were left out of the captions, because they are not in the script.' }], faults: [] });
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, { notes: [{ key: "taken-out", text: '"um" and "honestly" were left out of the captions, because they are not in the script.' }], faults: [] }, HIGHLIGHT);
     });
     it("a caption too brief to read is only noted", async () => {
       const blink = [{ text: "Wow.", start: 1, end: 1.1 }, { text: "soft", start: 1.2, end: 1.5 }, { text: "skin", start: 3, end: 3.6 }];
       const d = deps({ listen: vi.fn(async () => blink) });
       expect(await runReelFinish(payload, d)).toBe("done");
       expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4",
-        { notes: [{ key: "too-brief", text: "One caption is on screen too briefly to read." }], faults: [] });
+        { notes: [{ key: "too-brief", text: "One caption is on screen too briefly to read." }], faults: [] }, HIGHLIGHT);
     });
     it("a word timed after the clip's end is never drawn", async () => {
       const late = [...said("try dermdoc today"), { text: "bye", start: 25, end: 25.3 }];
       const d = deps({ listen: vi.fn(async () => late), getScript: vi.fn(async () => SCRIPT) });
       await runReelFinish(payload, d);
       expect(d.buildPage).toHaveBeenCalledWith("/tmp/finish", expect.objectContaining({ words: said("Try DermDoc today") }));
-      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN);
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN, HIGHLIGHT);
     });
     it("a clip kept with no script (an older clip) is finished as before: nothing is respelt, nothing is found", async () => {
       const d = deps({ listen: vi.fn(async () => said("anything um at all")) });
       expect(await runReelFinish(payload, d)).toBe("done");
       expect(d.buildPage).toHaveBeenCalledWith("/tmp/finish", expect.objectContaining({ words: said("anything um at all") }));
-      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN);
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN, HIGHLIGHT);
+    });
+  });
+
+  describe("the reel's caption style (D734)", () => {
+    const SCRIPT = ["My night routine always ends with this kojic cream tonight"];
+    const TEN = said("my night routine always ends with this kojic cream tonight");
+    const styled = (captionStyle: "none" | "highlight" | "karaoke" | "slam" | "editorial", over: Partial<FinishDeps> = {}, rowOver: Partial<ReelFinishRow> = {}) =>
+      deps({ getFinish: vi.fn(async () => row({ words: TEN, ...rowOver })), getScript: vi.fn(async () => SCRIPT), getSettings: vi.fn(async () => ({ captionStyle })), ...over });
+    const built = (d: FinishDeps) => (d.buildPage as ReturnType<typeof vi.fn>).mock.calls[0][1] as { style: string; stressed: number[] };
+
+    it("reads the reel's own style, and the page is built in it", async () => {
+      const d = styled("slam");
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.getSettings).toHaveBeenCalledWith("r1");
+      expect(built(d).style).toBe("slam");
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN, { captionStyle: "slam" });
+    });
+    it("None is done at once: no listening, no model, no file, and it says what it was made with", async () => {
+      const d = deps({ getSettings: vi.fn(async () => ({ captionStyle: "none" as const })) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      for (const fn of [d.listen, d.saveWords, d.rank, d.download, d.render, d.upload, d.setSteps]) expect(fn).not.toHaveBeenCalled();
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, { captionStyle: "none" });
+    });
+    it("asks for the ranking once, with the words as drawn, the script and the product, and keeps it", async () => {
+      const rank = vi.fn(async () => [7, 8, 1]);
+      const d = styled("karaoke", { rank });
+      await runReelFinish(payload, d);
+      expect(rank).toHaveBeenCalledTimes(1);
+      expect(rank).toHaveBeenCalledWith({ words: said("My night routine always ends with this kojic cream tonight"), lines: SCRIPT, product: "Calm Night Cream", recordFor: { orgId: "o1", clientId: "c1" } });
+      expect(d.saveStressed).toHaveBeenCalledWith("v1", "t1", [7, 8, 1]);
+      expect(order(d.saveStressed)).toBeLessThan(order(d.render));
+    });
+    it("code picks from the ranking on the lines of the chosen style: one a line, one word in five", async () => {
+      // Karaoke breaks these ten words as [0..4] [5..9]: 7 and 8 share a line, so 8 gives way to 1.
+      const d = styled("karaoke", { rank: vi.fn(async () => [7, 8, 1]) });
+      await runReelFinish(payload, d);
+      expect(built(d).stressed).toEqual([1, 7]);
+      expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", expect.arrayContaining([{ key: "stress", result: "2 chosen" }]));
+    });
+    it("a ranking already kept is not asked for again (Finish again, Try again)", async () => {
+      const d = styled("slam", {}, { stressed: [7, 1] });
+      await runReelFinish(payload, d);
+      expect(d.rank).not.toHaveBeenCalled();
+      expect(d.saveStressed).not.toHaveBeenCalled();
+      expect(built(d).stressed).toEqual([1, 7]);
+    });
+    it("a kept ranking of none is still a ranking: not asked again", async () => {
+      const d = styled("slam", {}, { stressed: [] });
+      await runReelFinish(payload, d);
+      expect(d.rank).not.toHaveBeenCalled();
+      expect(built(d).stressed).toEqual([]);
+    });
+    it("a ranking that fails never fails the finish: no stressed words, nothing kept, so the next finish asks again", async () => {
+      const d = styled("editorial", { rank: vi.fn(async () => { throw new Error("503"); }) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(built(d).stressed).toEqual([]);
+      expect(d.saveStressed).not.toHaveBeenCalled();
+      expect(d.log).toHaveBeenCalledWith(expect.stringContaining("ranking"), expect.objectContaining({ error: "503" }));
+    });
+    it("a ranking that cannot be kept does not fail the finish either", async () => {
+      const d = styled("editorial", { rank: vi.fn(async () => [7]), saveStressed: vi.fn(async () => { throw new Error("database down"); }) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(built(d).stressed).toEqual([7]);
+    });
+    it("the lines run in order: listen, check, stress, render", async () => {
+      const d = styled("highlight", { getFinish: vi.fn(async () => row()), listen: vi.fn(async () => TEN), rank: vi.fn(async () => [7]) });
+      await runReelFinish(payload, d);
+      const last = (d.setSteps as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[2] as Array<{ key: string; result: string }>;
+      expect(last.map((s) => s.key)).toEqual(["listen", "check", "stress", "render"]);
+      expect(last[2].result).toBe("1 chosen");
+    });
+    it("a clip left with fewer than five words still gets at most one stressed word", async () => {
+      const d = deps({ getFinish: vi.fn(async () => row({ words: said("shop on purplle") })), rank: vi.fn(async () => [2, 0]) });
+      await runReelFinish(payload, d);
+      expect(built(d).stressed).toEqual([2]);
+    });
+    it("a word too long for the frame at the smallest size is drawn there, and a line says so", async () => {
+      const long = [{ text: "Dermatologicallytested", start: 0, end: 0.6 }, { text: "cream", start: 0.7, end: 1 }];
+      const d = deps({ getFinish: vi.fn(async () => row({ words: long })), getSettings: vi.fn(async () => ({ captionStyle: "slam" as const })) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4",
+        { notes: [{ key: "too-wide", text: '"Dermatologicallytested" is too long for the frame, so it is drawn at the smallest caption size.' }], faults: [] }, { captionStyle: "slam" });
+    });
+    it("a clip with no voice says what it was made with", async () => {
+      const d = deps({ listen: vi.fn(async () => []), getSettings: vi.fn(async () => ({ captionStyle: "karaoke" as const })) });
+      expect(await runReelFinish(payload, d)).toBe("no-voice");
+      expect(d.rank).not.toHaveBeenCalled();
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, { captionStyle: "karaoke" });
     });
   });
 });

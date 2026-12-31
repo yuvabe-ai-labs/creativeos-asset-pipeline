@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildLines, chooseStressed } from "../../../../../public/reel-finish/captions.mjs";
+import { buildLines, chooseStressed, tooWide } from "../../../../../public/reel-finish/captions.mjs";
 import { STYLE_RULES } from "../../../../../public/reel-finish/styles.mjs";
 
 // Which words of a clip are stressed (D726, D734): a model ranks, this code picks. The page, the
@@ -12,11 +12,26 @@ const ten = words(["My", "night", "routine", "always", "ends", "with", "this", "
 describe("each style's line limits", () => {
   it("are the four styles' own", () => {
     expect(STYLE_RULES).toEqual({
-      highlight: { maxWords: 3, maxChars: 18, size: 72, where: "low" },
-      karaoke: { maxWords: 5, maxChars: 28, size: 56, where: "low" },
-      slam: { maxWords: 1, maxChars: 14, size: 150, where: "middle" },
-      editorial: { maxWords: 4, maxChars: 24, size: 60, where: "low" },
+      highlight: expect.objectContaining({ maxWords: 3, maxChars: 18, size: 72, where: "low" }),
+      karaoke: expect.objectContaining({ maxWords: 5, maxChars: 28, size: 56, where: "low" }),
+      slam: expect.objectContaining({ maxWords: 1, maxChars: 14, size: 150, where: "middle" }),
+      editorial: expect.objectContaining({ maxWords: 4, maxChars: 24, size: 60, where: "low" }),
     });
+  });
+});
+
+describe("a word too wide for the frame even at the smallest size", () => {
+  it("an everyday word fits in every style", () => {
+    for (const rule of Object.values(STYLE_RULES)) expect(tooWide("niacinamide,", rule, true)).toBe(false);
+  });
+  it("a very long word does not fit in Slam, and still fits in Karaoke", () => {
+    expect(tooWide("Dermatologicallytested", STYLE_RULES.slam)).toBe(true);
+    expect(tooWide("Dermatologicallytested", STYLE_RULES.karaoke)).toBe(false);
+  });
+  it("Editorial's stressed word is larger, so it stops fitting sooner", () => {
+    const word = "x".repeat(34);
+    expect(tooWide(word, STYLE_RULES.editorial, false)).toBe(false);
+    expect(tooWide(word, STYLE_RULES.editorial, true)).toBe(true);
   });
 });
 

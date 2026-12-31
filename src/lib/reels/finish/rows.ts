@@ -14,7 +14,7 @@ export function readFinishSteps(steps: unknown): FinishStep[] {
 }
 
 const FAULT_KEYS: readonly unknown[] = ["not-in-script"] satisfies FinishFault["key"][];
-const NOTE_KEYS: readonly unknown[] = ["too-brief", "taken-out"] satisfies FinishNote["key"][];
+const NOTE_KEYS: readonly unknown[] = ["too-brief", "taken-out", "too-wide"] satisfies FinishNote["key"][];
 function readFound<T extends { key: string; text: string }>(list: unknown, keys: readonly unknown[]): T[] {
   if (!Array.isArray(list)) return [];
   return list.flatMap((f) => (isObj(f) && keys.includes(f.key) && typeof f.text === "string" ? [{ key: f.key, text: f.text } as T] : []));
@@ -27,6 +27,11 @@ const isStyle = (v: unknown): v is CaptionStyle => (CAPTION_STYLES as readonly u
 /** A reel's finish settings, or what a finish was made with (0132). Anything unknown becomes the default. */
 export function readFinishSettings(value: unknown): FinishSettings {
   return { captionStyle: isObj(value) && isStyle(value.captionStyle) ? value.captionStyle : DEFAULT_CAPTION_STYLE };
+}
+
+/** A clip's kept ranking of words to stress, as word indexes. Null when it has not been ranked. */
+export function readStressed(value: unknown): number[] | null {
+  return Array.isArray(value) ? value.filter((i): i is number => Number.isInteger(i) && i >= 0) : null;
 }
 
 /** The heard words kept on a finish. Null when the clip has not been listened to. */
@@ -44,13 +49,16 @@ export function finishStatusNow(row: Pick<ReelFinishRow, "status" | "updated_at"
 export function toClipFinish(row: ReelFinishListRow | undefined, now: number): ClipFinish | null {
   if (!row) return null;
   const status = finishStatusNow(row, now);
+  const madeWith = row.made_with == null ? null : readFinishSettings(row.made_with);
   return {
     status,
     url: status === "done" ? row.output : null,
     steps: readFinishSteps(row.steps),
     error: status === "failed" ? row.error ?? FINISH_FAILED : null,
-    noVoice: status === "done" && row.output === null,
+    // Done with no file: no voice was heard, unless the reel was finished with captions off.
+    noVoice: status === "done" && row.output === null && madeWith?.captionStyle !== "none",
     faults: status === "done" ? readFinishFaults(row.faults) : [],
     notes: status === "done" ? readFinishNotes(row.notes) : [],
+    madeWith,
   };
 }

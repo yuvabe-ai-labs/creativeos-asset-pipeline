@@ -6,12 +6,12 @@ import type { ReelFinishListRow } from "@/lib/db/types";
 import { conceptClipUrls } from "@/lib/db/templates";
 import { listReelVersions } from "@/lib/db/versions";
 import { clipStateOf, toReelClips } from "@/lib/reels/clip/rows";
-import { finishStatusNow } from "@/lib/reels/finish/rows";
+import { finishStatusNow, readFinishSettings } from "@/lib/reels/finish/rows";
 import type { ClientProduct } from "@/lib/products/schema";
 import { REEL_STUCK_MS } from "@/lib/reels/constants";
 import { isReelLive, reelStatusNow } from "@/lib/reels/rules";
 import { REEL_COLUMNS, REEL_ROW_COLUMNS, SHOT_COLUMNS, toReel, toReelRow } from "@/lib/reels/rows";
-import type { Reel, ReelIdea, ReelRow, ReelStatus, ShotText, ShotTextKey, SketchStatus } from "@/lib/reels/schema";
+import type { FinishSettings, Reel, ReelIdea, ReelRow, ReelStatus, ShotText, ShotTextKey, SketchStatus } from "@/lib/reels/schema";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { CONCEPT_COLUMNS, toConcept } from "@/lib/templates/rows";
 import type { TemplateConcept } from "@/lib/templates/schema";
@@ -142,6 +142,15 @@ export async function getReel(clientId: string, reelId: string): Promise<Reel | 
     .eq("client_id", clientId).eq("id", reelId).is("removed_at", null).maybeSingle();
   if (error) throw error;
   return data ? (await withShots([data as Row]))[0] : null;
+}
+
+/** What a finish run needs of its reel (D734): how it is finished now, and its product's name.
+ *  One query, two columns. A reel that is gone reads as the defaults; its finish is then replaced or stopped elsewhere. */
+export async function getReelFinishInfo(reelId: string): Promise<{ settings: FinishSettings; productName: string }> {
+  const { data, error } = await createServerSupabase().from(REELS).select("finish_settings, product_name").eq("id", reelId).maybeSingle();
+  if (error) throw error;
+  const row = (data ?? {}) as Row;
+  return { settings: readFinishSettings(row.finish_settings), productName: typeof row.product_name === "string" ? row.product_name : "" };
 }
 
 /** The board task's read: by id alone, with what drawing needs. Null when the reel is gone. */

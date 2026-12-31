@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { ReelFinishListRow, ReelFinishRow } from "@/lib/db/types";
 import { readClipRecord } from "@/lib/reels/clip/rows";
 import { FINISH_STUCK_MS } from "@/lib/reels/constants";
-import type { FinishFault, FinishNote, FinishStep, HeardWord } from "@/lib/reels/schema";
+import type { FinishFault, FinishNote, FinishSettings, FinishStep, HeardWord } from "@/lib/reels/schema";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 // A reel's finished clips (migration 0130, D730): one row per clip version. Read and written through
@@ -11,9 +11,9 @@ import { createServerSupabase } from "@/lib/supabase/server";
 // claim is filtered by the run's token, so a run that a newer one replaced writes nothing.
 
 const FINISHES = "reel_clip_finishes";
-const COLUMNS = "id, org_id, reel_id, version_id, status, steps, words, output, error, faults, notes, trimmed, run_token, created_at, updated_at";
+const COLUMNS = "id, org_id, reel_id, version_id, status, steps, words, output, error, faults, notes, trimmed, made_with, stressed, run_token, created_at, updated_at";
 /** For the board and the lists, which poll: only what they show (rule 8). */
-const LIST_COLUMNS = "reel_id, version_id, status, steps, output, error, faults, notes, trimmed, updated_at";
+const LIST_COLUMNS = "reel_id, version_id, status, steps, output, error, faults, notes, trimmed, made_with, updated_at";
 /** Postgres: a row with this unique value is already there. */
 const TAKEN = "23505";
 
@@ -60,10 +60,12 @@ async function patch(versionId: string, token: string, values: Record<string, un
 /** What was heard, kept before anything else is done with it: listening is paid for once per clip. */
 export const saveFinishWords = (versionId: string, token: string, words: HeardWord[]) => patch(versionId, token, { words });
 export const setFinishSteps = (versionId: string, token: string, steps: FinishStep[]) => patch(versionId, token, { steps });
-/** `output` null: nothing was laid over the clip (no voice). `faults`: what the captions say that
- *  the script does not; `notes`: what is only said under the clip. */
-export const completeFinish = (versionId: string, token: string, output: string | null, found: { notes: FinishNote[]; faults: FinishFault[] }) =>
-  patch(versionId, token, { status: "done", output, error: null, notes: found.notes, faults: found.faults });
+/** The clip's ranking of words to stress (D734), kept like the heard words: asked for once per clip. */
+export const saveFinishStressed = (versionId: string, token: string, stressed: number[]) => patch(versionId, token, { stressed });
+/** `output` null: nothing was laid over the clip (no voice, or captions off). `faults`: what the captions say that
+ *  the script does not; `notes`: what is only said under the clip. `madeWith`: the settings it was made with. */
+export const completeFinish = (versionId: string, token: string, output: string | null, found: { notes: FinishNote[]; faults: FinishFault[] }, madeWith: FinishSettings) =>
+  patch(versionId, token, { status: "done", output, error: null, notes: found.notes, faults: found.faults, made_with: madeWith });
 /** Fails the finish this run still holds, and only while it is working: a done finish is never undone. */
 export const failFinishIfLive = (versionId: string, token: string, error: string) =>
   patch(versionId, token, { status: "failed", error }, true);
