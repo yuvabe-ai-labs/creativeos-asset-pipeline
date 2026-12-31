@@ -1,7 +1,8 @@
 // Draws a reel's captions over its clip (D723, D734). The rules are in captions.mjs and styles.mjs;
 // this file only puts them on the page: one element per line, shown and hidden on the timeline
 // HyperFrames plays. Each style adds its own steps for the word being said.
-import { buildLines, fitScale } from "./captions.mjs";
+import { buildLines, chooseStressed, fitScale } from "./captions.mjs";
+import { startPreview } from "./preview.mjs";
 import { FALLBACK_STYLE, STYLE_RULES } from "./styles.mjs";
 
 /* global gsap */
@@ -78,20 +79,30 @@ function fitAll() {
   });
 }
 
+/** Takes the captions off the page. */
+export function clear() {
+  caps.replaceChildren();
+  drawn = [];
+}
+
 /**
  * Draws the captions and gives back their timeline. Drawing again replaces what was drawn.
- * @param {{ words: Array<{ text: string, start: number, end: number }>, style: string, stressed: number[], clipSeconds: number }} inputs
- *   `stressed` holds word indexes. A style this page does not know is drawn as the fallback.
+ * @param {{ words: Array<{ text: string, start: number, end: number }>, style: string, stressed?: number[], ranked?: number[], clipSeconds: number }} inputs
+ *   `stressed` holds the stressed words' indexes, as the worker chose them. The preview hands
+ *   `ranked` instead, and the same rule picks from it here, on this style's lines. A style this
+ *   page does not know is drawn as the fallback.
  */
-export function draw({ words, style, stressed, clipSeconds }) {
+export function draw({ words, style, stressed, ranked, clipSeconds }) {
   const kind = STYLE_RULES[style] ? style : FALLBACK_STYLE;
+  const lines = buildLines(words, clipSeconds, STYLE_RULES[kind]);
+  const chosen = stressed ?? chooseStressed(ranked ?? [], lines, words);
   // Highlight marks only the word being said; the other three mark the stressed word.
-  const marked = new Set(kind === "highlight" ? [] : stressed);
-  caps.replaceChildren();
+  const marked = new Set(kind === "highlight" ? [] : chosen);
+  clear();
   caps.dataset.style = kind;
   const tl = gsap.timeline({ paused: true });
 
-  drawn = buildLines(words, clipSeconds, STYLE_RULES[kind]).map((line) => {
+  drawn = lines.map((line) => {
     const el = document.createElement("div");
     el.className = "line";
     const box = document.createElement("div");
@@ -135,10 +146,15 @@ function parseList(text) {
 }
 
 // In a render HyperFrames supplies the variables. Opened in a plain browser, the address does:
-// ?words=<json>&style=slam&stressed=[2].
+// ?words=<json>&style=slam&stressed=[2]. With ?preview=1 the page waits to be told (preview.mjs).
 const query = new URLSearchParams(location.search);
-const given = window.__hyperframes ? window.__hyperframes.getVariables() : { words: query.get("words"), style: query.get("style"), stressed: query.get("stressed") };
-draw({ words: parseList(given.words), style: given.style || FALLBACK_STYLE, stressed: parseList(given.stressed), clipSeconds: parseFloat(footage.dataset.duration) });
+if (query.has("preview") && !window.__hyperframes) {
+  // Inside the app, as the board's preview: the framing page supplies the clip and the words.
+  startPreview({ footage, draw, clear });
+} else {
+  const given = window.__hyperframes ? window.__hyperframes.getVariables() : { words: query.get("words"), style: query.get("style"), stressed: query.get("stressed") };
+  draw({ words: parseList(given.words), style: given.style || FALLBACK_STYLE, stressed: parseList(given.stressed), clipSeconds: parseFloat(footage.dataset.duration) });
+}
 
 document.fonts.load('600 72px "Gilroy"');
 document.fonts.load('600 150px "Clash Display"');

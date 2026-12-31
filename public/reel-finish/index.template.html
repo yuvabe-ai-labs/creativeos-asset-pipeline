@@ -5,6 +5,8 @@
 
   This is a template. Before a render, every __SECONDS__ is replaced with the clip's length
   (src/lib/reels/finish/page.ts): HyperFrames reads durations from the markup, before any script runs.
+  The same page is the board's preview: opened with ?preview=1 inside the app, it is told what to
+  draw by the page that frames it (preview.mjs), and draws it with the same code.
   Beside it at render time: assets/reel.mp4 (the clip), assets/fonts/Gilroy-SemiBold.ttf and
   assets/fonts/ClashDisplaySemibold.woff2.
 -->
@@ -22,8 +24,9 @@
     <meta name="viewport" content="width=1080, height=1920" />
     <script src="vendor/gsap.min.js"></script>
     <style>
-      @font-face { font-family: "Gilroy"; src: url("assets/fonts/Gilroy-SemiBold.ttf") format("truetype"); font-weight: 600; }
-      @font-face { font-family: "Clash Display"; src: url("assets/fonts/ClashDisplaySemibold.woff2") format("woff2"); font-weight: 600; }
+      /* The second source of each face is for the board's preview, where the worker's font files are not beside the page. */
+      @font-face { font-family: "Gilroy"; src: url("assets/fonts/Gilroy-SemiBold.ttf") format("truetype"), url("/reel-finish/font") format("truetype"); font-weight: 600; }
+      @font-face { font-family: "Clash Display"; src: url("assets/fonts/ClashDisplaySemibold.woff2") format("woff2"), url("/reel-finish/font?family=clash") format("woff2"); font-weight: 600; }
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
       #root { position: relative; width: 100%; height: 100%; font-family: "Gilroy", sans-serif; background: transparent; }
@@ -75,6 +78,11 @@
         font: 600 96px/1 "Clash Display", "Gilroy", sans-serif; letter-spacing: -0.02em; -webkit-text-stroke: 12px rgba(11, 15, 25, 0.8);
       }
       #caps[data-style="editorial"] .word.key .bg { opacity: 1; left: 0; right: 0; bottom: -6px; height: 9px; background: #8b6be0; border-radius: 5px; box-shadow: 0 0 0 4px rgba(11, 15, 25, 0.8); }
+
+      /* As the board's preview (?preview=1, preview.mjs): the clip fills the frame and keeps its own
+         controls; the caption layer keeps its 1080 x 1920 layout and is scaled to the frame's width. */
+      html.preview, html.preview body { width: 100vw; height: 100vh; background: #0b0f19; }
+      html.preview #caps-layer { inset: 0 auto auto 0; width: 1080px; height: 1920px; transform-origin: 0 0; transform: scale(var(--k, 1)); pointer-events: none; }
     </style>
   </head>
   <body>

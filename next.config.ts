@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["ffmpeg-static"],
   outputFileTracingIncludes: {
     "/api/ugc/voice": ["./node_modules/ffmpeg-static/ffmpeg*"],
+    // D734: the reel preview's font route reads these two files at request time.
+    "/reel-finish/font": ["./src/fonts/gilroy/Gilroy-SemiBold.ttf", "./src/fonts/clash-display/ClashDisplaySemibold.woff2"],
   },
   images: {
     // The login panel's photography (src/lib/login-images.ts). Scoped to this one
