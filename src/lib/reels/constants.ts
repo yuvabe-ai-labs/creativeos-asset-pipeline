@@ -98,6 +98,7 @@ export const FINISH_BUSY = "This reel is still being finished.";
 export const FINISH_DONE = "This reel is already finished.";
 /** Finish again was pressed on a reel whose finished file already has the reel's settings. */
 export const FINISH_SAME = "This reel already has this look.";
+export const FINISH_PREVIEW_FAILED = "Could not load the preview. Try again.";
 export const FINISH_SETTINGS_FAILED = "Could not save the caption style. Try again.";
 /** What a person can press under a reel's newest clip: Try again after a finish that failed, and
  *  Finish again after its settings changed (D734). */

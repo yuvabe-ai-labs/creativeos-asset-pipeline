@@ -1,4 +1,5 @@
-import { FINISH_FAILED, FINISH_SETTINGS_FAILED, type FinishAction } from "@/lib/reels/constants";
+import { FINISH_FAILED, FINISH_PREVIEW_FAILED, FINISH_SETTINGS_FAILED, type FinishAction } from "@/lib/reels/constants";
+import type { FinishPreviewData } from "@/lib/reels/finish/preview";
 import type { FinishSettings, IdeaPick, MakeClipBody, Reel, ReelPerson, ReelRow, ShotTextKey } from "@/lib/reels/schema";
 import type { IdeasJobInput, IdeasStatus } from "@/lib/reels/ideas/types";
 import { readJson } from "./read-json";
@@ -78,6 +79,11 @@ export const reelsService = {
 
   async makeClip(clientId: string, reelId: string, body: MakeClipBody): Promise<{ clipId: string }> {
     return readJson(await post(`${base(clientId)}/${reelId}/clip`, body), "Could not make the clip. Try again.");
+  },
+
+  /** What the board's preview of a reel draws: its newest clip, the caption words and the ranking. */
+  async finishPreview(clientId: string, reelId: string): Promise<FinishPreviewData> {
+    return readJson(await fetch(`${base(clientId)}/${reelId}/finish/preview`), FINISH_PREVIEW_FAILED);
   },
 
   /** Keeps how a reel is finished (its caption style). Nothing is made: the file waits for Finish again. */

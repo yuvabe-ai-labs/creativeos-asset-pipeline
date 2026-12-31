@@ -24,6 +24,9 @@ export const reelKeys = {
   list: (clientId: string) => ["reels", clientId, "list"] as const,
   all: () => ["reels", "all"] as const,
   batch: (clientId: string, batchId: string) => ["reels", clientId, "batch", batchId] as const,
+  /** `stamp` changes with each finish of the clip (its finished file's address), so the ranking a
+   *  finish has just kept is read once more; nothing else ever reads it again. */
+  finishPreview: (clientId: string, reelId: string, versionId: string, stamp: string) => ["reels", clientId, "finish-preview", reelId, versionId, stamp] as const,
 };
 
 /** How often a screen with a reel being written or drawn looks again. */
@@ -233,6 +236,19 @@ export function useMakeClip(clientId: string, batchId: string) {
       void queryClient.invalidateQueries({ queryKey: reelKeys.all() });
       return queryClient.invalidateQueries({ queryKey: reelKeys.batch(clientId, batchId) });
     },
+  });
+}
+
+/** What the preview of a reel's newest clip draws (D734): the caption words and the ranking. Read
+ *  once per finish of a clip and kept; never polled, and never part of the board's own read, since
+ *  the words are large (rule 8). */
+export function useFinishPreview(clientId: string, reelId: string, versionId: string, stamp: string, enabled: boolean) {
+  return useQuery({
+    queryKey: reelKeys.finishPreview(clientId, reelId, versionId, stamp),
+    queryFn: () => reelsService.finishPreview(clientId, reelId),
+    enabled,
+    staleTime: Infinity,
+    retry: false,
   });
 }
 

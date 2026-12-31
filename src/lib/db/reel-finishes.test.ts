@@ -4,7 +4,7 @@ const mockFrom = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom }) }));
 vi.mock("server-only", () => ({}));
 
-import { claimFinish, completeFinish, getClipScript, failFinishIfLive, getFinishForRun, listReelFinishes, saveFinishStressed, saveFinishWords, setFinishSteps } from "./reel-finishes";
+import { claimFinish, completeFinish, getClipScript, getFinishHeard, failFinishIfLive, getFinishForRun, listReelFinishes, saveFinishStressed, saveFinishWords, setFinishSteps } from "./reel-finishes";
 
 type Call = [method: string, ...args: unknown[]];
 function chain(result: { data?: unknown; error?: unknown }) {
@@ -160,5 +160,14 @@ describe("a clip's finish, in the database", () => {
       expect(fail.arg("update")).toMatchObject({ status: "failed", error: "This reel could not be finished. Try again." });
       expect(fail.calls).toContainEqual(["eq", "status", "working"]);
     });
+  });
+
+  it("the preview's read names only the heard words and the ranking, by the clip's version (rule 8)", async () => {
+    const read = chain({ data: { words: [{ text: "Hi", start: 0, end: 0.3 }], stressed: [0] } });
+    queue(read, chain({ data: null }));
+    expect(await getFinishHeard("v1")).toEqual({ words: [{ text: "Hi", start: 0, end: 0.3 }], stressed: [0] });
+    expect(read.arg("select")).toBe("words, stressed");
+    expect(read.calls).toContainEqual(["eq", "version_id", "v1"]);
+    expect(await getFinishHeard("v1")).toBeNull();
   });
 });

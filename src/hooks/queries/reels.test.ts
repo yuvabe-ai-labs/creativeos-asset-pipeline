@@ -150,3 +150,10 @@ describe("a reel's caption style on the board (D734)", () => {
     expect(client.getQueryData<typeof A[]>(key)?.[1].finishSettings).toEqual({ captionStyle: "highlight" });
   });
 });
+
+describe("reelKeys.finishPreview", () => {
+  it("keys a preview under its reel and clip version, apart from the board's polled read", () => {
+    expect(reelKeys.finishPreview("c1", "r1", "v1", "f1")).toEqual(["reels", "c1", "finish-preview", "r1", "v1", "f1"]);
+    expect(reelKeys.finishPreview("c1", "r1", "v1", "f1")).not.toEqual(expect.arrayContaining(["batch"]));
+  });
+});

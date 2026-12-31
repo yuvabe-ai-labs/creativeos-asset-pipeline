@@ -82,6 +82,14 @@ export async function failFinishIfLive(versionId: string, token: string, error: 
   await patch(versionId, token, { status: "failed", error }, true);
 }
 
+/** The heard words and the ranking kept on a clip's finish, for the board's preview (D734): two
+ *  columns, read by the clip's version. Null when the clip has no finish. Never the run's token. */
+export async function getFinishHeard(versionId: string): Promise<{ words: unknown; stressed: unknown } | null> {
+  const { data, error } = await createServerSupabase().from(FINISHES).select("words, stressed").eq("version_id", versionId).maybeSingle();
+  if (error) throw error;
+  return (data as { words: unknown; stressed: unknown } | null) ?? null;
+}
+
 /** Every finish of these reels' clips, in one query. */
 export async function listReelFinishes(reelIds: string[]): Promise<ReelFinishListRow[]> {
   if (reelIds.length === 0) return [];
