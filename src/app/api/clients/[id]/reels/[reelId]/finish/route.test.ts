@@ -14,7 +14,7 @@ const as = (access: Access) => callerMock.mockResolvedValue({ userId: "user-1", 
 const m = vi.hoisted(() => ({ startFinishOfNewest: vi.fn() }));
 vi.mock("@/lib/reels/finish/start", () => ({ startFinishOfNewest: m.startFinishOfNewest }));
 
-import { CLIP_BUSY, FINISH_BUSY, FINISH_DONE, FINISH_NOTHING_TO_TAKE_OUT, FINISH_WIDE } from "@/lib/reels/constants";
+import { CLIP_BUSY, FINISH_BUSY, FINISH_DONE, FINISH_WIDE } from "@/lib/reels/constants";
 import { POST } from "./route";
 
 const REEL = "00000000-0000-4000-8000-000000000003";
@@ -30,21 +30,16 @@ describe("POST /api/clients/[id]/reels/[reelId]/finish", () => {
     expect(res.status).toBe(202);
     expect(await res.json()).toEqual({ started: true });
     // No body is Try again: the board that is already deployed sends none.
-    expect(m.startFinishOfNewest).toHaveBeenCalledWith({ orgId: "org-1", clientId: "client-1", reelId: REEL }, "retry");
-    await post(REEL, {});
-    expect(m.startFinishOfNewest).toHaveBeenLastCalledWith(expect.anything(), "retry");
-  });
-  it.each(["retry", "trim"] as const)("passes on what was pressed: %s", async (action) => {
-    expect((await post(REEL, { action })).status).toBe(202);
-    expect(m.startFinishOfNewest).toHaveBeenCalledWith({ orgId: "org-1", clientId: "client-1", reelId: REEL }, action);
+    expect(m.startFinishOfNewest).toHaveBeenCalledWith({ orgId: "org-1", clientId: "client-1", reelId: REEL });
+    expect((await post(REEL, {})).status).toBe(202);
+    expect((await post(REEL, { action: "retry" })).status).toBe(202);
   });
   it("refuses a press it does not know, and starts nothing", async () => {
-    for (const body of [{ action: "delete" }, { action: "keep" }, { action: 7 }]) expect((await post(REEL, body)).status).toBe(400);
+    for (const body of [{ action: "delete" }, { action: "trim" }, { action: 7 }]) expect((await post(REEL, body)).status).toBe(400);
     expect(m.startFinishOfNewest).not.toHaveBeenCalled();
   });
   it.each([
     ["busy", 409, FINISH_BUSY], ["making", 409, CLIP_BUSY], ["wide", 409, FINISH_WIDE], ["done", 409, FINISH_DONE],
-    ["nothing-to-trim", 409, FINISH_NOTHING_TO_TAKE_OUT],
   ] as const)("answers %s with its sentence", async (result, status, sentence) => {
     m.startFinishOfNewest.mockResolvedValue(result);
     const res = await post();

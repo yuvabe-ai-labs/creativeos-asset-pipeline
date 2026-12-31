@@ -84,19 +84,18 @@ export const REEL_FINISH_TASK = "template-reel-finish";
 /** The lines of a finish, in order: what it says while a step runs, and once it is done. */
 export const FINISH_STEP_LABEL: Record<FinishStepKey, { now: string; done: string }> = {
   listen: { now: "Listening to the clip…", done: "Listened to the clip" },
+  check: { now: "Checking the captions against the script…", done: "Checked against the script" },
   render: { now: "Making the finished reel…", done: "Finished reel made" },
 };
-export const FINISH_STEP_KEYS = ["listen", "render"] as const satisfies readonly FinishStepKey[];
+export const FINISH_STEP_KEYS = ["listen", "check", "render"] as const satisfies readonly FinishStepKey[];
 export const FINISH_FAILED = "This reel could not be finished. Try again.";
 export const FINISH_NO_VOICE = "This clip has no voice, so there are no captions.";
 export const FINISH_WIDE = "Captions and an end card are for upright clips for now.";
 export const FINISH_BUSY = "This reel is still being finished.";
 export const FINISH_DONE = "This reel is already finished.";
-/** What a person can press under a reel's newest clip: Try again after a failure, and taking the
- *  words that are not in the script out of the captions (D732). */
-export const FINISH_ACTIONS = ["retry", "trim"] as const;
+/** What a person can press under a reel's newest clip: Try again after a finish that failed. */
+export const FINISH_ACTIONS = ["retry"] as const;
 export type FinishAction = (typeof FINISH_ACTIONS)[number];
-export const FINISH_NOTHING_TO_TAKE_OUT = "There is nothing to take out of this reel's captions.";
 /** The check (D732). A caption on screen for less than this is noted; seconds. */
 export const TOO_BRIEF_SECONDS = 0.35;
 /** How many words that are not in the script are named before the rest are counted. */
@@ -108,12 +107,14 @@ function namedWords(words: readonly string[]): string {
   if (more > 0) return `${shown.join(", ")} and ${more} more ${more === 1 ? "word" : "words"}`;
   return shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}` : shown[0] ?? "";
 }
-export const faultNotInScript = (words: readonly string[]) =>
-  `The captions say ${namedWords(words)}, which ${words.length === 1 ? "is" : "are"} not in the script.`;
-export const noteTakenOut = (words: readonly string[]) => `${namedWords(words)} ${words.length === 1 ? "was" : "were"} taken out of the captions.`;
+/** The check's line while the reel is finished: what it found, and that it is being removed. */
+export const checkFound = (words: readonly string[]) => `Found ${namedWords(words)}, not in the script. Removing ${words.length === 1 ? "it" : "them"}.`;
+export const CHECK_CLEAN = "Every word is in the script";
+export const CHECK_NO_SCRIPT = "No script kept with this clip";
+/** Said under the finished reel: the words the app left out by itself. */
+export const noteTakenOut = (words: readonly string[]) =>
+  `${namedWords(words)} ${words.length === 1 ? "was" : "were"} left out of the captions, because ${words.length === 1 ? "it is" : "they are"} not in the script.`;
 export const noteTooBrief = (count: number) =>
   count === 1 ? "One caption is on screen too briefly to read." : `${count} captions are on screen too briefly to read.`;
-/** The one press the check offers. */
-export const TAKE_OUT_LABEL = "Take them out of the captions";
 /** A finish left working this long has stopped: two attempts of the task's 15 minutes, and a margin. */
 export const FINISH_STUCK_MS = 35 * 60 * 1000;

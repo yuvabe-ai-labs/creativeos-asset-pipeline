@@ -40,7 +40,7 @@ export type MakeClipBody = { modelId: ClipModelId; shape: ClipShape;
 export type HeardWord = { text: string; start: number; end: number };
 /** A clip's finish (D723): captions, and later transitions and an end card, laid over the made clip. */
 export type FinishStatus = "working" | "done" | "failed";
-export type FinishStepKey = "listen" | "render";
+export type FinishStepKey = "listen" | "check" | "render";
 /** What the check found in a finished reel's captions, for a person to approve changing (D732).
  *  `text` is the line a person reads. */
 export type FinishFault = { key: "not-in-script"; text: string };

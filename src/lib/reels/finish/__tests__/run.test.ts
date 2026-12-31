@@ -42,15 +42,16 @@ describe("finishing a reel's clip", () => {
     expect(d.listen).toHaveBeenCalledWith("https://files/clip.mp4");
     expect(d.buildPage).toHaveBeenCalledWith("/tmp/finish", expect.objectContaining({ seconds: 20.04, words }));
     expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN);
-    expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "48 words heard" }, { key: "render", result: "Done" }]);
+    expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, { key: "render", result: "Done" }]);
   });
   it("says what it is doing now, one step at a time", async () => {
     const d = deps();
     await runReelFinish(payload, d);
     expect((d.setSteps as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[2])).toEqual([
       [{ key: "listen", result: null }],
-      [{ key: "listen", result: "48 words heard" }, { key: "render", result: null }],
-      [{ key: "listen", result: "48 words heard" }, { key: "render", result: "Done" }],
+      [{ key: "listen", result: "48 words heard" }, { key: "check", result: null }],
+      [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, { key: "render", result: null }],
+      [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, { key: "render", result: "Done" }],
     ]);
   });
   it("does not listen twice: words already on the row are used", async () => {
@@ -68,7 +69,7 @@ describe("finishing a reel's clip", () => {
   it("one word is said as one word", async () => {
     const d = deps({ listen: vi.fn(async () => words.slice(0, 1)) });
     await runReelFinish(payload, d);
-    expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "1 word heard" }, { key: "render", result: "Done" }]);
+    expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "1 word heard" }, { key: "check", result: "No script kept with this clip" }, { key: "render", result: "Done" }]);
   });
   it("a clip with no voice is done with no file and no render", async () => {
     const d = deps({ listen: vi.fn(async () => []) });
@@ -127,7 +128,8 @@ describe("finishing a reel's clip", () => {
 
   describe("the check (D732)", () => {
     const SCRIPT = ["Try DermDoc today"];
-    const UM = { key: "not-in-script", text: 'The captions say "um", which is not in the script.' };
+    const LEFT_OUT = { key: "taken-out", text: '"um" was left out of the captions, because it is not in the script.' };
+    const steps = (d: FinishDeps) => (d.setSteps as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[2] as Array<{ key: string; result: string | null }>);
     const withWords = (text: string, over: Partial<ReelFinishRow> = {}) => deps({ getFinish: vi.fn(async () => row({ words: said(text), ...over })), getScript: vi.fn(async () => SCRIPT) });
 
     it("captions take the script's spelling, from the script the clip was made from", async () => {
@@ -138,28 +140,34 @@ describe("finishing a reel's clip", () => {
       // What was heard is what is kept: the spelling is worked out again each time.
       expect(d.saveWords).toHaveBeenCalledWith("v1", "t1", said("try dermdoc today"));
     });
-    it("a word that is not in the script stops nothing: the reel is finished as heard, and says what was found", async () => {
+    it("a word that is not in the script is left out of the captions by itself, and the reel says so", async () => {
       const d = withWords("try um dermdoc today");
       expect(await runReelFinish(payload, d)).toBe("done");
-      expect(d.buildPage).toHaveBeenCalledWith("/tmp/finish", expect.objectContaining({ words: said("Try um DermDoc today") }));
-      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", { notes: [], faults: [UM] });
-    });
-    it("approved: the words are left out of the captions, nothing is listened to again, and the reel says what was taken out", async () => {
-      const d = withWords("try um dermdoc today", { trimmed: true });
-      expect(await runReelFinish(payload, d)).toBe("done");
       expect(d.listen).not.toHaveBeenCalled();
-      expect(d.saveWords).not.toHaveBeenCalled(); // what was heard stays whole on the finish
       const [, built] = (d.buildPage as ReturnType<typeof vi.fn>).mock.calls[0] as [string, { words: Array<{ text: string; start: number }> }];
       expect(built.words.map((w) => w.text)).toEqual(["Try", "DermDoc", "today"]);
       expect(built.words.map((w) => w.start)).toEqual([0, 0.8, 1.2000000000000002]); // each word keeps its own time
-      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4",
-        { notes: [{ key: "taken-out", text: '"um" was taken out of the captions.' }], faults: [] });
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", { notes: [LEFT_OUT], faults: [] });
     });
-    it("approved on captions that are all outside the script: nothing is left to lay over the clip", async () => {
-      const d = withWords("um honestly", { trimmed: true });
+    it("while it works, a line says what was found and that it is being removed", async () => {
+      const d = withWords("try um honestly dermdoc today");
+      await runReelFinish(payload, d);
+      expect(steps(d).at(-1)).toEqual([
+        { key: "listen", result: "5 words heard" },
+        { key: "check", result: 'Found "um" and "honestly", not in the script. Removing them.' },
+        { key: "render", result: "Done" },
+      ]);
+    });
+    it("a clean clip says every word is in the script", async () => {
+      const d = withWords("try dermdoc today");
+      await runReelFinish(payload, d);
+      expect(steps(d).at(-1)?.[1]).toEqual({ key: "check", result: "Every word is in the script" });
+    });
+    it("captions that are all outside the script: nothing is left to lay over the clip", async () => {
+      const d = withWords("um honestly");
       expect(await runReelFinish(payload, d)).toBe("no-voice");
       expect(d.render).not.toHaveBeenCalled();
-      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, { notes: [{ key: "taken-out", text: '"um" and "honestly" were taken out of the captions.' }], faults: [] });
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, { notes: [{ key: "taken-out", text: '"um" and "honestly" were left out of the captions, because they are not in the script.' }], faults: [] });
     });
     it("a caption too brief to read is only noted", async () => {
       const blink = [{ text: "Wow.", start: 1, end: 1.1 }, { text: "soft", start: 1.2, end: 1.5 }, { text: "skin", start: 3, end: 3.6 }];
