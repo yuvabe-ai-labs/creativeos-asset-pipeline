@@ -22,6 +22,10 @@ function snapProductType(given: string, list: readonly string[]): string {
   return list[0] ?? "";
 }
 
+/** What the reading took the product to be, as it is said back to the person: one short phrase,
+ *  without quotes or a full stop. Empty when the model gave none. */
+export const cleanKind = (kind: string | undefined): string => tidy((kind ?? "").replace(/["“”]/g, "").replace(/\s+/g, " ").replace(/[.\s]+$/, ""), LIMITS.kind);
+
 export function cleanCategory(
   raw: RawCategory,
   categories: readonly TemplateCategory[],

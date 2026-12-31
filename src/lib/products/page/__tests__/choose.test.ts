@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { PICTURES_FULL, firstGuess, landPage, ownPictures, readAgain, togglePicture } from "../choose";
+import { PICTURES_FULL, firstGuess, landPage, ownPictures, readAgain, startsOver, togglePicture } from "../choose";
 
 const g = (url: string) => ({ url, gallery: true });
 const o = (url: string) => ({ url, gallery: false });
@@ -65,5 +65,11 @@ describe("a page's pictures arriving in the form", () => {
   });
   it("never adds a picture twice", () => {
     expect(landPage(form({ pictures: [{ url: "a" }] }), read, offered, started).pictures).toEqual([{ url: "a" }]);
+  });
+  it("starts the screen over only for another link on a product still being added", () => {
+    expect(startsOver(true, "https://shop.example/old", "https://shop.example/p")).toBe(true);
+    expect(startsOver(true, "https://shop.example/p", "https://shop.example/p")).toBe(false); // the same link again
+    expect(startsOver(true, null, "https://shop.example/p")).toBe(false); // the first link: uploads stay
+    expect(startsOver(false, "https://shop.example/old", "https://shop.example/p")).toBe(false); // a saved product
   });
 });

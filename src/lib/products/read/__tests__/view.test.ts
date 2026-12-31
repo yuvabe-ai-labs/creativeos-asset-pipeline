@@ -117,5 +117,7 @@ describe("unsupportedLine", () => {
   it("names the categories that are supported", () => {
     expect(unsupportedLine(["Skin"])).toBe("This kind of product isn't supported yet. Right now: Skin.");
     expect(unsupportedLine(["Skin", "Hair"])).toBe("This kind of product isn't supported yet. Right now: Skin, Hair.");
+    expect(unsupportedLine(["Skin"], " ")).toBe("This kind of product isn't supported yet. Right now: Skin.");
+    expect(unsupportedLine(["Skin", "Rugs"], "coffee mug")).toBe('This looks like "coffee mug", which isn\'t supported yet. Right now: Skin, Rugs.');
   });
 });

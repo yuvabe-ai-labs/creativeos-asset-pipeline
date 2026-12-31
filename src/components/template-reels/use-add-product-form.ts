@@ -118,15 +118,25 @@ export function useAddProductForm({ clientId, clientSlug, clientName, categories
   else if (starting || jobId) lines = readingLines(starting ? undefined : data, starting);
   const read = !starting && jobId && data?.status === "succeeded" ? data.read : null;
   const unsupported = !read ? null
-    : !read.supported ? unsupportedLine(read.categories)
+    : !read.supported ? unsupportedLine(read.categories, read.kind)
       : categories.some((c) => c.id === read.categoryId) ? null : unsupportedLine(categories.filter((c) => c.active).map((c) => c.name));
 
   const again = useRef(false); // the page being read is the one whose pictures were already offered
   const page = useProductPage({
     clientId, productId: product?.id ?? null, saved: form.page, readingLive: live,
     // The form keeps the page it holds until the new read arrives (Fill in details waits for it
-    // meanwhile): a read that fails then costs the product nothing.
-    onStarted: (same) => { again.current = same; },
+    // meanwhile): a read that fails then costs the product nothing. Another link on a product
+    // still being added is another product: the screen starts over (startsOver holds the rule).
+    onStarted: (same, fresh) => {
+      again.current = same;
+      if (!fresh) return;
+      const empty = emptyProductForm();
+      setForm(empty);
+      setBaseline(empty);
+      setSaved(empty);
+      setOffered(null);
+      startedFrom.current = null;
+    },
     // The page and the app's first guess at its pictures land in the form, and in the baseline:
     // leaving loses nothing typed (landPage holds the rules).
     onArrived: (read, offeredPictures, mine) => {

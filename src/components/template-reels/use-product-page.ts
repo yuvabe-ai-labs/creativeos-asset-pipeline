@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { StatusLine } from "@/lib/journey/thread/schema";
 import { PAGE_FAILED } from "@/lib/products/constants";
-import { readAgain } from "@/lib/products/page/choose";
+import { readAgain, startsOver } from "@/lib/products/page/choose";
 import { LINK_PROBLEM, cleanProductLink } from "@/lib/products/page/link";
 import type { PagePicture } from "@/lib/products/page/types";
 import { isPageLive, pageLines } from "@/lib/products/page/view";
@@ -25,8 +25,9 @@ export function useProductPage({ clientId, productId, saved, readingLive, onStar
   saved: ProductPage | null;
   /** Fill in details is starting or running: the page is not read again under it. */
   readingLive: boolean;
-  /** Get pictures started a read here. `again` when it is the link the product already holds. */
-  onStarted: (again: boolean) => void;
+  /** Get pictures started a read here. `again` when it is the link the product already holds;
+   *  `fresh` when it is another link on a product still being added (the screen starts over). */
+  onStarted: (again: boolean, fresh: boolean) => void;
   /** A read's pictures are here, once per read. `mine` when this page started it. */
   onArrived: (page: ProductPage, offered: PagePicture[], mine: boolean) => void;
 }) {
@@ -79,13 +80,15 @@ export function useProductPage({ clientId, productId, saved, readingLive, onStar
     if (!canGet) return;
     if (!cleaned) return setProblem(LINK_PROBLEM);
     const again = readAgain(saved, cleaned);
+    const fresh = startsOver(productId === null, saved?.url ?? readUrl, cleaned);
     // The read on the screen is replaced by this one: the Reels list stops showing it.
     start.mutate({ url: cleaned, replaces: pageId, productId }, {
       onSuccess: ({ jobId: next }) => {
         startedHere.current.add(next);
         setPendingStart({ job: next, from: address.current.page });
-        callbacks.current.onStarted(again);
-        router.replace(addressWith(pathname, { job: address.current.job, page: next }), { scroll: false });
+        callbacks.current.onStarted(again, fresh);
+        // Another link: the old reading was of the other page, so the address lets go of it too.
+        router.replace(addressWith(pathname, { job: fresh ? null : address.current.job, page: next }), { scroll: false });
       },
     });
   }

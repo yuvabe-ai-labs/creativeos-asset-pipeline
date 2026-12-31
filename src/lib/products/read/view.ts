@@ -83,7 +83,10 @@ export function readingLandsAtOnce({ form, startedFrom, baseline, isNew }: {
   return isNew && sansPictures(form) === sansPictures(baseline);
 }
 
-export const unsupportedLine = (categories: string[]) => `This kind of product isn't supported yet. Right now: ${categories.join(", ")}.`;
+/** The line for a product no category fits. `kind` is what the reading took it to be; without one
+ *  (an older reading, or a category since switched off) the line only names what is supported. */
+export const unsupportedLine = (categories: string[], kind?: string) =>
+  `${kind?.trim() ? `This looks like "${kind.trim()}", which isn't supported yet.` : "This kind of product isn't supported yet."} Right now: ${categories.join(", ")}.`;
 
 /** Only what is stored: the form state also carries the category's name, for showing. */
 export const toProductForm = ({ categoryId, name, productType, pictures, details, page }: ProductFormState): ProductForm =>

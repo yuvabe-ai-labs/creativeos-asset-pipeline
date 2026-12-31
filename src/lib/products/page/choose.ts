@@ -43,6 +43,14 @@ export function landPage<F extends { page: ProductPage | null; pictures: Product
   return { ...form, page: read, pictures: [...form.pictures, ...guess] };
 }
 
+/** Whether Get pictures starts the screen over: a product still being added, and a link other than
+ *  the one read before. The pictures chosen, the details and the reading were all of that other
+ *  page, so none of them is kept. A first link (nothing read before) keeps uploaded pictures; the
+ *  same link read again keeps everything; a saved product is never emptied. */
+export function startsOver(isNew: boolean, before: string | null, link: string): boolean {
+  return isNew && before !== null && before !== link;
+}
+
 /** Whether Get pictures is reading the link the product already holds: its pictures were chosen
  *  from once, so they are not ticked a second time (each read stores its own copies). */
 export function readAgain(held: ProductPage | null, link: string): boolean {
