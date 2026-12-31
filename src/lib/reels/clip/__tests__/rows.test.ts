@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReelVersionRow, ReelVideoRun } from "@/lib/db/types";
 import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_STOPPED } from "../../constants";
-import { clipErrorText, clipStateOf, readClipRecord, toReelClips } from "../rows";
+import { clipErrorText, clipStateOf, readClipRecord, readClipSent, toReelClips } from "../rows";
 
 const version = (n: number, over: Partial<ReelVersionRow> = {}): ReelVersionRow => ({
   id: `v${n}`, reel_id: "r1", inputs_used: { clip: { shape: "9:16", seconds: 12, avatar: null, skipped: [], pictures: [], shots: [] } },
@@ -105,5 +105,36 @@ describe("a clip's finish, read with the clip", () => {
   });
   it("works as before when no finishes are given", () => {
     expect(toReelClips([version(1)], null, NOW)[0].finish).toBeNull();
+  });
+});
+
+describe("readClipSent", () => {
+  const clip = { shape: "9:16", seconds: 12, skipped: [], pictures: ["https://x/p1.avif", "https://x/p2.jpg"], shots: [] };
+  it("reads the prompt and the pictures as sent, the avatar last", () => {
+    const sent = readClipSent({ prompt: "Image 1 shows…", referenceUrls: ["https://x/p1.jpg", "https://x/p2.jpg", "https://x/a.png"],
+      clip: { ...clip, avatar: { kind: "picture", url: "https://x/a.png" } } });
+    expect(sent).toEqual({ prompt: "Image 1 shows…", pictures: ["https://x/p1.jpg", "https://x/p2.jpg", "https://x/a.png"], avatarAt: 2 });
+  });
+  it("marks no avatar when the clip had none", () => {
+    expect(readClipSent({ prompt: "p", referenceUrls: ["https://x/p1.jpg"], clip: { ...clip, avatar: null } })?.avatarAt).toBeNull();
+  });
+  it("reads a clip sent with words alone", () => {
+    expect(readClipSent({ prompt: "p", clip: { ...clip, avatar: null } })).toEqual({ prompt: "p", pictures: [], avatarAt: null });
+  });
+  it("gives null with no prompt kept", () => {
+    expect(readClipSent({ clip })).toBeNull();
+    expect(readClipSent({ prompt: "  ", clip })).toBeNull();
+    expect(readClipSent(null)).toBeNull();
+  });
+});
+
+describe("toReelClips carries what each clip was sent", () => {
+  it("on a ready clip from inputs_used, on a failed one from inputs_snapshot, and null when nothing was kept", () => {
+    const v = version(1, { inputs_used: { prompt: "ready words", referenceUrls: ["https://x/p.jpg"], clip: { shape: "9:16", seconds: 12, avatar: null, skipped: [], pictures: [], shots: [] } } });
+    const failedRun = run("failed", { inputs_snapshot: { prompt: "failed words", referenceUrls: [], clip: { shape: "9:16", seconds: 8, avatar: null, skipped: [] } } });
+    const [ready, old, failed] = toReelClips([v, version(2)], failedRun, NOW);
+    expect(ready.sent).toEqual({ prompt: "ready words", pictures: ["https://x/p.jpg"], avatarAt: null });
+    expect(old.sent).toBeNull();
+    expect(failed.sent?.prompt).toBe("failed words");
   });
 });

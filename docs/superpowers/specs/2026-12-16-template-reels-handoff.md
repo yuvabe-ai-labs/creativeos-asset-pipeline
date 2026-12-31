@@ -495,6 +495,9 @@ Files, by place:
 - Screens: `src/components/template-reels/make/` (`make-it-row`, `avatar-tile`, `picture-choices`,
   `clip-card`, `making-reels`, `use-make-it`, `use-clip-view`), the board and reels-list components,
   and the clips page. Query layer: `src/services/reels.service.ts`, `src/hooks/queries/reels.ts`.
+- What a clip was sent (D735): `readClipSent` in `clip/rows.ts` reads the prompt and the pictures
+  kept with each clip (`ReelClip.sent`); `make/clip-prompt.tsx` shows them, from Prompt under the
+  clip and "See what was sent" beside a clip that failed. As kept, never rebuilt from the board.
 
 ### What Cyril must do before it works on staging
 

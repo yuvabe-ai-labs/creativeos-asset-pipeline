@@ -30,7 +30,7 @@ import { MakeItRow } from "../make-it-row";
 
 const failed = (over: Partial<ReelClip>): ReelClip => ({
   id: "run-1", status: "failed", error: "x", modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: null,
-  avatar: null, skipped: [], version: null, finish: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
+  avatar: null, skipped: [], version: null, finish: null, sent: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
 });
 const brand = (id: string, name: string, modelId: string): Avatar => ({
   id, name, front: { url: `https://x/${id}.png`, source: { kind: "generated", modelId }, width: null, height: null, sizeBytes: 1 }, archivedAt: null,
@@ -353,5 +353,34 @@ describe("MakeItRow: the original concept", () => {
       expect(finishAgain(markup)).toBe("");
       expect(markup).not.toContain("<iframe");
     });
+  });
+});
+
+describe("what a clip was sent, on the board (D735)", () => {
+  const sent = { prompt: "0-4s: She opens the box.", pictures: ["https://x/p1.jpg"], avatarAt: null };
+  const ready = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/c.mp4", version: 1, sent, ...over });
+
+  it("a ready clip has a Prompt button under the video", () => {
+    expect(render(reel({ clips: [ready()] }))).toContain(">Prompt<");
+  });
+  it("a clip with nothing kept has none", () => {
+    const html = render(reel({ clips: [ready({ sent: null })] }));
+    expect(html).not.toContain(">Prompt<");
+    // Nothing is left where the button would be: the clip's column is as it was before.
+    expect(html).not.toContain('<div class="self-center"></div>');
+  });
+  it("a failed clip offers what it was sent beside why it failed, and the version on screen keeps its own", () => {
+    const html = render(reel({ clips: [ready(), failed({ sent })] }));
+    expect(html).toContain("See what was sent");
+    expect(html).toContain(">Prompt<");
+    expect(html).toMatch(/role="alert"[^>]*>x</);
+  });
+  it("a failed clip with nothing kept offers nothing", () => {
+    expect(render(reel({ clips: [failed({})] }))).not.toContain("See what was sent");
+  });
+  it("a clip being made has neither", () => {
+    const html = render(reel({ clips: [ready(), failed({ status: "making", error: null, sent })] }));
+    expect(html).not.toContain(">Prompt<");
+    expect(html).not.toContain("See what was sent");
   });
 });

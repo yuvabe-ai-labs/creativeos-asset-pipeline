@@ -11644,3 +11644,13 @@ The preview is the finish page itself, loaded in the board, so what a person see
 **Rejected.** A separate preview drawn in React (it would drift from the recorded file). Letting the model choose the stressed words outright (D726: a model ranks, code decides). Ranking again on every finish (paid and slow for the same clip). Making the file on every tile press (a render per click). A `reel_finish_settings` table (one value per reel). Failing a finish when the ranking fails.
 
 **Originated →** the plan [2026-12-31-template-reels-finish-part-3-caption-styles.md](../plans/2026-12-31-template-reels-finish-part-3-caption-styles.md); spec [2026-12-30-template-reels-finish-design.md](2026-12-30-template-reels-finish-design.md) §3 and §4.
+
+### D735 — A reel's clip shows the prompt it was made from, as sent *(recorded 2026-12-31; refines D708, D711)*
+
+**Decision.** Under a reel's clip on the board, a Prompt button opens a dialog for the version being viewed: the prompt word for word as sent, the pictures in the order sent (the avatar's marked, each openable at full size), and the model, shape and length. A failed clip has it too. Read-only. Anyone who can open the board can open it. What is shown is what was kept with the clip when it was made (D708's record), never the prompt rebuilt from the board as it stands now, and the pictures are the ones handed to the video step, a converted copy included. **Known limits:** a picture a model needs resized is resized after that and the copy is not kept; a browser turns a photo by its orientation tag, so one that looks upright in the dialog can still reach a model turned.
+
+**Why.** Cyril, 2026-12-31: "to see why a clip came out wrong and tune the prompts", after a reel on staging opened upside down with nothing to say why. The final prompt is put together by code from the shot text, so reading it separates a fault in the shot words from a fault in how they are assembled; the pictures as sent separate both from a picture that went in wrong.
+
+**Rejected.** Rebuilding the prompt for display (it would show what would be sent now, not what was). Showing the product's own pictures in place of the sent ones (hides the conversion step). A fold-out inside the clip card (too narrow for the prompt and the pictures). A tuning page with an editable prompt (the test bench, set aside). A permission of its own.
+
+**Originated →** spec [2026-12-31-template-reels-clip-prompt-design.md](2026-12-31-template-reels-clip-prompt-design.md).

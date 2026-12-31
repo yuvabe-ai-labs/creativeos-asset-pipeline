@@ -12,7 +12,7 @@ import type { ClipView } from "./use-clip-view";
 /** A reel's clip on screen, the same on the clips page and on the board: the video with its
  *  versions to step through, a dark frame while it is made, a dashed one when there is none yet.
  *  It holds no state: its parent keeps the version viewed. */
-export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl = null, asMade = false, preview = null, under, className }: {
+export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl = null, asMade = false, preview = null, under, tools, className }: {
   view: ClipView;
   /** Steps to another version. */
   onView: (id: string | null) => void;
@@ -26,6 +26,8 @@ export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl =
   preview?: ReactNode;
   /** What is said about the clip's finish, straight under the video. */
   under?: ReactNode;
+  /** What can be opened about the clip on screen (its prompt), under its versions. */
+  tools?: ReactNode;
   className?: string;
 }) {
   const { state, shown, newest, ready } = view;
@@ -67,6 +69,7 @@ export function ClipPlayer({ view, onView, emptyShape = "9:16", conceptClipUrl =
           </Button>
         </div>
       )}
+      {video && tools && <div className="self-center">{tools}</div>}
       {conceptClipUrl && (
         <Button variant="link" size="sm" className="self-center" nativeButton={false} render={<a href={conceptClipUrl} target="_blank" rel="noreferrer" />}>
           Watch the original concept

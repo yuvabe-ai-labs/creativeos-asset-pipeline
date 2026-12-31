@@ -2,7 +2,7 @@ import type { ReelFinishListRow, ReelVersionRow, ReelVideoRun } from "@/lib/db/t
 import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_STOPPED, CLIP_STUCK_MS } from "../constants";
 import { toClipFinish } from "../finish/rows";
 import { toShotText } from "../rows";
-import type { ClipAvatar, ClipRecord, ClipShape, ClipStatus, ReelClip } from "../schema";
+import type { ClipAvatar, ClipRecord, ClipSent, ClipShape, ClipStatus, ReelClip } from "../schema";
 
 // A reel's clips (D711): finished ones are rows of the versions table owned by the reel, one being
 // made or failed is the reel's video run. Read loosely: a wrong shape becomes empty, never a crash.
@@ -32,6 +32,15 @@ export function readClipRecord(inputs: unknown): ClipRecord | null {
   };
 }
 
+/** What a clip's video model was sent (D735): the `prompt` and `referenceUrls` kept beside `clip`.
+ *  The avatar's picture is always the last one sent. Null when no prompt was kept. */
+export function readClipSent(inputs: unknown): ClipSent | null {
+  if (!isObj(inputs) || typeof inputs.prompt !== "string" || !inputs.prompt.trim()) return null;
+  const pictures = strings(inputs.referenceUrls);
+  const hasAvatar = readClipRecord(inputs)?.avatar != null && pictures.length > 0;
+  return { prompt: inputs.prompt, pictures, avatarAt: hasAvatar ? pictures.length - 1 : null };
+}
+
 /** A failed clip's words: one of the three sentences when that is what was kept, else "stopped" (the sweep's own words are not for a person). */
 export function clipErrorText(raw: string | null): string {
   return raw === CLIP_FAILED || raw === CLIP_PERSON_REFUSED ? raw : CLIP_STOPPED;
@@ -55,7 +64,7 @@ export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoR
       id: v.id, status: "ready", error: null, modelId: v.model_used ?? "", shape: record?.shape ?? "9:16",
       seconds: seconds(v.params_used?.durationSeconds), videoUrl: typeof v.output === "string" ? v.output : null,
       avatar: record?.avatar ?? null, skipped: record?.skipped ?? [], version: i + 1, createdAt: v.created_at,
-      finish: toClipFinish(finishes.get(v.id), now),
+      finish: toClipFinish(finishes.get(v.id), now), sent: readClipSent(v.inputs_used),
     };
   });
   const status = run ? runStatusNow(run, now) : null;
@@ -68,6 +77,7 @@ export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoR
       error: status === "running" ? null : stopped ? CLIP_STOPPED : clipErrorText(run.error), modelId: run.model_used ?? "", shape,
       seconds: record?.seconds || seconds(run.params_snapshot?.durationSeconds), videoUrl: null,
       avatar: record?.avatar ?? null, skipped: record?.skipped ?? [], version: null, createdAt: run.created_at, finish: null,
+      sent: readClipSent(run.inputs_snapshot),
     });
   }
   return clips;
