@@ -12,7 +12,7 @@ vi.mock("@/hooks/queries/reels", () => {
   const limits = { min: 4, max: 20 };
   const shapes = ["9:16", "16:9"];
   return {
-    useMakeClip: mutation, useCreateReelAvatar: mutation, useRetryFinish: () => ({ mutate: vi.fn(), isPending: false, error: null }), useClipCredits: () => 90, useAvatarCredits: () => 6,
+    useMakeClip: mutation, useCreateReelAvatar: mutation, useFinishAction: () => ({ mutate: vi.fn(), isPending: false, error: null }), useClipCredits: () => 90, useAvatarCredits: () => 6,
     useClipModels: () => [
       { id: "seedance:seedance-2-5", label: "Seedance 2.5", limits, shapes },
       { id: "alibaba:happy-wan", label: "HappyWan", limits, shapes },
@@ -23,7 +23,9 @@ vi.mock("@/hooks/queries/reels", () => {
 vi.mock("@/hooks/queries/products", () => ({ useUploadProductPicture: () => ({ mutate: vi.fn(), isPending: false }) }));
 
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ClipFinishNote } from "../clip-finish-note";
 import { MakeItRow } from "../make-it-row";
+import { clipView } from "../use-clip-view";
 
 const failed = (over: Partial<ReelClip>): ReelClip => ({
   id: "run-1", status: "failed", error: "x", modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: null,
@@ -35,7 +37,7 @@ const brand = (id: string, name: string, modelId: string): Avatar => ({
 const avatars = [brand("a1", "Priya", SEEDANCE_FACE_MODEL_ID), brand("a2", "Anita", "openai:gpt-image-1")];
 const render = (r: Reel, list: Avatar[] = avatars) =>
   renderToStaticMarkup(<TooltipProvider><MakeItRow reel={r} clientId="c1" batchId="b1" avatars={list} mayGenerate /></TooltipProvider>);
-const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 const makeButton = (markup: string) => (markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => text(b).includes("Make it")) ?? "";
 
 describe("MakeItRow", () => {
@@ -154,7 +156,7 @@ describe("MakeItRow: the original concept", () => {
   });
   describe("the finished reel in the Clip box", () => {
     type Finish = NonNullable<ReelClip["finish"]>;
-    const fin = (over: Partial<Finish>): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, ...over });
+    const fin = (over: Partial<Finish>): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], ...over });
     const made = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1,
       avatar: { kind: "avatar", avatarId: "a1", url: "https://x/a1.png" }, ...over });
     const tryAgain = (markup: string) => (markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => text(b).includes("Try again")) ?? "";
@@ -186,6 +188,55 @@ describe("MakeItRow: the original concept", () => {
       expect(markup).toMatch(/role="alert"[^>]*>This reel could not be finished\. Try again\./);
       expect(tryAgain(markup)).not.toBe("");
       expect(tryAgain(markup)).not.toContain('disabled=""');
+    });
+    describe("what the check found (D732)", () => {
+      const UM = { key: "not-in-script" as const, text: 'The captions say "um" and "honestly", which are not in the script.' };
+      const takeOut = (markup: string) => (markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => text(b).includes("Take them out of the captions")) ?? "";
+
+      it("says which caption words are not in the script, and offers to take them out, under the finished reel", () => {
+        const markup = render(reel({ clips: [made({ finish: fin({ faults: [UM] }) })] }));
+        expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1-finished\.mp4"/); // the reel is finished all the same
+        expect(text(markup)).toContain('The captions say "um" and "honestly", which are not in the script.');
+        expect(takeOut(markup)).not.toBe("");
+        expect(takeOut(markup)).not.toContain('disabled=""');
+        expect(text(markup)).toContain("Watch the clip as it was made");
+      });
+      const note = (r: Reel, viewedId: string | null, over: { mayGenerate?: boolean; error?: string | null } = {}) => renderToStaticMarkup(
+        <TooltipProvider>
+          <ClipFinishNote view={clipView(r, viewedId)} asMade={false} onAsMade={() => {}} mayGenerate={over.mayGenerate ?? true}
+            retrying={false} retryError={over.error ?? null} onRetry={() => {}} onTakeOut={() => {}} />
+        </TooltipProvider>);
+      it("someone who may not make things sees the words, and cannot press", () => {
+        const markup = note(reel({ clips: [made({ finish: fin({ faults: [UM] }) })] }), null, { mayGenerate: false });
+        expect(text(markup)).toContain("which are not in the script.");
+        expect(takeOut(markup)).toMatch(/disabled=""|aria-disabled="true"/);
+      });
+      it("an older version offers nothing: only the newest clip is finished again", () => {
+        const older = made({ id: "v1", version: 1, finish: fin({ faults: [UM] }) });
+        const newer = made({ id: "v2", version: 2, videoUrl: "https://x/v2.mp4", finish: fin({ url: "https://x/v2-finished.mp4" }) });
+        const markup = note(reel({ clips: [older, newer] }), "v1");
+        expect(text(markup)).toContain("which are not in the script.");
+        expect(takeOut(markup)).toBe("");
+      });
+      it("says why the press did not start, where the button is", () => {
+        const markup = note(reel({ clips: [made({ finish: fin({ faults: [UM] }) })] }), null, { error: "This reel is still being finished." });
+        expect(markup).toMatch(/role="alert"[^>]*>This reel is still being finished\./);
+      });
+      it("once they are taken out, says so, with no button", () => {
+        const markup = render(reel({ clips: [made({ finish: fin({ notes: [{ key: "taken-out", text: '"um" and "honestly" were taken out of the captions.' }] }) })] }));
+        expect(text(markup)).toContain('"um" and "honestly" were taken out of the captions.');
+        expect(takeOut(markup)).toBe("");
+      });
+      it("a note is only said", () => {
+        const markup = render(reel({ clips: [made({ finish: fin({ notes: [{ key: "too-brief", text: "One caption is on screen too briefly to read." }] }) })] }));
+        expect(text(markup)).toContain("One caption is on screen too briefly to read.");
+        expect(takeOut(markup)).toBe("");
+      });
+      it("nothing found: nothing more is said", () => {
+        const markup = render(reel({ clips: [made({ finish: fin({}) })] }));
+        expect(text(markup)).not.toContain("not in the script");
+        expect(takeOut(markup)).toBe("");
+      });
     });
     it("a wide clip says captions are for upright clips", () => {
       const markup = render(reel({ clips: [made({ shape: "16:9" })] }));

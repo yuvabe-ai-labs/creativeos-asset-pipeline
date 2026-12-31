@@ -14,6 +14,7 @@ import type { IdeasJobInput } from "@/lib/reels/ideas/types";
 import { isReelFinishing, isReelLive } from "@/lib/reels/rules";
 import type { ClipShape, ClipStatus, FinishStatus, MakeClipBody, Reel, ReelClip, ReelRow } from "@/lib/reels/schema";
 import { PANEL_MODEL_ID } from "@/lib/scripts/visualise/constants";
+import type { FinishAction } from "@/lib/reels/constants";
 import { useCreditSettings, useImageModels, useModelPrice, useVideoModels } from "./ai-models";
 import { pollWhileLive, retryDraftStatus } from "./template-drafts";
 
@@ -235,12 +236,13 @@ export function useMakeClip(clientId: string, batchId: string) {
   });
 }
 
-/** Try again on a reel that could not be finished. The board, and both lists, look again whether it
- *  started or not: a refusal means someone else already started it, or it is already finished. */
-export function useRetryFinish(clientId: string, batchId: string) {
+/** A press under a reel's newest clip: Try again, or taking words out of its captions (D732).
+ *  The board, and both lists, look again whether it started or not: a refusal means someone else
+ *  already pressed, or the reel is no longer in the state the button was for. */
+export function useFinishAction(clientId: string, batchId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (reelId: string) => reelsService.retryFinish(clientId, reelId),
+    mutationFn: ({ reelId, action }: { reelId: string; action: FinishAction }) => reelsService.finishAction(clientId, reelId, action),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: reelKeys.list(clientId) });
       void queryClient.invalidateQueries({ queryKey: reelKeys.all() });

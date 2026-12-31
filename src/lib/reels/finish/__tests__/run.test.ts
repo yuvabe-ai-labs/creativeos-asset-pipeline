@@ -6,6 +6,7 @@ import { runReelFinish, type FinishDeps, type FinishPayload } from "../run";
 const payload: FinishPayload = { reelId: "r1", clientId: "c1", versionId: "v1", clipUrl: "https://files/clip.mp4", token: "t1" };
 const row = (over: Partial<ReelFinishRow> = {}): ReelFinishRow => ({
   id: "f1", org_id: "o1", reel_id: "r1", version_id: "v1", status: "working", steps: [], words: null, output: null, error: null,
+  faults: [], notes: [], trimmed: false,
   run_token: "t1", created_at: "", updated_at: "", ...over,
 });
 const words = Array.from({ length: 48 }, (_, i) => ({ text: `w${i}`, start: i * 0.4, end: i * 0.4 + 0.3 }));
@@ -17,6 +18,7 @@ function deps(over: Partial<FinishDeps> = {}): FinishDeps {
     saveWords: vi.fn(async () => {}),
     setSteps: vi.fn(async () => {}),
     complete: vi.fn(async () => {}),
+    getScript: vi.fn(async () => []),
     listen: vi.fn(async () => words),
     tmpDir: vi.fn(async () => "/tmp/finish"),
     download: vi.fn(async () => {}),
@@ -29,6 +31,8 @@ function deps(over: Partial<FinishDeps> = {}): FinishDeps {
     ...over,
   };
 }
+const PLAIN = { notes: [], faults: [] };
+const said = (text: string) => text.split(" ").map((t, i) => ({ text: t, start: i * 0.4, end: i * 0.4 + 0.3 }));
 const order = (fn: unknown) => (fn as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0];
 
 describe("finishing a reel's clip", () => {
@@ -37,7 +41,7 @@ describe("finishing a reel's clip", () => {
     expect(await runReelFinish(payload, d)).toBe("done");
     expect(d.listen).toHaveBeenCalledWith("https://files/clip.mp4");
     expect(d.buildPage).toHaveBeenCalledWith("/tmp/finish", expect.objectContaining({ seconds: 20.04, words }));
-    expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4");
+    expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN);
     expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "48 words heard" }, { key: "render", result: "Done" }]);
   });
   it("says what it is doing now, one step at a time", async () => {
@@ -72,7 +76,7 @@ describe("finishing a reel's clip", () => {
     expect(d.saveWords).toHaveBeenCalledWith("v1", "t1", []);
     expect(d.render).not.toHaveBeenCalled();
     expect(d.upload).not.toHaveBeenCalled();
-    expect(d.complete).toHaveBeenCalledWith("v1", "t1", null);
+    expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN);
     expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "No voice heard" }]);
   });
   it("stops quietly when a newer run holds the row", async () => {
@@ -119,5 +123,63 @@ describe("finishing a reel's clip", () => {
     expect(await runReelFinish(payload, d)).toBe("done");
     expect(d.listen).toHaveBeenCalledTimes(1);
     expect(saveWords).toHaveBeenCalledTimes(2);
+  });
+
+  describe("the check (D732)", () => {
+    const SCRIPT = ["Try DermDoc today"];
+    const UM = { key: "not-in-script", text: 'The captions say "um", which is not in the script.' };
+    const withWords = (text: string, over: Partial<ReelFinishRow> = {}) => deps({ getFinish: vi.fn(async () => row({ words: said(text), ...over })), getScript: vi.fn(async () => SCRIPT) });
+
+    it("captions take the script's spelling, from the script the clip was made from", async () => {
+      const d = deps({ listen: vi.fn(async () => said("try dermdoc today")), getScript: vi.fn(async () => SCRIPT) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.getScript).toHaveBeenCalledWith("v1");
+      expect(d.buildPage).toHaveBeenCalledWith("/tmp/finish", expect.objectContaining({ words: said("Try DermDoc today") }));
+      // What was heard is what is kept: the spelling is worked out again each time.
+      expect(d.saveWords).toHaveBeenCalledWith("v1", "t1", said("try dermdoc today"));
+    });
+    it("a word that is not in the script stops nothing: the reel is finished as heard, and says what was found", async () => {
+      const d = withWords("try um dermdoc today");
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.buildPage).toHaveBeenCalledWith("/tmp/finish", expect.objectContaining({ words: said("Try um DermDoc today") }));
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", { notes: [], faults: [UM] });
+    });
+    it("approved: the words are left out of the captions, nothing is listened to again, and the reel says what was taken out", async () => {
+      const d = withWords("try um dermdoc today", { trimmed: true });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.listen).not.toHaveBeenCalled();
+      expect(d.saveWords).not.toHaveBeenCalled(); // what was heard stays whole on the finish
+      const [, built] = (d.buildPage as ReturnType<typeof vi.fn>).mock.calls[0] as [string, { words: Array<{ text: string; start: number }> }];
+      expect(built.words.map((w) => w.text)).toEqual(["Try", "DermDoc", "today"]);
+      expect(built.words.map((w) => w.start)).toEqual([0, 0.8, 1.2000000000000002]); // each word keeps its own time
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4",
+        { notes: [{ key: "taken-out", text: '"um" was taken out of the captions.' }], faults: [] });
+    });
+    it("approved on captions that are all outside the script: nothing is left to lay over the clip", async () => {
+      const d = withWords("um honestly", { trimmed: true });
+      expect(await runReelFinish(payload, d)).toBe("no-voice");
+      expect(d.render).not.toHaveBeenCalled();
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, { notes: [{ key: "taken-out", text: '"um" and "honestly" were taken out of the captions.' }], faults: [] });
+    });
+    it("a caption too brief to read is only noted", async () => {
+      const blink = [{ text: "Wow.", start: 1, end: 1.1 }, { text: "soft", start: 1.2, end: 1.5 }, { text: "skin", start: 3, end: 3.6 }];
+      const d = deps({ listen: vi.fn(async () => blink) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4",
+        { notes: [{ key: "too-brief", text: "One caption is on screen too briefly to read." }], faults: [] });
+    });
+    it("a word timed after the clip's end is never drawn", async () => {
+      const late = [...said("try dermdoc today"), { text: "bye", start: 25, end: 25.3 }];
+      const d = deps({ listen: vi.fn(async () => late), getScript: vi.fn(async () => SCRIPT) });
+      await runReelFinish(payload, d);
+      expect(d.buildPage).toHaveBeenCalledWith("/tmp/finish", expect.objectContaining({ words: said("Try DermDoc today") }));
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN);
+    });
+    it("a clip kept with no script (an older clip) is finished as before: nothing is respelt, nothing is found", async () => {
+      const d = deps({ listen: vi.fn(async () => said("anything um at all")) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.buildPage).toHaveBeenCalledWith("/tmp/finish", expect.objectContaining({ words: said("anything um at all") }));
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN);
+    });
   });
 });

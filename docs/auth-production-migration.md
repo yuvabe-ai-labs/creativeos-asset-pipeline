@@ -2596,6 +2596,25 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 ---
 
+## Migration 0131 — the check on a reel's captions (D732, 2026-12-30)
+
+`supabase/migrations/0131_reel_finish_check.sql`. Paste into the Supabase SQL editor → Run, after 0130. `reel_clip_finishes` gains three columns: `faults`, `notes`, `trimmed`. No status changes, no other table, no row is rewritten. Re-running it changes nothing.
+
+**Apply before the code deploys, in this order: 0131, then the worker, then the website.** The new code reads these columns by name. Without them every read of a reel fails outright (a missing column is not the "table missing" case the read forgives): the board, the Reels list and the Trigger.dev tasks that read a reel all error, and a new clip's finish ends failed before it is listened to, so nothing is paid twice. The old code runs unchanged with the columns there, so applying 0131 early is safe.
+
+**Verify:**
+
+```sql
+-- expect 15
+select count(*) from information_schema.columns where table_name = 'reel_clip_finishes';
+-- expect 3
+select count(*) from information_schema.columns where table_name = 'reel_clip_finishes' and column_name in ('faults', 'notes', 'trimmed');
+```
+
+**Rollback:** with the earlier code deployed first: `alter table reel_clip_finishes drop column if exists faults, drop column if exists notes, drop column if exists trimmed;`. Every finished reel stays as it is; only what the check found is lost.
+
+---
+
 ## Migration 0130 — a reel's finished clips (D723, D730, 2026-12-30)
 
 `supabase/migrations/0130_reel_clip_finishes.sql`. Paste into the Supabase SQL editor → Run, after 0129. One new table, `reel_clip_finishes`: a row per clip version of a reel, holding the finish's state, its lines, the heard words and the finished file's address. Row level security on, no policy: the server reads it with the service role. No existing table or row changes. Re-running it changes nothing.

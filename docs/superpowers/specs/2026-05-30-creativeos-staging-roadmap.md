@@ -11590,3 +11590,26 @@ A new shot is never refused for a category rule or for where it is put (Cyril, 2
 **Refines.** D707.
 
 **Originated →** [2026-12-30-reel-sound-lines-no-music.md](../plans/2026-12-30-reel-sound-lines-no-music.md).
+
+### D732 — The check on a reel's captions: say what was found, change it on approval *(recorded 2026-12-30; refines D723, D726, D730)*
+
+**Decision.** Six calls made for the build's second part.
+1. Before the finished file is made, code gives each heard word the spelling of the script the clip was made from (the lines kept with the clip, never the board as it reads now). No model is asked.
+2. Code then checks the captions. A caption word that is not in the script is **found**; a caption on screen for under 0.35 s is **noted**.
+3. Nothing stops. The reel is finished by itself with the captions as they were heard, and stays under Done. Under the clip the app says which words it found and offers one press, "Take them out of the captions".
+4. That press makes the finished file again without those words. It is free, the clip is not made again and not listened to again, so the voice still says them. The reel then says which words were taken out.
+5. What was heard is kept whole on the finish; taking words out is a mark on the finish (`trimmed`), applied each time the file is made.
+6. Left to the part that creates the risk: a word wider than the frame, a caption outside the safe area and text that cannot be read against the footage (part 3, the styles); a caption over a face or the label (part 4, placement). Turning captions off is the "None" style on board 3b and comes with part 3. The file checks of D730 stay a failed finish.
+
+**Why.** Cyril, 2026-12-30, on a first build that stopped the reel and offered "Keep it anyway" and "Turn captions off" on a board of its own: "i dont want a sep screen for 3c it should be done internally say what was found and ask for approval to change it", then, asked what the change is: "take the words out of the captions". D726: spelling and what is found are code. A reel that waits for an answer nobody gives is worse than captions that show a real ad-lib.
+
+**Rejected.** Stopping the reel before its file is made, with two ways out (the first build). A screen or board of its own for the check. Making the clip again so the voice matches the script (costs the clip's credits, and the model may ad-lib again). Taking the words out without asking (a caption would silently differ from the voice). Checking against the board as it reads now. Flagging a line of the script the model skipped (only what is heard can be captioned).
+
+**After the review (2026-12-30).** Three rules were added so the check cannot do the opposite of its job.
+- A heard word takes the script's spelling only when the two are plausibly the same word: the same letters, a name a letter or two off, or a number as digits against a number as a word. Otherwise it stays as heard, so a caption never shows a word nobody said. Before, any gap of the same length was respelt, which turned "hello there my friend" into the script's four words.
+- A word is "not in the script" only when the script has it in no form. Words joined by a hyphen, dash or slash, a name with a number ("SPF50"), a number said in words, a contraction and its long form, and a currency sign said aloud all count as in the script. Before, "twenty five" against "25" was found, and taking it out left "It lasts hours".
+- Letters of every alphabet keep their marks (Hindi and Tamil vowel signs, accents). Before, each Hindi caption word lost its last vowel sign.
+- A finished reel is never turned into a failed one: if making it again without the words cannot start or fails, it goes back to finished as it was, with the words still offered.
+The number-word and contraction lists are English only; a name heard more than about two letters in five away from its spelling ("Naika" for "Nykaa") is still named as not in the script, and is the person's to leave alone.
+
+**Originated →** [2026-12-30-template-reels-finish-part-2-the-check.md](../plans/2026-12-30-template-reels-finish-part-2-the-check.md).

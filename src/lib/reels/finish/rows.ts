@@ -1,6 +1,6 @@
 import type { ReelFinishListRow, ReelFinishRow } from "@/lib/db/types";
 import { FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STUCK_MS } from "../constants";
-import type { ClipFinish, FinishStep, FinishStatus, HeardWord } from "../schema";
+import type { ClipFinish, FinishFault, FinishNote, FinishStep, FinishStatus, HeardWord } from "../schema";
 
 // A clip's finish as the board reads it (D730). Read loosely: a wrong shape becomes empty, never a crash.
 
@@ -12,6 +12,16 @@ export function readFinishSteps(steps: unknown): FinishStep[] {
   if (!Array.isArray(steps)) return [];
   return steps.flatMap((s) => (isObj(s) && isStepKey(s.key) ? [{ key: s.key, result: typeof s.result === "string" ? s.result : null }] : []));
 }
+
+const FAULT_KEYS: readonly unknown[] = ["not-in-script"] satisfies FinishFault["key"][];
+const NOTE_KEYS: readonly unknown[] = ["too-brief", "taken-out"] satisfies FinishNote["key"][];
+function readFound<T extends { key: string; text: string }>(list: unknown, keys: readonly unknown[]): T[] {
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((f) => (isObj(f) && keys.includes(f.key) && typeof f.text === "string" ? [{ key: f.key, text: f.text } as T] : []));
+}
+/** What the check found (D732): faults are offered to be taken out, notes are only said. */
+export const readFinishFaults = (faults: unknown) => readFound<FinishFault>(faults, FAULT_KEYS);
+export const readFinishNotes = (notes: unknown) => readFound<FinishNote>(notes, NOTE_KEYS);
 
 /** The heard words kept on a finish. Null when the clip has not been listened to. */
 export function readHeardWords(words: unknown): HeardWord[] | null {
@@ -34,5 +44,7 @@ export function toClipFinish(row: ReelFinishListRow | undefined, now: number): C
     steps: readFinishSteps(row.steps),
     error: status === "failed" ? row.error ?? FINISH_FAILED : null,
     noVoice: status === "done" && row.output === null,
+    faults: status === "done" ? readFinishFaults(row.faults) : [],
+    notes: status === "done" ? readFinishNotes(row.notes) : [],
   };
 }

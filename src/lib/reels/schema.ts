@@ -41,11 +41,20 @@ export type HeardWord = { text: string; start: number; end: number };
 /** A clip's finish (D723): captions, and later transitions and an end card, laid over the made clip. */
 export type FinishStatus = "working" | "done" | "failed";
 export type FinishStepKey = "listen" | "render";
+/** What the check found in a finished reel's captions, for a person to approve changing (D732).
+ *  `text` is the line a person reads. */
+export type FinishFault = { key: "not-in-script"; text: string };
+/** What is only said under the clip: a caption too quick to read, or the words that were taken out. */
+export type FinishNote = { key: "too-brief" | "taken-out"; text: string };
 /** One line of the finish's work. `result` is null while that step runs. */
 export type FinishStep = { key: FinishStepKey; result: string | null };
 /** `url` is the finished file; null while it is made, and when nothing was laid over the clip.
- *  `noVoice`: done with nothing laid over, because no voice was heard. */
-export type ClipFinish = { status: FinishStatus; url: string | null; steps: FinishStep[]; error: string | null; noVoice: boolean };
+ *  `noVoice`: done with nothing laid over, because no voice was heard. `faults`: what the captions
+ *  say that the script does not, until a person has them taken out. `notes`: only said. */
+export type ClipFinish = {
+  status: FinishStatus; url: string | null; steps: FinishStep[]; error: string | null; noVoice: boolean;
+  faults: FinishFault[]; notes: FinishNote[];
+};
 /** `id` is the version's id when ready, the run's id when making or failed.
  *  `version` counts the reel's ready clips from 1, oldest first; null unless ready. */
 export type ReelClip = { id: string; status: ClipStatus; error: string | null; modelId: string; shape: ClipShape;

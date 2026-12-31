@@ -92,5 +92,28 @@ export const FINISH_NO_VOICE = "This clip has no voice, so there are no captions
 export const FINISH_WIDE = "Captions and an end card are for upright clips for now.";
 export const FINISH_BUSY = "This reel is still being finished.";
 export const FINISH_DONE = "This reel is already finished.";
+/** What a person can press under a reel's newest clip: Try again after a failure, and taking the
+ *  words that are not in the script out of the captions (D732). */
+export const FINISH_ACTIONS = ["retry", "trim"] as const;
+export type FinishAction = (typeof FINISH_ACTIONS)[number];
+export const FINISH_NOTHING_TO_TAKE_OUT = "There is nothing to take out of this reel's captions.";
+/** The check (D732). A caption on screen for less than this is noted; seconds. */
+export const TOO_BRIEF_SECONDS = 0.35;
+/** How many words that are not in the script are named before the rest are counted. */
+export const FAULT_WORDS_SHOWN = 3;
+/** `"um"` · `"um" and "honestly"` · `"a", "b", "c" and 2 more words`. */
+function namedWords(words: readonly string[]): string {
+  const shown = words.slice(0, FAULT_WORDS_SHOWN).map((w) => `"${w}"`);
+  const more = words.length - shown.length;
+  if (more > 0) return `${shown.join(", ")} and ${more} more ${more === 1 ? "word" : "words"}`;
+  return shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}` : shown[0] ?? "";
+}
+export const faultNotInScript = (words: readonly string[]) =>
+  `The captions say ${namedWords(words)}, which ${words.length === 1 ? "is" : "are"} not in the script.`;
+export const noteTakenOut = (words: readonly string[]) => `${namedWords(words)} ${words.length === 1 ? "was" : "were"} taken out of the captions.`;
+export const noteTooBrief = (count: number) =>
+  count === 1 ? "One caption is on screen too briefly to read." : `${count} captions are on screen too briefly to read.`;
+/** The one press the check offers. */
+export const TAKE_OUT_LABEL = "Take them out of the captions";
 /** A finish left working this long has stopped: two attempts of the task's 15 minutes, and a margin. */
 export const FINISH_STUCK_MS = 35 * 60 * 1000;

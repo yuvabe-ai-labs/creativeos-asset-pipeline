@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Avatar } from "@/lib/avatars/schema";
 import { SEEDANCE_NO_PHOTO } from "@/lib/reels/clip/models";
 import type { Reel } from "@/lib/reels/schema";
-import { useRetryFinish } from "@/hooks/queries/reels";
+import { useFinishAction } from "@/hooks/queries/reels";
 import { AvatarTile } from "./avatar-tile";
 import { ChoiceGroup } from "./choice-group";
 import { ClipFinishNote } from "./clip-finish-note";
@@ -67,7 +67,7 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
   const current = viewed.under === newestId;
   const view = clipView(reel, current ? viewed.id : null);
   const asMade = current && viewed.asMade;
-  const retry = useRetryFinish(clientId, batchId);
+  const retry = useFinishAction(clientId, batchId);
   const shown = view.state === "ready" ? view.shown : null;
 
   return (
@@ -149,7 +149,8 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
           under={
             <ClipFinishNote
               view={view} asMade={asMade} onAsMade={(next) => setViewed({ under: newestId, id: current ? viewed.id : null, asMade: next })}
-              mayGenerate={mayGenerate} retrying={retry.isPending} retryError={retry.error?.message ?? null} onRetry={() => retry.mutate(reel.id)}
+              mayGenerate={mayGenerate} retrying={retry.isPending} retryError={retry.error?.message ?? null} onRetry={() => retry.mutate({ reelId: reel.id, action: "retry" })}
+              onTakeOut={() => retry.mutate({ reelId: reel.id, action: "trim" })}
             />
           }
         />
