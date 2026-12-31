@@ -1,18 +1,23 @@
 import { describe, it, expect } from "vitest";
-import { cleanCategory, cleanProductRead, quoteOnPage } from "../clean";
+import { cleanCategory, cleanKind, cleanProductRead, quoteOnPage } from "../clean";
 import { skinCategory } from "../../__tests__/fixtures";
 
 const skin = { ...skinCategory, active: true };
 
 describe("cleanCategory", () => {
   it("accepts only a category that is switched on, and snaps the product type to its list", () => {
-    expect(cleanCategory({ categoryKey: "skin", productType: "night creams", name: " Kojic Night Cream " }, [skin]))
+    expect(cleanCategory({ kind: "", categoryKey: "skin", productType: "night creams", name: " Kojic Night Cream " }, [skin]))
       .toEqual({ category: skin, productType: "Night cream", name: "Kojic Night Cream" });
-    expect(cleanCategory({ categoryKey: "skin", productType: "Lip balm", name: "X" }, [skin])?.productType).toBe(skin.productTypes[0]);
-    expect(cleanCategory({ categoryKey: " Skin ", productType: "Serum", name: "X" }, [skin])?.category).toBe(skin);
-    expect(cleanCategory({ categoryKey: "none", productType: "", name: "X" }, [skin])).toBeNull();
-    expect(cleanCategory({ categoryKey: "food", productType: "", name: "X" }, [skin])).toBeNull();
-    expect(cleanCategory({ categoryKey: "skin", productType: "Serum", name: "X" }, [skinCategory])).toBeNull();
+    expect(cleanCategory({ kind: "", categoryKey: "skin", productType: "Lip balm", name: "X" }, [skin])?.productType).toBe(skin.productTypes[0]);
+    expect(cleanCategory({ kind: "", categoryKey: " Skin ", productType: "Serum", name: "X" }, [skin])?.category).toBe(skin);
+    expect(cleanCategory({ kind: "", categoryKey: "none", productType: "", name: "X" }, [skin])).toBeNull();
+    expect(cleanCategory({ kind: "", categoryKey: "food", productType: "", name: "X" }, [skin])).toBeNull();
+    expect(cleanCategory({ kind: "", categoryKey: "skin", productType: "Serum", name: "X" }, [skinCategory])).toBeNull();
+  });
+  it("tidies what the product was taken to be: one short phrase, no quotes or full stop", () => {
+    expect(cleanKind(' "Coffee  mug". ')).toBe("Coffee mug");
+    expect(cleanKind(undefined)).toBe("");
+    expect(cleanKind("x".repeat(90))).toHaveLength(40);
   });
 });
 

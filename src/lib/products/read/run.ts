@@ -10,7 +10,7 @@ import {
 import { PAGE_TEXT_MAX, READ_FAILED, readSteps } from "../constants";
 import { getProductPageWords } from "../page/status";
 import type { ProductRead } from "../schema";
-import { cleanCategory, cleanProductRead } from "./clean";
+import { cleanCategory, cleanKind, cleanProductRead } from "./clean";
 import type { ReadJobInput } from "./types";
 
 // The reading itself, run by the product-read task: two model calls, first which category the
@@ -50,15 +50,17 @@ export async function runProductRead(jobId: string, deps: Deps = {}): Promise<Pr
 
     await setJobPhase(jobId, CATEGORY);
     let chosen: ReturnType<typeof cleanCategory> = null;
+    let kind = ""; // what the model took the product to be, said back when no category fits
     if (categories.length > 0) {
       const raw = await generate({
         model: productReadPrompt.model, system: PRODUCT_CATEGORY_SYSTEM, schema: rawCategorySchema, recordFor,
         parts: [...images, { text: buildCategoryUser(categories, pageText) }],
       });
       chosen = cleanCategory(raw, categories);
+      kind = cleanKind(raw.kind);
     }
     if (!chosen) {
-      const result: ProductRead = { supported: false, categories: categories.map((c) => c.name) };
+      const result: ProductRead = { supported: false, categories: categories.map((c) => c.name), ...(kind ? { kind } : {}) };
       await succeedJob(jobId, result, "Done");
       return result;
     }

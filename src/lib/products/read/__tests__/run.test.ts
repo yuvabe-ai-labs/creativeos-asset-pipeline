@@ -18,7 +18,7 @@ import { runProductRead } from "../run";
 const FAILED = "Couldn't fill in the details. Your pictures are still here. Try again.";
 const skin = { ...skinCategory, active: true };
 const PICS = ["https://storage.example/a.jpg", "https://storage.example/b.jpg"];
-const rawCategory = { categoryKey: "skin", productType: "Night cream", name: "Kojic Night Cream" };
+const rawCategory = { kind: "night cream", categoryKey: "skin", productType: "Night cream", name: "Kojic Night Cream" };
 const rawDetails = {
   fixed: [{ key: "what_it_is", value: "A night cream", source: "pictures", quote: "" }],
   variable: [],
@@ -73,12 +73,17 @@ describe("runProductRead", () => {
     await runProductRead("j1", { generate, prepare: prep() });
     for (const call of generate.mock.calls) expect(call[0].recordFor).toEqual({ orgId: "org-1", clientId: "c1", userId: "user-1" });
   });
-  it("says the product isn't supported, naming the categories, without asking for details", async () => {
-    const generate = vi.fn().mockResolvedValueOnce({ categoryKey: "none", productType: "", name: "Mug" });
-    expect(await runProductRead("j1", { generate, prepare: prep() })).toEqual({ supported: false, categories: ["Skin"] });
+  it("says the product isn't supported, naming what it took it to be and the categories, without asking for details", async () => {
+    const generate = vi.fn().mockResolvedValueOnce({ kind: ' "Coffee mug". ', categoryKey: "none", productType: "", name: "Mug" });
+    const result = { supported: false, categories: ["Skin"], kind: "Coffee mug" };
+    expect(await runProductRead("j1", { generate, prepare: prep() })).toEqual(result);
     expect(generate).toHaveBeenCalledTimes(1);
-    expect(m.succeedJob).toHaveBeenCalledWith("j1", { supported: false, categories: ["Skin"] }, expect.any(String));
+    expect(m.succeedJob).toHaveBeenCalledWith("j1", result, expect.any(String));
     expect(m.failJob).not.toHaveBeenCalled();
+  });
+  it("keeps no kind when the model gave none", async () => {
+    const generate = vi.fn().mockResolvedValueOnce({ kind: " ", categoryKey: "none", productType: "", name: "Mug" });
+    expect(await runProductRead("j1", { generate, prepare: prep() })).toEqual({ supported: false, categories: ["Skin"] });
   });
   it("does the same when no category is switched on, without calling the model", async () => {
     m.listActiveTemplateCategories.mockResolvedValue([]);

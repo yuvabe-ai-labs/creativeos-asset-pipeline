@@ -39,18 +39,20 @@ describe("the product read prompts", () => {
   it("says what each system text asks for", () => {
     expect(PRODUCT_CATEGORY_SYSTEM).toContain("none");
     expect(PRODUCT_CATEGORY_SYSTEM).toContain("as printed on the pack");
+    expect(PRODUCT_CATEGORY_SYSTEM).toContain("kind: what the product is");
+    expect(PRODUCT_CATEGORY_SYSTEM).toContain("also when categoryKey is none");
     expect(PRODUCT_DETAILS_SYSTEM).not.toMatch(/knowledge base|brand_kb/i);
     for (const w of ["Never guess", "Where both say something, use the page", "copied exactly, at most 15 words", "may be suggested", "Never a result on the skin or body", "maySay", "Never suggest one",
       'Put each detail marked "one answer" in the list named fixed, and each marked "several" in the list named variable.']) expect(PRODUCT_DETAILS_SYSTEM).toContain(w);
   });
   it("accepts the answer shapes and refuses a source it does not know", () => {
-    expect(rawCategorySchema.safeParse({ categoryKey: "none", productType: "", name: "" }).success).toBe(true);
+    expect(rawCategorySchema.safeParse({ kind: "mug", categoryKey: "none", productType: "", name: "" }).success).toBe(true);
     const ok = { fixed: [{ key: "a", value: "b", source: "page", quote: "b" }], variable: [{ key: "c", values: [{ value: "d", source: "suggested", quote: "" }] }], maySay: [{ claim: "e", source: "pictures", quote: "" }] };
     expect(rawDetailsSchema.safeParse(ok).success).toBe(true);
     expect(rawDetailsSchema.safeParse({ ...ok, fixed: [{ key: "a", value: "b", source: "brand_kb", quote: "" }] }).success).toBe(false);
     expect(rawDetailsSchema.safeParse({ ...ok, maySay: [{ claim: "e", source: "suggested", quote: "" }] }).success).toBe(false);
   });
   it("names the prompt and its model", () => {
-    expect(productReadPrompt).toEqual({ id: "product-read", version: "2.0.0", model: PRODUCT_READ_MODEL });
+    expect(productReadPrompt).toEqual({ id: "product-read", version: "2.1.0", model: PRODUCT_READ_MODEL });
   });
 });

@@ -11,6 +11,7 @@ import type { TemplateCategory } from "@/lib/templates/schema";
 export const PRODUCT_CATEGORY_SYSTEM = `These are pictures of one physical product, and when there is one, the text of its page on a shop or the brand's site. Work out what it is.
 
 What to return:
+- kind: what the product is, in two or three plain lower-case words, as a shopper would say it. Always give it, also when categoryKey is none.
 - categoryKey: which of the listed categories the product belongs to, by its key. Answer none when it belongs to none of them.
 - productType: the product type from that category's list, the nearest one.
 - name: the product's name as printed on the pack, without the brand name repeated twice and without the size. When the page's text is given, take the name from it, without the size and without the shop's selling phrases.`;
@@ -29,7 +30,7 @@ export const PRODUCT_DETAILS_SYSTEM = `These are pictures of one product, and wh
 
 const readSource = z.enum(["page", "pictures", "suggested"]);
 
-export const rawCategorySchema = z.object({ categoryKey: z.string(), productType: z.string(), name: z.string() });
+export const rawCategorySchema = z.object({ kind: z.string(), categoryKey: z.string(), productType: z.string(), name: z.string() });
 export type RawCategory = z.infer<typeof rawCategorySchema>;
 
 export const rawDetailsSchema = z.object({
@@ -65,4 +66,4 @@ export function buildDetailsUser(category: Pick<TemplateCategory, "name" | "fiel
   ].join("\n");
 }
 
-export const productReadPrompt = { id: "product-read", version: "2.0.0", model: PRODUCT_READ_MODEL } as const;
+export const productReadPrompt = { id: "product-read", version: "2.1.0", model: PRODUCT_READ_MODEL } as const;
