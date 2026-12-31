@@ -15,6 +15,7 @@ import { AvatarTile } from "./avatar-tile";
 import { ChoiceGroup } from "./choice-group";
 import { ClipFinishNote } from "./clip-finish-note";
 import { ClipPlayer } from "./clip-player";
+import { ClipPromptButton } from "./clip-prompt";
 import { FinishPreview } from "./finish-preview";
 import { FinishSettings } from "./finish-settings";
 import { PictureChoices } from "./picture-choices";
@@ -74,6 +75,9 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
   const retry = useFinishAction(clientId, batchId);
   const shown = view.state === "ready" ? view.shown : null;
   const { captions } = view;
+  // A clip names its model by id: the name is the one the model choice shows.
+  const labelOf = (modelId: string) => m.modelOptions.find((o) => o.value === modelId)?.label ?? modelId;
+  const failedClip = view.state === "failed" ? view.newest : null;
   const saveStyle = useSaveFinishSettings(clientId, batchId);
   // The clip's words are read only once another style is tried and this row is used (a board of
   // many reels reads nothing for them when it opens, rule 1), and once for each finished reel.
@@ -172,6 +176,9 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
           // Stepping to another version goes back to the finished reel.
           onView={(id) => setViewed({ under: newestId, id, asMade: false })}
           asMade={asMade}
+          // What the version on screen was sent (D735). The player keeps an earlier version on screen
+          // when the newest clip failed, so this follows the player's clip, not this row's own `shown`.
+          tools={view.shown && <ClipPromptButton clip={view.shown} modelLabel={labelOf(view.shown.modelId)}>Prompt</ClipPromptButton>}
           preview={preview && <FinishPreview clipUrl={preview.clipUrl} words={preview.words} ranked={preview.ranked} style={captions.chosen} className="size-full" />}
           under={
             <ClipFinishNote
@@ -182,7 +189,12 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
           }
         />
         {/* A clip that failed says why here, where it was started, not only on the clips page. */}
-        {!locked && m.lastFailure && <p role="alert" className="text-sm font-medium text-destructive-text">{m.lastFailure}</p>}
+        {!locked && m.lastFailure && (
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <p role="alert" className="text-sm font-medium text-destructive-text">{m.lastFailure}</p>
+            {failedClip && <ClipPromptButton clip={failedClip} modelLabel={labelOf(failedClip.modelId)} className="px-0">See what was sent</ClipPromptButton>}
+          </div>
+        )}
         {making || m.making ? (
           <GatedButton allowed={mayGenerate} disabled className="w-full">
             <Loader2 className="animate-spin" strokeWidth={1.5} aria-hidden />

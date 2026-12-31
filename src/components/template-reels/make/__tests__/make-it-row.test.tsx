@@ -355,3 +355,29 @@ describe("MakeItRow: the original concept", () => {
     });
   });
 });
+
+describe("what a clip was sent, on the board (D735)", () => {
+  const sent = { prompt: "0-4s: She opens the box.", pictures: ["https://x/p1.jpg"], avatarAt: null };
+  const ready = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/c.mp4", version: 1, sent, ...over });
+
+  it("a ready clip has a Prompt button under the video", () => {
+    expect(render(reel({ clips: [ready()] }))).toContain(">Prompt<");
+  });
+  it("a clip with nothing kept has none", () => {
+    expect(render(reel({ clips: [ready({ sent: null })] }))).not.toContain(">Prompt<");
+  });
+  it("a failed clip offers what it was sent beside why it failed, and the version on screen keeps its own", () => {
+    const html = render(reel({ clips: [ready(), failed({ sent })] }));
+    expect(html).toContain("See what was sent");
+    expect(html).toContain(">Prompt<");
+    expect(html).toMatch(/role="alert"[^>]*>x</);
+  });
+  it("a failed clip with nothing kept offers nothing", () => {
+    expect(render(reel({ clips: [failed({})] }))).not.toContain("See what was sent");
+  });
+  it("a clip being made has neither", () => {
+    const html = render(reel({ clips: [ready(), failed({ status: "making", error: null, sent })] }));
+    expect(html).not.toContain(">Prompt<");
+    expect(html).not.toContain("See what was sent");
+  });
+});
