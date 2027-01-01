@@ -25,34 +25,44 @@ const put = (body: unknown, reelId = REEL) =>
 beforeEach(() => { vi.clearAllMocks(); as(testOwnerAccess()); m.setReelFinishSettings.mockImplementation(async (_c: string, _r: string, settings: unknown) => settings); });
 
 describe("PUT /api/clients/[id]/reels/[reelId]/finish/settings", () => {
-  it("saves a known style on this brand's reel, and answers with what is kept", async () => {
-    const res = await put({ captionStyle: "slam" });
+  it("saves a known style and the tiles on this brand's reel, and answers with what is kept", async () => {
+    const res = await put({ captionStyle: "slam", transitions: ["whip", "flash"] });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ settings: { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS } });
-    expect(m.setReelFinishSettings).toHaveBeenCalledWith("client-1", REEL, { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
+    // Each tile once, in the tiles' order.
+    expect(await res.json()).toEqual({ settings: { captionStyle: "slam", transitions: ["flash", "whip"] } });
+    expect(m.setReelFinishSettings).toHaveBeenCalledWith("client-1", REEL, { captionStyle: "slam", transitions: ["flash", "whip"] });
   });
-  it("saves None too", async () => expect((await put({ captionStyle: "none" })).status).toBe(200));
-  it("refuses a style it does not know, and a body that is not one, and saves nothing", async () => {
-    for (const body of [{ captionStyle: "wavy" }, {}, { captionStyle: 3 }, "not json"]) expect((await put(body)).status).toBe(400);
+  it("saves None too, and every tile off", async () => {
+    expect((await put({ captionStyle: "none", transitions: DEFAULT_TRANSITIONS })).status).toBe(200);
+    expect((await put({ captionStyle: "slam", transitions: [] })).status).toBe(200);
+    expect(m.setReelFinishSettings).toHaveBeenLastCalledWith("client-1", REEL, { captionStyle: "slam", transitions: [] });
+  });
+  it("refuses a style or a transition it does not know, a body with either left out, and a body that is not one, and saves nothing", async () => {
+    for (const body of [{ captionStyle: "slam" }, { transitions: DEFAULT_TRANSITIONS }, { captionStyle: "slam", transitions: ["wipe"] }, { captionStyle: "slam", transitions: "flash" },
+      { captionStyle: "slam", transitions: ["flash", "leak", "zoom", "whip", "dip", "flash"] }, { captionStyle: "wavy", transitions: [] }, {}, { captionStyle: 3, transitions: [] }, "not json"]) {
+      const res = await put(body);
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toBe("Unknown setting");
+    }
     expect(m.setReelFinishSettings).not.toHaveBeenCalled();
   });
   it("a reel of another brand, or one that is gone, is not found", async () => {
     m.setReelFinishSettings.mockResolvedValue(null);
-    expect((await put({ captionStyle: "slam" })).status).toBe(404);
+    expect((await put({ captionStyle: "slam", transitions: [] })).status).toBe(404);
   });
   it("refuses an id that is not one", async () => {
-    expect((await put({ captionStyle: "slam" }, "nope")).status).toBe(404);
+    expect((await put({ captionStyle: "slam", transitions: [] }, "nope")).status).toBe(404);
     expect(m.setReelFinishSettings).not.toHaveBeenCalled();
   });
   it("refuses someone who may not make things for this brand", async () => {
     as(testAccess({ permissions: [], clientIds: ["client-1"] }));
-    expect((await put({ captionStyle: "slam" })).status).toBe(403);
+    expect((await put({ captionStyle: "slam", transitions: [] })).status).toBe(403);
     expect(m.setReelFinishSettings).not.toHaveBeenCalled();
   });
   it("says a plain sentence when the save breaks, never the raw reason", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     m.setReelFinishSettings.mockRejectedValue(new Error("connection refused at 10.0.0.4"));
-    const res = await put({ captionStyle: "slam" });
+    const res = await put({ captionStyle: "slam", transitions: [] });
     expect(res.status).toBe(500);
     expect((await res.json()).error).toBe("Could not save the setting. Try again.");
   });

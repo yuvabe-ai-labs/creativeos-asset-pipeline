@@ -122,6 +122,11 @@ describe("a reel's caption style on the board (D734)", () => {
     expect(next[1].finishSettings).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
     expect(next[0]).toBe(A);
   });
+  it("changes the reel when its tiles change, and gives the same list back when only their order does", () => {
+    const list = [A, B];
+    expect(withFinishSettings(list, "a", { captionStyle: "highlight", transitions: ["dip", "zoom", "leak", "flash"] })).toBe(list);
+    expect(withFinishSettings(list, "a", { captionStyle: "highlight", transitions: ["flash"] })[0].finishSettings.transitions).toEqual(["flash"]);
+  });
   it("gives the same list back when nothing changes (rule 4)", () => {
     const list = [A, B];
     expect(withFinishSettings(list, "a", { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS })).toBe(list);

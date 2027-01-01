@@ -9,7 +9,7 @@ import { clipStateOf, toReelClips } from "@/lib/reels/clip/rows";
 import { finishStatusNow, readFinishSettings } from "@/lib/reels/finish/rows";
 import type { ClientProduct } from "@/lib/products/schema";
 import { REEL_STUCK_MS } from "@/lib/reels/constants";
-import { isReelLive, reelStatusNow } from "@/lib/reels/rules";
+import { isReelLive, reelStatusNow, sameFinishSettings } from "@/lib/reels/rules";
 import { REEL_COLUMNS, REEL_ROW_COLUMNS, SHOT_COLUMNS, toReel, toReelRow } from "@/lib/reels/rows";
 import type { FinishSettings, Reel, ReelIdea, ReelRow, ReelStatus, ShotText, ShotTextKey, SketchStatus } from "@/lib/reels/schema";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -153,15 +153,15 @@ export async function getReelFinishInfo(reelId: string): Promise<{ settings: Fin
   return { settings: readFinishSettings(row.finish_settings), productName: typeof row.product_name === "string" ? row.product_name : "" };
 }
 
-/** Keeps how a reel of this brand is finished (D734). Written only when it changes what is kept
- *  (rule 4); the finished file is not touched. Null when the reel is not this brand's or is gone. */
+/** Keeps how a reel of this brand is finished (D734, D739). Written only when it changes what is kept
+ *  (rule 4: the same tiles in another order do not); the finished file is not touched. Null when the reel is not this brand's or is gone. */
 export async function setReelFinishSettings(clientId: string, reelId: string, settings: FinishSettings): Promise<FinishSettings | null> {
   const supabase = createServerSupabase();
   const read = await supabase.from(REELS).select("finish_settings").eq("client_id", clientId).eq("id", reelId).is("removed_at", null).maybeSingle();
   if (read.error) throw read.error;
   if (!read.data) return null;
   const stored = (read.data as Row).finish_settings;
-  if (readFinishSettings(stored).captionStyle === settings.captionStyle) return settings;
+  if (sameFinishSettings(readFinishSettings(stored), settings)) return settings;
   const kept = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
   const { data, error } = await supabase.from(REELS).update({ finish_settings: { ...kept, ...settings } })
     .eq("client_id", clientId).eq("id", reelId).is("removed_at", null).select("id");

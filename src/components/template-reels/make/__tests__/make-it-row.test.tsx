@@ -7,7 +7,8 @@ import { reel } from "@/lib/reels/__tests__/fixtures";
 import type { Reel, ReelClip } from "@/lib/reels/schema";
 
 vi.mock("@/hooks/queries/ai-models", () => ({ useAiCatalog: () => ({ isPending: false, data: undefined }) }));
-const h = vi.hoisted(() => ({ finishError: null as string | null, saveError: null as string | null, savePending: false, previewError: null as string | null, preview: null as unknown, previewArgs: [] as unknown[][] }));
+const h = vi.hoisted(() => ({ finishError: null as string | null, saveError: null as string | null, savePending: false, previewError: null as string | null, preview: null as unknown, previewArgs: [] as unknown[][],
+  saveMutate: vi.fn(), settingsProps: null as null | Record<string, unknown> }));
 vi.mock("@/hooks/queries/reels", () => {
   const mutation = () => ({ mutate: vi.fn(), isPending: false });
   const limits = { min: 4, max: 20 };
@@ -15,7 +16,7 @@ vi.mock("@/hooks/queries/reels", () => {
   const resolutions = ["480p", "720p", "1080p"];
   return {
     useMakeClip: mutation, useCreateReelAvatar: mutation, useFinishAction: () => ({ mutate: vi.fn(), isPending: false, error: h.finishError ? new Error(h.finishError) : null }),
-    useSaveFinishSettings: () => ({ mutate: vi.fn(), isPending: h.savePending, error: h.saveError ? new Error(h.saveError) : null }),
+    useSaveFinishSettings: () => ({ mutate: h.saveMutate, isPending: h.savePending, error: h.saveError ? new Error(h.saveError) : null }),
     useFinishPreview: (...args: unknown[]) => { h.previewArgs.push(args); return { data: args[4] ? h.preview : undefined, error: h.previewError ? new Error(h.previewError) : null }; }, useClipCredits: () => 90, useAvatarCredits: () => 6,
     useClipModels: () => [
       { id: "seedance:seedance-2-5", label: "Seedance 2.5", limits, shapes, resolutions },
@@ -24,11 +25,19 @@ vi.mock("@/hooks/queries/reels", () => {
     ],
   };
 });
+// The settings as the row hands them down, so a tile press can be made without a browser.
+vi.mock("../finish-settings", async (original) => {
+  const actual = await original<typeof import("../finish-settings")>();
+  return { FinishSettings: (props: Parameters<typeof actual.FinishSettings>[0]) => { h.settingsProps = props; return actual.FinishSettings(props); } };
+});
 vi.mock("@/hooks/queries/products", () => ({ useUploadProductPicture: () => ({ mutate: vi.fn(), isPending: false }) }));
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { MakeItRow } from "../make-it-row";
-import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
+import { DEFAULT_TRANSITIONS, transitionsNote } from "@/lib/reels/constants";
+import { ClipFinishNote } from "../clip-finish-note";
+import { clipView } from "../use-clip-view";
+import type { FinishSettings } from "@/lib/reels/schema";
 
 const failed = (over: Partial<ReelClip>): ReelClip => ({
   id: "run-1", status: "failed", error: "x", modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: null,
@@ -360,6 +369,90 @@ describe("MakeItRow: the original concept", () => {
       expect(tiles(markup).every((b) => /disabled=""/.test(b))).toBe(true);
       expect(finishAgain(markup)).toBe("");
       expect(markup).not.toContain("<iframe");
+    });
+  });
+
+  describe("transitions on the reel's board (D739, board 3b)", () => {
+    type Finish = NonNullable<ReelClip["finish"]>;
+    const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS }, ...over });
+    const made = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1, ...over });
+    const NAMES = ["Flash", "Light leak", "Zoom", "Whip", "Dip to dark"];
+    const buttons = (markup: string) => markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? [];
+    const section = (markup: string) => markup.slice(markup.indexOf('aria-label="Transition"'));
+    const tiles = (markup: string) => buttons(section(markup)).filter((b) => NAMES.some((n) => text(b).trim().endsWith(n)));
+    const pressed = (markup: string) => tiles(markup).map((b) => /aria-pressed="true"/.test(b));
+    const CHANGED = "You changed the settings. The finished reel still has the last look.";
+    // A reel finished before this part: its settings have no transitions (Review Focus 1).
+    const before = (finish: Finish = fin({ madeWith: null })) => reel({ finishSettings: { captionStyle: "highlight" } as FinishSettings, clips: [made({ finish })] });
+    beforeEach(() => { h.saveMutate.mockReset(); h.settingsProps = null; h.savePending = false; h.saveError = null; h.finishError = null; });
+
+    it("five tiles under Caption style, with the board's line; a reel from before this part has the four defaults on and no Finish again", () => {
+      const markup = render(before());
+      expect(markup).toContain('aria-label="Transition"');
+      expect(markup.indexOf('aria-label="Transition"')).toBeGreaterThan(markup.indexOf('aria-label="Caption style"'));
+      expect(text(section(markup))).toContain("The ones the app may use. It decides where each one goes, from the script.");
+      expect(tiles(markup).map((b) => NAMES.find((n) => text(b).trim().endsWith(n)))).toEqual(NAMES);
+      expect(pressed(markup)).toEqual([true, true, true, false, true]);
+      // Every tile is a Button that says whether it is on.
+      expect(tiles(markup).every((b) => /aria-pressed="(true|false)"/.test(b) && /data-slot="button"/.test(b))).toBe(true);
+      expect(text(markup)).not.toContain(CHANGED);
+    });
+    it("a press on Whip saves the whole settings with whip added, at once", () => {
+      render(before());
+      (h.settingsProps?.onToggleTransition as (k: string) => void)("whip");
+      expect(h.saveMutate).toHaveBeenCalledTimes(1);
+      expect(h.saveMutate.mock.calls[0][0]).toEqual({ reelId: reel().id, settings: { captionStyle: "highlight", transitions: ["flash", "leak", "zoom", "whip", "dip"] } });
+    });
+    it("a press on Flash saves it without flash; the last tile off saves none", () => {
+      render(before());
+      (h.settingsProps?.onToggleTransition as (k: string) => void)("flash");
+      expect(h.saveMutate.mock.calls[0][0].settings).toEqual({ captionStyle: "highlight", transitions: ["leak", "zoom", "dip"] });
+      render(reel({ finishSettings: { captionStyle: "slam", transitions: ["zoom"] }, clips: [made({ finish: fin() })] }));
+      (h.settingsProps?.onToggleTransition as (k: string) => void)("zoom");
+      expect(h.saveMutate.mock.calls[1][0].settings).toEqual({ captionStyle: "slam", transitions: [] });
+    });
+    it("a caption style pressed keeps the reel's own tiles", () => {
+      render(reel({ finishSettings: { captionStyle: "highlight", transitions: ["whip"] }, clips: [made({ finish: fin() })] }));
+      (h.settingsProps?.onPick as (s: string) => void)("slam");
+      expect(h.saveMutate.mock.calls[0][0].settings).toEqual({ captionStyle: "slam", transitions: ["whip"] });
+    });
+    it("a tile turned on since the reel was finished offers Finish again; the tiles it was made with do not", () => {
+      const more = render(reel({ finishSettings: { captionStyle: "highlight", transitions: ["flash", "leak", "zoom", "whip", "dip"] }, clips: [made({ finish: fin() })] }));
+      expect(text(more)).toContain(CHANGED);
+      expect(text(more)).toContain("Finish again");
+      const same = render(reel({ finishSettings: { captionStyle: "highlight", transitions: ["dip", "zoom", "leak", "flash"] }, clips: [made({ finish: fin() })] }));
+      expect(text(same)).not.toContain(CHANGED);
+    });
+    it("the tiles are off while the reel is finished again, and for someone who may not make things", () => {
+      expect(tiles(render(before(fin({ status: "working", url: null }))))).toHaveLength(5);
+      expect(tiles(render(before(fin({ status: "working", url: null })))).every((b) => /disabled=""/.test(b))).toBe(true);
+      expect(tiles(render(before(), avatars, false)).every((b) => /disabled=""/.test(b))).toBe(true);
+    });
+  });
+
+  describe("the line under the clip about its transitions (D739)", () => {
+    type Finish = NonNullable<ReelClip["finish"]>;
+    const KEPT = "In this reel: a flash on the first cut.";
+    const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [{ key: "transitions", text: KEPT }], madeWith: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS }, ...over });
+    const note = (finish: Finish, transitionsLine?: string | null, settings: FinishSettings = { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS }) => {
+      const view = clipView(reel({ finishSettings: settings, clips: [failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1, finish })] }), null);
+      return text(renderToStaticMarkup(<TooltipProvider><ClipFinishNote view={view} mayGenerate retrying={false} retryError={null} onRetry={() => {}} onAgain={() => {}} transitionsLine={transitionsLine} /></TooltipProvider>));
+    };
+    it("says the kept note under a finished reel", () => {
+      expect(note(fin())).toContain(KEPT);
+    });
+    it("says the line for the tiles tried in its place, when one is given", () => {
+      const tried = transitionsNote(["whip", null], "ok") as string;
+      const said = note(fin(), tried, { captionStyle: "highlight", transitions: ["whip"] });
+      expect(said).toContain(tried);
+      expect(said).not.toContain(KEPT);
+      expect(said).toContain("Finish again");
+    });
+    it("a clip with no voice that has a file says its no-voice note", () => {
+      const NO_VOICE = "This clip has no voice, so there are no captions.";
+      const said = note(fin({ notes: [{ key: "no-voice", text: NO_VOICE }, { key: "transitions", text: KEPT }] }));
+      expect(said).toContain(NO_VOICE);
+      expect(said).toContain(KEPT);
     });
   });
 });

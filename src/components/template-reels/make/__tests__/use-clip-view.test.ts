@@ -84,7 +84,7 @@ describe("the caption style of a reel's newest clip (D734)", () => {
     clipView(reel({ clips: [v1, { ...v2, finish, ...over }], finishSettings }), viewed).captions;
 
   it("is offered under the newest upright clip once it is finished: the reel's style, the finished one, and that they differ", () => {
-    expect(of(fin())).toEqual({ offered: true, busy: false, chosen: "slam", made: "highlight", changed: true });
+    expect(of(fin())).toEqual({ offered: true, busy: false, chosen: "slam", transitions: DEFAULT_TRANSITIONS, made: "highlight", changed: true });
   });
   it("is the same as the finished one until a tile is pressed", () => {
     expect(of(fin({ madeWith: slam }))).toMatchObject({ offered: true, chosen: "slam", made: "slam", changed: false });
@@ -118,6 +118,30 @@ describe("the caption style of a reel's newest clip (D734)", () => {
   });
   it("a reel finished with captions off changes when a style is chosen", () => {
     expect(of(fin({ url: null, madeWith: { captionStyle: "none", transitions: DEFAULT_TRANSITIONS } }))).toMatchObject({ made: "none", changed: true });
+  });
+});
+
+describe("the transition tiles of a reel's newest clip (D739)", () => {
+  type Finish = NonNullable<ReelClip["finish"]>;
+  const highlight = (transitions: Reel["finishSettings"]["transitions"]): Reel["finishSettings"] => ({ captionStyle: "highlight", transitions });
+  const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v2-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: highlight(DEFAULT_TRANSITIONS), ...over });
+  const of = (finish: ReelClip["finish"], finishSettings: Reel["finishSettings"]) => clipView(reel({ clips: [v1, { ...v2, finish }], finishSettings }), null).captions;
+
+  it("the tiles it was made with, in another order: nothing changed", () => {
+    expect(of(fin(), highlight(["dip", "zoom", "leak", "flash"]))).toMatchObject({ transitions: ["dip", "zoom", "leak", "flash"], changed: false });
+  });
+  it("a tile more, or one less: changed, also for a finished clip with no voice and no file", () => {
+    expect(of(fin(), highlight(["flash", "leak", "zoom", "whip", "dip"])).changed).toBe(true);
+    expect(of(fin(), highlight(["flash", "leak", "zoom"])).changed).toBe(true);
+    expect(of(fin({ url: null, noVoice: true }), highlight(["flash", "leak", "zoom", "whip", "dip"])).changed).toBe(true);
+    expect(of(fin({ url: null, noVoice: true }), highlight([])).changed).toBe(true);
+  });
+  it("a reel made before this part, with the four defaults: nothing changed", () => {
+    // Neither its settings nor what it was made with name any transitions (Review Focus 1).
+    const none = { captionStyle: "highlight" } as Reel["finishSettings"];
+    expect(of(fin({ madeWith: none }), none)).toMatchObject({ transitions: DEFAULT_TRANSITIONS, changed: false });
+    expect(of(fin({ madeWith: null }), none)).toMatchObject({ transitions: DEFAULT_TRANSITIONS, changed: false });
+    expect(of(fin({ madeWith: null }), highlight(DEFAULT_TRANSITIONS)).changed).toBe(false);
   });
 });
 

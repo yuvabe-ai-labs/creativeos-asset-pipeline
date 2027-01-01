@@ -379,6 +379,15 @@ describe("reel db access", () => {
       expect(await setReelFinishSettings("c1", "r1", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS })).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
       expect(mockFrom).toHaveBeenCalledTimes(1);
     });
+    it("writes nothing when only the order of the tiles differs (rule 4), and writes a tile more", async () => {
+      queue(chain({ data: { finish_settings: { captionStyle: "slam", transitions: ["dip", "zoom", "flash", "leak"] } } }));
+      expect(await setReelFinishSettings("c1", "r1", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS })).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
+      expect(mockFrom).toHaveBeenCalledTimes(1);
+      const write = chain({ data: [{ id: "r1" }] });
+      queue(chain({ data: { finish_settings: { captionStyle: "slam" } } }), write);
+      await setReelFinishSettings("c1", "r1", { captionStyle: "slam", transitions: ["flash", "leak", "zoom", "whip", "dip"] });
+      expect(write.arg("update")).toEqual({ finish_settings: { captionStyle: "slam", transitions: ["flash", "leak", "zoom", "whip", "dip"] } });
+    });
     it("a reel never given a style holds the default: choosing it writes nothing, choosing another writes", async () => {
       queue(chain({ data: { finish_settings: {} } }));
       await setReelFinishSettings("c1", "r1", { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS });

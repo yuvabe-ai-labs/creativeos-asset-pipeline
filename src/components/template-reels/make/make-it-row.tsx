@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Avatar } from "@/lib/avatars/schema";
 import { SEEDANCE_NO_PHOTO } from "@/lib/reels/clip/models";
-import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
-import type { CaptionStyle, Reel } from "@/lib/reels/schema";
+import { TRANSITIONS, transitionsNote } from "@/lib/reels/constants";
+import type { CaptionStyle, FinishSettings as Settings, Reel, TransitionKind } from "@/lib/reels/schema";
+import { pickTransitions } from "../../../../public/reel-finish/transitions.mjs";
 import { useFinishAction, useFinishPreview, useSaveFinishSettings } from "@/hooks/queries/reels";
 import { AvatarTile } from "./avatar-tile";
 import { ChoiceGroup } from "./choice-group";
@@ -38,8 +39,8 @@ const fieldLabel = "text-xs font-semibold text-muted-foreground";
  *    product's pictures or an upload). A reel with nobody on screen has the product's pictures only.
  *  On the right (under them on a narrow screen), the clip itself: empty until one is made, then the
  *  video, with its versions and three dots beside the title (D736); Make it sits under it. Once the newest
- *  clip is finished, its caption style is chosen under the pictures (D734): the clip then plays with
- *  the captions of the style pressed, and Finish again makes the finished reel in it.
+ *  clip is finished, its caption style and transitions are chosen under the pictures (D734, D739): the
+ *  clip then plays with the tiles pressed, and Finish again makes the finished reel with them.
  *  While the clip is made the section stays as it was sent, locked, and the button says so. */
 export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, making = false, locked: held = false }: {
   reel: Reel;
@@ -97,13 +98,24 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
   const trying = shown !== null && captions.offered && captions.changed;
   const previewed = useFinishPreview(clientId, reel.id, shown?.id ?? "", view.finish?.url ?? "", trying && used);
   const preview = trying && !asMade && previewed.data?.versionId === shown.id ? previewed.data : null;
-  const pickStyle = (captionStyle: CaptionStyle) => {
-    if (captionStyle === captions.chosen) return;
+  // A tile pressed saves the reel's whole settings: the other row's tiles stay as the reel has them.
+  const save = (settings: Settings) => {
     markUsed();
-    saveStyle.mutate({ reelId: reel.id, settings: { captionStyle, transitions: DEFAULT_TRANSITIONS } });
-    // The style pressed is what plays, not the clip as made.
+    saveStyle.mutate({ reelId: reel.id, settings });
+    // The settings pressed are what plays, not the clip as made.
     setViewed({ under: newestId, id: current ? viewed.id : null, asMade: false });
   };
+  const pickStyle = (captionStyle: CaptionStyle) => {
+    if (captionStyle !== captions.chosen) save({ captionStyle, transitions: captions.transitions });
+  };
+  const toggleTransition = (kind: TransitionKind) => {
+    const on = captions.transitions;
+    save({ captionStyle: captions.chosen, transitions: TRANSITIONS.filter((k) => (k === kind ? !on.includes(k) : on.includes(k))) });
+  };
+  // While another look is tried, which cut gets which transition with the tiles on: the same pick the
+  // preview page makes from the same words, so the line and the picture agree (D739).
+  const picked = preview ? pickTransitions({ kept: preview.transitions, allowed: captions.transitions, words: preview.words }) : null;
+  const transitionsLine = picked ? transitionsNote(picked.perCut, picked.why) : undefined;
 
   return (
     <div role="group" aria-label="Make this reel" onPointerEnter={markUsed} onFocus={markUsed} className="flex flex-col gap-3 rounded-2xl bg-muted/50 p-4">
@@ -181,7 +193,7 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
       </div>
       {shown && captions.offered && (
         <FinishSettings
-          chosen={captions.chosen} onPick={pickStyle} disabled={!mayGenerate || locked || captions.busy}
+          chosen={captions.chosen} onPick={pickStyle} transitions={captions.transitions} onToggleTransition={toggleTransition} disabled={!mayGenerate || locked || captions.busy}
           error={saveStyle.error instanceof Error ? saveStyle.error.message : trying && previewed.error instanceof Error ? previewed.error.message : null}
         />
       )}
@@ -199,12 +211,12 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
         <ClipPlayer
           view={view} emptyShape={m.choice.shape} className="min-h-[340px]"
           asMade={asMade}
-          preview={preview && <FinishPreview clipUrl={preview.clipUrl} words={preview.words} ranked={preview.ranked} look={preview.look} transitions={preview.transitions} allowed={reel.finishSettings.transitions} style={captions.chosen} className="size-full" />}
+          preview={preview && <FinishPreview clipUrl={preview.clipUrl} words={preview.words} ranked={preview.ranked} look={preview.look} transitions={preview.transitions} allowed={captions.transitions} style={captions.chosen} className="size-full" />}
           under={
             <ClipFinishNote
               view={view}
               mayGenerate={mayGenerate} retrying={retry.isPending} retryError={retry.error?.message ?? null} onRetry={() => retry.mutate({ reelId: reel.id, action: "retry" })}
-              onAgain={() => retry.mutate({ reelId: reel.id, action: "again" })} againHeld={saveStyle.isPending}
+              onAgain={() => retry.mutate({ reelId: reel.id, action: "again" })} againHeld={saveStyle.isPending} transitionsLine={transitionsLine}
             />
           }
         />
