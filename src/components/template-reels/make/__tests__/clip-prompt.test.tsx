@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ClipSent, ReelClip } from "@/lib/reels/schema";
 import { ClipPromptBody, ClipPromptButton, ClipPromptSheet } from "../clip-prompt";
+import { ClipPromptText } from "../clip-prompt-text";
 
 const clip = (over: Partial<ReelClip> = {}): ReelClip => ({
   id: "v2", status: "ready", error: null, modelId: "seedance:seedance-2-5", shape: "9:16", seconds: 12, videoUrl: "https://x/c.mp4",
@@ -20,6 +21,18 @@ describe("what a clip was sent (D735), laid out to read (D736)", () => {
     expect(lines).toEqual(["@Image 1 shows the product.", '0-4s: She opens the box. Camera: Low angle. Her says: "Look at this."']);
     expect(html).not.toContain("<dl");
     expect(html).not.toContain("<textarea");
+  });
+  it("opens as sent, with a toggle to lay it out", () => {
+    const toggles = body(clip()).match(/<button\b[^>]*>(?:As sent|Laid out)<\/button>/g) ?? [];
+    expect(toggles.map((b) => /aria-pressed="true"/.test(b))).toEqual([true, false]);
+  });
+  it("laid out: the same words, one block for each shot under its time, each labelled part on its own row", () => {
+    const html = renderToStaticMarkup(<ClipPromptText prompt={clip().sent!.prompt} />);
+    expect(html).toContain("<p>@Image 1 shows the product.</p>");
+    expect(html).toMatch(/<h4[^>]*>0–4 s<\/h4>/);
+    expect(html).toContain("She opens the box.");
+    expect(html).toMatch(/<dt[^>]*>Camera<\/dt><dd>Low angle\.<\/dd>/);
+    expect(html).toMatch(/<dt[^>]*>Her says<\/dt><dd>&quot;Look at this\.&quot;<\/dd>/);
   });
   it("plays the clip as it was made beside the prompt; a clip that failed has none", () => {
     expect(body(clip())).toMatch(/<video[^>]*src="https:\/\/x\/c\.mp4"[^>]*aria-label="The clip as it was made"/);
