@@ -16,8 +16,8 @@ import { ClipPromptText } from "./clip-prompt-text";
 export function ClipPromptBody({ clip }: { clip: ReelClip & { sent: ClipSent } }) {
   const { sent } = clip;
   const [copied, setCopied] = useState(false);
-  // Word for word as sent unless asked: laid out is the same words, cut into a block for each shot.
-  const [laidOut, setLaidOut] = useState(false);
+  // Plain (word for word as sent) unless asked: by shot is the same words, cut into a block for each shot.
+  const [byShot, setByShot] = useState(false);
 
   // "Copied" only when the copy really happened (as in shared/copy-row.tsx); if the browser
   // refuses, the prompt is still there to select by hand.
@@ -73,9 +73,9 @@ export function ClipPromptBody({ clip }: { clip: ReelClip & { sent: ClipSent } }
           <h3 className="font-display text-xl font-semibold">The exact prompt sent</h3>
           <div className="flex flex-wrap items-center gap-2">
             <ToggleGroup aria-label="How the prompt is shown" variant="outline" size="sm" spacing={0}
-              value={[laidOut ? "laid-out" : "as-sent"]} onValueChange={(v: string[]) => v[0] && setLaidOut(v[0] === "laid-out")}>
-              <ToggleGroupItem value="as-sent">As sent</ToggleGroupItem>
-              <ToggleGroupItem value="laid-out">Laid out</ToggleGroupItem>
+              value={[byShot ? "by-shot" : "plain"]} onValueChange={(v: string[]) => v[0] && setByShot(v[0] === "by-shot")}>
+              <ToggleGroupItem value="plain">Plain</ToggleGroupItem>
+              <ToggleGroupItem value="by-shot">By shot</ToggleGroupItem>
             </ToggleGroup>
             <Button type="button" variant="outline" size="sm" onClick={() => void copy()}>
               {copied ? <Check className="text-primary" strokeWidth={1.5} aria-hidden /> : <Copy strokeWidth={1.5} aria-hidden />}
@@ -85,7 +85,7 @@ export function ClipPromptBody({ clip }: { clip: ReelClip & { sent: ClipSent } }
         </div>
         {/* Word for word as sent: nothing is relabelled or rearranged. Each line of the prompt (its
             opening lines, then one per shot) is a paragraph, only so a long shot line is easy to find. */}
-        {laidOut ? <ClipPromptText prompt={sent.prompt} /> : (
+        {byShot ? <ClipPromptText prompt={sent.prompt} /> : (
           <div className="flex flex-col gap-5">
             {sent.prompt.split("\n").map((line, i) => <p key={i} className="break-words whitespace-pre-wrap">{line}</p>)}
           </div>

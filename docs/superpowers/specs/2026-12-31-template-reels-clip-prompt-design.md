@@ -76,8 +76,8 @@ and for the clip's card to be tidied. Drawn first on the template-reels canvas, 
 
 - **The prompt opens in a wide drawer from the right**, not a small dialog. The prompt gets most of
   the room in large type, word for word as sent, one paragraph for each of its lines. Nothing is
-  relabelled or rearranged. A toggle, "As sent" or "Laid out", switches to the same words set out
-  shot by shot, each labelled part on its own row. It opens as sent. Copy always gives the text as sent.
+  relabelled or rearranged. A toggle, "Plain" or "By shot", switches to the same words set out
+  shot by shot, each labelled part on its own row. It opens plain. Copy always gives the text as sent.
 - **The clip as it was made, and the pictures sent, stay beside the prompt** while it is read.
 - **On the clip's card, versions are small toggles beside the title.** The stepper is gone.
 - **Three dots on the card hold** Prompt, the way between the finished reel and the clip as it was

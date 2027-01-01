@@ -22,11 +22,11 @@ describe("what a clip was sent (D735), laid out to read (D736)", () => {
     expect(html).not.toContain("<dl");
     expect(html).not.toContain("<textarea");
   });
-  it("opens as sent, with a toggle to lay it out", () => {
-    const toggles = body(clip()).match(/<button\b[^>]*>(?:As sent|Laid out)<\/button>/g) ?? [];
+  it("opens plain, with a toggle to read it by shot", () => {
+    const toggles = body(clip()).match(/<button\b[^>]*>(?:Plain|By shot)<\/button>/g) ?? [];
     expect(toggles.map((b) => /aria-pressed="true"/.test(b))).toEqual([true, false]);
   });
-  it("laid out: the same words, one block for each shot under its time, each labelled part on its own row", () => {
+  it("by shot: the same words, one block for each shot under its time, each labelled part on its own row", () => {
     const html = renderToStaticMarkup(<ClipPromptText prompt={clip().sent!.prompt} />);
     expect(html).toContain("<p>@Image 1 shows the product.</p>");
     expect(html).toMatch(/<h4[^>]*>0–4 s<\/h4>/);
