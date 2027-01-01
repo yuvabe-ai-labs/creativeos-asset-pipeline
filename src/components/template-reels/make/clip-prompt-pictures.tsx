@@ -1,0 +1,47 @@
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import type { ClipSent } from "@/lib/reels/schema";
+
+/** The pictures a clip was sent, in the order sent, set inside the prompt straight after the lines
+ *  that name them ("Image 1 … show the product"), so each name can be checked against its picture.
+ *  Open to begin with; it folds away to leave the prompt alone. Not part of the prompt's words. */
+export function ClipPromptPictures({ sent }: { sent: ClipSent }) {
+  if (sent.pictures.length === 0) return null;
+  return (
+    <Accordion defaultValue={["pictures"]} className="rounded-xl border bg-muted/40 px-4">
+      <AccordionItem value="pictures">
+        <AccordionTrigger className="font-sans text-sm font-semibold text-foreground hover:no-underline">
+          <span className="flex flex-wrap items-baseline gap-x-2">
+            Pictures sent, in this order
+            <span className="font-normal text-muted-foreground">Click one to open the file.</span>
+          </span>
+        </AccordionTrigger>
+        <AccordionContent className="pb-4 [&_a]:no-underline">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-2.5 gap-y-3">
+            {sent.pictures.map((url, i) => {
+              const isAvatar = i === sent.avatarAt;
+              return (
+                <li key={`${i}-${url}`} className="flex flex-col items-center gap-1">
+                  {/* The whole picture, never cropped. A browser turns a photo by its own orientation tag,
+                      and a video model may not: a photo that looks upright here can still reach the model
+                      turned. The link opens the file itself, to check. */}
+                  <a href={url} target="_blank" rel="noreferrer" className="block aspect-square w-full overflow-hidden rounded-lg border bg-muted">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={url} alt={isAvatar ? `Image ${i + 1}, the avatar` : `Image ${i + 1}`} loading="lazy" className="size-full object-contain" />
+                  </a>
+                  <span className="text-center text-sm font-medium text-foreground tabular-nums">{isAvatar ? `Image ${i + 1} · avatar` : `Image ${i + 1}`}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  );
+}
+
+/** How many of a prompt's opening lines name a picture ("Image 1", "@Image 2"): the pictures go after them. */
+export function pictureLines(prompt: string): number {
+  const lines = prompt.split("\n").filter((l) => l.trim());
+  const at = lines.findIndex((l) => !/\bImage \d+\b/.test(l));
+  return at === -1 ? lines.length : at;
+}

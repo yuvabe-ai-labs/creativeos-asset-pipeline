@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ClipSent, ReelClip } from "@/lib/reels/schema";
 import { ClipPromptBody, ClipPromptButton, ClipPromptSheet } from "../clip-prompt";
+import { pictureLines } from "../clip-prompt-pictures";
 import { ClipPromptText } from "../clip-prompt-text";
 
 const clip = (over: Partial<ReelClip> = {}): ReelClip => ({
@@ -44,6 +45,24 @@ describe("what a clip was sent (D735), laid out to read (D736)", () => {
     expect(html).toContain("Image 2 · avatar");
     expect(html).not.toContain("Image 1 · avatar");
     expect(html).toContain('href="https://x/a.png"');
+  });
+  it("the pictures sit in the prompt, straight after the lines that name them and before the first shot, in a block that folds", () => {
+    const html = body(clip());
+    const at = (s: string) => html.indexOf(s);
+    expect(at("@Image 1 shows the product.")).toBeLessThan(at("Pictures sent, in this order"));
+    expect(at("https://x/p1.jpg")).toBeLessThan(at("0-4s: She opens the box."));
+    // The block's heading is a button that folds it; it is open to begin with.
+    expect(html).toMatch(/<button[^>]*aria-expanded="true"[^>]*>[\s\S]*?Pictures sent, in this order/);
+    // The same place when read by shot.
+    const byShot = renderToStaticMarkup(<ClipPromptText prompt={clip().sent!.prompt} inset={<i>PICTURES</i>} insetAfter={1} />);
+    expect(byShot).toMatch(/<p>@Image 1 shows the product\.<\/p><i>PICTURES<\/i><section/);
+  });
+  it("counts the opening lines that name a picture; none named puts the pictures first", () => {
+    expect(pictureLines("@Image 1 and @Image 2 show the product.\n@Image 3 is the person on screen.\nSetting: A kitchen.\n0-2s: She holds Image 1.")).toBe(2);
+    expect(pictureLines("Image 1 shows the product.\nShot 1 [0–3 s] She walks in.")).toBe(1);
+    expect(pictureLines("Setting: A kitchen.\n0-2s: She walks in.")).toBe(0);
+    const html = body(clip({ sent: { prompt: "Setting: A kitchen.", pictures: ["https://x/p1.jpg"], avatarAt: null } }));
+    expect(html.indexOf("Pictures sent, in this order")).toBeLessThan(html.indexOf("Setting: A kitchen."));
   });
   it("shows no pictures for a clip sent with words alone", () => {
     expect(body(clip({ sent: { prompt: "p", pictures: [], avatarAt: null } }))).not.toContain("Pictures sent");
