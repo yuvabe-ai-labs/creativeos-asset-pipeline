@@ -25,7 +25,8 @@
 
 ## Where this stands (for a new session)
 
-- **Planned, 1 January 2027. Nothing is built.** The worktree `.claude/worktrees/reel-finish-transitions` exists on `feat/reel-finish-transitions`, cut from `origin/staging` 0f984bb1. It holds this plan and the spec's part 5 changes, uncommitted. `npm install` has not been run there.
+- **Built, 1 January 2027, on `feat/reel-finish-transitions`** (worktree `.claude/worktrees/reel-finish-transitions`, cut from `origin/staging` 0f984bb1). All seven tasks are done, each reviewed, then the whole branch reviewed and its findings fixed. Committed on the branch only: not merged, not pushed. Migration 0134 is written and **not applied**.
+- Still owed: Cyril applies 0134, then the worker, then the website; his look at the tiles in the app, at Whip (now 1.42, not a quarter bigger) and at the centred glow of the light leak; and the staging check in Task 7 Step 5.
 - Part 4 (D738, migration 0133, applied) is on staging and **not yet checked there by Cyril**. Nothing here may assume it is proven. Part 4's own plan still says "not merged"; that line is out of date.
 - The next ADR is D739 and the next migration 0134.
 - Not merged, not pushed until Cyril says. Staging deploys by itself on a push (Vercel and the Trigger worker).

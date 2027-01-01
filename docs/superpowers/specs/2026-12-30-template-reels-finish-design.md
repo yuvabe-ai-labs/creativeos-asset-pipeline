@@ -151,7 +151,8 @@ can still be watched.
   shows. If that does not hold on a real render, Whip is left out until it does. Checked on a
   local render (2027-01-01): a quarter bigger covered the slide, but the sideways blur still faded
   the picture's trailing edge into a pale band at the cut. At 1.42 times (the slide still 12% of
-  the width) no edge shows in any frame, so Whip stays.
+  the width) no edge shows in any frame, so Whip stays. This is a stronger push-in than a quarter
+  bigger, and it still waits for Cyril to see it.
 - In the preview the clip's own play bar moves with the picture during a Zoom or a Whip. Accepted
   for now (Cyril, 2027-01-01); the finished reel has no play bar.
 - If the model cannot be asked, every cut is plain, the reel is still finished, and it is asked
@@ -590,3 +591,18 @@ staging); the board's preview was not opened in a browser (it draws through the 
 which tests pin); a shot with no clear place was reached only in tests; and a close-up where one
 face fills the whole frame is not left off by the rule as built (a line covers too small a share
 of so large a face), so its captions stay low, over the chin.
+
+**Proven since (1 January 2027), transitions (part 5, D739):** the five transitions on a real
+render. The test reel was rendered on a laptop eleven times, with the words the earlier test kept
+and a transition put on every cut by hand, once per kind. Whip: at a quarter bigger a pale band
+showed at the cut, so the picture is now enlarged to 1.42 and no edge or band shows; this is a
+stronger push-in than first decided and waits for Cyril to see it. Flash: with a caption on screen
+at the cut, every word was readable at the peak of the flash in Highlight, Karaoke, Slam and
+Editorial, so the peak was not lowered. In every kind the caption at the cut kept its place and
+its size. A transition on a cut in the first or last fraction of a second of the clip stayed
+inside the clip. Each file came out 0.04 seconds off the length of the clip. The glow of the light
+leak was centred to remove a hard line; that look also waits for Cyril. Not shown by it: no model
+was asked, so the first real ranking of the cuts of a clip happens on staging; the worker draws
+without a graphics card, so how Zoom and Whip look there and how long they take is not known; only
+one script was tried; and the tiles and the preview were not opened inside the app in a browser (a
+stand-in page showed that a tile change redraws at once, and tests pin the rest).
