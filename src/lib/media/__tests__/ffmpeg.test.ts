@@ -124,6 +124,10 @@ describe("measuring a video's length and cuts (D661)", () => {
     expect(parseVideoMeasure(out, 3)).toEqual({ lengthSeconds: 15, cuts: [3.133, 12.752] });
     expect(parseVideoMeasure(out)).toEqual({ lengthSeconds: 15, cuts: [3.1, 12.8] });
   });
+  it("counts one cut seen on two frames running as one cut, also at three decimals", () => {
+    const out = "Duration: 00:00:10.00\n pts_time:6.625 \n pts_time:3.1 \n pts_time:6.583 \n pts_time:6.9 ";
+    expect(parseVideoMeasure(out, 3)).toEqual({ lengthSeconds: 10, cuts: [3.1, 6.583, 6.9] });
+  });
   it.skipIf(!hasFfmpeg)("finds the one cut in a clip made of two different pictures", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), "ffmpeg-fixture-"));
     const out = path.join(dir, "two.mp4");

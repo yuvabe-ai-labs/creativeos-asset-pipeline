@@ -192,6 +192,9 @@ const CUT_IGNORE_BEFORE_SECONDS = 0.3;
 
 const oneDecimal = (n: number) => Math.round(n * 10) / 10;
 const toDecimals = (n: number, decimals: number) => Math.round(n * 10 ** decimals) / 10 ** decimals;
+/** Two cut times closer than this are one cut seen on two frames running. Rounding to one decimal
+ *  merges most of them by itself; finer times need it said. */
+const SAME_CUT_SECONDS = 0.1;
 
 /** Length and cut times (seconds, one decimal, ascending) from ffmpeg's showinfo output, or null
  *  when the output has no Duration line (not a video ffmpeg could open). `cutDecimals`: the cuts to
@@ -203,7 +206,10 @@ export function parseVideoMeasure(stderr: string, cutDecimals = 1): { lengthSeco
   const cuts = [...stderr.matchAll(/pts_time:(\d+(?:\.\d+)?)/g)]
     .map((c) => toDecimals(Number(c[1]), cutDecimals))
     .filter((s) => s > CUT_IGNORE_BEFORE_SECONDS);
-  return { lengthSeconds, cuts: [...new Set(cuts)].sort((a, b) => a - b) };
+  const sorted = [...new Set(cuts)].sort((a, b) => a - b);
+  if (cutDecimals <= 1) return { lengthSeconds, cuts: sorted };
+  const apart = sorted.filter((cut, i) => i === 0 || cut - sorted[i - 1] >= SAME_CUT_SECONDS);
+  return { lengthSeconds, cuts: apart };
 }
 
 /** Measures a video file in one ffmpeg run (the Trigger.dev image has no ffprobe, so the length
