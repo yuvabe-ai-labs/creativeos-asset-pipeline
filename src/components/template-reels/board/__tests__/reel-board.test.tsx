@@ -97,14 +97,14 @@ describe("ReelBoard", () => {
   });
   it("the header links nowhere: the clip is on the board itself", () => {
     const made: ReelClip = { id: "run-1", status: "ready", error: null, modelId: "seedance:seedance-2-5", shape: "9:16", seconds: 18,
-      videoUrl: "https://x/v.mp4", avatar: null, skipped: [], version: 1, finish: null, sent: null, createdAt: "2026-12-22T10:00:00.000Z" };
+      videoUrl: "https://x/v.mp4", avatar: null, skipped: [], version: 1, finish: null, sent: null, resolution: null, createdAt: "2026-12-22T10:00:00.000Z" };
     const markup = render(board({ clips: [made] }));
     expect(header(markup)).not.toContain("<a ");
     expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v\.mp4"/);
   });
   it("while its clip is made: the header keeps its controls, all off; the Make it section stays locked and says so; the words can't be changed", () => {
     const making: ReelClip = { id: "run-1", status: "making", error: null, modelId: "seedance:seedance-2-5", shape: "9:16", seconds: 18,
-      videoUrl: null, avatar: null, skipped: [], version: null, finish: null, sent: null, createdAt: "2026-12-22T10:00:00.000Z" };
+      videoUrl: null, avatar: null, skipped: [], version: null, finish: null, sent: null, resolution: null, createdAt: "2026-12-22T10:00:00.000Z" };
     const markup = render(board({ clips: [making] }));
     const head = header(markup);
     // Nothing disappears from the header either: Redraw board and Remove are there, off.
@@ -127,7 +127,7 @@ describe("ReelBoard", () => {
   });
   it("while its clip is made the rewrite, the chips and the tools are off", () => {
     const making: ReelClip = { id: "run-1", status: "making", error: null, modelId: "seedance:seedance-2-5", shape: "9:16", seconds: 18,
-      videoUrl: null, avatar: null, skipped: [], version: null, finish: null, sent: null, createdAt: "2026-12-22T10:00:00.000Z" };
+      videoUrl: null, avatar: null, skipped: [], version: null, finish: null, sent: null, resolution: null, createdAt: "2026-12-22T10:00:00.000Z" };
     const markup = render(board({ clips: [making] }));
     expect(buttonWith(markup, "Rewrite the lines to fit")).toContain('disabled=""');
     expect(buttons(markup).filter((b) => (b.includes("Add a shot") || /aria-label="(Move|Remove) shot/.test(b)) && !b.includes('disabled=""'))).toEqual([]);

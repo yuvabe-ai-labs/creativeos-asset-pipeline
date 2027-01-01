@@ -91,7 +91,7 @@ describe("POST /api/clients/[id]/reels/[reelId]/shots", () => {
   it("refuses with 409 when the board is not ready or a clip is being made", async () => {
     m.getReelForRun.mockResolvedValue(found({ status: "drawing" }));
     expect((await post({ at: 0, note: "x" })).status).toBe(409);
-    const making = { id: "gen-1", finish: null, sent: null, status: "making" as const, error: null, modelId: "m", shape: "9:16" as const, seconds: 18, videoUrl: null,
+    const making = { id: "gen-1", finish: null, sent: null, resolution: null, status: "making" as const, error: null, modelId: "m", shape: "9:16" as const, seconds: 18, videoUrl: null,
       avatar: null, skipped: [], version: null, createdAt: "2026-12-22T00:00:00Z" };
     m.getReelForRun.mockResolvedValue(found({ clips: [making] }));
     expect((await post({ at: 0, note: "x" })).status).toBe(409);
@@ -168,7 +168,7 @@ describe("PUT /api/clients/[id]/reels/[reelId]/shots", () => {
     expect((await put({ order: ["nope"] })).status).toBe(400);
   });
   it("refuses with 409 while a clip is being made, and writes nothing", async () => {
-    const making = { id: "gen-1", finish: null, sent: null, status: "making" as const, error: null, modelId: "m", shape: "9:16" as const, seconds: 18, videoUrl: null,
+    const making = { id: "gen-1", finish: null, sent: null, resolution: null, status: "making" as const, error: null, modelId: "m", shape: "9:16" as const, seconds: 18, videoUrl: null,
       avatar: null, skipped: [], version: null, createdAt: "2026-12-22T00:00:00Z" };
     m.getReelForRun.mockResolvedValue(found({ clips: [making] }));
     const res = await put({ order: [U(3), U(1), U(2)] });

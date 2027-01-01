@@ -86,7 +86,7 @@ describe("startClip", () => {
     expect(g.inputsSnapshot.referenceUrls).toEqual([P1, FRONT]);
     expect(g.inputsSnapshot.prompt).toContain("@Image 1 show the product");
     expect(g.inputsSnapshot.clip).toEqual({
-      shape: "9:16", seconds: 18, avatar: { kind: "avatar", avatarId: AVATAR, url: FRONT }, skipped: [P2], pictures: [P1],
+      shape: "9:16", resolution: "1080p", seconds: 18, avatar: { kind: "avatar", avatarId: AVATAR, url: FRONT }, skipped: [P2], pictures: [P1],
       shots: theReel().shots.map((s) => s.text),
     });
     expect(m.reserveCredits).toHaveBeenCalledTimes(1);

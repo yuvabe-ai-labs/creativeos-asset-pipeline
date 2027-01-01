@@ -11664,3 +11664,13 @@ The preview is the finish page itself, loaded in the board, so what a person see
 **Rejected.** The board's sketches beside each shot in the drawer (drawn, then taken out for now; when they return they show the board as it is today). A control to mark each shot as matched or not (not asked for). Finishing the reel again by itself when a style is picked (a render on every tile press, D734). Dropping the clip as it was made (it is the clip the prompt produced). The laid-out view as the only view (built first, 2027-01-01: Cyril read it as a form, not as the prompt, "I want the actual prompt text", so the text as sent is what opens and the layout is a toggle). A model to lay the prompt out (code cuts the words it wrote itself).
 
 **Originated →** spec [2026-12-31-template-reels-clip-prompt-design.md](2026-12-31-template-reels-clip-prompt-design.md), "Changed 2027-01-01".
+
+### D737 — A reel's clip is made at 1080p unless another resolution is picked *(recorded 2027-01-01; refines D704, D708)*
+
+**Decision.** The Make it section has a Resolution setting under Shape. It starts at 1080p; an arrow beside it opens the other resolutions the chosen model makes (720p and 480p today), read from the model's own catalog row, never a list of our own. A model that does not make 1080p shows its own default, and one with a single resolution has no arrow. The resolution is sent with Make it; the server settles it with the same rule the browser prices with (`clipResolution`), refuses one the model does not offer (D97: rejected, never corrected), and keeps what was made with the clip, so Make it again starts from it and the prompt drawer says it. A clip made before this kept none and starts again from 1080p. The cost on Make it is the cost of the resolution showing.
+
+**Why.** Cyril, 2027-01-01: every clip was made at the model's default, 720p, with no way to change it, while the finished reel is recorded at 1080 by 1920, so every reel was scaled up. 1080p is the default because that is the size the reel ends at; the cheaper ones stay a press away for a quick try of a prompt.
+
+**Rejected.** Keeping 720p as the default. Offering only 720p and 1080p (480p is the cheapest way to try a prompt). All three as a row of toggles like Shape (Cyril asked for the rest folded behind an arrow). The arrow on the Make it button itself, one press per resolution (offered; he chose a setting that stays). A resolution list kept in our code (it would drift from what a model makes and is priced at).
+
+**Originated →** this entry; the conversation of 2027-01-01. No separate spec: the change is one setting.

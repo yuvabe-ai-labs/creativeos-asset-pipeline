@@ -1,3 +1,4 @@
+import { asResolutionString } from "@/lib/video-gen/cost";
 import "server-only";
 import { tasks } from "@trigger.dev/sdk";
 import { getAiCatalog } from "@/lib/ai-models/catalog";
@@ -77,7 +78,7 @@ export async function startClip(args: {
 
   const refs = clipReferences({ modelId: body.modelId, pictures, skipped, avatar });
   const seconds = clipSeconds(reel.shots);
-  const priced = await clipPrice(body.modelId, { seconds, images: refs.urls.length, shape: body.shape }, catalog);
+  const priced = await clipPrice(body.modelId, { seconds, images: refs.urls.length, shape: body.shape, resolution: body.resolution }, catalog);
   if (priced instanceof ClipRefused) throw priced;
   logClip("2 priced", { reelId, seconds, picturesSent: refs.urls.length, credits: priced.credits, creditsLeft: left });
 
@@ -99,7 +100,8 @@ export async function startClip(args: {
 
   const sent = refs.avatarIndex === null ? refs.urls : refs.urls.slice(0, refs.avatarIndex);
   const prompt = clipPrompt({ modelId: body.modelId, reel, pictureCount: sent.length, avatarIndex: refs.avatarIndex });
-  const clip: ClipRecord = { shape: body.shape, seconds, avatar, skipped, pictures: sent, shots: reel.shots.map((s) => s.text) };
+  const made = asResolutionString(priced.params.resolution);
+  const clip: ClipRecord = { shape: body.shape, ...(made ? { resolution: made } : {}), seconds, avatar, skipped, pictures: sent, shots: reel.shots.map((s) => s.text) };
 
   let generationId: string;
   try {

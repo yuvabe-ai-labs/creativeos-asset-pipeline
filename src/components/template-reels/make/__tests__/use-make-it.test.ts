@@ -9,20 +9,24 @@ import { initialChoice, withAvatar, withModel, type MakeChoice } from "../use-ma
 const clip = (over: Partial<ReelClip> = {}): ReelClip => ({
   id: "run-1", status: "failed", error: "Could not make this clip.", modelId: HAPPY_WAN_PRIME_MODEL_ID, shape: "16:9", seconds: 18,
   videoUrl: null, avatar: { kind: "picture", url: "https://x/p2.jpg" }, skipped: ["https://x/p1.jpg"], version: null,
-  finish: null, sent: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
+  finish: null, sent: null, resolution: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
 });
 const picture: ClipAvatar = { kind: "picture", url: "https://x/p1.jpg" };
 const brand: ClipAvatar = { kind: "avatar", avatarId: "a1", url: "https://x/front.png" };
-const choice = (over: Partial<MakeChoice> = {}): MakeChoice => ({ modelId: HAPPY_WAN_MODEL_ID, shape: "9:16", avatar: null, skipped: [], ...over });
+const choice = (over: Partial<MakeChoice> = {}): MakeChoice => ({ modelId: HAPPY_WAN_MODEL_ID, shape: "9:16", resolution: "1080p", avatar: null, skipped: [], ...over });
 
 describe("initialChoice", () => {
+  it("starts again from the newest clip's resolution; a clip that kept none starts from 1080p (D737)", () => {
+    expect(initialChoice(reel({ clips: [clip({ resolution: "720p" })] })).resolution).toBe("720p");
+    expect(initialChoice(reel({ clips: [clip({ resolution: null })] })).resolution).toBe("1080p");
+  });
   it("of a reel with no clip is Seedance, upright, no avatar, nothing skipped", () => {
-    expect(initialChoice(reel())).toEqual({ modelId: SEEDANCE_MODEL_ID, shape: "9:16", avatar: null, skipped: [] });
+    expect(initialChoice(reel())).toEqual({ modelId: SEEDANCE_MODEL_ID, shape: "9:16", resolution: "1080p", avatar: null, skipped: [] });
   });
   it("with a failed newest clip is that clip's model, shape, avatar and skipped", () => {
     const ready = clip({ id: "v1", status: "ready", modelId: SEEDANCE_MODEL_ID, shape: "9:16", avatar: null, skipped: [], version: 1 });
     expect(initialChoice(reel({ clips: [ready, clip()] }))).toEqual({
-      modelId: HAPPY_WAN_PRIME_MODEL_ID, shape: "16:9", avatar: { kind: "picture", url: "https://x/p2.jpg" }, skipped: ["https://x/p1.jpg"],
+      modelId: HAPPY_WAN_PRIME_MODEL_ID, shape: "16:9", resolution: "1080p", avatar: { kind: "picture", url: "https://x/p2.jpg" }, skipped: ["https://x/p1.jpg"],
     });
   });
   it("drops unticked pictures that are no longer the reel's", () => {

@@ -12,14 +12,15 @@ vi.mock("@/hooks/queries/reels", () => {
   const mutation = () => ({ mutate: vi.fn(), isPending: false });
   const limits = { min: 4, max: 20 };
   const shapes = ["9:16", "16:9"];
+  const resolutions = ["480p", "720p", "1080p"];
   return {
     useMakeClip: mutation, useCreateReelAvatar: mutation, useFinishAction: () => ({ mutate: vi.fn(), isPending: false, error: h.finishError ? new Error(h.finishError) : null }),
     useSaveFinishSettings: () => ({ mutate: vi.fn(), isPending: h.savePending, error: h.saveError ? new Error(h.saveError) : null }),
     useFinishPreview: (...args: unknown[]) => { h.previewArgs.push(args); return { data: args[4] ? h.preview : undefined, error: h.previewError ? new Error(h.previewError) : null }; }, useClipCredits: () => 90, useAvatarCredits: () => 6,
     useClipModels: () => [
-      { id: "seedance:seedance-2-5", label: "Seedance 2.5", limits, shapes },
-      { id: "alibaba:happy-wan", label: "HappyWan", limits, shapes },
-      { id: "alibaba:happy-wan-prime", label: "HappyWan Prime", limits, shapes },
+      { id: "seedance:seedance-2-5", label: "Seedance 2.5", limits, shapes, resolutions },
+      { id: "alibaba:happy-wan", label: "HappyWan", limits, shapes, resolutions },
+      { id: "alibaba:happy-wan-prime", label: "HappyWan Prime", limits, shapes, resolutions: ["720p"], ownResolution: "720p" },
     ],
   };
 });
@@ -30,7 +31,7 @@ import { MakeItRow } from "../make-it-row";
 
 const failed = (over: Partial<ReelClip>): ReelClip => ({
   id: "run-1", status: "failed", error: "x", modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: null,
-  avatar: null, skipped: [], version: null, finish: null, sent: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
+  avatar: null, skipped: [], version: null, finish: null, sent: null, resolution: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
 });
 const brand = (id: string, name: string, modelId: string): Avatar => ({
   id, name, front: { url: `https://x/${id}.png`, source: { kind: "generated", modelId }, width: null, height: null, sizeBytes: 1 }, archivedAt: null,
@@ -372,7 +373,7 @@ describe("what a clip was sent, on the board (D735)", () => {
     expect(html).not.toContain(">Prompt<");
   });
   it("a clip with nothing kept, and nothing else to open, has no three dots", () => {
-    expect(render(reel({ clips: [ready({ sent: null })] }))).not.toContain(MORE);
+    expect(render(reel({ clips: [ready({ sent: null, resolution: null })] }))).not.toContain(MORE);
   });
   it("a failed clip offers what it was sent beside why it failed, and the version on screen keeps its own", () => {
     const html = render(reel({ clips: [ready(), failed({ sent })] }));
@@ -387,5 +388,23 @@ describe("what a clip was sent, on the board (D735)", () => {
     const html = render(reel({ clips: [ready(), failed({ status: "making", error: null, sent })] }));
     expect(html).not.toContain(MORE);
     expect(html).not.toContain("See what was sent");
+  });
+});
+
+describe("the clip's resolution (D737)", () => {
+  const trigger = (markup: string) => (markup.match(/<button\b[^>]*>/g) ?? []).find((b) => b.includes('aria-label="Resolution:')) ?? "";
+  it("a new reel is set to 1080p, under Shape, with the model's other resolutions behind the arrow", () => {
+    const markup = render(reel());
+    expect(text(markup)).toMatch(/Shape .*Resolution 1080p/);
+    expect(trigger(markup)).toContain('aria-label="Resolution: 1080p. Choose another"');
+  });
+  it("starts from the resolution the newest clip was made at", () => {
+    const markup = render(reel({ clips: [failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1, resolution: "720p" })] }));
+    expect(trigger(markup)).toContain('aria-label="Resolution: 720p. Choose another"');
+  });
+  it("a model that does not make 1080p shows its own, and one resolution has no arrow", () => {
+    const markup = render(reel({ clips: [failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1, modelId: "alibaba:happy-wan-prime" })] }));
+    expect(text(markup)).toMatch(/Resolution 720p/);
+    expect(trigger(markup)).toBe("");
   });
 });
