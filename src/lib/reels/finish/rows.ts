@@ -14,7 +14,7 @@ export function readFinishSteps(steps: unknown): FinishStep[] {
 }
 
 const FAULT_KEYS: readonly unknown[] = ["not-in-script"] satisfies FinishFault["key"][];
-const NOTE_KEYS: readonly unknown[] = ["too-brief", "taken-out", "too-wide"] satisfies FinishNote["key"][];
+const NOTE_KEYS: readonly unknown[] = ["too-brief", "taken-out", "too-wide", "no-place"] satisfies FinishNote["key"][];
 function readFound<T extends { key: string; text: string }>(list: unknown, keys: readonly unknown[]): T[] {
   if (!Array.isArray(list)) return [];
   return list.flatMap((f) => (isObj(f) && keys.includes(f.key) && typeof f.text === "string" ? [{ key: f.key, text: f.text } as T] : []));

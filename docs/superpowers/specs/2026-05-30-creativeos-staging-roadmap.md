@@ -11674,3 +11674,20 @@ The preview is the finish page itself, loaded in the board, so what a person see
 **Rejected.** Keeping 720p as the default. Offering only 720p and 1080p (480p is the cheapest way to try a prompt). All three as a row of toggles like Shape (Cyril asked for the rest folded behind an arrow). The arrow on the Make it button itself, one press per resolution (offered; he chose a setting that stays). A resolution list kept in our code (it would drift from what a model makes and is priced at).
 
 **Originated →** this entry; the conversation of 2027-01-01. No separate spec: the change is one setting.
+
+### D738 — Captions stay off faces and the product: the clip is looked at once, and each shot's captions move on a cut *(recorded 2027-01-01; refines D726, D733, D734)*
+
+**Decision.** A finish gains one step between choosing the words to stress and making the reel. It finds the clip's cuts, takes a frame every half second, and asks a model to box the product, its label and any face in each. Code cleans the answer and keeps it on the clip's finish (`reel_clip_finishes.look`, migration 0133), so a clip is looked at once, however often it is finished. One pure file (`public/reel-finish/place.mjs`) decides where each shot's captions go from those boxes: every line of a shot moves by the same amount, only up or down, inside the safe area, to the nearest place that is clear. The finish page runs that function in the render and in the board's preview, and the worker runs the same one to say what moved. Cyril's six calls, 2027-01-01:
+
+1. Gemini 3.8 Flash looks at the frames, one small request a frame (a 16 s clip is 32 requests). The cost is ours and takes no credits from the brand.
+2. A shot with no clear place has its captions left off; the reel is finished anyway and a line under it says so.
+3. Reels already finished keep their captions where they are. Placement reaches them the next time they are finished (a new clip, or Finish again after a style change). No way to finish again in the same style is added.
+4. When the looking fails, the reel is finished with its captions where they always sat, the step's line says so, and it looks again the next time it is finished. A failed look never stops a reel.
+5. The line while it works is "Keeping captions off the product and faces…", then "Captions placed · Moved in 2 of 5 shots" or "· Nothing in the way".
+6. A caption over a small part of the label (under a quarter of it) is let through and nothing is said. This changes the finish spec's "lets it through, and says so" for that one case.
+
+**Why.** A caption over a face or over the label the reel is selling is the fault a viewer sees first, and no single fixed position is clear in every shot. A model only finds (D726): where captions go is arithmetic anyone can test, and the same arithmetic in the page and the worker cannot disagree. Captions move only on a cut because a caption that shifts mid-shot reads as a glitch. Keeping the look on the finish keeps Finish again and Try again free of new requests.
+
+**Rejected.** Measuring the drawn text in the page to place it: the worker could then not say what moved without a second browser pass, so a line's size is worked out from its letters on both sides and errs large. Stopping a reel, or asking a person, when a shot has no clear place (D733: the app fixes what it can and says so). Moving captions sideways: they stay centred. Placing each caption line by itself: lines would jump inside a shot. One request for all frames: a long answer fails whole, and one bad frame should cost one frame.
+
+**Originated →** `docs/superpowers/plans/2027-01-01-template-reels-finish-part-4-placement.md`; spec `docs/superpowers/specs/2026-12-30-template-reels-finish-design.md` §4, §7.

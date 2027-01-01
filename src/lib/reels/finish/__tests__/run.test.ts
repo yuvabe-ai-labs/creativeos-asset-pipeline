@@ -6,7 +6,7 @@ import { runReelFinish, type FinishDeps, type FinishPayload } from "../run";
 const payload: FinishPayload = { reelId: "r1", clientId: "c1", versionId: "v1", clipUrl: "https://files/clip.mp4", token: "t1" };
 const row = (over: Partial<ReelFinishRow> = {}): ReelFinishRow => ({
   id: "f1", org_id: "o1", reel_id: "r1", version_id: "v1", status: "working", steps: [], words: null, output: null, error: null,
-  faults: [], notes: [], trimmed: false, made_with: null, stressed: null,
+  faults: [], notes: [], trimmed: false, made_with: null, stressed: null, look: null,
   run_token: "t1", created_at: "", updated_at: "", ...over,
 });
 const words = Array.from({ length: 48 }, (_, i) => ({ text: `w${i}`, start: i * 0.4, end: i * 0.4 + 0.3 }));

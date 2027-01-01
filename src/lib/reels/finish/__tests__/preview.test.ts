@@ -32,7 +32,7 @@ describe("what a reel's preview draws", () => {
     const buildPage = vi.fn(async () => {});
     const run: FinishDeps = {
       getFinish: async () => ({ id: "f1", org_id: "o1", reel_id: "r1", version_id: "v1", status: "working", steps: [], words: HEARD, output: null, error: null,
-        faults: [], notes: [], trimmed: false, made_with: null, stressed: [], run_token: "t1", created_at: "", updated_at: "" } satisfies ReelFinishRow),
+        faults: [], notes: [], trimmed: false, made_with: null, stressed: [], look: null, run_token: "t1", created_at: "", updated_at: "" } satisfies ReelFinishRow),
       saveWords: async () => {}, setSteps: async () => {}, complete: async () => {}, getScript: async () => SCRIPT, listen: async () => HEARD,
       tmpDir: async () => "/tmp/f", download: async () => {}, measure: async () => ({ width: 1080, height: 1920, seconds: 20, hasAudio: true }),
       buildPage, render: async () => ({ ok: true, seconds: 1, tail: "" }), upload: async () => "https://files/f.mp4", cleanUp: async () => {}, log: () => {},
