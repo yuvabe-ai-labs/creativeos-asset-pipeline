@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { extractAudio, replaceAudio, probeDurationSeconds, parseVideoMeasure, measureVideo, readFileWithin, saveStreamArgs, StreamTooBigError } from "../ffmpeg";
+import { extractAudio, replaceAudio, probeDurationSeconds, parseVideoMeasure, measureVideo, measureVideoFile, framesEvery, readFileWithin, saveStreamArgs, StreamTooBigError } from "../ffmpeg";
 
 const bin = process.env.FFMPEG_PATH ?? "ffmpeg";
 const hasFfmpeg = spawnSync(bin, ["-version"]).status === 0;
@@ -129,6 +129,36 @@ describe("measuring a video's length and cuts (D661)", () => {
     const m = await measureVideo(clip, "mp4");
     expect(m.lengthSeconds).toBe(4);
     expect(m.cuts).toEqual([2]);
+  }, 30_000);
+  it.skipIf(!hasFfmpeg)("measures a file where it lies, and takes a frame from it every half second (D738)", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "ffmpeg-fixture-"));
+    try {
+      const clip = path.join(dir, "two.mp4");
+      spawnSync(bin, ["-y", "-f", "lavfi", "-i", "color=c=red:size=160x120:rate=10:duration=2", "-f", "lavfi", "-i", "testsrc=size=160x120:rate=10:duration=2",
+        "-filter_complex", "[0:v][1:v]concat=n=2:v=1[v]", "-map", "[v]", "-pix_fmt", "yuv420p", clip]);
+      expect(await measureVideoFile(clip)).toEqual({ lengthSeconds: 4, cuts: [2] });
+      const frames = await framesEvery(clip, path.join(dir, "look"), 0.5);
+      // A 4 s clip: a frame at 0, 0.5 … 3.5, give or take the one at the very end.
+      expect(frames.length).toBeGreaterThanOrEqual(8);
+      expect(frames.length).toBeLessThanOrEqual(9);
+      expect(frames.slice(0, 3).map((f) => f.t)).toEqual([0, 0.5, 1]);
+      // Each is a JPEG, in time order.
+      for (const f of frames) expect(readFileSync(f.file).subarray(0, 2).toString("hex")).toBe("ffd8");
+      expect(frames.map((f) => f.t)).toEqual([...frames.map((f) => f.t)].sort((a, b) => a - b));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
+  it.skipIf(!hasFfmpeg)("says so when the file is not a video", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "ffmpeg-fixture-"));
+    try {
+      const file = path.join(dir, "no.mp4");
+      writeFileSync(file, "not a video");
+      await expect(measureVideoFile(file)).rejects.toThrow("ffmpeg could not measure the video");
+      await expect(framesEvery(file, path.join(dir, "look"), 0.5)).rejects.toThrow(/ffmpeg exited/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }, 30_000);
   it.skipIf(!hasFfmpeg)("says so when the bytes are not a video", async () => {
     await expect(measureVideo(Buffer.from("not a video"), "mp4")).rejects.toThrow("ffmpeg could not measure the video");
