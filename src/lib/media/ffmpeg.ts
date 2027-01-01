@@ -1,7 +1,7 @@
 // D282 — thin ffmpeg wrappers for the video-voice-change task. Buffers in, buffers out; temp
 // files live in a per-call directory that is always removed.
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -204,17 +204,36 @@ export function parseVideoMeasure(stderr: string): { lengthSeconds: number; cuts
   return { lengthSeconds, cuts: [...new Set(cuts)].sort((a, b) => a - b) };
 }
 
-/** Measures a video in one ffmpeg run (the Trigger.dev image has no ffprobe, so the length comes
- *  from the same run as the cuts). Throws when ffmpeg cannot open it. */
+/** Measures a video file in one ffmpeg run (the Trigger.dev image has no ffprobe, so the length
+ *  comes from the same run as the cuts). Throws when ffmpeg cannot open it. */
+export async function measureVideoFile(file: string, timeoutMs?: number): Promise<{ lengthSeconds: number; cuts: number[] }> {
+  const stderr = await stderrOf(["-i", file, "-vf", `select='gt(scene,${CUT_SCENE_SCORE})',showinfo`, "-an", "-f", "null", "-"], { timeoutMs });
+  const measured = parseVideoMeasure(stderr);
+  if (!measured) throw new Error("ffmpeg could not measure the video");
+  return measured;
+}
+
+/** The same, for a video held in memory. */
 export async function measureVideo(video: Buffer, ext: string): Promise<{ lengthSeconds: number; cuts: number[] }> {
   return inTempDir(async (dir) => {
     const input = path.join(dir, `in.${ext}`);
     await writeFile(input, video);
-    const stderr = await stderrOf(["-i", input, "-vf", `select='gt(scene,${CUT_SCENE_SCORE})',showinfo`, "-an", "-f", "null", "-"]);
-    const measured = parseVideoMeasure(stderr);
-    if (!measured) throw new Error("ffmpeg could not measure the video");
-    return measured;
+    return measureVideoFile(input);
   });
+}
+
+/** Frames are made this wide for a model to look at: enough to find a face or a label, a quarter of the pixels. */
+const FRAME_WIDTH = 540;
+
+/** A frame of the video every `everySeconds`, as JPEGs in `dir` (made if it is not there), in one
+ *  ffmpeg run. `t` is the frame's index times `everySeconds`, and the frame is the clip at that
+ *  time: `round=up`, because ffmpeg's own rounding hands back a frame up to half a step later, which
+ *  files a picture taken just before a cut under the shot after it. Throws when ffmpeg cannot read the file. */
+export async function framesEvery(file: string, dir: string, everySeconds: number, timeoutMs?: number): Promise<Array<{ t: number; file: string }>> {
+  await mkdir(dir, { recursive: true });
+  await run(["-i", file, "-vf", `fps=${1 / everySeconds}:round=up,scale=${FRAME_WIDTH}:-2`, "-q:v", "4", path.join(dir, "frame-%05d.jpg")], { timeoutMs });
+  const names = (await readdir(dir)).filter((name) => /^frame-\d+\.jpg$/.test(name)).sort();
+  return names.map((name, i) => ({ t: i * everySeconds, file: path.join(dir, name) }));
 }
 
 // ── A concept's video from a pin (spec §4) ───────────────────────────────────────────────

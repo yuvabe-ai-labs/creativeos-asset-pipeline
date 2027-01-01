@@ -198,7 +198,7 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
         <ClipPlayer
           view={view} emptyShape={m.choice.shape} className="min-h-[340px]"
           asMade={asMade}
-          preview={preview && <FinishPreview clipUrl={preview.clipUrl} words={preview.words} ranked={preview.ranked} style={captions.chosen} className="size-full" />}
+          preview={preview && <FinishPreview clipUrl={preview.clipUrl} words={preview.words} ranked={preview.ranked} look={preview.look} style={captions.chosen} className="size-full" />}
           under={
             <ClipFinishNote
               view={view}

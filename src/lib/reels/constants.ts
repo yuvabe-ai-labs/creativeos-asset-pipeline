@@ -86,9 +86,10 @@ export const FINISH_STEP_LABEL: Record<FinishStepKey, { now: string; done: strin
   listen: { now: "Listening to the clip…", done: "Listened to the clip" },
   check: { now: "Checking the captions against the script…", done: "Checked against the script" },
   stress: { now: "Choosing words to stress…", done: "Words to stress chosen" },
+  place: { now: "Keeping captions off the product and faces…", done: "Captions placed" },
   render: { now: "Making the finished reel…", done: "Finished reel made" },
 };
-export const FINISH_STEP_KEYS = ["listen", "check", "stress", "render"] as const satisfies readonly FinishStepKey[];
+export const FINISH_STEP_KEYS = ["listen", "check", "stress", "place", "render"] as const satisfies readonly FinishStepKey[];
 export const FINISH_FAILED = "This reel could not be finished. Try again.";
 export const FINISH_NO_VOICE = "This clip has no voice, so there are no captions.";
 /** Said under a reel finished in the style None: the clip plays as it was made. */
@@ -133,6 +134,18 @@ export const stressChosen = (count: number) => (count === 0 ? "None chosen" : `$
 /** Said under the finished reel: a word still wider than the frame at the smallest size it may be drawn at. */
 export const noteTooWide = (words: readonly string[]) =>
   `${namedWords(words)} ${words.length === 1 ? "is" : "are"} too long for the frame, so ${words.length === 1 ? "it is" : "they are"} drawn at the smallest caption size.`;
+const shotsOf = (count: number) => `${count} ${count === 1 ? "shot" : "shots"}`;
+/** The place step's result (D738): in how many of the clip's shots the captions were moved, and in
+ *  how many they were left off because nowhere was clear. */
+export function placeResult(moved: number, shots: number, off: number): string {
+  if (moved === 0 && off === 0) return "Nothing in the way";
+  if (moved === 0) return `Left off in ${off} of ${shotsOf(shots)}`;
+  return `Moved in ${moved} of ${shotsOf(shots)}${off > 0 ? `, left off in ${off}` : ""}`;
+}
+/** The place step's result when the clip could not be looked at: the reel is finished anyway. */
+export const PLACE_NOT_LOOKED = "Could not look at the clip, so captions stay where they are";
+/** Said under the finished reel: shots whose captions were left off, because nowhere was clear. */
+export const noteNoPlace = (shots: number) => `In ${shotsOf(shots)} there was no clear place for captions, so they were left off.`;
 /** The caption styles, in the order of their tiles (D734). */
 export const CAPTION_STYLES = ["none", "highlight", "karaoke", "slam", "editorial"] as const satisfies readonly CaptionStyle[];
 export const CAPTION_STYLE_LABEL: Record<CaptionStyle, string> =

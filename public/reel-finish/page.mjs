@@ -2,6 +2,7 @@
 // this file only puts them on the page: one element per line, shown and hidden on the timeline
 // HyperFrames plays. Each style adds its own steps for the word being said.
 import { buildLines, chooseStressed, fitScale } from "./captions.mjs";
+import { cleanLook, lineRect, placeLines } from "./place.mjs";
 import { startPreview } from "./preview.mjs";
 import { FALLBACK_STYLE, STYLE_RULES } from "./styles.mjs";
 
@@ -87,12 +88,14 @@ export function clear() {
 
 /**
  * Draws the captions and gives back their timeline. Drawing again replaces what was drawn.
- * @param {{ words: Array<{ text: string, start: number, end: number }>, style: string, stressed?: number[], ranked?: number[], clipSeconds: number }} inputs
+ * @param {{ words: Array<{ text: string, start: number, end: number }>, style: string, stressed?: number[], ranked?: number[], clipSeconds: number, look?: unknown }} inputs
  *   `stressed` holds the stressed words' indexes, as the worker chose them. The preview hands
  *   `ranked` instead, and the same rule picks from it here, on this style's lines. A style this
- *   page does not know is drawn as the fallback.
+ *   page does not know is drawn as the fallback. `look` is what was found in the clip (D738):
+ *   each shot's captions move off faces and the product's label, and a shot with no clear place
+ *   has none. With no look, every line is drawn at home.
  */
-export function draw({ words, style, stressed, ranked, clipSeconds }) {
+export function draw({ words, style, stressed, ranked, clipSeconds, look }) {
   const kind = STYLE_RULES[style] ? style : FALLBACK_STYLE;
   const lines = buildLines(words, clipSeconds, STYLE_RULES[kind]);
   const chosen = stressed ?? chooseStressed(ranked ?? [], lines, words);
@@ -101,10 +104,18 @@ export function draw({ words, style, stressed, ranked, clipSeconds }) {
   clear();
   caps.dataset.style = kind;
   const tl = gsap.timeline({ paused: true });
+  // Where each line goes is worked out from its letters (place.mjs), never measured here, so the
+  // worker, which runs the same function on the same lines, says exactly what this page does.
+  const rects = lines.map((line) => lineRect(line, words, STYLE_RULES[kind], chosen));
+  const places = placeLines({ lines, rects, look: cleanLook(look), clipSeconds }).perLine;
 
-  drawn = lines.map((line) => {
+  drawn = lines.flatMap((line, n) => {
+    // A shot with no clear place: its captions are left off.
+    if (places[n].off) return [];
     const el = document.createElement("div");
     el.className = "line";
+    // A line's own bottom edge is its home; up is a positive bottom.
+    if (places[n].dy !== 0) el.style.bottom = -places[n].dy + "px";
     const box = document.createElement("div");
     box.className = "box";
     el.appendChild(box);
@@ -126,7 +137,7 @@ export function draw({ words, style, stressed, ranked, clipSeconds }) {
     });
     tl.to(el, { opacity: 0, duration: FADE_OUT, ease: easeIn }, Math.max(line.start, line.end - FADE_OUT));
     tl.set(el, { visibility: "hidden" }, line.end);
-    return { box, wordEls: parts.map((p) => p.el) };
+    return [{ box, wordEls: parts.map((p) => p.el) }];
   });
 
   fitAll();
@@ -145,15 +156,24 @@ function parseList(text) {
   }
 }
 
+/** What was found in the clip, from its JSON text. Anything else is "not looked at"; draw() cleans it. */
+function parseLook(text) {
+  try {
+    return JSON.parse(text || "null");
+  } catch {
+    return null;
+  }
+}
+
 // In a render HyperFrames supplies the variables. Opened in a plain browser, the address does:
-// ?words=<json>&style=slam&stressed=[2]. With ?preview=1 the page waits to be told (preview.mjs).
+// ?words=<json>&style=slam&stressed=[2]&look=<json>. With ?preview=1 the page waits to be told (preview.mjs).
 const query = new URLSearchParams(location.search);
 if (query.has("preview") && !window.__hyperframes) {
   // Inside the app, as the board's preview: the framing page supplies the clip and the words.
   startPreview({ footage, draw, clear });
 } else {
-  const given = window.__hyperframes ? window.__hyperframes.getVariables() : { words: query.get("words"), style: query.get("style"), stressed: query.get("stressed") };
-  draw({ words: parseList(given.words), style: given.style || FALLBACK_STYLE, stressed: parseList(given.stressed), clipSeconds: parseFloat(footage.dataset.duration) });
+  const given = window.__hyperframes ? window.__hyperframes.getVariables() : { words: query.get("words"), style: query.get("style"), stressed: query.get("stressed"), look: query.get("look") };
+  draw({ words: parseList(given.words), style: given.style || FALLBACK_STYLE, stressed: parseList(given.stressed), clipSeconds: parseFloat(footage.dataset.duration), look: parseLook(given.look) });
 }
 
 document.fonts.load('600 72px "Gilroy"');

@@ -165,8 +165,9 @@ Run on every finished reel, before it is shown.
   ends; text that can't be read against the footage; a caption over a face or the product's label;
   a file with no sound, the wrong shape or the wrong length.
 - **Lets it through, and says so:** a caption on screen too briefly to read; a caption over a
-  smaller part of the label or over a busy part of the picture; a shot with no clear place for a
-  caption, whose captions are left off.
+  busy part of the picture; a shot with no clear place for a caption, whose captions are left off.
+- **Lets it through, and says nothing (D738, 1 January 2027):** a caption over a smaller part of
+  the label, under a quarter of it. This was "lets it through, and says so" until part 4 was built.
 - A stopped reel is shown under Needs you with what is wrong, in plain words. The clip as the
   video model made it stays watchable.
 - A stopped reel has three ways out, on its board. Two are free: **turn captions off** for this
@@ -515,3 +516,16 @@ and end card included. Not settled by it: how much memory the render needs (it c
 on the worker, so only "it fits a medium-2x" is known); one file that failed to load on the worker
 with no visible effect; and how the transitions look there, since the worker draws without a
 graphics card and no sampled frame landed on a transition.
+
+**Proven since (1 January 2027):** captions that stay off faces and the product's label (part 4,
+D738). The test reel was rendered on a laptop in Highlight, with the boxes a model found in it
+during the earlier test (a frame every half second, 40 frames, five cuts) and the placing now in
+the app's own code. In the shot where the speaker holds the jar under her face the captions sit
+above her head; in the shot of the jar on the counter they sit above its label; in the two shots
+with nothing low in the frame they stay where they always sat. The worker's own count for the same
+clip was "Moved in 3 of 6 shots", none left off. The file is upright, 20 seconds, with sound. Not
+shown by it: no model request was made from the app (the first real look at a clip happens on
+staging); the board's preview was not opened in a browser (it draws through the same function,
+which tests pin); a shot with no clear place was reached only in tests; and a close-up where one
+face fills the whole frame is not left off by the rule as built (a line covers too small a share
+of so large a face), so its captions stay low, over the chin.

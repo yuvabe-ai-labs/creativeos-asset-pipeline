@@ -10,12 +10,20 @@ describe("the finish page for one clip", () => {
   it("refuses a page that names no duration", () => {
     expect(() => pageHtml("<v></v>", 20)).toThrow(/__SECONDS__/);
   });
-  it("hands the heard words, the style and the stressed words to the page as strings", () => {
-    expect(renderVars([{ text: "Hi", start: 0, end: 0.3 }], "slam", [2]))
-      .toEqual({ words: '[{"text":"Hi","start":0,"end":0.3}]', style: "slam", stressed: "[2]" });
+  it("hands the heard words, the style, the stressed words and what was found in the clip to the page as strings", () => {
+    const look = { cuts: [2.5], frames: [{ t: 0, found: [{ kind: "face" as const, x: 1, y: 2, w: 3, h: 4 }] }] };
+    expect(renderVars([{ text: "Hi", start: 0, end: 0.3 }], "slam", [2], look))
+      .toEqual({ words: '[{"text":"Hi","start":0,"end":0.3}]', style: "slam", stressed: "[2]", look: '{"cuts":[2.5],"frames":[{"t":0,"found":[{"kind":"face","x":1,"y":2,"w":3,"h":4}]}]}' });
+  });
+  it("a clip that was not looked at goes to the page as null, so its captions stay at home", () => {
+    expect(renderVars([], "slam", [], null).look).toBe("null");
   });
   it("the page declares every variable it is handed", () => {
     const template = readFileSync(path.join(process.cwd(), "public/reel-finish/index.template.html"), "utf8");
-    for (const id of ["words", "style", "stressed"]) expect(template).toContain(`{"id":"${id}","type":"string"`);
+    const handed = Object.keys(renderVars([], "slam", [], null));
+    expect(handed).toEqual(["words", "style", "stressed", "look"]);
+    for (const id of handed) expect(template).toContain(`{"id":"${id}","type":"string"`);
+    // With no look handed, the page's own default is "not looked at".
+    expect(template).toContain(`{"id":"look","type":"string","label":"Where the product, its label and faces are, as JSON","default":"null"}`);
   });
 });

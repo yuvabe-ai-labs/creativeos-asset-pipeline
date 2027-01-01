@@ -2,18 +2,20 @@ import path from "node:path";
 import type { ReelFinishRow } from "@/lib/db/types";
 import type { RecordFor } from "@/lib/generations/record-for";
 import { buildLines, chooseStressed, tooWide } from "../../../../public/reel-finish/captions.mjs";
+import { lineRect, placeLines } from "../../../../public/reel-finish/place.mjs";
 import { STYLE_RULES } from "../../../../public/reel-finish/styles.mjs";
-import type { CaptionStyle, FinishFault, FinishNote, FinishSettings, FinishStep, HeardWord } from "../schema";
-import { CHECK_CLEAN, CHECK_NO_SCRIPT, checkFound, noteTakenOut, noteTooWide, stressChosen } from "../constants";
+import type { CaptionStyle, ClipLook, FinishFault, FinishNote, FinishSettings, FinishStep, HeardWord } from "../schema";
+import { CHECK_CLEAN, CHECK_NO_SCRIPT, PLACE_NOT_LOOKED, checkFound, noteNoPlace, noteTakenOut, noteTooWide, placeResult, stressChosen } from "../constants";
 import { checkCaptions, namesOf } from "./check";
 import { FinalFinishFailure } from "./errors";
 import { fileFaults, type Measured } from "./render";
-import { readHeardWords, readStressed } from "./rows";
+import { readHeardWords, readLook, readStressed } from "./rows";
 import { captionWords } from "./words";
 
 // Finishing one clip (D723, D730, D732, D734): listen, spell the words as the script does, leave out
-// the words the script does not have, choose the words to stress, lay the captions over the clip in
-// the reel's own style, check the file, keep it. Every outside thing it touches comes in as a dep,
+// the words the script does not have, choose the words to stress, find what is in the clip so the
+// captions stay off faces and the product (D738), lay the captions over the clip in the reel's own
+// style, check the file, keep it. Every outside thing it touches comes in as a dep,
 // so the order and the rules are tested without a browser, a database, a speech service or a model.
 // The clip itself is never changed.
 
@@ -39,8 +41,13 @@ export type FinishDeps = {
   tmpDir: () => Promise<string>;
   download: (url: string, toFile: string) => Promise<void>;
   measure: (file: string) => Promise<Measured>;
-  /** Puts the page, its font, the clip and its variables in `dir`, ready to record. */
-  buildPage: (dir: string, args: { clipFile: string; seconds: number; words: HeardWord[]; style: Exclude<CaptionStyle, "none">; stressed: number[] }) => Promise<void>;
+  /** Finds the clip's cuts and where the product, its label and faces are. Throws when it cannot. */
+  look: (args: { clipFile: string; dir: string; product: string; recordFor?: RecordFor }) => Promise<ClipLook>;
+  /** Keeps what was found, so no later finish of this clip looks again. */
+  saveLook: (versionId: string, token: string, look: ClipLook) => Promise<void>;
+  /** Puts the page, its font, the clip and its variables in `dir`, ready to record. It moves the clip's file.
+   *  `look` null: the clip could not be looked at, and the captions stay where they always sat. */
+  buildPage: (dir: string, args: { clipFile: string; seconds: number; words: HeardWord[]; style: Exclude<CaptionStyle, "none">; stressed: number[]; look: ClipLook | null }) => Promise<void>;
   render: (args: { dir: string; out: string }) => Promise<{ ok: boolean; seconds: number; tail: string }>;
   /** Stores the finished file and returns its address. */
   upload: (file: string) => Promise<string>;
@@ -83,6 +90,25 @@ async function rankedFor(payload: FinishPayload, deps: FinishDeps, row: ReelFini
   await deps.saveStressed(payload.versionId, payload.token, ranked).catch((e) =>
     deps.log("[reel-finish] the ranking could not be kept; the next finish asks again", { versionId: payload.versionId, error: e instanceof Error ? e.message : String(e) }));
   return ranked;
+}
+
+/** What was found in the clip: the look kept on the finish, or found now and kept. Like the
+ *  ranking, a look that fails, or that cannot be kept, never fails the finish: it goes on with the
+ *  captions where they always sat (null), and a failed look is not kept, so the next finish looks again. */
+async function lookFor(payload: FinishPayload, deps: FinishDeps, row: ReelFinishRow, clipFile: string, dir: string): Promise<ClipLook | null> {
+  const kept = readLook(row.look);
+  if (kept) return kept;
+  const failed = (e: unknown) => ({ versionId: payload.versionId, error: e instanceof Error ? e.message : String(e) });
+  let look: ClipLook;
+  try {
+    look = await deps.look({ clipFile, dir, product: await deps.getProductName(payload.reelId), recordFor: { orgId: row.org_id, clientId: payload.clientId } });
+  } catch (e) {
+    deps.log("[reel-finish] the look at the clip failed; finishing with the captions where they are", failed(e));
+    return null;
+  }
+  await deps.saveLook(payload.versionId, payload.token, look).catch((e) =>
+    deps.log("[reel-finish] the look could not be kept; the next finish looks again", failed(e)));
+  return look;
 }
 
 /** "replaced": a newer run holds this clip's finish, and this one did nothing. Throws when the
@@ -138,14 +164,24 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
     // A model ranks, code picks (D726): one a line of this style, never a joining word, one in five.
     await deps.setSteps(versionId, token, [listened, checked, { key: "stress", result: null }]);
     const ranked = await rankedFor(payload, deps, row, shown, script);
-    const stressed = chooseStressed(ranked, buildLines(shown, clip.seconds, rules), shown);
+    const lines = buildLines(shown, clip.seconds, rules);
+    const stressed = chooseStressed(ranked, lines, shown);
     const chosen: FinishStep = { key: "stress", result: stressChosen(stressed.length) };
     // A word still wider than the frame at the smallest size is drawn there, and said.
     const wide = shown.flatMap((w, i) => (tooWide(w.text, rules, stressed.includes(i)) ? [i] : []));
     if (wide.length > 0) notes.push({ key: "too-wide", text: noteTooWide(namesOf(shown, wide)) });
 
-    await deps.setSteps(versionId, token, [listened, checked, chosen, { key: "render", result: null }]);
-    await deps.buildPage(dir, { clipFile, seconds: clip.seconds, words: shown, style, stressed });
+    // A model only finds (D726); the page decides where each shot's captions go, and the same
+    // function is run here, on the same lines, to say what it will do. Before the page is built:
+    // building it moves the clip's file.
+    await deps.setSteps(versionId, token, [listened, checked, chosen, { key: "place", result: null }]);
+    const look = await lookFor(payload, deps, row, clipFile, dir);
+    const moves = look ? placeLines({ lines, rects: lines.map((l) => lineRect(l, shown, rules, stressed)), look, clipSeconds: clip.seconds }) : null;
+    const placed: FinishStep = { key: "place", result: moves ? placeResult(moves.moved, moves.shots, moves.off) : PLACE_NOT_LOOKED };
+    if (moves && moves.off > 0) notes.push({ key: "no-place", text: noteNoPlace(moves.off) });
+
+    await deps.setSteps(versionId, token, [listened, checked, chosen, placed, { key: "render", result: null }]);
+    await deps.buildPage(dir, { clipFile, seconds: clip.seconds, words: shown, style, stressed, look });
     const out = path.join(dir, "finished.mp4");
     const render = await deps.render({ dir, out });
     if (!render.ok) throw new Error(`the render failed after ${render.seconds.toFixed(0)} s: ${render.tail.slice(-2000)}`);
@@ -154,7 +190,7 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
     if (wrong.length > 0) throw new Error(`the finished file is wrong: ${wrong.join("; ")}`);
     deps.log("[reel-finish] rendered", { versionId, style, renderSeconds: render.seconds, clipSeconds: clip.seconds, finishedSeconds: made.seconds, tail: render.tail.slice(-600) });
     const url = await deps.upload(out);
-    await deps.setSteps(versionId, token, [listened, checked, chosen, { key: "render", result: "Done" }]);
+    await deps.setSteps(versionId, token, [listened, checked, chosen, placed, { key: "render", result: "Done" }]);
     await deps.complete(versionId, token, url, { notes, faults: [] }, settings);
     return "done";
   } finally {

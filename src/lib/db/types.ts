@@ -157,6 +157,8 @@ export type ReelFinishRow = {
   made_with: unknown;
   /** The clip's caption words ranked for stress, as word indexes. Null: not ranked yet. */
   stressed: unknown;
+  /** Where the clip cuts and where the product, its label and faces are (migration 0133). Null: not looked at. */
+  look: unknown;
   run_token: string;
   created_at: string;
   updated_at: string;

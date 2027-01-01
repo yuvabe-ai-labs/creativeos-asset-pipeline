@@ -2596,6 +2596,25 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 ---
 
+## Migration 0133 — what was found in a reel's clip (D738, 2027-01-01)
+
+`supabase/migrations/0133_reel_finish_look.sql`. Paste into the Supabase SQL editor → Run, after 0132. `reel_clip_finishes` gains one column, `look`. No status changes, no index, no row is rewritten: every earlier finish reads as not looked at, and keeps its captions where they are until it is finished again. Re-running it changes nothing.
+
+**Apply before the code deploys, in this order: 0133, then the worker, then the website.** The new code reads this column by name in the finish run and in the board's preview. Without it a new clip's finish ends failed before it is listened to (so nothing is paid twice) and the preview shows its error line. The board's polled list does not read the column. The old code runs unchanged with the column there, so applying 0133 early is safe.
+
+**Verify:**
+
+```sql
+-- expect 18
+select count(*) from information_schema.columns where table_name = 'reel_clip_finishes';
+-- expect 1
+select count(*) from information_schema.columns where table_name = 'reel_clip_finishes' and column_name = 'look';
+```
+
+**Rollback:** with the earlier code deployed first: `alter table reel_clip_finishes drop column if exists look;`. Every finished reel stays as it is; what was found in each clip is lost, and a clip is looked at again the next time it is finished.
+
+---
+
 ## Migration 0132 — a reel's caption style, and what each finish was made with (D734, 2026-12-31)
 
 `supabase/migrations/0132_reel_finish_styles.sql`. Paste into the Supabase SQL editor → Run, after 0131. `template_reels` gains one column, `finish_settings`; `reel_clip_finishes` gains two, `made_with` and `stressed`. No status changes, no row is rewritten: every reel reads as Highlight until a style is picked, and every earlier finish as made in Highlight. Re-running it changes nothing.

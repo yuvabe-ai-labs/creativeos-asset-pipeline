@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ReelFinishRow } from "@/lib/db/types";
-import { FINISH_FAILED } from "../../constants";
-import { readFinishSettings, toClipFinish } from "../rows";
+import { FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STEP_LABEL, PLACE_NOT_LOOKED, noteNoPlace, placeResult } from "../../constants";
+import { readFinishNotes, readFinishSettings, readFinishSteps, readLook, toClipFinish } from "../rows";
 
 const NOW = Date.parse("2026-12-30T10:00:00Z");
 const row = (over: Partial<ReelFinishRow> = {}): ReelFinishRow => ({
   id: "f1", org_id: "o1", reel_id: "r1", version_id: "v1", status: "working", steps: [], words: null, output: null, error: null,
-  faults: [], notes: [], trimmed: false, made_with: null, stressed: null,
+  faults: [], notes: [], trimmed: false, made_with: null, stressed: null, look: null,
   run_token: "t1", created_at: "2026-12-30T09:59:00Z", updated_at: "2026-12-30T09:59:00Z", ...over,
 });
 
@@ -49,6 +49,45 @@ describe("what the check left on a finish (D732)", () => {
   });
   it("reads faults and notes loosely: a wrong shape becomes none", () => {
     expect(toClipFinish(row({ status: "done", faults: "x", notes: [{ key: "other", text: "y" }, { key: "too-brief" }] }), NOW)).toMatchObject({ faults: [], notes: [] });
+  });
+});
+
+describe("keeping captions off faces and the product (D738)", () => {
+  it("the step sits between choosing the words to stress and making the reel", () => {
+    expect(FINISH_STEP_KEYS).toEqual(["listen", "check", "stress", "place", "render"]);
+    expect(FINISH_STEP_LABEL.place).toEqual({ now: "Keeping captions off the product and faces…", done: "Captions placed" });
+  });
+  it("the step's result says how many shots were moved, and how many were left off", () => {
+    expect(placeResult(0, 5, 0)).toBe("Nothing in the way");
+    expect(placeResult(2, 5, 0)).toBe("Moved in 2 of 5 shots");
+    expect(placeResult(1, 1, 0)).toBe("Moved in 1 of 1 shot");
+    expect(placeResult(2, 5, 1)).toBe("Moved in 2 of 5 shots, left off in 1");
+    expect(placeResult(0, 3, 1)).toBe("Left off in 1 of 3 shots");
+  });
+  it("a look that failed says captions stay where they are", () => {
+    expect(PLACE_NOT_LOOKED).toBe("Could not look at the clip, so captions stay where they are");
+  });
+  it("the note under the reel counts the shots left without captions", () => {
+    expect(noteNoPlace(1)).toBe("In 1 shot there was no clear place for captions, so they were left off.");
+    expect(noteNoPlace(2)).toBe("In 2 shots there was no clear place for captions, so they were left off.");
+  });
+  it("a finish's lines keep the place step, and its notes the no-place note", () => {
+    expect(readFinishSteps([{ key: "place", result: "Nothing in the way" }])).toEqual([{ key: "place", result: "Nothing in the way" }]);
+    const NOTE = { key: "no-place", text: noteNoPlace(1) };
+    expect(readFinishNotes([NOTE])).toEqual([NOTE]);
+    expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4", notes: [NOTE] }), NOW)?.notes).toEqual([NOTE]);
+  });
+});
+
+describe("what was found in a clip, as kept on its finish (0133)", () => {
+  it("a clip that has not been looked at has none", () => {
+    for (const value of [null, undefined, "x", 3, []]) expect(readLook(value)).toBeNull();
+  });
+  it("a kept look is read through the cleaning, so nothing unusable reaches the page", () => {
+    const face = { kind: "face", x: 300, y: 400, w: 200, h: 260 };
+    expect(readLook({ cuts: [6, 2.5, "x"], frames: [{ t: 0, found: [face, { kind: "hand", x: 1, y: 1, w: 5, h: 5 }] }] })).toEqual({ cuts: [2.5, 6], frames: [{ t: 0, found: [face] }] });
+    // Looked at, nothing found: an empty look, not "not looked at".
+    expect(readLook({})).toEqual({ cuts: [], frames: [] });
   });
 });
 

@@ -4,7 +4,7 @@ const mockFrom = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom }) }));
 vi.mock("server-only", () => ({}));
 
-import { claimFinish, completeFinish, getClipScript, getFinishHeard, failFinishIfLive, getFinishForRun, listReelFinishes, saveFinishStressed, saveFinishWords, setFinishSteps } from "./reel-finishes";
+import { claimFinish, completeFinish, getClipScript, getFinishHeard, failFinishIfLive, getFinishForRun, listReelFinishes, saveFinishLook, saveFinishStressed, saveFinishWords, setFinishSteps } from "./reel-finishes";
 
 type Call = [method: string, ...args: unknown[]];
 function chain(result: { data?: unknown; error?: unknown }) {
@@ -38,7 +38,7 @@ describe("a clip's finish, in the database", () => {
     expect(read.calls).toContainEqual(["in", "reel_id", ["r1", "r2"]]);
     expect(read.arg("select")).not.toBe("*");
     // Rule 8: the board polls this; the heard words and the run's token are never downloaded for it.
-    expect(read.arg("select")).not.toMatch(/words|run_token|stressed/);
+    expect(read.arg("select")).not.toMatch(/words|run_token|stressed|look/);
     for (const column of ["reel_id", "version_id", "status", "steps", "output", "error", "faults", "notes", "trimmed", "made_with", "updated_at"]) expect(read.arg("select")).toContain(column);
   });
   it("claims a clip nobody has finished, and returns the run's token", async () => {
@@ -79,11 +79,20 @@ describe("a clip's finish, in the database", () => {
     expect(write.calls).toContainEqual(["eq", "version_id", "v1"]);
     expect(write.calls).toContainEqual(["eq", "run_token", "t1"]);
   });
+  it("keeps what was found in a clip by itself, for the run that owns the finish (0133)", async () => {
+    const write = chain({});
+    queue(write);
+    const look = { cuts: [2.5], frames: [{ t: 0, found: [{ kind: "face" as const, x: 300, y: 400, w: 200, h: 260 }] }] };
+    await saveFinishLook("v1", "t1", look);
+    expect(write.arg("update")).toEqual({ look, updated_at: "2026-12-30T10:00:00.000Z" });
+    expect(write.calls).toContainEqual(["eq", "version_id", "v1"]);
+    expect(write.calls).toContainEqual(["eq", "run_token", "t1"]);
+  });
   it("the run's own read names what it was made with and its ranking", async () => {
     const read = chain({ data: null });
     queue(read);
     await getFinishForRun("v1", "t1");
-    for (const column of ["made_with", "stressed", "words"]) expect(read.arg("select")).toContain(column);
+    for (const column of ["made_with", "stressed", "words", "look"]) expect(read.arg("select")).toContain(column);
   });
   it("throws when the claim fails for another reason", async () => {
     queue(chain({ error: { code: "42P01", message: "relation does not exist" } }));
@@ -170,11 +179,11 @@ describe("a clip's finish, in the database", () => {
     });
   });
 
-  it("the preview's read names only the heard words and the ranking, by the clip's version (rule 8)", async () => {
-    const read = chain({ data: { words: [{ text: "Hi", start: 0, end: 0.3 }], stressed: [0] } });
+  it("the preview's read names only the heard words, the ranking and what was found, by the clip's version (rule 8)", async () => {
+    const read = chain({ data: { words: [{ text: "Hi", start: 0, end: 0.3 }], stressed: [0], look: null } });
     queue(read, chain({ data: null }));
-    expect(await getFinishHeard("v1")).toEqual({ words: [{ text: "Hi", start: 0, end: 0.3 }], stressed: [0] });
-    expect(read.arg("select")).toBe("words, stressed");
+    expect(await getFinishHeard("v1")).toEqual({ words: [{ text: "Hi", start: 0, end: 0.3 }], stressed: [0], look: null });
+    expect(read.arg("select")).toBe("words, stressed, look");
     expect(read.calls).toContainEqual(["eq", "version_id", "v1"]);
     expect(await getFinishHeard("v1")).toBeNull();
   });

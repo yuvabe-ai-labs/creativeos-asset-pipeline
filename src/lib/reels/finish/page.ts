@@ -13,8 +13,12 @@ export function pageHtml(template: string, seconds: number): string {
   return template.replaceAll(SECONDS_TOKEN, seconds.toFixed(3));
 }
 
-/** The page's variables file. HyperFrames variables are strings, so the words and the stressed word
- *  indexes travel as JSON text. `style` is one of the drawn styles (public/reel-finish/styles.mjs). */
-export function renderVars(words: readonly Word[], style: string, stressed: readonly number[]): { words: string; style: string; stressed: string } {
-  return { words: JSON.stringify(words.map(({ text, start, end }) => ({ text, start, end }))), style, stressed: JSON.stringify(stressed) };
+/** What was found in the clip (schema.ts's ClipLook, kept here for the same reason). */
+type Look = { cuts: readonly number[]; frames: ReadonlyArray<{ t: number; found: ReadonlyArray<{ kind: string; x: number; y: number; w: number; h: number }> }> };
+
+/** The page's variables file. HyperFrames variables are strings, so the words, the stressed word
+ *  indexes and what was found in the clip travel as JSON text. `style` is one of the drawn styles
+ *  (public/reel-finish/styles.mjs). `look` null: the clip was not looked at, and captions stay at home. */
+export function renderVars(words: readonly Word[], style: string, stressed: readonly number[], look: Look | null): { words: string; style: string; stressed: string; look: string } {
+  return { words: JSON.stringify(words.map(({ text, start, end }) => ({ text, start, end }))), style, stressed: JSON.stringify(stressed), look: JSON.stringify(look ?? null) };
 }
