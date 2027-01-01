@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ReelFinishRow } from "@/lib/db/types";
 import { reel } from "../../__tests__/fixtures";
-import type { ReelClip } from "../../schema";
+import type { ReelClip, ShotText } from "../../schema";
 import { previewOf, type PreviewDeps } from "../preview";
 import { runReelFinish, type FinishDeps } from "../run";
 import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
@@ -49,11 +49,12 @@ describe("what a reel's preview draws", () => {
     const run: FinishDeps = {
       getFinish: async () => ({ id: "f1", org_id: "o1", reel_id: "r1", version_id: "v1", status: "working", steps: [], words: HEARD, output: null, error: null,
         faults: [], notes: [], trimmed: false, made_with: null, stressed: [], look: null, transitions: null, run_token: "t1", created_at: "", updated_at: "" } satisfies ReelFinishRow),
-      saveWords: async () => {}, setSteps: async () => {}, complete: async () => {}, getScript: async () => SCRIPT, listen: async () => HEARD,
+      saveWords: async () => {}, setSteps: async () => {}, complete: async () => {}, getShots: async () => SCRIPT.map((line) => ({ line } as ShotText)), listen: async () => HEARD,
       tmpDir: async () => "/tmp/f", download: async () => {}, measure: async () => ({ width: 1080, height: 1920, seconds: 20, hasAudio: true }),
       buildPage, render: async () => ({ ok: true, seconds: 1, tail: "" }), upload: async () => "https://files/f.mp4", cleanUp: async () => {}, log: () => {},
       getSettings: async () => ({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS }), getProductName: async () => "Cream", rank: async () => [], saveStressed: async () => {},
       look: async () => ({ cuts: [], frames: [] }), saveLook: async () => {},
+      cuts: async () => [], rankTransitions: async () => ({ ranked: [], order: [] }), saveTransitions: async () => {},
     };
     await runReelFinish({ reelId: "r1", clientId: "c1", versionId: "v1", clipUrl: "https://files/clip.mp4", token: "t1" }, run);
     const drawn = (buildPage.mock.calls[0] as unknown as [string, { words: unknown }])[1].words;

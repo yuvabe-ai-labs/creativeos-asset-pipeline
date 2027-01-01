@@ -3,8 +3,9 @@ import type { ReelFinishRow } from "@/lib/db/types";
 import { buildLines } from "../../../../../public/reel-finish/captions.mjs";
 import { lineRect, placeLines } from "../../../../../public/reel-finish/place.mjs";
 import { STYLE_RULES } from "../../../../../public/reel-finish/styles.mjs";
-import { DEFAULT_TRANSITIONS, PLACE_NOT_LOOKED, noteNoPlace, placeResult } from "../../constants";
-import type { ClipLook } from "../../schema";
+import { pickTransitions } from "../../../../../public/reel-finish/transitions.mjs";
+import { DEFAULT_TRANSITIONS, FINISH_NO_VOICE, PLACE_NOT_LOOKED, noteNoPlace, placeResult, transitionsNote, transitionsResult } from "../../constants";
+import type { ClipLook, ClipTransitions, ShotText, TransitionKind } from "../../schema";
 import { FinalFinishFailure } from "../errors";
 import { runReelFinish, type FinishDeps, type FinishPayload } from "../run";
 
@@ -23,7 +24,7 @@ function deps(over: Partial<FinishDeps> = {}): FinishDeps {
     saveWords: vi.fn(async () => {}),
     setSteps: vi.fn(async () => {}),
     complete: vi.fn(async () => {}),
-    getScript: vi.fn(async () => []),
+    getShots: vi.fn(async () => []),
     listen: vi.fn(async () => words),
     tmpDir: vi.fn(async () => "/tmp/finish"),
     download: vi.fn(async () => {}),
@@ -39,11 +40,18 @@ function deps(over: Partial<FinishDeps> = {}): FinishDeps {
     saveStressed: vi.fn(async () => {}),
     look: vi.fn(async () => EMPTY_LOOK),
     saveLook: vi.fn(async () => {}),
+    cuts: vi.fn(async () => []),
+    rankTransitions: vi.fn(async () => ({ ranked: [], order: [] })),
+    saveTransitions: vi.fn(async () => {}),
     ...over,
   };
 }
 const PLAIN = { notes: [], faults: [] };
-const HIGHLIGHT = { captionStyle: "highlight" as const, transitions: DEFAULT_TRANSITIONS };
+/** Every transition tile off: the tests of parts 1 to 4 finish with captions alone, as they did. */
+const NO_TILES: TransitionKind[] = [];
+/** The script's shots, with only their spoken lines filled in. */
+const shotsOf = (lines: string[]): ShotText[] => lines.map((line) => ({ line } as ShotText));
+const HIGHLIGHT = { captionStyle: "highlight" as const, transitions: NO_TILES };
 const NONE_CHOSEN = { key: "stress", result: "None chosen" };
 /** A clip looked at, with nothing found in it. */
 const EMPTY_LOOK: ClipLook = { cuts: [], frames: [] };
@@ -148,12 +156,12 @@ describe("finishing a reel's clip", () => {
     const SCRIPT = ["Try DermDoc today"];
     const LEFT_OUT = { key: "taken-out", text: '"um" was left out of the captions, because it is not in the script.' };
     const steps = (d: FinishDeps) => (d.setSteps as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[2] as Array<{ key: string; result: string | null }>);
-    const withWords = (text: string, over: Partial<ReelFinishRow> = {}) => deps({ getFinish: vi.fn(async () => row({ words: said(text), ...over })), getScript: vi.fn(async () => SCRIPT) });
+    const withWords = (text: string, over: Partial<ReelFinishRow> = {}) => deps({ getFinish: vi.fn(async () => row({ words: said(text), ...over })), getShots: vi.fn(async () => shotsOf(SCRIPT)) });
 
     it("captions take the script's spelling, from the script the clip was made from", async () => {
-      const d = deps({ listen: vi.fn(async () => said("try dermdoc today")), getScript: vi.fn(async () => SCRIPT) });
+      const d = deps({ listen: vi.fn(async () => said("try dermdoc today")), getShots: vi.fn(async () => shotsOf(SCRIPT)) });
       expect(await runReelFinish(payload, d)).toBe("done");
-      expect(d.getScript).toHaveBeenCalledWith("v1");
+      expect(d.getShots).toHaveBeenCalledWith("v1");
       expect(d.buildPage).toHaveBeenCalledWith("/tmp/finish", expect.objectContaining({ words: said("Try DermDoc today") }));
       // What was heard is what is kept: the spelling is worked out again each time.
       expect(d.saveWords).toHaveBeenCalledWith("v1", "t1", said("try dermdoc today"));
@@ -198,7 +206,7 @@ describe("finishing a reel's clip", () => {
     });
     it("a word timed after the clip's end is never drawn", async () => {
       const late = [...said("try dermdoc today"), { text: "bye", start: 25, end: 25.3 }];
-      const d = deps({ listen: vi.fn(async () => late), getScript: vi.fn(async () => SCRIPT) });
+      const d = deps({ listen: vi.fn(async () => late), getShots: vi.fn(async () => shotsOf(SCRIPT)) });
       await runReelFinish(payload, d);
       expect(d.buildPage).toHaveBeenCalledWith("/tmp/finish", expect.objectContaining({ words: said("Try DermDoc today") }));
       expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN, HIGHLIGHT);
@@ -215,7 +223,7 @@ describe("finishing a reel's clip", () => {
     const SCRIPT = ["My night routine always ends with this kojic cream tonight"];
     const TEN = said("my night routine always ends with this kojic cream tonight");
     const styled = (captionStyle: "none" | "highlight" | "karaoke" | "slam" | "editorial", over: Partial<FinishDeps> = {}, rowOver: Partial<ReelFinishRow> = {}) =>
-      deps({ getFinish: vi.fn(async () => row({ words: TEN, ...rowOver })), getScript: vi.fn(async () => SCRIPT), getSettings: vi.fn(async () => ({ captionStyle, transitions: DEFAULT_TRANSITIONS })), ...over });
+      deps({ getFinish: vi.fn(async () => row({ words: TEN, ...rowOver })), getShots: vi.fn(async () => shotsOf(SCRIPT)), getSettings: vi.fn(async () => ({ captionStyle, transitions: NO_TILES })), ...over });
     const built = (d: FinishDeps) => (d.buildPage as ReturnType<typeof vi.fn>).mock.calls[0][1] as { style: string; stressed: number[] };
 
     it("reads the reel's own style, and the page is built in it", async () => {
@@ -223,13 +231,13 @@ describe("finishing a reel's clip", () => {
       expect(await runReelFinish(payload, d)).toBe("done");
       expect(d.getSettings).toHaveBeenCalledWith("r1");
       expect(built(d).style).toBe("slam");
-      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN, { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN, { captionStyle: "slam", transitions: NO_TILES });
     });
     it("None is done at once: no listening, no model, no file, and it says what it was made with", async () => {
-      const d = deps({ getSettings: vi.fn(async () => ({ captionStyle: "none" as const, transitions: DEFAULT_TRANSITIONS })) });
+      const d = deps({ getSettings: vi.fn(async () => ({ captionStyle: "none" as const, transitions: NO_TILES })) });
       expect(await runReelFinish(payload, d)).toBe("done");
       for (const fn of [d.listen, d.saveWords, d.rank, d.download, d.render, d.upload, d.setSteps]) expect(fn).not.toHaveBeenCalled();
-      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, { captionStyle: "none", transitions: DEFAULT_TRANSITIONS });
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, { captionStyle: "none", transitions: NO_TILES });
     });
     it("asks for the ranking once, with the words as drawn, the script and the product, and keeps it", async () => {
       const rank = vi.fn(async () => [7, 8, 1]);
@@ -286,16 +294,16 @@ describe("finishing a reel's clip", () => {
     });
     it("a word too long for the frame at the smallest size is drawn there, and a line says so", async () => {
       const long = [{ text: "Dermatologicallytested", start: 0, end: 0.6 }, { text: "cream", start: 0.7, end: 1 }];
-      const d = deps({ getFinish: vi.fn(async () => row({ words: long })), getSettings: vi.fn(async () => ({ captionStyle: "slam" as const, transitions: DEFAULT_TRANSITIONS })) });
+      const d = deps({ getFinish: vi.fn(async () => row({ words: long })), getSettings: vi.fn(async () => ({ captionStyle: "slam" as const, transitions: NO_TILES })) });
       expect(await runReelFinish(payload, d)).toBe("done");
       expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4",
-        { notes: [{ key: "too-wide", text: '"Dermatologicallytested" is too long for the frame, so it is drawn at the smallest caption size.' }], faults: [] }, { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
+        { notes: [{ key: "too-wide", text: '"Dermatologicallytested" is too long for the frame, so it is drawn at the smallest caption size.' }], faults: [] }, { captionStyle: "slam", transitions: NO_TILES });
     });
     it("a clip with no voice says what it was made with", async () => {
-      const d = deps({ listen: vi.fn(async () => []), getSettings: vi.fn(async () => ({ captionStyle: "karaoke" as const, transitions: DEFAULT_TRANSITIONS })) });
+      const d = deps({ listen: vi.fn(async () => []), getSettings: vi.fn(async () => ({ captionStyle: "karaoke" as const, transitions: NO_TILES })) });
       expect(await runReelFinish(payload, d)).toBe("no-voice");
       expect(d.rank).not.toHaveBeenCalled();
-      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, { captionStyle: "karaoke", transitions: DEFAULT_TRANSITIONS });
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, { captionStyle: "karaoke", transitions: NO_TILES });
     });
   });
 
@@ -329,7 +337,7 @@ describe("finishing a reel's clip", () => {
       expect(steps(d)).toContainEqual([expect.anything(), expect.anything(), expect.anything(), { key: "place", result: null }]);
     });
     it("counts on the lines of the reel's own style", async () => {
-      const d = placing({ look: vi.fn(async () => FACE_LOOK), getSettings: vi.fn(async () => ({ captionStyle: "karaoke" as const, transitions: DEFAULT_TRANSITIONS })) });
+      const d = placing({ look: vi.fn(async () => FACE_LOOK), getSettings: vi.fn(async () => ({ captionStyle: "karaoke" as const, transitions: NO_TILES })) });
       await runReelFinish(payload, d);
       const placed = placedFor(FACE_LOOK, "karaoke");
       expect(steps(d).at(-1)?.[3]).toEqual({ key: "place", result: placeResult(placed.moved, placed.shots, placed.off) });
@@ -391,12 +399,161 @@ describe("finishing a reel's clip", () => {
     it("the clip is never looked at when nothing will be laid over it: captions off, no voice, every word left out", async () => {
       const off = deps({ getSettings: vi.fn(async () => ({ captionStyle: "none" as const, transitions: DEFAULT_TRANSITIONS })) });
       const silent = deps({ listen: vi.fn(async () => []) });
-      const allOut = deps({ getFinish: vi.fn(async () => row({ words: said("um honestly") })), getScript: vi.fn(async () => ["Try DermDoc today"]) });
+      const allOut = deps({ getFinish: vi.fn(async () => row({ words: said("um honestly") })), getShots: vi.fn(async () => shotsOf(["Try DermDoc today"])) });
       for (const d of [off, silent, allOut]) {
         await runReelFinish(payload, d);
         expect(d.look).not.toHaveBeenCalled();
         expect(d.saveLook).not.toHaveBeenCalled();
       }
+    });
+  });
+
+  describe("transitions over the cuts (D739)", () => {
+    const LINES = ["Meet DermDoc.", "Your skin friend.", "Try it today."];
+    /** Three sentences: one has just ended at 0.7 s and at 1.9 s, so neither cut is mid-sentence. */
+    const SAID = said("Meet DermDoc. Your skin friend. Try it today.");
+    const CUTS = [0.7, 1.9];
+    const RANKING = { ranked: [["flash"], ["leak", "dip"]] as TransitionKind[][], order: [1, 0] };
+    const TILES = { captionStyle: "highlight" as const, transitions: DEFAULT_TRANSITIONS };
+    const OFF_TILES = { captionStyle: "none" as const, transitions: DEFAULT_TRANSITIONS };
+    const KEPT: ClipTransitions = { cuts: CUTS, shots: 3, ...RANKING };
+    const moving = (over: Partial<FinishDeps> = {}, rowOver: Partial<ReelFinishRow> = {}) => deps({
+      getFinish: vi.fn(async () => row({ words: SAID, ...rowOver })), getShots: vi.fn(async () => shotsOf(LINES)),
+      getSettings: vi.fn(async () => TILES), cuts: vi.fn(async () => CUTS), rankTransitions: vi.fn(async () => RANKING), ...over,
+    });
+    const lastSteps = (d: FinishDeps) => (d.setSteps as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[2] as Array<{ key: string; result: string | null }>;
+    const stepOf = (d: FinishDeps, key: string) => lastSteps(d).find((s) => s.key === key)?.result;
+    const built = (d: FinishDeps) => (d.buildPage as ReturnType<typeof vi.fn>).mock.calls[0][1] as { words: unknown[]; style: string; transitions: unknown };
+    const saved = (d: FinishDeps) => (d.saveTransitions as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[2] as ClipTransitions);
+    const completed = (d: FinishDeps) => (d.complete as ReturnType<typeof vi.fn>).mock.calls[0] as [string, string, string | null, { notes: Array<{ key: string; text: string }> }, unknown];
+
+    it("captions on, tiles on: the steps run listen, check, stress, place, transitions, render, and the page gets code's pick", async () => {
+      const d = moving({ listen: vi.fn(async () => SAID) }, { words: null });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(lastSteps(d).map((s) => s.key)).toEqual(["listen", "check", "stress", "place", "transitions", "render"]);
+      const picked = pickTransitions({ kept: KEPT, allowed: DEFAULT_TRANSITIONS, words: SAID });
+      expect(picked.perCut).toEqual([null, "leak"]);
+      expect(built(d).transitions).toEqual({ cuts: CUTS, perCut: picked.perCut });
+      expect(stepOf(d, "transitions")).toBe(transitionsResult(1, 2, "ok"));
+      const [, , url, found, madeWith] = completed(d);
+      expect(url).toBe("https://files/finished.mp4");
+      expect(found.notes).toContainEqual({ key: "transitions", text: transitionsNote([null, "leak"], "ok") });
+      expect(madeWith).toEqual(TILES);
+      // While it works, the line says what it is doing.
+      expect((d.setSteps as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[2])).toContainEqual([
+        expect.anything(), expect.anything(), expect.anything(), expect.anything(), { key: "transitions", result: null }]);
+    });
+    it("captions off, a tile on: the clip is listened to and recorded with transitions only (Review Focus 2)", async () => {
+      const d = moving({ getFinish: vi.fn(async () => row()), listen: vi.fn(async () => SAID), getSettings: vi.fn(async () => OFF_TILES) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.listen).toHaveBeenCalledTimes(1);
+      expect(d.saveWords).toHaveBeenCalledWith("v1", "t1", SAID);
+      expect(lastSteps(d).map((s) => s.key)).toEqual(["listen", "transitions", "render"]);
+      expect(built(d)).toMatchObject({ style: "none", words: [], transitions: { cuts: CUTS, perCut: [null, "leak"] } });
+      for (const fn of [d.rank, d.look]) expect(fn).not.toHaveBeenCalled();
+      const [, , url, found] = completed(d);
+      expect(url).toBe("https://files/finished.mp4");
+      expect(found.notes.map((n) => n.key)).not.toContain("no-voice");
+    });
+    it("captions off: the mid-sentence rule still uses the words heard, though none is drawn", async () => {
+      // No sentence ends before either cut: both are mid-sentence, so both stay plain.
+      const d = moving({ getFinish: vi.fn(async () => row({ words: said("meet dermdoc your skin friend try it today") })), getShots: vi.fn(async () => shotsOf(["Meet DermDoc", "Your skin friend", "Try it today"])), getSettings: vi.fn(async () => OFF_TILES) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.buildPage).not.toHaveBeenCalled();
+      expect(completed(d)[2]).toBeNull();
+      expect(stepOf(d, "transitions")).toBe(transitionsResult(0, 2, "ok"));
+    });
+    it("no voice, a tile on, two cuts for three shots: a file is made with transitions, and a line says there are no captions", async () => {
+      const d = moving({ getFinish: vi.fn(async () => row()), listen: vi.fn(async () => []) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(lastSteps(d).map((s) => s.key)).toEqual(["listen", "transitions", "render"]);
+      expect(built(d)).toMatchObject({ words: [], transitions: { cuts: CUTS, perCut: [null, "leak"] } });
+      const [, , url, found] = completed(d);
+      expect(url).toBe("https://files/finished.mp4");
+      expect(found.notes).toContainEqual({ key: "no-voice", text: FINISH_NO_VOICE });
+    });
+    it("captions off and every tile off: nothing is listened to, measured or built", async () => {
+      const d = moving({ getFinish: vi.fn(async () => row()), getSettings: vi.fn(async () => ({ captionStyle: "none" as const, transitions: NO_TILES })) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      for (const fn of [d.listen, d.download, d.measure, d.cuts, d.rankTransitions, d.buildPage, d.render]) expect(fn).not.toHaveBeenCalled();
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, { captionStyle: "none", transitions: NO_TILES });
+    });
+    it("no voice and every cut plain: no file, no render, and it reads as no voice", async () => {
+      const d = moving({ getFinish: vi.fn(async () => row()), listen: vi.fn(async () => []), rankTransitions: vi.fn(async () => ({ ranked: [[], []] as TransitionKind[][], order: [0, 1] })) });
+      expect(await runReelFinish(payload, d)).toBe("no-voice");
+      for (const fn of [d.buildPage, d.render, d.upload]) expect(fn).not.toHaveBeenCalled();
+      expect(completed(d)[2]).toBeNull();
+      expect(stepOf(d, "transitions")).toBe(transitionsResult(0, 2, "ok"));
+    });
+    it("a kept answer is used: the cuts are not measured and the model is not asked (Review Focus 5)", async () => {
+      const d = moving({}, { transitions: KEPT });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      for (const fn of [d.cuts, d.rankTransitions, d.saveTransitions]) expect(fn).not.toHaveBeenCalled();
+      expect(built(d).transitions).toEqual({ cuts: CUTS, perCut: [null, "leak"] });
+    });
+    it("cuts kept but not ranked, with one cut fewer than shots: the model is asked once and the answer is kept before the page is built", async () => {
+      const d = moving({}, { transitions: { cuts: CUTS, shots: 3, ranked: null, order: [] } });
+      await runReelFinish(payload, d);
+      expect(d.cuts).not.toHaveBeenCalled();
+      expect(d.rankTransitions).toHaveBeenCalledTimes(1);
+      expect(d.rankTransitions).toHaveBeenCalledWith({ shots: shotsOf(LINES), cuts: CUTS, product: "Calm Night Cream", recordFor: { orgId: "o1", clientId: "c1" } });
+      expect(saved(d)).toEqual([KEPT]);
+      expect(order(d.saveTransitions)).toBeLessThan(order(d.buildPage));
+    });
+    it("cuts measured now are kept at once, unranked, then with the model's answer", async () => {
+      const d = moving();
+      await runReelFinish(payload, d);
+      expect(d.cuts).toHaveBeenCalledWith(expect.stringMatching(/clip\.mp4$/));
+      expect(saved(d)).toEqual([{ cuts: CUTS, shots: 3, ranked: null, order: [] }, KEPT]);
+    });
+    it("three cuts for five shots: every cut is plain, the model is not asked, and the line says why", async () => {
+      const d = moving({ getShots: vi.fn(async () => shotsOf([...LINES, "Shop now.", "Link below."])), cuts: vi.fn(async () => [0.7, 1.9, 2.5]) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.rankTransitions).not.toHaveBeenCalled();
+      expect(stepOf(d, "transitions")).toBe(transitionsResult(0, 3, "no-match"));
+      expect(completed(d)[3].notes).toContainEqual({ key: "transitions", text: transitionsNote([null, null, null], "no-match") });
+      expect(built(d).transitions).toBeNull();
+    });
+    it("cuts that cannot be measured never fail the finish: every cut plain, nothing kept, and the log says so", async () => {
+      const d = moving({ cuts: vi.fn(async () => { throw new Error("ffmpeg timed out"); }) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(stepOf(d, "transitions")).toBe(transitionsResult(0, 0, "not-ranked"));
+      expect(d.saveTransitions).not.toHaveBeenCalled();
+      expect(d.rankTransitions).not.toHaveBeenCalled();
+      expect(d.log).toHaveBeenCalledWith(expect.stringContaining("cuts"), expect.objectContaining({ error: "ffmpeg timed out" }));
+    });
+    it("a request that fails never fails the finish: every cut plain, and the kept value is still not ranked, so the next finish asks", async () => {
+      const d = moving({ rankTransitions: vi.fn(async () => { throw new Error("no answer in 30000 ms"); }) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(stepOf(d, "transitions")).toBe(transitionsResult(0, 2, "not-ranked"));
+      expect(saved(d).every((t) => t.ranked === null)).toBe(true);
+      expect(d.log).toHaveBeenCalledWith(expect.stringContaining("transitions"), expect.objectContaining({ error: "no answer in 30000 ms" }));
+    });
+    it("a save that fails never fails the finish: the transitions are still applied", async () => {
+      const d = moving({ saveTransitions: vi.fn(async () => { throw new Error("database down"); }) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.saveTransitions).toHaveBeenCalledTimes(2);
+      expect(built(d).transitions).toEqual({ cuts: CUTS, perCut: [null, "leak"] });
+      expect(d.log).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ error: "database down" }));
+    });
+    it("measures the cuts before the page is built: building the page moves the clip's file", async () => {
+      const d = moving();
+      await runReelFinish(payload, d);
+      expect(order(d.cuts)).toBeLessThan(order(d.buildPage));
+    });
+    it("the words the rule reads are the words the preview draws: spelt and left out as the script has them", async () => {
+      // "um" is heard at 0.8 s but is not in the script, so it is left out, as the preview leaves it out.
+      // With it, the cut at 1.1 s would be mid-sentence; without it, a sentence has just ended there.
+      const heard = said("Meet DermDoc. um Your skin friend. Try it today.");
+      const first = { ranked: RANKING.ranked, order: [0, 1] };
+      const d = moving({ cuts: vi.fn(async () => [1.1, 2.3]), rankTransitions: vi.fn(async () => first) }, { words: heard });
+      await runReelFinish(payload, d);
+      const drawn = built(d).words as Array<{ text: string; start: number }>;
+      expect(drawn.map((w) => w.text)).not.toContain("um");
+      const kept = { cuts: [1.1, 2.3], shots: 3, ...first };
+      expect(built(d).transitions).toEqual({ cuts: [1.1, 2.3], perCut: pickTransitions({ kept, allowed: DEFAULT_TRANSITIONS, words: drawn }).perCut });
+      expect(built(d).transitions).toEqual({ cuts: [1.1, 2.3], perCut: ["flash", null] });
+      expect(pickTransitions({ kept, allowed: DEFAULT_TRANSITIONS, words: heard }).perCut).toEqual([null, "leak"]);
     });
   });
 });

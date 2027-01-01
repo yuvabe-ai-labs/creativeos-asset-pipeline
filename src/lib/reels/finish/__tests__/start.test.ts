@@ -9,15 +9,15 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/reel-finishes", () => ({ claimFinish: m.claimFinish, failFinishIfLive: m.failFinishIfLive }));
 vi.mock("@/lib/db/reels", () => ({ getReel: m.getReel }));
 
-import { FINISH_FAILED, REEL_FINISH_TASK } from "../../constants";
+import { DEFAULT_TRANSITIONS, FINISH_FAILED, REEL_FINISH_TASK } from "../../constants";
 import { startFinishOfNewest, startReelFinish } from "../start";
 
 const args = { orgId: "o1", clientId: "c1", reelId: "r1", versionId: "v1", clipUrl: "https://files/clip.mp4", shape: "9:16" as const };
 const trigger = vi.fn(async () => ({ id: "run-1" }));
 const deps = { trigger: trigger as never };
 const clip = (over: Record<string, unknown> = {}) => ({ id: "v1", status: "ready", shape: "9:16", videoUrl: "https://files/clip.mp4", finish: null, ...over });
-const HIGHLIGHT = { captionStyle: "highlight" };
-const SLAM = { captionStyle: "slam" };
+const HIGHLIGHT = { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS };
+const SLAM = { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS };
 
 beforeEach(() => { vi.clearAllMocks(); m.claimFinish.mockResolvedValue("t1"); delete process.env.REEL_FINISH_MACHINE; });
 
@@ -96,6 +96,16 @@ describe("Finish again: making a finished reel again in the reel's style (D734)"
     m.getReel.mockResolvedValue(reel({ status: "done", madeWith: SLAM }));
     expect(await again()).toBe("same");
     expect(m.claimFinish).not.toHaveBeenCalled();
+    expect(trigger).not.toHaveBeenCalled();
+  });
+  it("the same style with another set of transition tiles is made again (D739)", async () => {
+    m.getReel.mockResolvedValue(reel({ status: "done", madeWith: SLAM }, { captionStyle: "slam", transitions: ["flash", "whip"] }));
+    expect(await again()).toBe("started");
+    expect(m.claimFinish).toHaveBeenCalledWith(expect.anything(), { redo: true });
+  });
+  it("the same set of tiles in another order is the same look", async () => {
+    m.getReel.mockResolvedValue(reel({ status: "done", madeWith: { captionStyle: "slam", transitions: ["dip", "zoom", "leak", "flash"] } }));
+    expect(await again()).toBe("same");
     expect(trigger).not.toHaveBeenCalled();
   });
   it("waits while the reel is being finished", async () => {
