@@ -1,6 +1,6 @@
-import { latestClip } from "@/lib/reels/rules";
-import { DEFAULT_CAPTION_STYLE } from "@/lib/reels/constants";
-import type { CaptionStyle, ClipFinish, Reel, ReelClip } from "@/lib/reels/schema";
+import { latestClip, sameFinishSettings } from "@/lib/reels/rules";
+import { DEFAULT_CAPTION_STYLE, DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
+import type { CaptionStyle, ClipFinish, Reel, ReelClip, TransitionKind } from "@/lib/reels/schema";
 
 // What a reel's card on the clips page shows (board 4a). Pure: the card holds no rules.
 
@@ -19,7 +19,7 @@ export type ClipView = {
   isNewest: boolean;
   /** What the video plays: the finished reel once there is one, unless the clip as made is asked for. */
   playUrl: (asMade: boolean) => string | null;
-  /** The caption style of the reel, against the one its finished reel was made in (D734). */
+  /** How the reel is finished (its caption style and transition tiles), against how its finished reel was made (D734, D739). */
   captions: CaptionView;
 };
 
@@ -30,9 +30,11 @@ export type CaptionView = {
   busy: boolean;
   /** The style chosen on the reel. */
   chosen: CaptionStyle;
+  /** The transition tiles on for the reel; the four defaults for a reel from before transitions (D739). */
+  transitions: TransitionKind[];
   /** The style the finished reel has; null while there is no finished reel to compare with. */
   made: CaptionStyle | null;
-  /** Another style was chosen since the reel was finished, and it would change the reel. */
+  /** Other tiles were chosen since the reel was finished, or another style that would change the reel. */
   changed: boolean;
 };
 
@@ -50,16 +52,21 @@ export function clipView(reel: Pick<Reel, "clips"> & Partial<Pick<Reel, "finishS
   const finished = finish?.status === "done" ? finish.url : null;
   const isNewest = at !== -1 && at === ready.length - 1;
   const chosen = reel.finishSettings?.captionStyle ?? DEFAULT_CAPTION_STYLE;
+  // A reel from before transitions has the four defaults on, and was made with them.
+  const transitions = reel.finishSettings?.transitions ?? DEFAULT_TRANSITIONS;
   // A reel finished before caption styles was made in the one look there was.
   const made = finish?.status === "done" ? finish.madeWith?.captionStyle ?? DEFAULT_CAPTION_STYLE : null;
+  const madeTiles = finish?.madeWith?.transitions ?? DEFAULT_TRANSITIONS;
+  // The same tiles in any order are the same (the set rule of sameFinishSettings).
+  const otherTiles = made !== null && !sameFinishSettings({ captionStyle: made, transitions }, { captionStyle: made, transitions: madeTiles });
   return {
     ready, shown, newest, finish, isNewest,
     captions: {
       offered: isNewest && shown?.shape !== "16:9" && finish !== null && hasListened(finish),
       busy: finish?.status === "working",
-      chosen, made,
-      // A clip with no voice, or with every word left out, has no captions in any style.
-      changed: made !== null && chosen !== made && (finish?.url != null || made === "none"),
+      chosen, transitions, made,
+      // A clip with no voice, or with every word left out, has no captions in any style; its tiles can still change.
+      changed: otherTiles || (made !== null && chosen !== made && (finish?.url != null || made === "none")),
     },
     playUrl: (asMade) => (asMade ? null : finished) ?? shown?.videoUrl ?? null,
     state: newest?.status ?? "ready",

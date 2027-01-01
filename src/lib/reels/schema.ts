@@ -45,7 +45,7 @@ export type MakeClipBody = { modelId: ClipModelId; shape: ClipShape;
 export type HeardWord = { text: string; start: number; end: number };
 /** A clip's finish (D723): captions, and later transitions and an end card, laid over the made clip. */
 export type FinishStatus = "working" | "done" | "failed";
-export type FinishStepKey = "listen" | "check" | "stress" | "place" | "render";
+export type FinishStepKey = "listen" | "check" | "stress" | "place" | "transitions" | "render";
 /** Something found in one frame of a clip (D738): a face, the product's label or the product. Pixels of a 1080 x 1920 frame. */
 export type LookBox = { kind: "face" | "label" | "product"; x: number; y: number; w: number; h: number };
 /** What was found in a clip: where it cuts (seconds), and what is in a frame taken every half second. */
@@ -53,14 +53,20 @@ export type ClipLook = { cuts: number[]; frames: Array<{ t: number; found: LookB
 /** How a reel's captions look (D734). "none": no captions, the clip plays as it was made. */
 export type CaptionStyle = "none" | "highlight" | "karaoke" | "slam" | "editorial";
 /** How a reel is finished: kept on the reel, and on each finish as what it was made with. */
-export type FinishSettings = { captionStyle: CaptionStyle };
+export type FinishSettings = { captionStyle: CaptionStyle; transitions: TransitionKind[] };
+/** What plays over a cut (D739). */
+export type TransitionKind = "flash" | "leak" | "zoom" | "whip" | "dip";
+/** A clip's cuts and what a model ranked for them, kept on its finish (D739). `cuts`: seconds. `shots`: how many
+ *  shots the script the clip was made from has. `ranked`: per cut, best first; an empty list is a plain cut; null
+ *  is not asked yet. `order`: cut indexes, most important first. */
+export type ClipTransitions = { cuts: number[]; shots: number; ranked: TransitionKind[][] | null; order: number[] };
 /** What the check found in a finished reel's captions, for a person to approve changing (D732).
  *  `text` is the line a person reads. */
 export type FinishFault = { key: "not-in-script"; text: string };
 /** What is only said under the clip: a caption too quick to read, the words that were taken out, or
  *  a word too long for the frame even at the smallest size (D734), or a shot with no clear place
  *  for captions, where they were left off (D738). */
-export type FinishNote = { key: "too-brief" | "taken-out" | "too-wide" | "no-place"; text: string };
+export type FinishNote = { key: "too-brief" | "taken-out" | "too-wide" | "no-place" | "transitions" | "no-voice"; text: string };
 /** One line of the finish's work. `result` is null while that step runs. */
 export type FinishStep = { key: FinishStepKey; result: string | null };
 /** `url` is the finished file; null while it is made, and when nothing was laid over the clip.

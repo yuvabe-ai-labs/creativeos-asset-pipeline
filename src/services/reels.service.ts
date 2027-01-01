@@ -86,7 +86,7 @@ export const reelsService = {
     return readJson(await fetch(`${base(clientId)}/${reelId}/finish/preview`), FINISH_PREVIEW_FAILED);
   },
 
-  /** Keeps how a reel is finished (its caption style). Nothing is made: the file waits for Finish again. */
+  /** Keeps how a reel is finished: its caption style and its transition tiles, both. Nothing is made: the file waits for Finish again. */
   async saveFinishSettings(clientId: string, reelId: string, settings: FinishSettings): Promise<{ settings: FinishSettings }> {
     return readJson(await fetch(`${base(clientId)}/${reelId}/finish/settings`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(settings) }), FINISH_SETTINGS_FAILED);
   },

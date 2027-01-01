@@ -3,18 +3,27 @@
 import { Loader2 } from "lucide-react";
 import { GatedButton } from "@/components/permissions/gated-button";
 import { FINISH_NO_VOICE, FINISH_STYLE_NONE, FINISH_WIDE } from "@/lib/reels/constants";
+import type { FinishNote } from "@/lib/reels/schema";
 import { FinishLines } from "./finish-lines";
 import type { ClipView } from "./use-clip-view";
 
 const note = "text-center text-[0.8125rem] text-muted-foreground";
 
+/** The finish's notes with the line about its transitions put in place of the kept one (or after them). */
+function withLine(notes: FinishNote[], line: string | null): FinishNote[] {
+  const mine = line === null ? [] : [{ key: "transitions" as const, text: line }];
+  if (!notes.some((n) => n.key === "transitions")) return [...notes, ...mine];
+  return notes.flatMap((n) => (n.key === "transitions" ? mine : [n]));
+}
+
 /** Under a clip's video, what has been done to finish it (D730): the lines while it is finished, the way
  *  and Try again when it could not be (the way to the clip as it was made is in the clip's three dots, D736). A finished reel also says
  *  what the check did (D732): the caption words it left out because the script does not have them,
  *  and what it only notes. Nothing is asked. After another caption style is chosen (D734) it says the
- *  finished reel still has the last look, with Finish again. Only the newest clip is ever finished again: an older
+ *  finished reel still has the last look, with Finish again; while other tiles are tried, the line about its
+ *  transitions is the one for them (D739). Only the newest clip is ever finished again: an older
  *  version says nothing while working or failed, and offers no press. */
-export function ClipFinishNote({ view, mayGenerate, retrying, retryError, onRetry, onAgain, againHeld = false }: {
+export function ClipFinishNote({ view, mayGenerate, retrying, retryError, onRetry, onAgain, againHeld = false, transitionsLine }: {
   view: ClipView;
   mayGenerate: boolean;
   /** Try again is starting. */
@@ -26,12 +35,16 @@ export function ClipFinishNote({ view, mayGenerate, retrying, retryError, onRetr
   onAgain?: () => void;
   /** The style pressed is still being saved: Finish again waits for it. */
   againHeld?: boolean;
+  /** While other settings are tried: which cut gets which transition with them, said in place of the
+   *  kept line (null: nothing to say). Left out, the kept line is said. */
+  transitionsLine?: string | null;
 }) {
   const { shown, finish, isNewest } = view;
   if (!shown) return null;
   if (!finish) return shown.shape === "16:9" ? <p className={note}>{FINISH_WIDE}</p> : null;
   if (finish.status === "done") {
-    const notes = finish.notes.map((n) => <p key={n.key} className={note}>{n.text}</p>);
+    const kept = transitionsLine === undefined ? finish.notes : withLine(finish.notes, transitionsLine);
+    const notes = kept.map((n) => <p key={n.key} className={note}>{n.text}</p>);
     const changed = onAgain !== undefined && view.captions.offered && view.captions.changed;
     const again = changed && (
       <div className="flex flex-col gap-2">
@@ -46,7 +59,7 @@ export function ClipFinishNote({ view, mayGenerate, retrying, retryError, onRetr
     );
     // No file: captions were off, the clip has no voice, or every caption word was left out (then the notes say so).
     if (finish.noVoice || !finish.url) {
-      const said = finish.madeWith?.captionStyle === "none" ? FINISH_STYLE_NONE : notes.length === 0 ? FINISH_NO_VOICE : null;
+      const said = finish.madeWith?.captionStyle === "none" ? FINISH_STYLE_NONE : finish.notes.length === 0 ? FINISH_NO_VOICE : null;
       return (
         <div className="flex flex-col gap-2">
           {again}

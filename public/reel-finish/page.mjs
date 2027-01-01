@@ -1,15 +1,20 @@
 // Draws a reel's captions over its clip (D723, D734). The rules are in captions.mjs and styles.mjs;
 // this file only puts them on the page: one element per line, shown and hidden on the timeline
-// HyperFrames plays. Each style adds its own steps for the word being said.
+// HyperFrames plays. Each style adds its own steps for the word being said. It also plays the
+// transitions over the clip's cuts (D739), under the captions; which cut gets which is decided
+// before the page is drawn (transitions.mjs), and this file only plays them.
 import { buildLines, chooseStressed, fitScale } from "./captions.mjs";
 import { cleanLook, lineRect, placeLines } from "./place.mjs";
 import { startPreview } from "./preview.mjs";
 import { FALLBACK_STYLE, STYLE_RULES } from "./styles.mjs";
+import { effectSpans, KINDS, TIMING } from "./transitions.mjs";
 
 /* global gsap */
 
 const footage = document.getElementById("footage");
 const caps = document.getElementById("caps");
+const fx = { flash: document.getElementById("fx-flash"), dip: document.getElementById("fx-dip"), leak: document.getElementById("fx-leak") };
+const blurNode = document.getElementById("hblur-n");
 
 // The design system's easing, cubic-bezier(0.22, 1, 0.36, 1): no springs.
 function bezier(x1, y1, x2, y2) {
@@ -80,30 +85,88 @@ function fitAll() {
   });
 }
 
-/** Takes the captions off the page. */
+/** The timeline drawn last, stopped when the page is drawn again. */
+let current = null;
+
+/** Whip's sideways blur on the footage: the filter is on only while there is blur to draw. */
+function setBlur(x) {
+  blurNode.setAttribute("stdDeviation", x.toFixed(1) + " 0");
+  footage.style.filter = x > 0.3 ? "url(#hblur)" : "";
+}
+
+/** The transitions handed to the page, or null: every cut is plain. A kind the page does not play is a plain cut. */
+function cleanPerCut(transitions) {
+  if (!transitions || !Array.isArray(transitions.cuts) || !Array.isArray(transitions.perCut)) return null;
+  if (!transitions.cuts.every((c) => typeof c === "number" && Number.isFinite(c))) return null;
+  return { cuts: transitions.cuts, perCut: transitions.cuts.map((_, i) => (KINDS.includes(transitions.perCut[i]) ? transitions.perCut[i] : null)) };
+}
+
+/**
+ * Adds each transition to the timeline. Every effect builds to its peak on the cut (the page's
+ * easeIn) and settles after it (ease): the cut is already in the clip, and the effect hides it.
+ * Nothing here touches the captions: they are on the layer above, in their own place and time.
+ */
+function playTransitions(tl, transitions, clipSeconds) {
+  const given = cleanPerCut(transitions);
+  if (!given) return;
+  const blur = { x: 0 };
+  const onBlur = () => setBlur(blur.x);
+  for (const { kind, index, cut, from, to } of effectSpans(given.perCut, given.cuts, clipSeconds)) {
+    const t = TIMING[kind];
+    const rise = cut - from, fall = to - cut;
+    // Leak and whip go one way on one cut and the other way on the next.
+    const side = index % 2 ? 1 : -1;
+    if (kind === "flash" || kind === "dip") {
+      tl.fromTo(fx[kind], { opacity: 0 }, { opacity: t.peak, duration: rise, ease: easeIn }, from);
+      tl.fromTo(fx[kind], { opacity: t.peak }, { opacity: 0, duration: fall, ease, immediateRender: false }, cut);
+    } else if (kind === "leak") {
+      tl.fromTo(fx.leak, { opacity: 0, xPercent: side * t.shift }, { opacity: 1, xPercent: 0, duration: rise, ease: easeIn }, from);
+      tl.fromTo(fx.leak, { opacity: 1, xPercent: 0 }, { opacity: 0, xPercent: -side * t.shift, duration: fall, ease, immediateRender: false }, cut);
+    } else if (kind === "zoom") {
+      tl.fromTo(footage, { scale: 1 }, { scale: t.scale, duration: rise, ease: easeIn }, from);
+      tl.fromTo(footage, { scale: t.scale }, { scale: 1, duration: fall, ease, immediateRender: false }, cut);
+    } else if (kind === "whip") {
+      // Enlarged while it slides, so no edge of the frame shows: at every moment the picture
+      // reaches further past each side than it has slid.
+      tl.fromTo(footage, { scale: 1, xPercent: 0 }, { scale: t.scale, xPercent: side * t.shift, duration: rise, ease: easeIn }, from);
+      tl.fromTo(footage, { scale: t.scale, xPercent: -side * t.shift }, { scale: 1, xPercent: 0, duration: fall, ease, immediateRender: false }, cut);
+      tl.fromTo(blur, { x: 0 }, { x: t.blur, duration: rise, ease: easeIn, onUpdate: onBlur }, from);
+      tl.fromTo(blur, { x: t.blur }, { x: 0, duration: fall, ease, immediateRender: false, onUpdate: onBlur }, cut);
+    }
+  }
+}
+
+/** Takes the captions and the transitions off the page: the footage and the three layers go back as they were. */
 export function clear() {
+  if (current) current.kill();
+  current = null;
   caps.replaceChildren();
   drawn = [];
+  gsap.set(footage, { clearProps: "transform" });
+  gsap.set(Object.values(fx), { clearProps: "all" });
+  setBlur(0);
 }
 
 /**
  * Draws the captions and gives back their timeline. Drawing again replaces what was drawn.
- * @param {{ words: Array<{ text: string, start: number, end: number }>, style: string, stressed?: number[], ranked?: number[], clipSeconds: number, look?: unknown }} inputs
+ * @param {{ words: Array<{ text: string, start: number, end: number }>, style: string, stressed?: number[], ranked?: number[], clipSeconds: number, look?: unknown, transitions?: { cuts: number[], perCut: Array<string | null> } | null }} inputs
  *   `stressed` holds the stressed words' indexes, as the worker chose them. The preview hands
  *   `ranked` instead, and the same rule picks from it here, on this style's lines. A style this
  *   page does not know is drawn as the fallback. `look` is what was found in the clip (D738):
  *   each shot's captions move off faces and the product's label, and a shot with no clear place
- *   has none. With no look, every line is drawn at home.
+ *   has none. With no look, every line is drawn at home. `style` "none" draws no captions.
+ *   `transitions`: the clip's cuts and the transition on each (null for a plain cut); null, every cut is plain.
  */
-export function draw({ words, style, stressed, ranked, clipSeconds, look }) {
+export function draw({ words, style, stressed, ranked, clipSeconds, look, transitions }) {
   const kind = STYLE_RULES[style] ? style : FALLBACK_STYLE;
-  const lines = buildLines(words, clipSeconds, STYLE_RULES[kind]);
+  const lines = style === "none" ? [] : buildLines(words, clipSeconds, STYLE_RULES[kind]);
   const chosen = stressed ?? chooseStressed(ranked ?? [], lines, words);
   // Highlight marks only the word being said; the other three mark the stressed word.
   const marked = new Set(kind === "highlight" ? [] : chosen);
   clear();
   caps.dataset.style = kind;
   const tl = gsap.timeline({ paused: true });
+  current = tl;
   // Where each line goes is worked out from its letters (place.mjs), never measured here, so the
   // worker, which runs the same function on the same lines, says exactly what this page does.
   const rects = lines.map((line) => lineRect(line, words, STYLE_RULES[kind], chosen));
@@ -140,6 +203,7 @@ export function draw({ words, style, stressed, ranked, clipSeconds, look }) {
     return [{ box, wordEls: parts.map((p) => p.el) }];
   });
 
+  playTransitions(tl, transitions, clipSeconds);
   fitAll();
   window.__timelines = window.__timelines || {};
   window.__timelines["main"] = tl;
@@ -156,8 +220,8 @@ function parseList(text) {
   }
 }
 
-/** What was found in the clip, from its JSON text. Anything else is "not looked at"; draw() cleans it. */
-function parseLook(text) {
+/** What was found in the clip, or the transitions, from their JSON text. Anything else is null; draw() cleans it. */
+function parseObject(text) {
   try {
     return JSON.parse(text || "null");
   } catch {
@@ -166,14 +230,14 @@ function parseLook(text) {
 }
 
 // In a render HyperFrames supplies the variables. Opened in a plain browser, the address does:
-// ?words=<json>&style=slam&stressed=[2]&look=<json>. With ?preview=1 the page waits to be told (preview.mjs).
+// ?words=<json>&style=slam&stressed=[2]&look=<json>&transitions=<json>. With ?preview=1 the page waits to be told (preview.mjs).
 const query = new URLSearchParams(location.search);
 if (query.has("preview") && !window.__hyperframes) {
   // Inside the app, as the board's preview: the framing page supplies the clip and the words.
-  startPreview({ footage, draw, clear });
+  startPreview({ footage, draw });
 } else {
-  const given = window.__hyperframes ? window.__hyperframes.getVariables() : { words: query.get("words"), style: query.get("style"), stressed: query.get("stressed"), look: query.get("look") };
-  draw({ words: parseList(given.words), style: given.style || FALLBACK_STYLE, stressed: parseList(given.stressed), clipSeconds: parseFloat(footage.dataset.duration), look: parseLook(given.look) });
+  const given = window.__hyperframes ? window.__hyperframes.getVariables() : { words: query.get("words"), style: query.get("style"), stressed: query.get("stressed"), look: query.get("look"), transitions: query.get("transitions") };
+  draw({ words: parseList(given.words), style: given.style || FALLBACK_STYLE, stressed: parseList(given.stressed), clipSeconds: parseFloat(footage.dataset.duration), look: parseObject(given.look), transitions: parseObject(given.transitions) });
 }
 
 document.fonts.load('600 72px "Gilroy"');

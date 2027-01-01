@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { ReelFinishRow } from "@/lib/db/types";
-import { FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STEP_LABEL, PLACE_NOT_LOOKED, noteNoPlace, placeResult } from "../../constants";
-import { readFinishNotes, readFinishSettings, readFinishSteps, readLook, toClipFinish } from "../rows";
+import { DEFAULT_TRANSITIONS, FINISH_FAILED, FINISH_SETTINGS_FAILED, FINISH_STEP_KEYS, FINISH_STEP_LABEL, PLACE_NOT_LOOKED, TRANSITIONS, TRANSITION_LABEL, noteNoPlace, placeResult, transitionsNote, transitionsResult } from "../../constants";
+import { readFinishNotes, readFinishSettings, readClipTransitions, readFinishSteps, readLook, toClipFinish } from "../rows";
 
 const NOW = Date.parse("2026-12-30T10:00:00Z");
 const row = (over: Partial<ReelFinishRow> = {}): ReelFinishRow => ({
   id: "f1", org_id: "o1", reel_id: "r1", version_id: "v1", status: "working", steps: [], words: null, output: null, error: null,
-  faults: [], notes: [], trimmed: false, made_with: null, stressed: null, look: null,
+  faults: [], notes: [], trimmed: false, made_with: null, stressed: null, look: null, transitions: null,
   run_token: "t1", created_at: "2026-12-30T09:59:00Z", updated_at: "2026-12-30T09:59:00Z", ...over,
 });
 
@@ -54,7 +54,7 @@ describe("what the check left on a finish (D732)", () => {
 
 describe("keeping captions off faces and the product (D738)", () => {
   it("the step sits between choosing the words to stress and making the reel", () => {
-    expect(FINISH_STEP_KEYS).toEqual(["listen", "check", "stress", "place", "render"]);
+    expect(FINISH_STEP_KEYS).toEqual(["listen", "check", "stress", "place", "transitions", "render"]);
     expect(FINISH_STEP_LABEL.place).toEqual({ now: "Keeping captions off the product and faces…", done: "Captions placed" });
   });
   it("the step's result says how many shots were moved, and how many were left off", () => {
@@ -93,11 +93,58 @@ describe("what was found in a clip, as kept on its finish (0133)", () => {
 
 describe("a reel's finish settings, as kept on the reel (0132)", () => {
   it("anything unknown becomes the default, Highlight", () => {
-    expect(readFinishSettings({})).toEqual({ captionStyle: "highlight" });
-    expect(readFinishSettings(null)).toEqual({ captionStyle: "highlight" });
-    expect(readFinishSettings({ captionStyle: "wavy" })).toEqual({ captionStyle: "highlight" });
+    const four = ["flash", "leak", "zoom", "dip"];
+    expect(readFinishSettings({})).toEqual({ captionStyle: "highlight", transitions: four });
+    expect(readFinishSettings(null)).toEqual({ captionStyle: "highlight", transitions: four });
+    expect(readFinishSettings({ captionStyle: "wavy" })).toEqual({ captionStyle: "highlight", transitions: four });
   });
-  it("a known style is kept", () => expect(readFinishSettings({ captionStyle: "slam" })).toEqual({ captionStyle: "slam" }));
+  it("a known style is kept, and a reel with no transitions setting has the four defaults", () =>
+    expect(readFinishSettings({ captionStyle: "slam" })).toEqual({ captionStyle: "slam", transitions: ["flash", "leak", "zoom", "dip"] }));
+  it("transitions keep their valid kinds, each once, in tile order", () => {
+    expect(readFinishSettings({ captionStyle: "slam", transitions: ["dip", "dip", "wipe"] }).transitions).toEqual(["dip"]);
+    expect(readFinishSettings({ transitions: ["dip", "flash", "whip"] }).transitions).toEqual(["flash", "whip", "dip"]);
+  });
+  it("an empty list stays empty: every tile off is a choice", () => expect(readFinishSettings({ transitions: [] }).transitions).toEqual([]));
+  it("anything that is not a list gives the defaults", () => {
+    for (const transitions of ["dip", 3, null, {}]) expect(readFinishSettings({ transitions }).transitions).toEqual(DEFAULT_TRANSITIONS);
+  });
+  it("keeps a transitions note and a no-voice note, and a transitions step", () => {
+    const notes = [{ key: "transitions", text: "In this reel: plain cuts only." }, { key: "no-voice", text: "x" }];
+    expect(readFinishNotes(notes)).toEqual(notes);
+    expect(readFinishSteps([{ key: "transitions", result: "On 1 of 2 cuts" }])).toEqual([{ key: "transitions", result: "On 1 of 2 cuts" }]);
+    expect(FINISH_STEP_KEYS).toEqual(["listen", "check", "stress", "place", "transitions", "render"]);
+    expect(FINISH_STEP_LABEL.transitions).toEqual({ now: "Choosing transitions…", done: "Transitions chosen" });
+  });
+  it("the five transitions, their labels, and the settings message", () => {
+    expect(TRANSITIONS).toEqual(["flash", "leak", "zoom", "whip", "dip"]);
+    expect(TRANSITIONS.map((k) => TRANSITION_LABEL[k])).toEqual(["Flash", "Light leak", "Zoom", "Whip", "Dip to dark"]);
+    expect(FINISH_SETTINGS_FAILED).toBe("Could not save the setting. Try again.");
+  });
+  describe("what is said about transitions", () => {
+    it("the step's line counts the cuts", () => {
+      expect(transitionsResult(2, 4, "ok")).toBe("On 2 of 4 cuts");
+      expect(transitionsResult(1, 1, "ok")).toBe("On 1 of 1 cut");
+    });
+    it("the step's line says why there are none", () => {
+      expect(transitionsResult(0, 3, "ok")).toBe("Plain cuts only");
+      expect(transitionsResult(0, 0, "no-cuts")).toBe("The clip has no cuts");
+      expect(transitionsResult(0, 3, "no-match")).toBe("Plain cuts only: the clip's cuts don't match the script's shots");
+      expect(transitionsResult(0, 3, "not-ranked")).toBe("Could not choose transitions, so every cut is plain");
+    });
+    it("the note names each transition on its cut", () => {
+      expect(transitionsNote(["dip", null, "leak"], "ok")).toBe("In this reel: a dip to dark on the first cut, a light leak on the third cut.");
+      expect(transitionsNote(["flash", "zoom", "whip"], "ok")).toBe("In this reel: a flash on the first cut, a zoom on the second cut, a whip on the third cut.");
+    });
+    it("the note counts past the tenth cut in numbers", () => {
+      const perCut = Array.from({ length: 12 }, (_, i) => (i === 9 ? "flash" : i === 11 ? "zoom" : null));
+      expect(transitionsNote(perCut, "ok")).toBe("In this reel: a flash on the tenth cut, a zoom on cut 12.");
+    });
+    it("the note when none is used, and when the cuts don't match, and when none is allowed", () => {
+      expect(transitionsNote([null, null], "ok")).toBe("In this reel: plain cuts only.");
+      expect(transitionsNote([null, null], "no-match")).toBe("In this reel: plain cuts only. Its cuts don't match the script's shots.");
+      expect(transitionsNote([null], "none-allowed")).toBeNull();
+    });
+  });
 });
 
 describe("what a finish was made with (D734)", () => {
@@ -105,7 +152,7 @@ describe("what a finish was made with (D734)", () => {
     expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4" }), NOW)?.madeWith).toBeNull();
   });
   it("a finish says the style it was made in", () => {
-    expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4", made_with: { captionStyle: "slam" } }), NOW)?.madeWith).toEqual({ captionStyle: "slam" });
+    expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4", made_with: { captionStyle: "slam" } }), NOW)?.madeWith).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
   });
   it("done with no file in the style None is not a clip with no voice", () => {
     expect(toClipFinish(row({ status: "done", output: null, made_with: { captionStyle: "none" } }), NOW)).toMatchObject({ url: null, noVoice: false, madeWith: { captionStyle: "none" } });
@@ -131,4 +178,14 @@ describe("what a finish was made with (D734)", () => {
       expect(toClipFinish(row({ status: "done", output: "https://files/f.mp4", error: "again failed" }), NOW)).toMatchObject({ status: "done", error: "again failed" });
     });
   });
+});
+
+describe("reading a clip's transitions", () => {
+  it("null, and anything that is not an object with cuts, is not measured", () => {
+    for (const value of [null, undefined, "x", 3, [], {}]) expect(readClipTransitions(value)).toBeNull();
+  });
+  it("a kept value is cleaned", () =>
+    expect(readClipTransitions({ cuts: [4.2, -1, 9.8], shots: 3, ranked: [["dip", "wipe"], ["flash"]], order: [1, 1, 5] })).toEqual({
+      cuts: [4.2, 9.8], shots: 3, ranked: [["dip"], ["flash"]], order: [1, 0],
+    }));
 });

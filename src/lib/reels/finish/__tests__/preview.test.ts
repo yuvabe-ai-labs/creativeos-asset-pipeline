@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ReelFinishRow } from "@/lib/db/types";
 import { reel } from "../../__tests__/fixtures";
-import type { ReelClip } from "../../schema";
+import type { ReelClip, ShotText } from "../../schema";
 import { previewOf, type PreviewDeps } from "../preview";
 import { runReelFinish, type FinishDeps } from "../run";
+import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 
 // What the board's preview draws (D734): the same words the finish run lays over the clip.
 const said = (text: string) => text.split(" ").map((t, i) => ({ text: t, start: i * 0.4, end: i * 0.4 + 0.3 }));
@@ -25,7 +26,7 @@ describe("what a reel's preview draws", () => {
     expect(await previewOf(reel({ clips: [clip()] }), d)).toEqual({
       versionId: "v1", clipUrl: "https://files/clip.mp4",
       words: [{ text: "Try", start: 0, end: 0.3 }, { text: "DermDoc", start: 0.8, end: 1.1 }, { text: "today", start: 1.2000000000000002, end: 1.5000000000000002 }],
-      ranked: [2, 0], look: null,
+      ranked: [2, 0], look: null, transitions: null,
     });
   });
   it("the look kept on the clip's finish, cleaned, from the same read as the words (D738)", async () => {
@@ -34,6 +35,18 @@ describe("what a reel's preview draws", () => {
     expect((await previewOf(reel({ clips: [clip()] }), d))?.look).toEqual({ cuts: [2.5], frames: [{ t: 0, found: [face] }] });
     expect(d.getHeard).toHaveBeenCalledTimes(1);
     expect(d.getScript).toHaveBeenCalledTimes(1);
+  });
+  it("the transitions kept on the clip's finish, cleaned, from the same read as the words, and nothing else read (D739)", async () => {
+    const kept = { cuts: [2, 4], shots: 3, ranked: [["flash", "spin"], ["dip"]], order: [1, 0] };
+    const d = deps({ getHeard: vi.fn(async () => ({ words: HEARD, stressed: null, look: null, transitions: kept })) });
+    expect((await previewOf(reel({ clips: [clip()] }), d))?.transitions).toEqual({ cuts: [2, 4], shots: 3, ranked: [["flash"], ["dip"]], order: [1, 0] });
+    expect(Object.keys(d)).toEqual(["getHeard", "getScript"]);
+    expect(d.getHeard).toHaveBeenCalledTimes(1);
+    expect(d.getScript).toHaveBeenCalledTimes(1);
+  });
+  it("a clip finished before transitions has none: every cut plain", async () => {
+    expect((await previewOf(reel({ clips: [clip()] }), deps()))?.transitions).toBeNull();
+    expect((await previewOf(reel({ clips: [clip()] }), deps({ getHeard: vi.fn(async () => ({ words: HEARD, stressed: null, look: null, transitions: "x" })) })))?.transitions).toBeNull();
   });
   it("a reel finished before clips were looked at has no look, and the preview asks for none", async () => {
     const d = deps();
@@ -47,12 +60,13 @@ describe("what a reel's preview draws", () => {
     const buildPage = vi.fn(async () => {});
     const run: FinishDeps = {
       getFinish: async () => ({ id: "f1", org_id: "o1", reel_id: "r1", version_id: "v1", status: "working", steps: [], words: HEARD, output: null, error: null,
-        faults: [], notes: [], trimmed: false, made_with: null, stressed: [], look: null, run_token: "t1", created_at: "", updated_at: "" } satisfies ReelFinishRow),
-      saveWords: async () => {}, setSteps: async () => {}, complete: async () => {}, getScript: async () => SCRIPT, listen: async () => HEARD,
+        faults: [], notes: [], trimmed: false, made_with: null, stressed: [], look: null, transitions: null, run_token: "t1", created_at: "", updated_at: "" } satisfies ReelFinishRow),
+      saveWords: async () => {}, setSteps: async () => {}, complete: async () => {}, getShots: async () => SCRIPT.map((line) => ({ line } as ShotText)), listen: async () => HEARD,
       tmpDir: async () => "/tmp/f", download: async () => {}, measure: async () => ({ width: 1080, height: 1920, seconds: 20, hasAudio: true }),
       buildPage, render: async () => ({ ok: true, seconds: 1, tail: "" }), upload: async () => "https://files/f.mp4", cleanUp: async () => {}, log: () => {},
-      getSettings: async () => ({ captionStyle: "highlight" }), getProductName: async () => "Cream", rank: async () => [], saveStressed: async () => {},
+      getSettings: async () => ({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS }), getProductName: async () => "Cream", rank: async () => [], saveStressed: async () => {},
       look: async () => ({ cuts: [], frames: [] }), saveLook: async () => {},
+      cuts: async () => [], rankTransitions: async () => ({ ranked: [], order: [] }), saveTransitions: async () => {},
     };
     await runReelFinish({ reelId: "r1", clientId: "c1", versionId: "v1", clipUrl: "https://files/clip.mp4", token: "t1" }, run);
     const drawn = (buildPage.mock.calls[0] as unknown as [string, { words: unknown }])[1].words;

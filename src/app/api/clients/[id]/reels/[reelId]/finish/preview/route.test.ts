@@ -34,13 +34,18 @@ describe("GET /api/clients/[id]/reels/[reelId]/finish/preview", () => {
   it("answers what the preview draws: the clip, the words as drawn, the ranking", async () => {
     const res = await get();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ versionId: "v1", clipUrl: "https://files/clip.mp4", words: [{ text: "Try", start: 0, end: 0.3 }], ranked: [0], look: null });
+    expect(await res.json()).toEqual({ versionId: "v1", clipUrl: "https://files/clip.mp4", words: [{ text: "Try", start: 0, end: 0.3 }], ranked: [0], look: null, transitions: null });
     expect(m.getReel).toHaveBeenCalledWith("client-1", REEL);
   });
   it("answers what was found in the clip, so the preview places the captions as the finished reel does (D738)", async () => {
     const look = { cuts: [2.5], frames: [{ t: 0, found: [{ kind: "face", x: 300, y: 1300, w: 480, h: 300 }] }] };
     m.getFinishHeard.mockResolvedValue({ words: [{ text: "try", start: 0, end: 0.3 }], stressed: [0], look });
     expect((await (await get()).json()).look).toEqual(look);
+  });
+  it("answers the clip's kept transitions, so the preview picks from them as the finished reel does (D739)", async () => {
+    const transitions = { cuts: [2.5], shots: 2, ranked: [["flash", "zoom"]], order: [0] };
+    m.getFinishHeard.mockResolvedValue({ words: [{ text: "try", start: 0, end: 0.3 }], stressed: [0], look: null, transitions });
+    expect((await (await get()).json()).transitions).toEqual(transitions);
   });
   it("never sends the run's token or the words as heard", async () => {
     const text = JSON.stringify(await (await get()).json());

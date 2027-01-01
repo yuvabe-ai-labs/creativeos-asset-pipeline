@@ -1,7 +1,8 @@
 import type { ReelFinishListRow, ReelFinishRow } from "@/lib/db/types";
-import { CAPTION_STYLES, DEFAULT_CAPTION_STYLE, FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STUCK_MS } from "../constants";
+import { CAPTION_STYLES, DEFAULT_CAPTION_STYLE, DEFAULT_TRANSITIONS, TRANSITIONS, FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STUCK_MS } from "../constants";
 import { cleanLook } from "../../../../public/reel-finish/place.mjs";
-import type { CaptionStyle, ClipFinish, ClipLook, FinishFault, FinishNote, FinishSettings, FinishStep, FinishStatus, HeardWord } from "../schema";
+import { cleanTransitions } from "../../../../public/reel-finish/transitions.mjs";
+import type { CaptionStyle, ClipFinish, ClipLook, ClipTransitions, FinishFault, FinishNote, FinishSettings, FinishStep, FinishStatus, HeardWord } from "../schema";
 
 // A clip's finish as the board reads it (D730). Read loosely: a wrong shape becomes empty, never a crash.
 
@@ -15,7 +16,7 @@ export function readFinishSteps(steps: unknown): FinishStep[] {
 }
 
 const FAULT_KEYS: readonly unknown[] = ["not-in-script"] satisfies FinishFault["key"][];
-const NOTE_KEYS: readonly unknown[] = ["too-brief", "taken-out", "too-wide", "no-place"] satisfies FinishNote["key"][];
+const NOTE_KEYS: readonly unknown[] = ["too-brief", "taken-out", "too-wide", "no-place", "transitions", "no-voice"] satisfies FinishNote["key"][];
 function readFound<T extends { key: string; text: string }>(list: unknown, keys: readonly unknown[]): T[] {
   if (!Array.isArray(list)) return [];
   return list.flatMap((f) => (isObj(f) && keys.includes(f.key) && typeof f.text === "string" ? [{ key: f.key, text: f.text } as T] : []));
@@ -27,12 +28,22 @@ export const readFinishNotes = (notes: unknown) => readFound<FinishNote>(notes, 
 const isStyle = (v: unknown): v is CaptionStyle => (CAPTION_STYLES as readonly unknown[]).includes(v);
 /** A reel's finish settings, or what a finish was made with (0132). Anything unknown becomes the default. */
 export function readFinishSettings(value: unknown): FinishSettings {
-  return { captionStyle: isObj(value) && isStyle(value.captionStyle) ? value.captionStyle : DEFAULT_CAPTION_STYLE };
+  const kept = isObj(value) && Array.isArray(value.transitions) ? value.transitions : null;
+  return {
+    captionStyle: isObj(value) && isStyle(value.captionStyle) ? value.captionStyle : DEFAULT_CAPTION_STYLE,
+    // Each valid kind once, in tile order; an empty list is a choice (every tile off), not a missing value.
+    transitions: kept ? TRANSITIONS.filter((kind) => kept.includes(kind)) : [...DEFAULT_TRANSITIONS],
+  };
 }
 
 /** A clip's kept ranking of words to stress, as word indexes. Null when it has not been ranked. */
 export function readStressed(value: unknown): number[] | null {
   return Array.isArray(value) ? value.filter((i): i is number => Number.isInteger(i) && i >= 0) : null;
+}
+
+/** The clip's cuts and a model's ranking, cleaned; null when the cuts were not measured (migration 0134). */
+export function readClipTransitions(value: unknown): ClipTransitions | null {
+  return cleanTransitions(value);
 }
 
 /** What was found in a clip, as kept on its finish (D738). Null when the clip has not been looked at.

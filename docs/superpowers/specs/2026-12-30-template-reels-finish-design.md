@@ -117,11 +117,48 @@ can still be watched.
 ### Transitions
 
 - A transition is laid over a cut that is already in the clip. No cut is added or moved.
-- The app chooses, from the script the clip was made from, which cut gets which transition, out of the ones
-  allowed, and which cuts stay plain.
-- A cut where the voice is in the middle of a sentence stays plain. The same transition never
-  plays on two cuts in a row. At most half of a reel's cuts get one.
+- **A model suggests, code decides** (Cyril, 2027-01-01). The model reads the script the clip was
+  made from and, for each cut, says which transitions suit it, best first. It is asked once per
+  clip and its answer is kept. Code then gives each cut the first suggestion that is allowed, and
+  never a transition the model did not suggest for that cut.
+- Code's rules overrule the model. A cut where the voice is in the middle of a sentence stays
+  plain. The same transition never plays on two cuts in a row. At most half of a reel's cuts get
+  one, rounded up: three cuts allow two, and one cut allows one.
+- **When more than half could take one, the cuts that matter most to the story keep theirs**
+  (Cyril, 2027-01-01). In the same answer the model also puts the cuts in order of importance,
+  and code keeps the transitions of the most important ones, up to the limit. So the reveal of
+  the product or the closing shot is not the cut that loses its transition.
+- **Changing which transitions are allowed asks the model nothing.** Code decides again from the
+  kept suggestions, so the preview changes at once and the same choice always gives the same reel.
+- **When the clip's cuts do not match the script's shots, every cut stays plain** (Cyril,
+  2027-01-01). A script of five shots expects four cuts; a clip with more or fewer gets no
+  transitions, and the line under the clip says why. The model is not asked for such a clip.
 - With none allowed, every cut is plain.
+- **The voice is heard even when captions are off** (Cyril, 2027-01-01), so the mid-sentence rule
+  holds for every reel that may get a transition.
+- **A caption stays readable through every transition, and is never moved, resized or hidden by
+  one** (Cyril, 2027-01-01). Captions are drawn over the transition. A white flash under a white
+  caption is the case to check, in each of the four styles. Checked on a local render
+  (2027-01-01): at the flash's peak (0.9 white) every word was readable in Highlight, Karaoke,
+  Slam and Editorial, so the peak stays 0.9.
+- The light leak is a warm glow that slides across the frame. On the local render the glow as
+  first drawn was still lit at its own left edge, which showed as a hard line as it slid. On the
+  local render the glow was then centred, to take that line away. This look still waits for
+  Cyril to see it: the frames before and after are in
+  `C:\tmp\reel-finish-part5\leak-highlight\sheet_c5.9.png` and
+  `C:\tmp\reel-finish-part5\leak2-highlight\sheet_c5.9.png`.
+- Whip slides the picture sideways. The picture is enlarged while it slides, so no blank edge
+  shows. If that does not hold on a real render, Whip is left out until it does. Checked on a
+  local render (2027-01-01): a quarter bigger covered the slide, but the sideways blur still faded
+  the picture's trailing edge into a pale band at the cut. At 1.42 times (the slide still 12% of
+  the width) no edge shows in any frame, so Whip stays. This is a stronger push-in than a quarter
+  bigger, and it still waits for Cyril to see it.
+- In the preview the clip's own play bar moves with the picture during a Zoom or a Whip. Accepted
+  for now (Cyril, 2027-01-01); the finished reel has no play bar.
+- If the model cannot be asked, every cut is plain, the reel is still finished, and it is asked
+  again the next time the clip is finished.
+- A reel finished before this keeps its file as it is. It gets transitions the next time it is
+  finished, and is not offered Finish again only because it has none.
 
 ### End card
 
@@ -214,6 +251,9 @@ making the file fails or takes too long.
 - With the caption style on None, the end card on None and no transition allowed, nothing is laid
   over the clip. The reel is Done and plays the clip as the video model made it. Nothing is
   listened to, checked or made, and the link to the clip as it was made is not shown.
+- With the caption style on None and a transition allowed, the clip is listened to and finished
+  with transitions only. The same holds for a clip with no voice. If the rules then leave every
+  cut plain, nothing is laid over the clip and it plays as it was made.
 - The board still shows the settings, all on None. Changing any one finishes the reel in the
   usual way.
 - This only happens by a person's choice: the app's first pick never chooses None.
@@ -248,10 +288,11 @@ spelling, a size, a position, or whether a reel passes.
 | What was said, and when each word starts and ends | A speech service | Background, once per clip | The clip's sound | A person cannot edit it. |
 | How each word is spelt | Code | Background, once per clip | The script the clip was made from, lined up word by word against what was heard | A heard word with no match stays as heard, and the check then stops the reel. |
 | Which words are stressed | Model ranks, code picks | Background, once per clip | The product, the spoken lines, the caption words | Code keeps at most one per line, drops small words, and caps the total at one word in five. |
-| Where the cuts are | Code | Background, once per clip | Measured from the clip |  |
+| Where the cuts are | Code | Background, once per clip, for every clip | Measured from the clip |  |
 | Where the product, its label and faces are | Model | Background, once per clip | A frame of the clip every half second | Code drops any box that is malformed. |
-| Whether the voice is mid-sentence at a cut | Code | Background, each time the allowed transitions change | The word timings |  |
-| Which cut gets which transition | Model picks, code limits | Background, each time the allowed transitions change | The shots of the script the clip was made from, and which shots each cut sits between | Only from the allowed set. Code forces a plain cut mid-sentence, forbids the same one twice in a row, and allows one on at most half the cuts. |
+| Which transitions suit each cut, and which cuts matter most | Model ranks | Background, once per clip | The shots of the script the clip was made from, and which two shots each cut sits between. Text only | Asked only when the clip's cuts match the script's shots. Code drops any answer that is not one of the five, and any cut named twice or not in the clip. |
+| Whether the voice is mid-sentence at a cut | Code | In the reel's page, both times | The word timings |  |
+| Which cut gets which transition | Code | In the reel's page: in the person's browser for the preview, and again when the file is made | The model's ranking, the allowed set, the word timings | Only from the allowed set, and only what the model ranked for that cut. A plain cut mid-sentence, never the same one twice in a row, one on at most half the cuts, rounded up, the most important cuts first. Every cut plain when the cuts do not match the script's shots. |
 | Where one caption line ends and the next begins | Code | In the reel's page: in the person's browser for the preview, and again when the file is made | Sentence ends, pauses in the voice, and a line-length limit per style | Changes with the caption style. |
 | How big each line is | Code | In the reel's page, both times | Measuring the line in its real font | Never below 55% of the style's size. |
 | Where each shot's captions sit | Code | In the reel's page, both times | The boxes, the safe area, the end card | One position per shot. A face counts most, then the label, then the product. |
@@ -260,12 +301,13 @@ spelling, a size, a position, or whether a reel passes.
 
 **Three places a decision is made.** *The screen*: the person's three choices. *The background*: everything worked out from the clip and the script, which does not depend on the caption style and so is done once per clip and kept. *The reel's page*: line breaks, sizes and positions, which do depend on the style. The page is the same in the preview and when the file is made, so both decide these the same way.
 
-**What follows from that.** Changing the caption style needs no new listening, no new model request and no wait: only the page works again. Changing the allowed transitions needs one short model request. Changing the end card needs neither. Making the clip again starts everything over for the new clip.
+**What follows from that.** Changing the caption style needs no new listening, no new model request and no wait: only the page works again. Changing the allowed transitions needs none either: code decides again from the kept ranking. Changing the end card needs neither. Making the clip again starts everything over for the new clip.
 
 **Where a model's answer can change the reel between two runs:** the first pick of caption style
 and end card (asked once per reel and then kept, so it cannot change between two clips of the
-same reel), the stressed words, the boxes around the product and faces, and the transition for
-each cut. In the test the transition choice came back the same three times in a row; the
+same reel), the stressed words, the boxes around the product and faces, and the ranking of transitions for
+each cut (asked once per clip and kept, so it cannot change between two finishes of the same
+clip). In the test the transition choice came back the same three times in a row; the
 stressed words and the boxes were each run once; the first pick was not tried.
 
 ### How the first pick is made
@@ -303,9 +345,11 @@ the builder's draft, not yet checked by an editor or tried on a real story.
 | The last shot is the payoff (a reaction, an action) or the voice runs to the last second | Card, after the clip | Nothing covers the payoff, and the viewer gets a beat to read where to buy. |
 | A calm, premium story, or one that ends abruptly and needs a clean close | Full page, after the clip | A clean brand page closes it properly. |
 
-**Transitions.** The same reading of tone goes into the request that already picks a transition
+**Transitions.** The same reading of tone goes into the request that already ranks the transitions
 for each cut: a calm story gets dips and plain cuts, an energetic one gets flashes and zooms. No
-separate pick is made, and the allowed set still starts as the four.
+separate pick is made, and the allowed set still starts as the four. That request asks only about
+transitions until the first pick is built; the caption style and the end card are then asked in
+the same request, not a second one (Cyril, 2027-01-01).
 
 **How the request is built from this.** The model is given the reel's premise, its shots with
 their spoken lines and seconds, who is on screen in each shot, and the product. It is asked the
@@ -444,6 +488,21 @@ page comes back to Cyril before anything else is built.
   the brand or the product (Cyril, 2026-12-30: "these need to be decided per reel story so they
   can be set once").
 
+**Decided by Cyril (2027-01-01), for transitions**
+- The model is asked once per clip and ranks the transitions for each cut; its answer is kept.
+  Code picks from the ones allowed. A change to the allowed set asks nothing.
+- Gemini 3.8 Flash ranks them. The cost is part of making the clip, like listening and the look:
+  nothing is charged for it separately.
+- When the clip's cuts do not match the script's shots, every cut stays plain.
+- At most half the cuts, rounded up. When more could take one, the model's order of the cuts by
+  importance says which keep theirs.
+- The transition tiles are built as board 3b draws them, under Caption style.
+- Whip is fixed by enlarging the picture while it slides, checked on a real render, and left out
+  only if the fix fails.
+- The play bar moving in the preview during a Zoom or a Whip is accepted for now.
+- How transitions look on the worker is checked by Cyril on staging after the merge.
+- The voice is heard even when captions are off, when a transition is allowed.
+
 **Shown to Cyril on the board or in the test and not corrected**
 - The four caption styles and None; the four end card choices.
 - One stressed word per caption line; the 55% floor.
@@ -472,7 +531,9 @@ page comes back to Cyril before anything else is built.
   let through with a note. It does not stop the reel.
 - A clip with no voice still gets transitions and an end card.
 - A word that matches nothing in the script is left as heard, and the check then stops the reel.
-- At most half the cuts get a transition; never the same one twice in a row.
+- Never the same transition twice in a row.
+- The line under the clip says what the reel got, and why when every cut is plain. The words are
+  the builder's draft.
 - English only for now.
 - Where to buy: the product's "where to buy" detail, then the site name from its page link, else
   the line is left off. Proposed to Cyril on 2026-12-30 and not objected to.
@@ -499,6 +560,7 @@ page comes back to Cyril before anything else is built.
 - How "text that can't be read against the footage" is measured, and how "the wrong length" is
   measured (a video model rarely returns the exact seconds asked for).
 - What transitions do when the cuts measured in a clip do not match the script's shot count.
+  Answered on 2027-01-01: every cut stays plain (see Transitions).
 - Tests that hold slice 4's clips as they are before anything shared changes.
 - The test's files are a guide only (`C:\tmp\hyperframes-spike`, outside the repo). Nothing is
   copied from them unread; two faults were found and fixed there during the test (a caption
@@ -529,3 +591,18 @@ staging); the board's preview was not opened in a browser (it draws through the 
 which tests pin); a shot with no clear place was reached only in tests; and a close-up where one
 face fills the whole frame is not left off by the rule as built (a line covers too small a share
 of so large a face), so its captions stay low, over the chin.
+
+**Proven since (1 January 2027), transitions (part 5, D739):** the five transitions on a real
+render. The test reel was rendered on a laptop eleven times, with the words the earlier test kept
+and a transition put on every cut by hand, once per kind. Whip: at a quarter bigger a pale band
+showed at the cut, so the picture is now enlarged to 1.42 and no edge or band shows; this is a
+stronger push-in than first decided and waits for Cyril to see it. Flash: with a caption on screen
+at the cut, every word was readable at the peak of the flash in Highlight, Karaoke, Slam and
+Editorial, so the peak was not lowered. In every kind the caption at the cut kept its place and
+its size. A transition on a cut in the first or last fraction of a second of the clip stayed
+inside the clip. Each file came out 0.04 seconds off the length of the clip. The glow of the light
+leak was centred to remove a hard line; that look also waits for Cyril. Not shown by it: no model
+was asked, so the first real ranking of the cuts of a clip happens on staging; the worker draws
+without a graphics card, so how Zoom and Whip look there and how long they take is not known; only
+one script was tried; and the tiles and the preview were not opened inside the app in a browser (a
+stand-in page showed that a tile change redraws at once, and tests pin the rest).
