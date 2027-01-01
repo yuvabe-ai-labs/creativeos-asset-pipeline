@@ -7,9 +7,10 @@ import { previewOf } from "@/lib/reels/finish/preview";
 
 type Ctx = { params: Promise<{ id: string; reelId: string }> };
 
-// GET /api/clients/:id/reels/:reelId/finish/preview → 200 { versionId, clipUrl, words, ranked }
+// GET /api/clients/:id/reels/:reelId/finish/preview → 200 { versionId, clipUrl, words, ranked, look, transitions }
 // What the board's preview draws for the reel's newest ready clip (D734): the caption words as the
-// finished reel shows them, and the clip's ranking of words to stress. Read once per finish of a
+// finished reel shows them, the clip's ranking of words to stress, what was found in it (D738) and
+// its kept cuts and transition ranking (D739), which the page picks from with the tiles that are on. Read once per finish of a
 // clip, never polled: the heard words are large, so they stay out of the board's own read (rule 8).
 // 404 when there is nothing to preview: no ready upright clip, or a clip not listened to yet.
 

@@ -6,13 +6,14 @@
 export const KINDS = ["flash", "leak", "zoom", "whip", "dip"];
 /** At most this many cuts are kept; a cut is plain when a sentence ends less than `sentenceLead` s before it. */
 export const LIMITS = { maxCuts: 40, sentenceLead: 0.25 };
-/** Seconds before (`in`) and after (`out`) a cut. `shift` is in percent of the frame's width. Whip's `scale` covers its slide. */
+/** Seconds before (`in`) and after (`out`) a cut. `shift` is in percent of the frame's width. Whip's `scale` covers its
+ *  slide and its blur's soft edge: at 1.25 the blur showed a pale band at the trailing edge on a local render, at 1.42 none. */
 export const TIMING = {
   flash: { in: 0.1, out: 0.35, peak: 0.9 },
   dip: { in: 0.2, out: 0.3, peak: 1 },
   leak: { in: 0.3, out: 0.5, shift: 40 },
   zoom: { in: 0.25, out: 0.45, scale: 1.18 },
-  whip: { in: 0.2, out: 0.35, shift: 12, scale: 1.25, blur: 60 },
+  whip: { in: 0.2, out: 0.35, shift: 12, scale: 1.42, blur: 60 },
 };
 
 const isObj = (v) => typeof v === "object" && v !== null && !Array.isArray(v);

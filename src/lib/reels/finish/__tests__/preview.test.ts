@@ -26,7 +26,7 @@ describe("what a reel's preview draws", () => {
     expect(await previewOf(reel({ clips: [clip()] }), d)).toEqual({
       versionId: "v1", clipUrl: "https://files/clip.mp4",
       words: [{ text: "Try", start: 0, end: 0.3 }, { text: "DermDoc", start: 0.8, end: 1.1 }, { text: "today", start: 1.2000000000000002, end: 1.5000000000000002 }],
-      ranked: [2, 0], look: null,
+      ranked: [2, 0], look: null, transitions: null,
     });
   });
   it("the look kept on the clip's finish, cleaned, from the same read as the words (D738)", async () => {
@@ -35,6 +35,18 @@ describe("what a reel's preview draws", () => {
     expect((await previewOf(reel({ clips: [clip()] }), d))?.look).toEqual({ cuts: [2.5], frames: [{ t: 0, found: [face] }] });
     expect(d.getHeard).toHaveBeenCalledTimes(1);
     expect(d.getScript).toHaveBeenCalledTimes(1);
+  });
+  it("the transitions kept on the clip's finish, cleaned, from the same read as the words, and nothing else read (D739)", async () => {
+    const kept = { cuts: [2, 4], shots: 3, ranked: [["flash", "spin"], ["dip"]], order: [1, 0] };
+    const d = deps({ getHeard: vi.fn(async () => ({ words: HEARD, stressed: null, look: null, transitions: kept })) });
+    expect((await previewOf(reel({ clips: [clip()] }), d))?.transitions).toEqual({ cuts: [2, 4], shots: 3, ranked: [["flash"], ["dip"]], order: [1, 0] });
+    expect(Object.keys(d)).toEqual(["getHeard", "getScript"]);
+    expect(d.getHeard).toHaveBeenCalledTimes(1);
+    expect(d.getScript).toHaveBeenCalledTimes(1);
+  });
+  it("a clip finished before transitions has none: every cut plain", async () => {
+    expect((await previewOf(reel({ clips: [clip()] }), deps()))?.transitions).toBeNull();
+    expect((await previewOf(reel({ clips: [clip()] }), deps({ getHeard: vi.fn(async () => ({ words: HEARD, stressed: null, look: null, transitions: "x" })) })))?.transitions).toBeNull();
   });
   it("a reel finished before clips were looked at has no look, and the preview asks for none", async () => {
     const d = deps();

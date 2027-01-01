@@ -138,9 +138,17 @@ can still be watched.
   holds for every reel that may get a transition.
 - **A caption stays readable through every transition, and is never moved, resized or hidden by
   one** (Cyril, 2027-01-01). Captions are drawn over the transition. A white flash under a white
-  caption is the case to check, in each of the four styles.
+  caption is the case to check, in each of the four styles. Checked on a local render
+  (2027-01-01): at the flash's peak (0.9 white) every word was readable in Highlight, Karaoke,
+  Slam and Editorial, so the peak stays 0.9.
+- The light leak is a warm glow that slides across the frame. On the local render the glow as
+  first drawn was still lit at its own left edge, which showed as a hard line as it slid; it is
+  now centred, and clear before both edges.
 - Whip slides the picture sideways. The picture is enlarged while it slides, so no blank edge
-  shows. If that does not hold on a real render, Whip is left out until it does.
+  shows. If that does not hold on a real render, Whip is left out until it does. Checked on a
+  local render (2027-01-01): a quarter bigger covered the slide, but the sideways blur still faded
+  the picture's trailing edge into a pale band at the cut. At 1.42 times (the slide still 12% of
+  the width) no edge shows in any frame, so Whip stays.
 - In the preview the clip's own play bar moves with the picture during a Zoom or a Whip. Accepted
   for now (Cyril, 2027-01-01); the finished reel has no play bar.
 - If the model cannot be asked, every cut is plain, the reel is still finished, and it is asked

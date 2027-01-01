@@ -28,8 +28,7 @@ describe("the finish page for one clip", () => {
     const template = readFileSync(path.join(process.cwd(), "public/reel-finish/index.template.html"), "utf8");
     const handed = Object.keys(renderVars([], "slam", [], null));
     expect(handed).toEqual(["words", "style", "stressed", "look", "transitions"]);
-    // "transitions" is declared by the page in the next task of part 5 (the page template is not changed here).
-    for (const id of handed.filter((h) => h !== "transitions")) expect(template).toContain(`{"id":"${id}","type":"string"`);
+    for (const id of handed) expect(template).toContain(`{"id":"${id}","type":"string"`);
     // With no look handed, the page's own default is "not looked at".
     expect(template).toContain(`{"id":"look","type":"string","label":"Where the product, its label and faces are, as JSON","default":"null"}`);
   });

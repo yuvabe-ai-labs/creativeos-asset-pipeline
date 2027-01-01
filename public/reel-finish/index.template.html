@@ -5,8 +5,10 @@
 
   This is a template. Before a render, every __SECONDS__ is replaced with the clip's length
   (src/lib/reels/finish/page.ts): HyperFrames reads durations from the markup, before any script runs.
-  The same page is the board's preview: opened with ?preview=1 inside the app, it is told what to
-  draw by the page that frames it (preview.mjs), and draws it with the same code.
+  Between the clip and the captions, three layers play the transitions over the clip's cuts (D739);
+  the captions are drawn over all of them. The same page is the board's preview: opened with
+  ?preview=1 inside the app, it is told what to draw by the page that frames it (preview.mjs), and
+  draws it with the same code.
   Beside it at render time: assets/reel.mp4 (the clip), assets/fonts/Gilroy-SemiBold.ttf and
   assets/fonts/ClashDisplaySemibold.woff2.
 -->
@@ -17,7 +19,8 @@
     {"id":"words","type":"string","label":"The caption words and their times, as JSON: [{text,start,end}]","default":"[]"},
     {"id":"style","type":"string","label":"Caption style: highlight | karaoke | slam | editorial","default":"highlight"},
     {"id":"stressed","type":"string","label":"The indexes of the stressed words, as JSON: [2,7]","default":"[]"},
-    {"id":"look","type":"string","label":"Where the product, its label and faces are, as JSON","default":"null"}
+    {"id":"look","type":"string","label":"Where the product, its label and faces are, as JSON","default":"null"},
+    {"id":"transitions","type":"string","label":"The clip's cuts and the transition on each, as JSON: {cuts,perCut}","default":"null"}
   ]'
 >
   <head>
@@ -32,7 +35,15 @@
       html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
       #root { position: relative; width: 100%; height: 100%; font-family: "Gilroy", sans-serif; background: transparent; }
       .clip { position: absolute; inset: 0; }
-      #footage { width: 100%; height: 100%; object-fit: cover; }
+      #footage { width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; }
+
+      /* The transitions (D739), played over a cut already in the clip, under the captions: a white
+         flash, a dip to dark and a warm light leak. Zoom and whip move the footage itself (page.mjs). */
+      .fx { opacity: 0; pointer-events: none; }
+      #fx-flash { background: #fff; }
+      #fx-dip { background: #0b0f19; }
+      /* The leak's glow is clear before the layer's left and right edges, so no edge shows as it slides across. */
+      #fx-leak { background: radial-gradient(60% 55% at 50% 40%, rgba(255, 202, 45, 0.95), rgba(255, 120, 60, 0.6) 45%, transparent 75%); mix-blend-mode: screen; }
 
       /* Captions stay inside the safe area: 60px from each side, their bottom edge 420px from the bottom.
          That is a line's home. page.mjs moves a shot's lines up or down from it (a line's own bottom),
@@ -91,7 +102,12 @@
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="__SECONDS__" data-width="1080" data-height="1920">
       <video id="footage" class="clip" src="assets/reel.mp4" playsinline data-has-audio="true" data-start="0" data-duration="__SECONDS__" data-track-index="0"></video>
-      <div id="caps-layer" class="clip" data-start="0" data-duration="__SECONDS__" data-track-index="1"><div id="caps"></div></div>
+      <div id="fx-flash" class="clip fx" data-start="0" data-duration="__SECONDS__" data-track-index="1"></div>
+      <div id="fx-dip" class="clip fx" data-start="0" data-duration="__SECONDS__" data-track-index="2"></div>
+      <div id="fx-leak" class="clip fx" data-start="0" data-duration="__SECONDS__" data-track-index="3"></div>
+      <!-- Whip's sideways blur, on the footage while it slides. -->
+      <svg width="0" height="0" style="position: absolute"><filter id="hblur" x="-20%" width="140%"><feGaussianBlur id="hblur-n" stdDeviation="0 0" /></filter></svg>
+      <div id="caps-layer" class="clip" data-start="0" data-duration="__SECONDS__" data-track-index="4"><div id="caps"></div></div>
     </div>
     <script type="module" src="page.mjs"></script>
   </body>
