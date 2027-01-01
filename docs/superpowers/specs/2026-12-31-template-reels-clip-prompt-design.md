@@ -75,9 +75,9 @@ After the first version was used on staging, Cyril asked for the prompt to be mu
 and for the clip's card to be tidied. Drawn first on the template-reels canvas, boards 3b and 3c.
 
 - **The prompt opens in a wide drawer from the right**, not a small dialog. The prompt gets most of
-  the room in large type: its opening lines, then one block for each shot under its time, with each
-  labelled part on its own row. The words are exactly the ones sent. A prompt that cannot be split
-  this way reads as plain paragraphs. Copy gives the prompt exactly as sent.
+  the room in large type, word for word as sent, one paragraph for each of its lines. Nothing is
+  relabelled or rearranged. A toggle, "Plain" or "By shot", switches to the same words set out
+  shot by shot, each labelled part on its own row. It opens plain. Copy always gives the text as sent.
 - **The clip as it was made, and the pictures sent, stay beside the prompt** while it is read.
 - **On the clip's card, versions are small toggles beside the title.** The stepper is gone.
 - **Three dots on the card hold** Prompt, the way between the finished reel and the clip as it was
