@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ReelFinishRow } from "@/lib/db/types";
+import { buildLines } from "../../../../../public/reel-finish/captions.mjs";
+import { lineRect, placeLines } from "../../../../../public/reel-finish/place.mjs";
+import { STYLE_RULES } from "../../../../../public/reel-finish/styles.mjs";
+import { PLACE_NOT_LOOKED, noteNoPlace, placeResult } from "../../constants";
+import type { ClipLook } from "../../schema";
 import { FinalFinishFailure } from "../errors";
 import { runReelFinish, type FinishDeps, type FinishPayload } from "../run";
 
@@ -32,12 +37,17 @@ function deps(over: Partial<FinishDeps> = {}): FinishDeps {
     getProductName: vi.fn(async () => "Calm Night Cream"),
     rank: vi.fn(async () => []),
     saveStressed: vi.fn(async () => {}),
+    look: vi.fn(async () => EMPTY_LOOK),
+    saveLook: vi.fn(async () => {}),
     ...over,
   };
 }
 const PLAIN = { notes: [], faults: [] };
 const HIGHLIGHT = { captionStyle: "highlight" as const };
 const NONE_CHOSEN = { key: "stress", result: "None chosen" };
+/** A clip looked at, with nothing found in it. */
+const EMPTY_LOOK: ClipLook = { cuts: [], frames: [] };
+const NOTHING = { key: "place", result: "Nothing in the way" };
 const said = (text: string) => text.split(" ").map((t, i) => ({ text: t, start: i * 0.4, end: i * 0.4 + 0.3 }));
 const order = (fn: unknown) => (fn as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0];
 
@@ -48,7 +58,7 @@ describe("finishing a reel's clip", () => {
     expect(d.listen).toHaveBeenCalledWith("https://files/clip.mp4");
     expect(d.buildPage).toHaveBeenCalledWith("/tmp/finish", expect.objectContaining({ seconds: 20.04, words }));
     expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN, HIGHLIGHT);
-    expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, NONE_CHOSEN, { key: "render", result: "Done" }]);
+    expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, NONE_CHOSEN, NOTHING, { key: "render", result: "Done" }]);
   });
   it("says what it is doing now, one step at a time", async () => {
     const d = deps();
@@ -57,8 +67,9 @@ describe("finishing a reel's clip", () => {
       [{ key: "listen", result: null }],
       [{ key: "listen", result: "48 words heard" }, { key: "check", result: null }],
       [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, { key: "stress", result: null }],
-      [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, NONE_CHOSEN, { key: "render", result: null }],
-      [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, NONE_CHOSEN, { key: "render", result: "Done" }],
+      [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, NONE_CHOSEN, { key: "place", result: null }],
+      [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, NONE_CHOSEN, NOTHING, { key: "render", result: null }],
+      [{ key: "listen", result: "48 words heard" }, { key: "check", result: "No script kept with this clip" }, NONE_CHOSEN, NOTHING, { key: "render", result: "Done" }],
     ]);
   });
   it("does not listen twice: words already on the row are used", async () => {
@@ -76,7 +87,7 @@ describe("finishing a reel's clip", () => {
   it("one word is said as one word", async () => {
     const d = deps({ listen: vi.fn(async () => words.slice(0, 1)) });
     await runReelFinish(payload, d);
-    expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "1 word heard" }, { key: "check", result: "No script kept with this clip" }, NONE_CHOSEN, { key: "render", result: "Done" }]);
+    expect(d.setSteps).toHaveBeenLastCalledWith("v1", "t1", [{ key: "listen", result: "1 word heard" }, { key: "check", result: "No script kept with this clip" }, NONE_CHOSEN, NOTHING, { key: "render", result: "Done" }]);
   });
   it("a clip with no voice is done with no file and no render", async () => {
     const d = deps({ listen: vi.fn(async () => []) });
@@ -163,6 +174,7 @@ describe("finishing a reel's clip", () => {
         { key: "listen", result: "5 words heard" },
         { key: "check", result: 'Found "um" and "honestly", not in the script. Removing them.' },
         NONE_CHOSEN,
+        NOTHING,
         { key: "render", result: "Done" },
       ]);
     });
@@ -260,11 +272,11 @@ describe("finishing a reel's clip", () => {
       expect(await runReelFinish(payload, d)).toBe("done");
       expect(built(d).stressed).toEqual([7]);
     });
-    it("the lines run in order: listen, check, stress, render", async () => {
+    it("the lines run in order: listen, check, stress, place, render", async () => {
       const d = styled("highlight", { getFinish: vi.fn(async () => row()), listen: vi.fn(async () => TEN), rank: vi.fn(async () => [7]) });
       await runReelFinish(payload, d);
       const last = (d.setSteps as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[2] as Array<{ key: string; result: string }>;
-      expect(last.map((s) => s.key)).toEqual(["listen", "check", "stress", "render"]);
+      expect(last.map((s) => s.key)).toEqual(["listen", "check", "stress", "place", "render"]);
       expect(last[2].result).toBe("1 chosen");
     });
     it("a clip left with fewer than five words still gets at most one stressed word", async () => {
@@ -284,6 +296,107 @@ describe("finishing a reel's clip", () => {
       expect(await runReelFinish(payload, d)).toBe("no-voice");
       expect(d.rank).not.toHaveBeenCalled();
       expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, { captionStyle: "karaoke" });
+    });
+  });
+
+  describe("keeping captions off faces and the product (D738)", () => {
+    const TEN = said("my night routine always ends with this kojic cream tonight");
+    /** A face right where a low caption sits, in every frame of the first four seconds. */
+    const LOW_FACE = { kind: "face" as const, x: 300, y: 1300, w: 480, h: 300 };
+    const FACE_LOOK: ClipLook = { cuts: [], frames: Array.from({ length: 8 }, (_, i) => ({ t: i / 2, found: [LOW_FACE] })) };
+    /** Three faces stacked the height of the whole band: wherever a line goes, it covers a tenth of one. */
+    const WALL = [220, 650, 1080].map((y) => ({ kind: "face" as const, x: 240, y, w: 600, h: 430 }));
+    const WALL_LOOK: ClipLook = { cuts: [], frames: Array.from({ length: 8 }, (_, i) => ({ t: i / 2, found: WALL })) };
+    const placing = (over: Partial<FinishDeps> = {}, rowOver: Partial<ReelFinishRow> = {}) => deps({ getFinish: vi.fn(async () => row({ words: TEN, ...rowOver })), ...over });
+    const steps = (d: FinishDeps) => (d.setSteps as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[2] as Array<{ key: string; result: string | null }>);
+    const builtWith = (d: FinishDeps) => (d.buildPage as ReturnType<typeof vi.fn>).mock.calls[0][1] as { look: ClipLook | null };
+    /** What the page will do with this look, worked out with the page's own functions. */
+    const placedFor = (look: ClipLook, style: "highlight" | "karaoke" = "highlight") => {
+      const lines = buildLines(TEN, good.seconds, STYLE_RULES[style]);
+      return placeLines({ lines, rects: lines.map((l) => lineRect(l, TEN, STYLE_RULES[style], [])), look, clipSeconds: good.seconds });
+    };
+
+    it("looks at the clip once the words to stress are chosen, and says how many shots were moved", async () => {
+      const d = placing({ look: vi.fn(async () => FACE_LOOK) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.look).toHaveBeenCalledTimes(1);
+      expect(d.look).toHaveBeenCalledWith({ clipFile: expect.stringMatching(/clip\.mp4$/), dir: "/tmp/finish", product: "Calm Night Cream", recordFor: { orgId: "o1", clientId: "c1" } });
+      const placed = placedFor(FACE_LOOK);
+      expect(placed).toMatchObject({ shots: 1, moved: 1, off: 0 });
+      expect(steps(d).at(-1)?.[3]).toEqual({ key: "place", result: placeResult(placed.moved, placed.shots, placed.off) });
+      expect(steps(d).at(-1)?.[3].result).toBe("Moved in 1 of 1 shot");
+      // While it looks, the line says what it is doing.
+      expect(steps(d)).toContainEqual([expect.anything(), expect.anything(), expect.anything(), { key: "place", result: null }]);
+    });
+    it("counts on the lines of the reel's own style", async () => {
+      const d = placing({ look: vi.fn(async () => FACE_LOOK), getSettings: vi.fn(async () => ({ captionStyle: "karaoke" as const })) });
+      await runReelFinish(payload, d);
+      const placed = placedFor(FACE_LOOK, "karaoke");
+      expect(steps(d).at(-1)?.[3]).toEqual({ key: "place", result: placeResult(placed.moved, placed.shots, placed.off) });
+    });
+    it("keeps a fresh look before the page is built, and hands it to the page", async () => {
+      const d = placing({ look: vi.fn(async () => FACE_LOOK) });
+      await runReelFinish(payload, d);
+      expect(d.saveLook).toHaveBeenCalledWith("v1", "t1", FACE_LOOK);
+      expect(order(d.saveLook)).toBeLessThan(order(d.buildPage));
+      expect(builtWith(d).look).toEqual(FACE_LOOK);
+    });
+    it("looks before the page is built: building the page moves the clip's file", async () => {
+      const d = placing();
+      await runReelFinish(payload, d);
+      expect(order(d.look)).toBeLessThan(order(d.buildPage));
+    });
+    it("a look kept on the row is used, and the clip is not looked at again (a second attempt, Finish again, Try again)", async () => {
+      const d = placing({}, { look: FACE_LOOK });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.look).not.toHaveBeenCalled();
+      expect(d.saveLook).not.toHaveBeenCalled();
+      expect(builtWith(d).look).toEqual(FACE_LOOK);
+      expect(steps(d).at(-1)?.[3].result).toBe("Moved in 1 of 1 shot");
+    });
+    it("a kept look of nothing found is still a look: not asked again", async () => {
+      const d = placing({}, { look: { cuts: [], frames: [] } });
+      await runReelFinish(payload, d);
+      expect(d.look).not.toHaveBeenCalled();
+      expect(steps(d).at(-1)?.[3]).toEqual(NOTHING);
+    });
+    it("a kept look is cleaned before it is used", async () => {
+      const dirty = { cuts: ["x"], frames: [{ t: 0, found: [LOW_FACE, { kind: "hand", x: 0, y: 0, w: 9, h: 9 }] }] };
+      const d = placing({}, { look: dirty });
+      await runReelFinish(payload, d);
+      expect(builtWith(d).look).toEqual({ cuts: [], frames: [{ t: 0, found: [LOW_FACE] }] });
+    });
+    it("a look that fails never fails the finish: captions stay at home, the line says so, nothing is kept", async () => {
+      const d = placing({ look: vi.fn(async () => { throw new Error("503"); }) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(builtWith(d).look).toBeNull();
+      expect(steps(d).at(-1)?.[3]).toEqual({ key: "place", result: PLACE_NOT_LOOKED });
+      expect(d.saveLook).not.toHaveBeenCalled();
+      expect(d.log).toHaveBeenCalledWith(expect.stringContaining("look"), expect.objectContaining({ error: "503" }));
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN, HIGHLIGHT);
+    });
+    it("a look that cannot be kept does not fail the finish either: it is still applied", async () => {
+      const d = placing({ look: vi.fn(async () => FACE_LOOK), saveLook: vi.fn(async () => { throw new Error("database down"); }) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(builtWith(d).look).toEqual(FACE_LOOK);
+      expect(d.log).toHaveBeenCalledWith(expect.stringContaining("look"), expect.objectContaining({ error: "database down" }));
+    });
+    it("a shot with no clear place is finished without its captions, and a line under the reel says so", async () => {
+      const d = placing({ look: vi.fn(async () => WALL_LOOK) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(placedFor(WALL_LOOK)).toMatchObject({ shots: 1, moved: 0, off: 1 });
+      expect(steps(d).at(-1)?.[3].result).toBe("Left off in 1 of 1 shot");
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", { notes: [{ key: "no-place", text: noteNoPlace(1) }], faults: [] }, HIGHLIGHT);
+    });
+    it("the clip is never looked at when nothing will be laid over it: captions off, no voice, every word left out", async () => {
+      const off = deps({ getSettings: vi.fn(async () => ({ captionStyle: "none" as const })) });
+      const silent = deps({ listen: vi.fn(async () => []) });
+      const allOut = deps({ getFinish: vi.fn(async () => row({ words: said("um honestly") })), getScript: vi.fn(async () => ["Try DermDoc today"]) });
+      for (const d of [off, silent, allOut]) {
+        await runReelFinish(payload, d);
+        expect(d.look).not.toHaveBeenCalled();
+        expect(d.saveLook).not.toHaveBeenCalled();
+      }
     });
   });
 });

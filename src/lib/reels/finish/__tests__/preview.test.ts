@@ -37,6 +37,7 @@ describe("what a reel's preview draws", () => {
       tmpDir: async () => "/tmp/f", download: async () => {}, measure: async () => ({ width: 1080, height: 1920, seconds: 20, hasAudio: true }),
       buildPage, render: async () => ({ ok: true, seconds: 1, tail: "" }), upload: async () => "https://files/f.mp4", cleanUp: async () => {}, log: () => {},
       getSettings: async () => ({ captionStyle: "highlight" }), getProductName: async () => "Cream", rank: async () => [], saveStressed: async () => {},
+      look: async () => ({ cuts: [], frames: [] }), saveLook: async () => {},
     };
     await runReelFinish({ reelId: "r1", clientId: "c1", versionId: "v1", clipUrl: "https://files/clip.mp4", token: "t1" }, run);
     const drawn = (buildPage.mock.calls[0] as unknown as [string, { words: unknown }])[1].words;

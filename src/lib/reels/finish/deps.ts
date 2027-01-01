@@ -2,12 +2,13 @@ import "server-only";
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { completeFinish, getClipScript, getFinishForRun, saveFinishStressed, saveFinishWords, setFinishSteps } from "@/lib/db/reel-finishes";
+import { completeFinish, getClipScript, getFinishForRun, saveFinishLook, saveFinishStressed, saveFinishWords, setFinishSteps } from "@/lib/db/reel-finishes";
 import { getReelFinishInfo } from "@/lib/db/reels";
 import { uploadReelFinish } from "@/lib/storage";
 import { transcribeUrl } from "@/lib/transcribe/elevenlabs";
 import { FinalFinishFailure } from "./errors";
 import { listenToClip } from "./listen";
+import { findLook } from "./look";
 import { pageHtml, renderVars } from "./page";
 import { measure, renderPage } from "./render";
 import type { FinishDeps, FinishPayload } from "./run";
@@ -30,6 +31,8 @@ export function finishDeps(payload: FinishPayload, log: FinishDeps["log"]): Fini
     getProductName: async (reelId) => (await reelInfo(reelId)).productName,
     rank: rankStressed,
     saveStressed: saveFinishStressed,
+    look: findLook,
+    saveLook: saveFinishLook,
     getFinish: getFinishForRun,
     saveWords: saveFinishWords,
     setSteps: setFinishSteps,
@@ -48,13 +51,13 @@ export function finishDeps(payload: FinishPayload, log: FinishDeps["log"]): Fini
       await writeFile(toFile, Buffer.from(await res.arrayBuffer()));
     },
     measure,
-    buildPage: async (dir, { clipFile, seconds, words, style, stressed }) => {
+    buildPage: async (dir, { clipFile, seconds, words, style, stressed, look }) => {
       await cp(path.join(process.cwd(), PAGE_DIR), dir, { recursive: true });
       await mkdir(path.join(dir, "assets", "fonts"), { recursive: true });
       await Promise.all(FONT_FILES.map((file) => cp(path.join(process.cwd(), file), path.join(dir, "assets", "fonts", path.basename(file)))));
       await rename(clipFile, path.join(dir, "assets", "reel.mp4"));
       await writeFile(path.join(dir, "index.html"), pageHtml(await readFile(path.join(dir, "index.template.html"), "utf8"), seconds));
-      await writeFile(path.join(dir, "vars.json"), JSON.stringify(renderVars(words, style, stressed)));
+      await writeFile(path.join(dir, "vars.json"), JSON.stringify(renderVars(words, style, stressed, look)));
     },
     render: renderPage,
     upload: async (file) =>
