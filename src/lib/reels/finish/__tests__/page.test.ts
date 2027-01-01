@@ -20,6 +20,10 @@ describe("the finish page for one clip", () => {
   });
   it("the page declares every variable it is handed", () => {
     const template = readFileSync(path.join(process.cwd(), "public/reel-finish/index.template.html"), "utf8");
-    for (const id of ["words", "style", "stressed"]) expect(template).toContain(`{"id":"${id}","type":"string"`);
+    const handed = Object.keys(renderVars([], "slam", [], null));
+    expect(handed).toEqual(["words", "style", "stressed", "look"]);
+    for (const id of handed) expect(template).toContain(`{"id":"${id}","type":"string"`);
+    // With no look handed, the page's own default is "not looked at".
+    expect(template).toContain(`{"id":"look","type":"string","label":"Where the product, its label and faces are, as JSON","default":"null"}`);
   });
 });

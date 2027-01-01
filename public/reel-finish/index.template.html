@@ -16,7 +16,8 @@
   data-composition-variables='[
     {"id":"words","type":"string","label":"The caption words and their times, as JSON: [{text,start,end}]","default":"[]"},
     {"id":"style","type":"string","label":"Caption style: highlight | karaoke | slam | editorial","default":"highlight"},
-    {"id":"stressed","type":"string","label":"The indexes of the stressed words, as JSON: [2,7]","default":"[]"}
+    {"id":"stressed","type":"string","label":"The indexes of the stressed words, as JSON: [2,7]","default":"[]"},
+    {"id":"look","type":"string","label":"Where the product, its label and faces are, as JSON","default":"null"}
   ]'
 >
   <head>
@@ -33,7 +34,9 @@
       .clip { position: absolute; inset: 0; }
       #footage { width: 100%; height: 100%; object-fit: cover; }
 
-      /* Captions stay inside the safe area: 60px from each side, their bottom edge 420px from the bottom. */
+      /* Captions stay inside the safe area: 60px from each side, their bottom edge 420px from the bottom.
+         That is a line's home. page.mjs moves a shot's lines up or down from it (a line's own bottom),
+         off faces and the product's label (place.mjs). */
       #caps { position: absolute; left: 60px; right: 60px; bottom: 420px; height: 420px; }
       .line {
         position: absolute; left: 0; right: 0; bottom: 0;

@@ -1,16 +1,18 @@
-import type { HeardWord, Reel } from "../schema";
-import { readHeardWords, readStressed } from "./rows";
+import type { ClipLook, HeardWord, Reel } from "../schema";
+import { readHeardWords, readLook, readStressed } from "./rows";
 import { captionWords } from "./words";
 
 // What the board's preview of a reel draws (D734): the reel's newest ready clip, the caption words
 // as the finish run would draw them (captionWords, the run's own function), and the clip's kept
 // ranking of words to stress. The page picks the stressed words itself from the ranking and the
-// lines of the style on screen, with the function the worker uses.
+// lines of the style on screen, with the function the worker uses. It places them, too, from what
+// was found in the clip when it was finished (D738): `look` is null for a clip not looked at, and
+// the preview never asks for a look.
 
-export type FinishPreviewData = { versionId: string; clipUrl: string; words: HeardWord[]; ranked: number[] };
+export type FinishPreviewData = { versionId: string; clipUrl: string; words: HeardWord[]; ranked: number[]; look: ClipLook | null };
 export type PreviewDeps = {
-  /** The heard words and the ranking kept on a clip's finish; null when it has no finish. */
-  getHeard: (versionId: string) => Promise<{ words: unknown; stressed: unknown } | null>;
+  /** The heard words, the ranking and what was found in the clip, kept on its finish; null when it has no finish. */
+  getHeard: (versionId: string) => Promise<{ words: unknown; stressed: unknown; look: unknown } | null>;
   getScript: (versionId: string) => Promise<string[]>;
 };
 
@@ -24,5 +26,5 @@ export async function previewOf(reel: Pick<Reel, "clips">, deps: PreviewDeps): P
   if (heard === null) return null;
   const { shown } = captionWords(heard, script, newest.seconds);
   const ranked = [...new Set((readStressed(kept?.stressed) ?? []).filter((i) => i < shown.length))];
-  return { versionId: newest.id, clipUrl: newest.videoUrl, words: shown, ranked };
+  return { versionId: newest.id, clipUrl: newest.videoUrl, words: shown, ranked, look: readLook(kept?.look) };
 }

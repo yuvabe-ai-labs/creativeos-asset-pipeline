@@ -14,7 +14,7 @@ const clip = (over: Partial<ReelClip> = {}): ReelClip => ({
   version: 1, createdAt: "2026-12-31T09:00:00Z", finish: null, sent: null, resolution: null, ...over,
 });
 const deps = (over: Partial<PreviewDeps> = {}): PreviewDeps => ({
-  getHeard: vi.fn(async () => ({ words: HEARD, stressed: [2, 0] })),
+  getHeard: vi.fn(async () => ({ words: HEARD, stressed: [2, 0], look: null })),
   getScript: vi.fn(async () => SCRIPT),
   ...over,
 });
@@ -25,8 +25,23 @@ describe("what a reel's preview draws", () => {
     expect(await previewOf(reel({ clips: [clip()] }), d)).toEqual({
       versionId: "v1", clipUrl: "https://files/clip.mp4",
       words: [{ text: "Try", start: 0, end: 0.3 }, { text: "DermDoc", start: 0.8, end: 1.1 }, { text: "today", start: 1.2000000000000002, end: 1.5000000000000002 }],
-      ranked: [2, 0],
+      ranked: [2, 0], look: null,
     });
+  });
+  it("the look kept on the clip's finish, cleaned, from the same read as the words (D738)", async () => {
+    const face = { kind: "face", x: 300, y: 1300, w: 480, h: 300 };
+    const d = deps({ getHeard: vi.fn(async () => ({ words: HEARD, stressed: null, look: { cuts: [2.5], frames: [{ t: 0, found: [face, { kind: "hand", x: 0, y: 0, w: 9, h: 9 }] }] } })) });
+    expect((await previewOf(reel({ clips: [clip()] }), d))?.look).toEqual({ cuts: [2.5], frames: [{ t: 0, found: [face] }] });
+    expect(d.getHeard).toHaveBeenCalledTimes(1);
+    expect(d.getScript).toHaveBeenCalledTimes(1);
+  });
+  it("a reel finished before clips were looked at has no look, and the preview asks for none", async () => {
+    const d = deps();
+    expect((await previewOf(reel({ clips: [clip()] }), d))?.look).toBeNull();
+    // Its two reads, and nothing else: a preview never looks at a clip.
+    expect(Object.keys(d)).toEqual(["getHeard", "getScript"]);
+    expect(d.getHeard).toHaveBeenCalledTimes(1);
+    expect(d.getScript).toHaveBeenCalledTimes(1);
   });
   it("draws exactly the words the finish run lays over the clip, for the same heard words and script", async () => {
     const buildPage = vi.fn(async () => {});
@@ -46,23 +61,23 @@ describe("what a reel's preview draws", () => {
   it("its two reads go out together (rule 5)", async () => {
     const order: string[] = [];
     const slow = (name: string, value: unknown) => vi.fn(async () => { order.push(`${name}:start`); await Promise.resolve(); order.push(`${name}:end`); return value; });
-    await previewOf(reel({ clips: [clip()] }), { getHeard: slow("heard", { words: HEARD, stressed: null }) as never, getScript: slow("script", SCRIPT) as never });
+    await previewOf(reel({ clips: [clip()] }), { getHeard: slow("heard", { words: HEARD, stressed: null, look: null }) as never, getScript: slow("script", SCRIPT) as never });
     expect(order.slice(0, 2)).toEqual(["heard:start", "script:start"]);
   });
   it("a clip whose words were all left out has no words, and is still a preview", async () => {
-    const out = await previewOf(reel({ clips: [clip()] }), deps({ getHeard: vi.fn(async () => ({ words: said("um honestly"), stressed: null })) }));
+    const out = await previewOf(reel({ clips: [clip()] }), deps({ getHeard: vi.fn(async () => ({ words: said("um honestly"), stressed: null, look: null })) }));
     expect(out).toMatchObject({ versionId: "v1", words: [], ranked: [] });
   });
   it("a clip not ranked yet has an empty ranking; a ranking never names a word that is not drawn", async () => {
-    expect((await previewOf(reel({ clips: [clip()] }), deps({ getHeard: vi.fn(async () => ({ words: HEARD, stressed: null })) })))?.ranked).toEqual([]);
-    expect((await previewOf(reel({ clips: [clip()] }), deps({ getHeard: vi.fn(async () => ({ words: HEARD, stressed: [9, 1, "x", 1] })) })))?.ranked).toEqual([1]);
+    expect((await previewOf(reel({ clips: [clip()] }), deps({ getHeard: vi.fn(async () => ({ words: HEARD, stressed: null, look: null })) })))?.ranked).toEqual([]);
+    expect((await previewOf(reel({ clips: [clip()] }), deps({ getHeard: vi.fn(async () => ({ words: HEARD, stressed: [9, 1, "x", 1], look: null })) })))?.ranked).toEqual([1]);
   });
   it("a clip never listened to has no preview", async () => {
-    expect(await previewOf(reel({ clips: [clip()] }), deps({ getHeard: vi.fn(async () => ({ words: null, stressed: null })) }))).toBeNull();
+    expect(await previewOf(reel({ clips: [clip()] }), deps({ getHeard: vi.fn(async () => ({ words: null, stressed: null, look: null })) }))).toBeNull();
     expect(await previewOf(reel({ clips: [clip()] }), deps({ getHeard: vi.fn(async () => null) }))).toBeNull();
   });
   it("a clip with no voice has a preview with no words", async () => {
-    expect(await previewOf(reel({ clips: [clip()] }), deps({ getHeard: vi.fn(async () => ({ words: [], stressed: null })) }))).toMatchObject({ words: [], ranked: [] });
+    expect(await previewOf(reel({ clips: [clip()] }), deps({ getHeard: vi.fn(async () => ({ words: [], stressed: null, look: null })) }))).toMatchObject({ words: [], ranked: [] });
   });
   it("a wide clip has no preview, and nothing is read", async () => {
     const d = deps();

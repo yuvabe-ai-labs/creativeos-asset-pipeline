@@ -10,7 +10,7 @@ const message = { type: "reel-finish", clipUrl: "https://files/clip.mp4", words:
 
 describe("what the preview accepts from the page that frames it", () => {
   it("takes a message from its own origin", () => {
-    expect(previewInputs(message, OWN, OWN)).toEqual({ clipUrl: "https://files/clip.mp4", words: [{ text: "Hi", start: 0, end: 0.3 }], ranked: [0], style: "slam" });
+    expect(previewInputs(message, OWN, OWN)).toEqual({ clipUrl: "https://files/clip.mp4", words: [{ text: "Hi", start: 0, end: 0.3 }], ranked: [0], style: "slam", look: null });
   });
   it("ignores a message from another origin", () => expect(previewInputs(message, "https://evil.example", OWN)).toBeNull());
   it("ignores a message that is not for it", () => {
@@ -21,7 +21,19 @@ describe("what the preview accepts from the page that frames it", () => {
   it("ignores a message with no clip", () => expect(previewInputs({ ...message, clipUrl: "" }, OWN, OWN)).toBeNull());
   it("reads the rest loosely: words of the wrong shape are dropped, a missing ranking is none", () => {
     expect(previewInputs({ type: "reel-finish", clipUrl: "https://files/clip.mp4", words: [{ text: "Hi", start: 0, end: 0.3 }, { text: 3 }, null], style: "none" }, OWN, OWN))
-      .toEqual({ clipUrl: "https://files/clip.mp4", words: [{ text: "Hi", start: 0, end: 0.3 }], ranked: [], style: "none" });
+      .toEqual({ clipUrl: "https://files/clip.mp4", words: [{ text: "Hi", start: 0, end: 0.3 }], ranked: [], style: "none", look: null });
+  });
+  it("takes what was found in the clip, cleaned: a box it cannot use never reaches the drawing (D738)", () => {
+    const face = { kind: "face", x: 300, y: 1300, w: 480, h: 300 };
+    const look = { cuts: [2.5, "x"], frames: [{ t: 0, found: [face, { kind: "hand", x: 0, y: 0, w: 9, h: 9 }, { kind: "face", x: 0, y: 0, w: 0, h: 9 }] }] };
+    expect(previewInputs({ ...message, look }, OWN, OWN)?.look).toEqual({ cuts: [2.5], frames: [{ t: 0, found: [face] }] });
+    // Looked at, nothing found: still a look.
+    expect(previewInputs({ ...message, look: {} }, OWN, OWN)?.look).toEqual({ cuts: [], frames: [] });
+  });
+  it("a message with no look, for a reel finished before clips were looked at, has none: captions at home", () => {
+    expect(previewInputs(message, OWN, OWN)?.look).toBeNull();
+    expect(previewInputs({ ...message, look: null }, OWN, OWN)?.look).toBeNull();
+    expect(previewInputs({ ...message, look: "x" }, OWN, OWN)?.look).toBeNull();
   });
 });
 
@@ -32,6 +44,14 @@ describe("the page, set up to be its own preview", () => {
   it("each face has a second source the app serves, for when the worker's font files are not beside it", () => {
     expect(template).toMatch(/font-family: "Gilroy"; src: url\("assets\/fonts\/Gilroy-SemiBold\.ttf"\) format\("truetype"\), url\("\/reel-finish\/font"\) format\("truetype"\)/);
     expect(template).toMatch(/font-family: "Clash Display"; src: url\("assets\/fonts\/ClashDisplaySemibold\.woff2"\) format\("woff2"\), url\("\/reel-finish\/font\?family=clash"\) format\("woff2"\)/);
+  });
+  it("places the captions with the worker's own functions, and measures nothing drawn to do it (D738)", () => {
+    expect(page).toContain('import { cleanLook, lineRect, placeLines } from "./place.mjs"');
+    expect(page.match(/placeLines\(/g)).toHaveLength(1);
+    expect(page.match(/lineRect\(/g)).toHaveLength(1);
+    // The preview hands its look to the same draw().
+    const preview = readFileSync(path.join(root, "public/reel-finish/preview.mjs"), "utf8");
+    expect(preview).toContain("look: inputs.look");
   });
   it("draws through one code path: the preview only supplies inputs to the same draw()", () => {
     expect(page).toContain('import { startPreview } from "./preview.mjs"');
