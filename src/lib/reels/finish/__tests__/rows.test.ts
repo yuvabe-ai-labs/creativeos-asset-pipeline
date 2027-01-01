@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReelFinishRow } from "@/lib/db/types";
 import { DEFAULT_TRANSITIONS, FINISH_FAILED, FINISH_SETTINGS_FAILED, FINISH_STEP_KEYS, FINISH_STEP_LABEL, PLACE_NOT_LOOKED, TRANSITIONS, TRANSITION_LABEL, noteNoPlace, placeResult, transitionsNote, transitionsResult } from "../../constants";
-import { readFinishNotes, readFinishSettings, readFinishSteps, readLook, toClipFinish } from "../rows";
+import { readFinishNotes, readFinishSettings, readClipTransitions, readFinishSteps, readLook, toClipFinish } from "../rows";
 
 const NOW = Date.parse("2026-12-30T10:00:00Z");
 const row = (over: Partial<ReelFinishRow> = {}): ReelFinishRow => ({
@@ -178,4 +178,14 @@ describe("what a finish was made with (D734)", () => {
       expect(toClipFinish(row({ status: "done", output: "https://files/f.mp4", error: "again failed" }), NOW)).toMatchObject({ status: "done", error: "again failed" });
     });
   });
+});
+
+describe("reading a clip's transitions", () => {
+  it("null, and anything that is not an object with cuts, is not measured", () => {
+    for (const value of [null, undefined, "x", 3, [], {}]) expect(readClipTransitions(value)).toBeNull();
+  });
+  it("a kept value is cleaned", () =>
+    expect(readClipTransitions({ cuts: [4.2, -1, 9.8], shots: 3, ranked: [["dip", "wipe"], ["flash"]], order: [1, 1, 5] })).toEqual({
+      cuts: [4.2, 9.8], shots: 3, ranked: [["dip"], ["flash"]], order: [1, 0],
+    }));
 });

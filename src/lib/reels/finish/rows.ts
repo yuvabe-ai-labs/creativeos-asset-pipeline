@@ -1,7 +1,8 @@
 import type { ReelFinishListRow, ReelFinishRow } from "@/lib/db/types";
 import { CAPTION_STYLES, DEFAULT_CAPTION_STYLE, DEFAULT_TRANSITIONS, TRANSITIONS, FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STUCK_MS } from "../constants";
 import { cleanLook } from "../../../../public/reel-finish/place.mjs";
-import type { CaptionStyle, ClipFinish, ClipLook, FinishFault, FinishNote, FinishSettings, FinishStep, FinishStatus, HeardWord } from "../schema";
+import { cleanTransitions } from "../../../../public/reel-finish/transitions.mjs";
+import type { CaptionStyle, ClipFinish, ClipLook, ClipTransitions, FinishFault, FinishNote, FinishSettings, FinishStep, FinishStatus, HeardWord } from "../schema";
 
 // A clip's finish as the board reads it (D730). Read loosely: a wrong shape becomes empty, never a crash.
 
@@ -42,6 +43,11 @@ export function readStressed(value: unknown): number[] | null {
 
 /** What was found in a clip, as kept on its finish (D738). Null when the clip has not been looked at.
  *  Read through the cleaning every time: no box reaches the page or the placing without it. */
+/** The clip's cuts and a model's ranking, cleaned; null when the cuts were not measured (migration 0134). */
+export function readClipTransitions(value: unknown): ClipTransitions | null {
+  return cleanTransitions(value);
+}
+
 export function readLook(value: unknown): ClipLook | null {
   return isObj(value) ? cleanLook(value) : null;
 }
