@@ -23,10 +23,10 @@ The six product calls this part turns on. All settled ("yes all six stand"); D73
 
 ## Where this stands (for a new session)
 
-- **Nothing is built.** This plan is the only commit on `feat/reel-finish-placement` (worktree `.claude/worktrees/reel-finish-placement`, cut from `origin/staging` b29e4818).
-- `npm install` has not been run in the worktree. Run it first; never link `node_modules`.
-- Cyril chose to build it in one session, with one fresh review of the whole branch at the end (superpowers:executing-plans).
-- Start at Task 1. The spec is already approved; no new design spec is needed.
+- **Built, 1 January 2027.** Tasks 1 to 5 are on `feat/reel-finish-placement` (worktree `.claude/worktrees/reel-finish-placement`, cut from `origin/staging` b29e4818), with one fresh review of the whole branch at the end. Not merged, not pushed: Cyril says when.
+- Owed before it is live: Cyril applies migration 0133, then the worker is deployed, then the website. Then one real reel is finished on staging and a shot with a face low in the frame is looked at: that is the first time a model is asked from the app, and the first time the board's preview shows a kept look.
+- What the local render showed, and what it did not, is in the finish spec under "Proven since (1 January 2027)".
+- Next is part 5 (transitions). The next ADR is D739 and the next migration 0134.
 
 ## Global Constraints
 
