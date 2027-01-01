@@ -46,9 +46,10 @@ describe("cleaning what a model found in a clip", () => {
 
 describe("a line's rectangle, worked out from its letters", () => {
   it("a short Highlight line is one row, centred, its bottom edge at home plus the margin", () => {
-    // 3 words of 3 letters: 3 x 151.2, two gaps of 24 and the backing's 28 = 529.6; 72 x 1.12 + 14 = 94.64 tall.
+    // 3 words of 3 letters: 3 x 151.2, counted 15% wide (521.64), two gaps of 24 and the backing's 28 = 597.64; 72 x 1.12 + 14 = 94.64 tall.
     const r = lineRect({ from: 0, to: 2 }, words("one two six"), STYLE_RULES.highlight, []);
-    expect(r.w).toBeCloseTo(529.6 + 2 * PLACE.margin, 5);
+    expect(PLACE.wide).toBe(1.15);
+    expect(r.w).toBeCloseTo(597.64 + 2 * PLACE.margin, 5);
     expect(r.h).toBeCloseTo(94.64 + 2 * PLACE.margin, 5);
     expect(r.x + r.w / 2).toBeCloseTo(540, 5);
     expect(r.y + r.h).toBeCloseTo(HOME.low + PLACE.margin, 5);
@@ -68,9 +69,21 @@ describe("a line's rectangle, worked out from its letters", () => {
     expect(stressed.w).toBeGreaterThan(plain.w);
     expect(stressed.y + stressed.h).toBeCloseTo(plain.y + plain.h, 5);
   });
+  it("errs large: a line of wide letters that the page wraps to two rows is counted as two", () => {
+    // By the style's average letter this Karaoke line is 951 px, one row. Its real words need 915 px
+    // of the 880 px inside the backing, so the page draws two rows.
+    const r = lineRect({ from: 0, to: 3 }, words("maximum moisture women summer"), STYLE_RULES.karaoke, []);
+    expect(r.h).toBeCloseTo(2 * 56 * 1.12 + 40 + 24, 5);
+    expect(r.w).toBeCloseTo(960 + 24, 5);
+  });
+  it("one word never wraps: a long Slam word is one row, shrunk to the safe width, not two", () => {
+    const r = lineRect({ from: 0, to: 0 }, words("everything"), STYLE_RULES.slam, []);
+    expect(r.h).toBeCloseTo(150 * 1.12 + 24, 5);
+    expect(r.w).toBeCloseTo(960 + 24, 5);
+  });
   it("only this line's words count, and a Slam word sits mid-frame", () => {
     const all = words("one two six seven eight nine");
-    expect(lineRect({ from: 0, to: 2 }, all, STYLE_RULES.highlight, []).w).toBeCloseTo(529.6 + 24, 5);
+    expect(lineRect({ from: 0, to: 2 }, all, STYLE_RULES.highlight, []).w).toBeCloseTo(597.64 + 24, 5);
     const slam = lineRect({ from: 3, to: 3 }, all, STYLE_RULES.slam, []);
     expect(slam.y + slam.h).toBeCloseTo(HOME.middle + PLACE.margin, 5);
     expect(HOME.middle).toBe(1060);

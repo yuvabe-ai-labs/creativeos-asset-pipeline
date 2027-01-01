@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/image-analysis/gemini", () => ({ generateStructured: vi.fn() }));
 
 import { REEL_LOOK_ASK, REEL_LOOK_SYSTEM, rawLookSchema, reelLookPrompt } from "@/prompts/reel-look";
-import { LOOK_AT_ONCE, LOOK_EVERY_SECONDS, findLook } from "../look";
+import { LOOK_AT_ONCE, LOOK_EVERY_SECONDS, LOOK_FFMPEG_TIMEOUT_MS, LOOK_FRAME_TIMEOUT_MS, findLook } from "../look";
 
 // Looking at a clip (D738): where it cuts, and what a model finds in a frame every half second.
 // The model, ffmpeg and the disk are faked; what is tested is what code makes of the answers.
@@ -12,8 +12,9 @@ import { LOOK_AT_ONCE, LOOK_EVERY_SECONDS, findLook } from "../look";
 const framesOf = (count: number) => Array.from({ length: count }, (_, i) => ({ t: i * 0.5, file: `f${i}.jpg` }));
 const args = { clipFile: "/tmp/x/clip.mp4", dir: "/tmp/x", product: "Kojic Acid Night Cream" };
 type Ask = (a: { parts: Array<{ text?: string; inlineData?: { data: string } }> }) => Promise<unknown>;
-function deps(over: { count?: number; ask?: Ask; cuts?: number[] } = {}) {
+function deps(over: { count?: number; ask?: Ask; cuts?: number[]; frameTimeoutMs?: number } = {}) {
   return {
+    ...(over.frameTimeoutMs === undefined ? {} : { frameTimeoutMs: over.frameTimeoutMs }),
     measure: vi.fn(async () => ({ lengthSeconds: 8, cuts: over.cuts ?? [2.5] })),
     frames: vi.fn(async () => framesOf(over.count ?? 2)),
     read: vi.fn(async (file: string) => Buffer.from(file)),
@@ -59,8 +60,10 @@ describe("looking at a clip", () => {
     const d = deps({ cuts: [1.5, 4] });
     const found = await look(args, d);
     expect(LOOK_EVERY_SECONDS).toBe(0.5);
-    expect(d.measure).toHaveBeenCalledWith(args.clipFile);
-    expect(d.frames).toHaveBeenCalledWith(args.clipFile, expect.stringContaining("look"), 0.5);
+    // Each ffmpeg run is given a limit: a run that hangs is a look that failed, never a finish that waits.
+    expect(d.measure).toHaveBeenCalledWith(args.clipFile, LOOK_FFMPEG_TIMEOUT_MS);
+    expect(d.frames).toHaveBeenCalledWith(args.clipFile, expect.stringContaining("look"), 0.5, LOOK_FFMPEG_TIMEOUT_MS);
+    expect(LOOK_FFMPEG_TIMEOUT_MS).toBe(60_000);
     expect(found.cuts).toEqual([1.5, 4]);
   });
   it("never asks about more frames than a look keeps", async () => {
@@ -79,6 +82,17 @@ describe("looking at a clip", () => {
     const failing = (n: number): Ask => async (a) => { if (frameOf(a) < n) throw new Error("503"); return { found: [] }; };
     expect((await look(args, deps({ count: 20, ask: failing(10) }))).frames).toHaveLength(20);
     await expect(look(args, deps({ count: 20, ask: failing(11) }))).rejects.toThrow(/11 of 20/);
+  });
+  it("a request that never answers is a frame with nothing found, after its time is up", async () => {
+    const never = new Promise<never>(() => {});
+    const d = deps({ count: 4, frameTimeoutMs: 20, ask: (a) => (frameOf(a) === 1 ? never : Promise.resolve({ found: [{ kind: "face", box_2d: [0, 0, 500, 500] }] })) });
+    const found = await look(args, d);
+    expect(found.frames.map((f) => f.found.length)).toEqual([1, 0, 1, 1]);
+    expect(LOOK_FRAME_TIMEOUT_MS).toBe(20_000);
+  });
+  it("requests that never answer cannot hold a finish: the look is thrown once more than half have run out of time", async () => {
+    const d = deps({ count: 4, frameTimeoutMs: 20, ask: () => new Promise<never>(() => {}) });
+    await expect(look(args, d)).rejects.toThrow(/4 of 4/);
   });
   it("throws when the cuts cannot be measured, before anything is asked", async () => {
     const d = deps();

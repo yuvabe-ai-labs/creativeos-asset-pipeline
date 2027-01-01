@@ -206,8 +206,8 @@ export function parseVideoMeasure(stderr: string): { lengthSeconds: number; cuts
 
 /** Measures a video file in one ffmpeg run (the Trigger.dev image has no ffprobe, so the length
  *  comes from the same run as the cuts). Throws when ffmpeg cannot open it. */
-export async function measureVideoFile(file: string): Promise<{ lengthSeconds: number; cuts: number[] }> {
-  const stderr = await stderrOf(["-i", file, "-vf", `select='gt(scene,${CUT_SCENE_SCORE})',showinfo`, "-an", "-f", "null", "-"]);
+export async function measureVideoFile(file: string, timeoutMs?: number): Promise<{ lengthSeconds: number; cuts: number[] }> {
+  const stderr = await stderrOf(["-i", file, "-vf", `select='gt(scene,${CUT_SCENE_SCORE})',showinfo`, "-an", "-f", "null", "-"], { timeoutMs });
   const measured = parseVideoMeasure(stderr);
   if (!measured) throw new Error("ffmpeg could not measure the video");
   return measured;
@@ -226,10 +226,12 @@ export async function measureVideo(video: Buffer, ext: string): Promise<{ length
 const FRAME_WIDTH = 540;
 
 /** A frame of the video every `everySeconds`, as JPEGs in `dir` (made if it is not there), in one
- *  ffmpeg run. `t` is the frame's index times `everySeconds`. Throws when ffmpeg cannot read the file. */
-export async function framesEvery(file: string, dir: string, everySeconds: number): Promise<Array<{ t: number; file: string }>> {
+ *  ffmpeg run. `t` is the frame's index times `everySeconds`, and the frame is the clip at that
+ *  time: `round=up`, because ffmpeg's own rounding hands back a frame up to half a step later, which
+ *  files a picture taken just before a cut under the shot after it. Throws when ffmpeg cannot read the file. */
+export async function framesEvery(file: string, dir: string, everySeconds: number, timeoutMs?: number): Promise<Array<{ t: number; file: string }>> {
   await mkdir(dir, { recursive: true });
-  await run(["-i", file, "-vf", `fps=${1 / everySeconds},scale=${FRAME_WIDTH}:-2`, "-q:v", "4", path.join(dir, "frame-%05d.jpg")]);
+  await run(["-i", file, "-vf", `fps=${1 / everySeconds}:round=up,scale=${FRAME_WIDTH}:-2`, "-q:v", "4", path.join(dir, "frame-%05d.jpg")], { timeoutMs });
   const names = (await readdir(dir)).filter((name) => /^frame-\d+\.jpg$/.test(name)).sort();
   return names.map((name, i) => ({ t: i * everySeconds, file: path.join(dir, name) }));
 }

@@ -12,9 +12,11 @@ export const HOME = { low: FRAME.height - SAFE.bottom, middle: 1060 };
  * `step`: captions move by this many pixels at a time. `weight`: how much covering each kind costs.
  * `far`: the cost of moving one pixel from home, so the nearest clear place wins. `over`: the share
  * of a face or a label a line may cover before its shot has no clear place. `margin`: the room kept
- * around a line. `maxBoxes`, `maxFrames`: the most kept of what a model found.
+ * around a line. `wide`: a line's letters are counted this much wider than the style's average
+ * letter, so a line of wide letters (m, w) that the page wraps to two rows is counted as two.
+ * `maxBoxes`, `maxFrames`: the most kept of what a model found.
  */
-export const PLACE = { step: 20, weight: { face: 6, label: 3, product: 0.5 }, far: 0.0003, over: { face: 0.1, label: 0.25 }, margin: 12, maxBoxes: 12, maxFrames: 80 };
+export const PLACE = { step: 20, weight: { face: 6, label: 3, product: 0.5 }, far: 0.0003, over: { face: 0.1, label: 0.25 }, margin: 12, wide: 1.15, maxBoxes: 12, maxFrames: 80 };
 
 const KINDS = ["face", "label", "product"];
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -46,8 +48,9 @@ export function cleanLook(value) {
 
 /**
  * The rectangle a caption line takes at home, worked out from its letters as tooWide does
- * (captions.mjs), so the page and the worker agree. It errs large: a line the page shrinks to fit
- * is counted at full size, and a line of more than two rows as two.
+ * (captions.mjs), so the page and the worker agree. It errs large: letters are counted wide
+ * (PLACE.wide), a line the page shrinks to fit is counted at full size, and a line of more than two
+ * rows as two. One word never wraps (the page shrinks it), so it is always one row.
  * @param {{ from: number, to: number }} line word indexes, both included
  * @param {Array<{ text: string }>} words the caption words
  * @param {{ size: number, letter: number, pad: number, where: "low" | "middle", keySize?: number }} rule the style's (styles.mjs)
@@ -61,8 +64,8 @@ export function lineRect(line, words, rule, stressed) {
     letters += words[i].text.length * size * rule.letter;
     tallest = Math.max(tallest, size);
   }
-  const oneRow = letters + (line.to - line.from) * (rule.size / 3) + rule.pad;
-  const rows = oneRow > SAFE.width ? 2 : 1;
+  const oneRow = letters * PLACE.wide + (line.to - line.from) * (rule.size / 3) + rule.pad;
+  const rows = line.to > line.from && oneRow > SAFE.width ? 2 : 1;
   const w = Math.min(oneRow, SAFE.width), h = rows * tallest * 1.12 + rule.pad / 2;
   const m = PLACE.margin;
   return { x: (FRAME.width - w) / 2 - m, y: HOME[rule.where] - h - m, w: w + 2 * m, h: h + 2 * m };

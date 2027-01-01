@@ -7,7 +7,7 @@ export const FRAME: { width: number; height: number };
 export const HOME: { low: number; middle: number };
 export const PLACE: {
   step: number; weight: { face: number; label: number; product: number }; far: number; over: { face: number; label: number };
-  margin: number; maxBoxes: number; maxFrames: number;
+  margin: number; wide: number; maxBoxes: number; maxFrames: number;
 };
 export function cleanLook(value: unknown): Look;
 export function lineRect(

@@ -149,6 +149,25 @@ describe("measuring a video's length and cuts (D661)", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 30_000);
+  it.skipIf(!hasFfmpeg)("a frame shows the clip at its own time, never a later moment: one taken just before a cut is the shot before it", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "ffmpeg-fixture-"));
+    try {
+      // Red for 1.2 s, then blue: the frame for 1.0 s must still be red, and the one for 1.5 s blue.
+      const clip = path.join(dir, "cut.mp4");
+      spawnSync(bin, ["-y", "-f", "lavfi", "-i", "color=c=red:size=160x120:rate=30:duration=1.2", "-f", "lavfi", "-i", "color=c=blue:size=160x120:rate=30:duration=1.8",
+        "-filter_complex", "[0:v][1:v]concat=n=2:v=1[v]", "-map", "[v]", "-pix_fmt", "yuv420p", clip]);
+      const frames = await framesEvery(clip, path.join(dir, "look"), 0.5);
+      const colour = (file: string) => [...spawnSync(bin, ["-v", "error", "-i", file, "-vf", "scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]).stdout.subarray(0, 3)];
+      const at = (t: number) => colour(frames.find((f) => f.t === t)!.file);
+      const isRed = ([r, , b]: number[]) => r > 150 && b < 100;
+      const isBlue = ([r, , b]: number[]) => b > 150 && r < 100;
+      expect(isRed(at(0))).toBe(true);
+      expect(isRed(at(1))).toBe(true);
+      expect(isBlue(at(1.5))).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
   it.skipIf(!hasFfmpeg)("says so when the file is not a video", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), "ffmpeg-fixture-"));
     try {
