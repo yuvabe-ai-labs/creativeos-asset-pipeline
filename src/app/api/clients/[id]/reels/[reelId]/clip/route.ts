@@ -6,7 +6,7 @@ import { ClipRefused, startClip } from "@/lib/reels/clip/start";
 
 type Ctx = { params: Promise<{ id: string; reelId: string }> };
 
-// POST /api/clients/:id/reels/:reelId/clip { modelId, shape, avatar, skipped, mock? } → 202 { clipId }
+// POST /api/clients/:id/reels/:reelId/clip { modelId, shape, resolution?, avatar, skipped, mock? } → 202 { clipId }
 // Make it, and Try again (D708): makes one clip of the reel's whole board, charged to whoever
 // presses. Every refusal comes back with its sentence before anything is recorded or reserved;
 // `clipId` is the run's id, which becomes the clip's.
@@ -16,6 +16,8 @@ const SHAPES = [CLIP_SHAPES[0].id, CLIP_SHAPES[1].id] as const;
 const bodySchema = z.object({
   modelId: z.enum(CLIP_MODEL_IDS),
   shape: z.enum(SHAPES),
+  // Checked against the model's own resolutions when the clip is priced.
+  resolution: z.string().min(1).max(12).optional(),
   avatar: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("avatar"), avatarId: z.uuid() }),
     z.object({ kind: z.literal("picture"), url: z.url() }),

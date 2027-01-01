@@ -10,6 +10,8 @@ export type ClipModelId = (typeof CLIP_MODEL_IDS)[number];
 export const CLIP_DEFAULT_MODEL: ClipModelId = SEEDANCE_MODEL_ID;
 export const CLIP_SHAPES = [{ id: "9:16", label: "Upright 9:16" }, { id: "16:9", label: "Wide 16:9" }] as const;
 export const CLIP_DEFAULT_SHAPE: ClipShape = "9:16";
+/** The resolution a reel's clip is made at unless another is chosen (D737). */
+export const CLIP_DEFAULT_RESOLUTION = "1080p";
 export const SEEDANCE_NO_PHOTO = "Seedance can't use a real person's photo.";
 
 export function isClipModel(id: string): id is ClipModelId {
@@ -33,3 +35,11 @@ export function avatarFits(modelId: ClipModelId, madeWithSeedream: boolean): boo
   return takesPhoto(modelId) || madeWithSeedream;
 }
 
+
+/** The resolution a clip is made at (D737): the one asked for when the model offers it, else 1080p
+ *  when the model offers that, else the model's own (`own`). The server and the browser both read
+ *  it, so the cost shown is the cost charged. */
+export function clipResolution(offered: readonly string[], asked: string | null | undefined, own?: string): string | undefined {
+  if (asked && offered.includes(asked)) return asked;
+  return offered.includes(CLIP_DEFAULT_RESOLUTION) ? CLIP_DEFAULT_RESOLUTION : own;
+}

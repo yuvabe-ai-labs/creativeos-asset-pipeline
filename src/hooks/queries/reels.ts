@@ -5,7 +5,7 @@ import { reelsService, type DrawBody, type ShotTextChange, type StartReelsBody }
 import { paramDefaults, type VideoModels } from "@/lib/ai-models/model-lists";
 import { estimateAvatarImageCredits } from "@/lib/avatars/generation";
 import { AVATAR_FRONT_ASPECT, SEEDANCE_FACE_MODEL_ID } from "@/lib/avatars/constants";
-import { CLIP_MODEL_IDS, CLIP_SHAPES, type ClipModelId } from "@/lib/reels/clip/models";
+import { CLIP_MODEL_IDS, CLIP_SHAPES, type ClipModelId, clipResolution } from "@/lib/reels/clip/models";
 import { clipCredits } from "@/lib/reels/clip/cost";
 import { asResolutionString, isVideoAudioEnabled } from "@/lib/video-gen/cost";
 import { sketchCredits } from "@/lib/reels/cost";
@@ -309,7 +309,9 @@ export function useCreateReelAvatar(clientId: string, batchId: string) {
   });
 }
 
-export type ClipModelOption = { id: ClipModelId; label: string; limits: { min: number; max: number }; shapes: ClipShape[] };
+export type ClipModelOption = { id: ClipModelId; label: string; limits: { min: number; max: number }; shapes: ClipShape[];
+  /** The resolutions the model makes, as its catalog row lists them, and the one its row starts on. */
+  resolutions: string[]; ownResolution?: string };
 
 /** The clip models of the catalog, in clip order: the seconds each makes and the shapes it offers.
  *  The same reading the server prices with (clipPrice). */
@@ -321,7 +323,8 @@ export function clipModelsFrom(videoModels: Pick<VideoModels, "all">): ClipModel
     const limits = duration?.type === "slider" ? { min: duration.min, max: duration.max } : { min: 1, max: spec.maxDurationSeconds };
     const ratio = spec.params.find((p) => p.name === "ratio" || p.name === "aspect_ratio")?.constraints;
     const options = ratio?.type === "select" ? ratio.options : [];
-    return [{ id, label: spec.label, limits, shapes: CLIP_SHAPES.map((s) => s.id).filter((s) => options.includes(s)) }];
+    const res = spec.params.find((p) => p.name === "resolution")?.constraints;
+    return [{ id, label: spec.label, limits, shapes: CLIP_SHAPES.map((s) => s.id).filter((s) => options.includes(s)), resolutions: res?.type === "select" ? [...res.options] : [], ownResolution: asResolutionString(paramDefaults(spec.params).resolution) }];
   });
 }
 
@@ -329,17 +332,20 @@ export function useClipModels(): ClipModelOption[] {
   return clipModelsFrom(useVideoModels());
 }
 
-/** A clip's credits, from the session's one catalog query: the model's own resolution and audio,
- *  the board's seconds and how many pictures go. Null while the price is not known. */
-export function useClipCredits(modelId: ClipModelId, seconds: number, images: number): number | null {
+/** A clip's credits, from the session's one catalog query: the resolution chosen (as the server
+ *  settles it, clipResolution), the model's own audio, the board's seconds and how many pictures go.
+ *  Null while the price is not known. */
+export function useClipCredits(modelId: ClipModelId, seconds: number, images: number, resolution?: string): number | null {
   const videoModels = useVideoModels();
   const { price } = useModelPrice(modelId);
   const settings = useCreditSettings();
   const spec = videoModels.get(modelId);
   if (!spec) return null;
   const defaults = paramDefaults(spec.params);
+  const res = spec.params.find((p) => p.name === "resolution")?.constraints;
+  const made = clipResolution(res?.type === "select" ? res.options : [], resolution, asResolutionString(defaults.resolution));
   return clipCredits(price, settings, {
-    seconds, resolution: asResolutionString(defaults.resolution), audioEnabled: isVideoAudioEnabled(defaults.audio), images,
+    seconds, resolution: made, audioEnabled: isVideoAudioEnabled(defaults.audio), images,
   });
 }
 

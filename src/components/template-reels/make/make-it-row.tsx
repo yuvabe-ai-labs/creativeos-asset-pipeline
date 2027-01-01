@@ -20,6 +20,7 @@ import { ClipPromptButton, ClipPromptSheet } from "./clip-prompt";
 import { FinishPreview } from "./finish-preview";
 import { FinishSettings } from "./finish-settings";
 import { PictureChoices } from "./picture-choices";
+import { ResolutionChoice } from "./resolution-choice";
 import { UploadPhotoTile } from "./upload-photo-tile";
 import { clipChoices, clipView, type ClipChoice } from "./use-clip-view";
 import { useMakeIt } from "./use-make-it";
@@ -29,7 +30,7 @@ const fieldLabel = "text-xs font-semibold text-muted-foreground";
 
 /** Under a ready board: what the clip is made with, then Make it, pressed once. The same on every
  *  video model. On the left (stacked on a narrow screen):
- *  - the video model and the shape;
+ *  - the video model, the shape and the resolution (1080p unless another is picked, D737);
  *  - the pictures the clip is made from, in two tabs: the product's pictures to send, and the main
  *    character: the reel's avatar with the description it is created from, and beside it the other
  *    ways to set it (one of the brand's avatars; on the models that take a photo, also one of the
@@ -118,6 +119,12 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
             <span className={fieldLabel}>Shape</span>
             <EditorChoiceToggle fit label="Shape" className="w-auto max-w-full flex-wrap self-start" value={m.choice.shape} options={m.shapeOptions} disabled={locked} onChange={m.setShape} />
           </div>
+          {m.resolution && (
+            <div className={field}>
+              <span className={fieldLabel}>Resolution</span>
+              <ResolutionChoice value={m.resolution} others={m.otherResolutions} disabled={locked} onChange={m.setResolution} />
+            </div>
+          )}
         </ChoiceGroup>
 
         {m.hasAvatarPart ? (

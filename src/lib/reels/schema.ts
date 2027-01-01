@@ -31,10 +31,15 @@ export type ReelPerson = { url: string; description: string };
  *  own person, one of the product's pictures, or an upload). */
 export type ClipAvatar = { kind: "avatar"; avatarId: string; url: string } | { kind: "picture"; url: string };
 /** What a clip was made from, kept under `clip` in the run's inputs_snapshot and so in the version's inputs_used. */
-export type ClipRecord = { shape: ClipShape; seconds: number; avatar: ClipAvatar | null; skipped: string[]; pictures: string[]; shots: ShotText[] };
+export type ClipRecord = { shape: ClipShape;
+  /** The resolution it was made at; absent on a clip made before it was kept (D737). */
+  resolution?: string;
+  seconds: number; avatar: ClipAvatar | null; skipped: string[]; pictures: string[]; shots: ShotText[] };
 /** What Make it sends (POST …/reels/:reelId/clip). The avatar is named, never trusted: the server
  *  reads a brand avatar's front itself and checks a picture is this reel's or this brand's. */
 export type MakeClipBody = { modelId: ClipModelId; shape: ClipShape;
+  /** One of the model's own resolutions; left out, the clip is made at 1080p (D737). */
+  resolution?: string;
   avatar: { kind: "avatar"; avatarId: string } | { kind: "picture"; url: string } | null; skipped: string[] };
 /** One word heard in a clip, with when it starts and ends, in seconds. */
 export type HeardWord = { text: string; start: number; end: number };
@@ -74,7 +79,9 @@ export type ReelClip = { id: string; status: ClipStatus; error: string | null; m
   /** The finish of a ready clip; null when it has none (a wide clip, one made before finishing existed) and for a clip being made or failed. */
   finish: ClipFinish | null;
   /** What it was sent; null when nothing was kept with it. */
-  sent: ClipSent | null };
+  sent: ClipSent | null;
+  /** The resolution it was made at ("1080p"); null when it was not kept with the clip. */
+  resolution: string | null };
 /** `credits` is what the reel has really been charged so far, after refunds. */
 export type Reel = { id: string; clientId: string; batchId: string; productId: string; productName: string;
   conceptName: string;

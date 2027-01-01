@@ -24,6 +24,7 @@ export function readClipRecord(inputs: unknown): ClipRecord | null {
   if (!isObj(clip)) return null;
   return {
     shape: clip.shape === "16:9" ? "16:9" : "9:16",
+    ...(typeof clip.resolution === "string" && clip.resolution ? { resolution: clip.resolution } : {}),
     seconds: typeof clip.seconds === "number" && Number.isFinite(clip.seconds) ? clip.seconds : 0,
     avatar: toAvatar(clip.avatar),
     skipped: strings(clip.skipped),
@@ -64,7 +65,7 @@ export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoR
       id: v.id, status: "ready", error: null, modelId: v.model_used ?? "", shape: record?.shape ?? "9:16",
       seconds: seconds(v.params_used?.durationSeconds), videoUrl: typeof v.output === "string" ? v.output : null,
       avatar: record?.avatar ?? null, skipped: record?.skipped ?? [], version: i + 1, createdAt: v.created_at,
-      finish: toClipFinish(finishes.get(v.id), now), sent: readClipSent(v.inputs_used),
+      finish: toClipFinish(finishes.get(v.id), now), sent: readClipSent(v.inputs_used), resolution: record?.resolution ?? null,
     };
   });
   const status = run ? runStatusNow(run, now) : null;
@@ -77,7 +78,7 @@ export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoR
       error: status === "running" ? null : stopped ? CLIP_STOPPED : clipErrorText(run.error), modelId: run.model_used ?? "", shape,
       seconds: record?.seconds || seconds(run.params_snapshot?.durationSeconds), videoUrl: null,
       avatar: record?.avatar ?? null, skipped: record?.skipped ?? [], version: null, createdAt: run.created_at, finish: null,
-      sent: readClipSent(run.inputs_snapshot),
+      sent: readClipSent(run.inputs_snapshot), resolution: record?.resolution ?? null,
     });
   }
   return clips;

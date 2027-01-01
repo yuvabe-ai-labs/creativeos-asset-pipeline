@@ -7,7 +7,7 @@ import { ClipPromptText } from "../clip-prompt-text";
 
 const clip = (over: Partial<ReelClip> = {}): ReelClip => ({
   id: "v2", status: "ready", error: null, modelId: "seedance:seedance-2-5", shape: "9:16", seconds: 12, videoUrl: "https://x/c.mp4",
-  avatar: null, skipped: [], version: 2, createdAt: "2026-12-31T10:00:00.000Z", finish: null,
+  avatar: null, skipped: [], version: 2, createdAt: "2026-12-31T10:00:00.000Z", finish: null, resolution: "1080p",
   sent: { prompt: "@Image 1 shows the product.\n0-4s: She opens the box. Camera: Low angle. Her says: \"Look at this.\"", pictures: ["https://x/p1.jpg", "https://x/a.png"], avatarAt: 1 }, ...over,
 });
 const body = (c: ReelClip) => renderToStaticMarkup(<ClipPromptBody clip={c as ReelClip & { sent: ClipSent }} />);

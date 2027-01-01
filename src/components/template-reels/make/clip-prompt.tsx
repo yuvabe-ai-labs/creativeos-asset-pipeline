@@ -97,7 +97,7 @@ export function ClipPromptSheet({ clip, modelLabel, open, onOpenChange }: {
       <SheetContent className="gap-0 data-[side=right]:w-[min(70rem,94vw)] data-[side=right]:sm:max-w-none">
         <SheetHeader className="gap-1 px-8 pt-7 pb-6">
           <SheetTitle className="font-display text-2xl font-semibold">{clip.status === "ready" ? `Prompt · version ${clip.version}` : "Prompt · the clip that failed"}</SheetTitle>
-          <SheetDescription className="tabular-nums">What the video model was sent to make this clip. {modelLabel} · {clip.shape} · {clip.seconds} s</SheetDescription>
+          <SheetDescription className="tabular-nums">What the video model was sent to make this clip. {modelLabel} · {clip.shape}{clip.resolution ? ` · ${clip.resolution}` : ""} · {clip.seconds} s</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-10">
           <ClipPromptBody clip={{ ...clip, sent }} />

@@ -498,6 +498,9 @@ Files, by place:
 - What a clip was sent (D735): `readClipSent` in `clip/rows.ts` reads the prompt and the pictures
   kept with each clip (`ReelClip.sent`); `make/clip-prompt.tsx` shows them, from Prompt in the clip's three dots
   and "See what was sent" beside a clip that failed. As kept, never rebuilt from the board.
+- The clip's resolution (D737): `clipResolution` and `CLIP_DEFAULT_RESOLUTION` in `clip/models.ts`
+  settle it for both the server (`clip/price.ts`) and the browser (`useClipCredits`); the choice is
+  `make/resolution-choice.tsx`, under Shape; what was made is kept in the clip's record (`ClipRecord.resolution`).
 - How it is read (D736): `make/clip-prompt.tsx` is the wide drawer; it shows the prompt word for
   word, one paragraph per line, with a toggle to `make/clip-prompt-text.tsx`, which lays the same
   words out shot by shot from `clip/prompt-parts.ts` (it shares `SHOT_LABELS` with `clip/prompt.ts`). `make/clip-prompt-pictures.tsx` is the folding block of pictures sent, set in after

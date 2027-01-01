@@ -7,7 +7,7 @@ import { useClipCredits, useClipModels, useCreateReelAvatar, useMakeClip } from 
 import type { Avatar } from "@/lib/avatars/schema";
 import { pictureProblem } from "@/lib/products/read/view";
 import {
-  CLIP_DEFAULT_MODEL, CLIP_DEFAULT_SHAPE, CLIP_SHAPES, avatarFits, isClipModel, madeWithSeedream, takesPhoto, type ClipModelId,
+  CLIP_DEFAULT_MODEL, CLIP_DEFAULT_RESOLUTION, CLIP_DEFAULT_SHAPE, CLIP_SHAPES, avatarFits, clipResolution, isClipModel, madeWithSeedream, takesPhoto, type ClipModelId,
 } from "@/lib/reels/clip/models";
 import { reelPersonDescription } from "@/lib/reels/clip/avatar-description";
 import { clipReferences, clipRefusal, clipSeconds, needsAvatar } from "@/lib/reels/clip/request";
@@ -18,7 +18,10 @@ import { refusalMessage } from "../refusal-message";
 
 // The Make it row's choices and what follows from them (board 3a). The components hold no rules.
 
-export type MakeChoice = { modelId: ClipModelId; shape: ClipShape; avatar: ClipAvatar | null; skipped: string[] };
+export type MakeChoice = { modelId: ClipModelId; shape: ClipShape;
+  /** The resolution asked for. What is made is settled against the model chosen (clipResolution). */
+  resolution: string;
+  avatar: ClipAvatar | null; skipped: string[] };
 /** One of the brand's avatars that can be picked for this model. */
 export type BrandAvatarChoice = { id: string; name: string; url: string };
 /** Why a press is off while only its price is still being worked out. */
@@ -34,13 +37,15 @@ export function initialChoice(reel: Pick<Reel, "clips" | "pictures"> & { person?
   const clip = latestClip(reel.clips);
   if (!clip) {
     const avatar: ClipAvatar | null = reel.person ? { kind: "picture", url: reel.person.url } : null;
-    return { modelId: CLIP_DEFAULT_MODEL, shape: CLIP_DEFAULT_SHAPE, avatar, skipped: [] };
+    return { modelId: CLIP_DEFAULT_MODEL, shape: CLIP_DEFAULT_SHAPE, resolution: CLIP_DEFAULT_RESOLUTION, avatar, skipped: [] };
   }
   const { avatar } = clip;
   const gone = avatar?.kind === "avatar" && avatars !== undefined && !avatars.some((a) => a.id === avatar.avatarId && usable(a));
   return {
     modelId: isClipModel(clip.modelId) ? clip.modelId : CLIP_DEFAULT_MODEL,
     shape: clip.shape,
+    // A clip made before the resolution was kept starts from 1080p, like a first clip.
+    resolution: clip.resolution ?? CLIP_DEFAULT_RESOLUTION,
     avatar: gone ? null : avatar,
     skipped: clip.skipped.filter((u) => reel.pictures.includes(u)),
   };
@@ -91,7 +96,10 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
   const hasAvatarPart = needsAvatar(reel.onScreen);
   const avatar = hasAvatarPart ? choice.avatar : null;
   const images = clipReferences({ modelId: choice.modelId, pictures: reel.pictures, skipped: choice.skipped, avatar }).urls.length;
-  const cost = useClipCredits(choice.modelId, clipSeconds(reel.shots), images);
+  // What the chosen model will make: the resolution asked for when it offers it, else 1080p, else its own.
+  const resolutions = model?.resolutions ?? [];
+  const resolution = clipResolution(resolutions, choice.resolution, model?.ownResolution) ?? null;
+  const cost = useClipCredits(choice.modelId, clipSeconds(reel.shots), images, resolution ?? undefined);
   const refusal = model ? clipRefusal({
     reel, modelId: choice.modelId, label: model.label, limits: model.limits, avatar, pictureCount: reel.pictures.length, skipped: choice.skipped,
   }) : null;
@@ -108,7 +116,7 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
   function make() {
     if (refusal || cost === null || makeClip.isPending) return;
     makeClip.mutate(
-      { reelId: reel.id, modelId: choice.modelId, shape: choice.shape, avatar: sentAvatar(avatar), skipped: choice.skipped },
+      { reelId: reel.id, modelId: choice.modelId, shape: choice.shape, ...(resolution ? { resolution } : {}), avatar: sentAvatar(avatar), skipped: choice.skipped },
       { onError: (e) => toast.error(refusalMessage(e)) },
     );
   }
@@ -138,6 +146,11 @@ export function useMakeIt(reel: Reel, clientId: string, batchId: string, avatars
     choice,
     setModel: (modelId: ClipModelId) => setChoice((c) => withModel(c, modelId, isSeedream(c.avatar))),
     setShape: (shape: ClipShape) => setChoice((c) => ({ ...c, shape })),
+    /** The resolution the clip will be made at; null when the model's row names none. */
+    resolution,
+    /** The model's other resolutions, behind the arrow. */
+    otherResolutions: resolutions.filter((r) => r !== resolution),
+    setResolution: (next: string) => setChoice((c) => ({ ...c, resolution: next })),
     toggleSkipped: (url: string) => setChoice((c) => ({
       ...c, skipped: c.skipped.includes(url) ? c.skipped.filter((u) => u !== url) : [...c.skipped, url],
     })),

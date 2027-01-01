@@ -12,10 +12,11 @@ import type { VideoGenClientModelSpec } from "@/lib/video-gen/types";
 import { videoRun } from "@/lib/video-gen/video-run";
 import type { ClipShape } from "../schema";
 import { clipCredits } from "./cost";
-import type { ClipModelId } from "./models";
+import { clipResolution, type ClipModelId } from "./models";
 import { ClipRefused } from "./refused";
 
 export const CLIP_NO_SHAPE = "This model can't make that shape.";
+export const CLIP_NO_RESOLUTION = "This model can't make that resolution.";
 /** Where a model's row keeps its shape: Seedance's `ratio`, HappyWan's `aspect_ratio`. */
 const SHAPE_PARAMS = ["ratio", "aspect_ratio"];
 
@@ -28,11 +29,11 @@ function durationLimits(spec: VideoGenClientModelSpec): { min: number; max: numb
 }
 
 /** What a clip is sent with and what it costs (D708): the model's defaults from its catalog row,
- *  with the board's seconds and the shape, checked against the row's rules like the canvas's video
+ *  with the board's seconds, the shape and the resolution, checked against the row's rules like the canvas's video
  *  route, and priced with clipCredits (the browser's sum). `images` is how many pictures are sent.
  *  A refusal is returned, not thrown. Pass the catalog when the caller already read it. */
 export async function clipPrice(
-  modelId: ClipModelId, args: { seconds: number; images: number; shape: ClipShape }, catalog?: AiCatalog,
+  modelId: ClipModelId, args: { seconds: number; images: number; shape: ClipShape; resolution?: string }, catalog?: AiCatalog,
 ): Promise<ClipPrice | ClipRefused> {
   const cat = catalog ?? (await getAiCatalog());
   const run = videoRun(cat, modelId);
@@ -46,6 +47,13 @@ export async function clipPrice(
     return new ClipRefused(CLIP_NO_SHAPE, 400);
   }
   params[shape.name] = args.shape;
+  // The resolution asked for, else 1080p where the model makes it (D737). One it does not offer is
+  // refused, never swapped for another (D97).
+  const res = spec.params.find((p) => p.name === "resolution")?.constraints;
+  const offered = res?.type === "select" ? res.options : [];
+  if (args.resolution !== undefined && !offered.includes(args.resolution)) return new ClipRefused(CLIP_NO_RESOLUTION, 400);
+  const resolution = clipResolution(offered, args.resolution, asResolutionString(params.resolution));
+  if (resolution !== undefined) params.resolution = resolution;
 
   // D97 — rejected, never corrected. Only references are sent: no frames.
   const violation = validateAgainstRules(spec.rules, { params, hasStartFrame: false, hasEndFrame: false, referenceCount: args.images });
