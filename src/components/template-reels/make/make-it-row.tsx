@@ -14,13 +14,14 @@ import { useFinishAction, useFinishPreview, useSaveFinishSettings } from "@/hook
 import { AvatarTile } from "./avatar-tile";
 import { ChoiceGroup } from "./choice-group";
 import { ClipFinishNote } from "./clip-finish-note";
+import { ClipMenu, ClipVersions } from "./clip-card-tools";
 import { ClipPlayer } from "./clip-player";
-import { ClipPromptButton } from "./clip-prompt";
+import { ClipPromptButton, ClipPromptSheet } from "./clip-prompt";
 import { FinishPreview } from "./finish-preview";
 import { FinishSettings } from "./finish-settings";
 import { PictureChoices } from "./picture-choices";
 import { UploadPhotoTile } from "./upload-photo-tile";
-import { clipView } from "./use-clip-view";
+import { clipChoices, clipView, type ClipChoice } from "./use-clip-view";
 import { useMakeIt } from "./use-make-it";
 
 const field = "flex flex-col gap-1.5";
@@ -34,7 +35,7 @@ const fieldLabel = "text-xs font-semibold text-muted-foreground";
  *    ways to set it (one of the brand's avatars; on the models that take a photo, also one of the
  *    product's pictures or an upload). A reel with nobody on screen has the product's pictures only.
  *  On the right (under them on a narrow screen), the clip itself: empty until one is made, then the
- *  video with its versions, the same player as the clips page; Make it sits under it. Once the newest
+ *  video, with its versions and three dots beside the title (D736); Make it sits under it. Once the newest
  *  clip is finished, its caption style is chosen under the pictures (D734): the clip then plays with
  *  the captions of the style pressed, and Finish again makes the finished reel in it.
  *  While the clip is made the section stays as it was sent, locked, and the button says so. */
@@ -78,6 +79,14 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
   // A clip names its model by id: the name is the one the model choice shows.
   const labelOf = (modelId: string) => m.modelOptions.find((o) => o.value === modelId)?.label ?? modelId;
   const failedClip = view.state === "failed" ? view.newest : null;
+  // What the clip on screen was sent (D735), opened from its three dots. The player keeps an earlier
+  // version on screen when the newest clip failed, so this follows the player's clip, not `shown`.
+  const [promptOpen, setPromptOpen] = useState(false);
+  const setAsMade = (next: boolean) => setViewed({ under: newestId, id: current ? viewed.id : null, asMade: next });
+  const pressChoice = (key: ClipChoice["key"]) => {
+    if (key === "prompt") setPromptOpen(true);
+    if (key === "as-made") setAsMade(!asMade);
+  };
   const saveStyle = useSaveFinishSettings(clientId, batchId);
   // The clip's words are read only once another style is tried and this row is used (a board of
   // many reels reads nothing for them when it opens, rule 1), and once for each finished reel.
@@ -170,19 +179,22 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
       )}
       </div>
 
-      <ChoiceGroup title={shown ? `Clip · version ${shown.version}` : "Clip"} className="xl:sticky xl:top-4">
+      <ChoiceGroup
+        title={shown ? `Clip · version ${shown.version}` : "Clip"} className="xl:sticky xl:top-4"
+        aside={<>
+          {/* Another version goes back to the finished reel. */}
+          <ClipVersions view={view} onView={(id) => setViewed({ under: newestId, id, asMade: false })} />
+          <ClipMenu choices={clipChoices(view, asMade, reel.conceptClipUrl)} onPress={pressChoice} />
+        </>}
+      >
+        {view.shown && <ClipPromptSheet clip={view.shown} modelLabel={labelOf(view.shown.modelId)} open={promptOpen} onOpenChange={setPromptOpen} />}
         <ClipPlayer
-          view={view} emptyShape={m.choice.shape} conceptClipUrl={reel.conceptClipUrl} className="min-h-[340px]"
-          // Stepping to another version goes back to the finished reel.
-          onView={(id) => setViewed({ under: newestId, id, asMade: false })}
+          view={view} emptyShape={m.choice.shape} className="min-h-[340px]"
           asMade={asMade}
-          // What the version on screen was sent (D735). The player keeps an earlier version on screen
-          // when the newest clip failed, so this follows the player's clip, not this row's own `shown`.
-          tools={view.shown?.sent && <ClipPromptButton clip={view.shown} modelLabel={labelOf(view.shown.modelId)}>Prompt</ClipPromptButton>}
           preview={preview && <FinishPreview clipUrl={preview.clipUrl} words={preview.words} ranked={preview.ranked} style={captions.chosen} className="size-full" />}
           under={
             <ClipFinishNote
-              view={view} asMade={asMade} onAsMade={(next) => setViewed({ under: newestId, id: current ? viewed.id : null, asMade: next })}
+              view={view}
               mayGenerate={mayGenerate} retrying={retry.isPending} retryError={retry.error?.message ?? null} onRetry={() => retry.mutate({ reelId: reel.id, action: "retry" })}
               onAgain={() => retry.mutate({ reelId: reel.id, action: "again" })} againHeld={saveStyle.isPending}
             />

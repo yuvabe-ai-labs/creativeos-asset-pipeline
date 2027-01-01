@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
 import { reel } from "@/lib/reels/__tests__/fixtures";
 import type { Reel, ReelClip } from "@/lib/reels/schema";
-import { clipView } from "../use-clip-view";
+import { clipChoices, clipView } from "../use-clip-view";
 
 const clip = (over: Partial<ReelClip>): ReelClip => ({
   id: "v1", status: "ready", error: null, modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: "https://x/v1.mp4",
@@ -117,5 +117,40 @@ describe("the caption style of a reel's newest clip (D734)", () => {
   });
   it("a reel finished with captions off changes when a style is chosen", () => {
     expect(of(fin({ url: null, madeWith: { captionStyle: "none" } }))).toMatchObject({ made: "none", changed: true });
+  });
+});
+
+describe("clipChoices: what a clip's three dots hold (D736)", () => {
+  type Finish = NonNullable<ReelClip["finish"]>;
+  const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: null, ...over });
+  const sent = { prompt: "p", pictures: [], avatarAt: null };
+  const labels = (clips: ReelClip[], asMade = false, concept: string | null = null, settings?: Reel["finishSettings"]) =>
+    clipChoices(clipView(reel({ clips, ...(settings ? { finishSettings: settings } : {}) }), null), asMade, concept).map((c) => c.label);
+
+  it("a clip with nothing kept, no finished reel and no concept clip has nothing", () => {
+    expect(labels([v1])).toEqual([]);
+  });
+  it("holds the prompt, the clip as it was made and the concept's clip, in that order", () => {
+    const choices = clipChoices(clipView(reel({ clips: [clip({ sent, finish: fin() })] }), null), false, "https://x/concept.mp4");
+    expect(choices).toEqual([
+      { key: "prompt", label: "Prompt" },
+      { key: "as-made", label: "Watch the clip as it was made" },
+      { key: "concept", label: "Watch the original concept", href: "https://x/concept.mp4" },
+    ]);
+  });
+  it("while the clip as made plays, the way back is named: the finished reel, or the preview once another style is chosen", () => {
+    const done = clip({ finish: fin({ madeWith: { captionStyle: "highlight" } as Finish["madeWith"] }) });
+    expect(labels([done], true)).toEqual(["Watch the finished reel"]);
+    expect(labels([done], true, null, { captionStyle: "slam" } as Reel["finishSettings"])).toEqual(["Watch the preview"]);
+  });
+  it("no way to the clip as made when the finished reel has no file of its own, or is not done", () => {
+    expect(labels([clip({ finish: fin({ url: null, noVoice: true }) })])).toEqual([]);
+    expect(labels([clip({ finish: fin({ status: "working", url: null }) })])).toEqual([]);
+  });
+  it("while a clip is made only the concept's clip can be opened", () => {
+    expect(labels([clip({ sent, finish: fin() }), making], false, "https://x/concept.mp4")).toEqual(["Watch the original concept"]);
+  });
+  it("a failed newest clip leaves the version on screen its own prompt", () => {
+    expect(labels([clip({ sent }), failed])).toEqual(["Prompt"]);
   });
 });
