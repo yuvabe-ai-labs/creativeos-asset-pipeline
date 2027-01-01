@@ -1,6 +1,7 @@
 import type { ReelFinishListRow, ReelFinishRow } from "@/lib/db/types";
 import { CAPTION_STYLES, DEFAULT_CAPTION_STYLE, FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STUCK_MS } from "../constants";
-import type { CaptionStyle, ClipFinish, FinishFault, FinishNote, FinishSettings, FinishStep, FinishStatus, HeardWord } from "../schema";
+import { cleanLook } from "../../../../public/reel-finish/place.mjs";
+import type { CaptionStyle, ClipFinish, ClipLook, FinishFault, FinishNote, FinishSettings, FinishStep, FinishStatus, HeardWord } from "../schema";
 
 // A clip's finish as the board reads it (D730). Read loosely: a wrong shape becomes empty, never a crash.
 
@@ -32,6 +33,12 @@ export function readFinishSettings(value: unknown): FinishSettings {
 /** A clip's kept ranking of words to stress, as word indexes. Null when it has not been ranked. */
 export function readStressed(value: unknown): number[] | null {
   return Array.isArray(value) ? value.filter((i): i is number => Number.isInteger(i) && i >= 0) : null;
+}
+
+/** What was found in a clip, as kept on its finish (D738). Null when the clip has not been looked at.
+ *  Read through the cleaning every time: no box reaches the page or the placing without it. */
+export function readLook(value: unknown): ClipLook | null {
+  return isObj(value) ? cleanLook(value) : null;
 }
 
 /** The heard words kept on a finish. Null when the clip has not been listened to. */

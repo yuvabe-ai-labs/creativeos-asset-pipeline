@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReelFinishRow } from "@/lib/db/types";
 import { FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STEP_LABEL, PLACE_NOT_LOOKED, noteNoPlace, placeResult } from "../../constants";
-import { readFinishNotes, readFinishSettings, readFinishSteps, toClipFinish } from "../rows";
+import { readFinishNotes, readFinishSettings, readFinishSteps, readLook, toClipFinish } from "../rows";
 
 const NOW = Date.parse("2026-12-30T10:00:00Z");
 const row = (over: Partial<ReelFinishRow> = {}): ReelFinishRow => ({
@@ -76,6 +76,18 @@ describe("keeping captions off faces and the product (D738)", () => {
     const NOTE = { key: "no-place", text: noteNoPlace(1) };
     expect(readFinishNotes([NOTE])).toEqual([NOTE]);
     expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4", notes: [NOTE] }), NOW)?.notes).toEqual([NOTE]);
+  });
+});
+
+describe("what was found in a clip, as kept on its finish (0133)", () => {
+  it("a clip that has not been looked at has none", () => {
+    for (const value of [null, undefined, "x", 3, []]) expect(readLook(value)).toBeNull();
+  });
+  it("a kept look is read through the cleaning, so nothing unusable reaches the page", () => {
+    const face = { kind: "face", x: 300, y: 400, w: 200, h: 260 };
+    expect(readLook({ cuts: [6, 2.5, "x"], frames: [{ t: 0, found: [face, { kind: "hand", x: 1, y: 1, w: 5, h: 5 }] }] })).toEqual({ cuts: [2.5, 6], frames: [{ t: 0, found: [face] }] });
+    // Looked at, nothing found: an empty look, not "not looked at".
+    expect(readLook({})).toEqual({ cuts: [], frames: [] });
   });
 });
 
