@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { REEL_STUCK_MS } from "../constants";
-import { canEditShots, canRemoveShot, canTick, conceptsForProduct, ideaRoom, isReelBusy, isReelLive, latestClip, parseStories, reelGroup, reelStatusNow, sketchStatusNow, isReelFinishing } from "../rules";
+import { canEditShots, canRemoveShot, canTick, conceptsForProduct, ideaRoom, isReelBusy, isReelLive, latestClip, parseStories, reelGroup, reelStatusNow, sketchStatusNow, isReelFinishing, sameFinishSettings } from "../rules";
 import type { ClipStatus, ReelClip, ReelStatus } from "../schema";
 import { details, i1, i2, i3, night, skin } from "./fixtures";
 
@@ -75,6 +75,17 @@ describe("reel rules", () => {
     expect(canRemoveShot({ status: "failed", clips: [] })).toBe(true);
     for (const status of ["writing", "drawing"] as const) expect(canRemoveShot({ status, clips: [] })).toBe(false);
     expect(canRemoveShot({ status: "failed", clips: [{ status: "making" }] })).toBe(false);
+  });
+});
+
+describe("the same finish settings (D739)", () => {
+  const s = (captionStyle: "slam" | "none", transitions: ("flash" | "dip" | "zoom")[]) => ({ captionStyle, transitions });
+  it("are the same whatever order the transitions are in", () => expect(sameFinishSettings(s("slam", ["dip", "flash"]), s("slam", ["flash", "dip"]))).toBe(true));
+  it("differ by caption style", () => expect(sameFinishSettings(s("slam", ["dip"]), s("none", ["dip"]))).toBe(false));
+  it("differ by the set of transitions", () => {
+    expect(sameFinishSettings(s("slam", ["dip"]), s("slam", ["dip", "zoom"]))).toBe(false);
+    expect(sameFinishSettings(s("slam", ["dip", "flash"]), s("slam", ["dip", "zoom"]))).toBe(false);
+    expect(sameFinishSettings(s("slam", []), s("slam", []))).toBe(true);
   });
 });
 

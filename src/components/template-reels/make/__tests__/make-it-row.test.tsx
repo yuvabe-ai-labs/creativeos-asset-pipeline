@@ -28,6 +28,7 @@ vi.mock("@/hooks/queries/products", () => ({ useUploadProductPicture: () => ({ m
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { MakeItRow } from "../make-it-row";
+import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 
 const failed = (over: Partial<ReelClip>): ReelClip => ({
   id: "run-1", status: "failed", error: "x", modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: null,
@@ -240,10 +241,10 @@ describe("MakeItRow: the original concept", () => {
 
   describe("caption styles on the reel's board (D734, board 3b)", () => {
     type Finish = NonNullable<ReelClip["finish"]>;
-    const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: { captionStyle: "highlight" }, ...over });
+    const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS }, ...over });
     const made = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1, ...over });
     const styled = (captionStyle: Reel["finishSettings"]["captionStyle"], finish: ReelClip["finish"] = fin(), clip: Partial<ReelClip> = {}) =>
-      reel({ finishSettings: { captionStyle }, clips: [made({ finish, ...clip })] });
+      reel({ finishSettings: { captionStyle, transitions: DEFAULT_TRANSITIONS }, clips: [made({ finish, ...clip })] });
     const buttons = (markup: string) => markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? [];
     const tiles = (markup: string) => buttons(markup).filter((b) => /aria-pressed=/.test(b) && /None|Highlight|Karaoke|Slam|Editorial/.test(text(b)) && !/aria-label=/.test(b));
     const tileNames = (markup: string) => tiles(markup).map((b) => ["None", "Highlight", "Karaoke", "Slam", "Editorial"].find((n) => text(b).trim().endsWith(n)));
@@ -321,7 +322,7 @@ describe("MakeItRow: the original concept", () => {
       }
     });
     it("finished with captions off: the clip plays as made, the line says so, and there is no link to the clip as made", () => {
-      const markup = render(styled("none", fin({ url: null, madeWith: { captionStyle: "none" } })));
+      const markup = render(styled("none", fin({ url: null, madeWith: { captionStyle: "none", transitions: DEFAULT_TRANSITIONS } })));
       expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1\.mp4"/);
       expect(text(markup)).toContain("Captions are off for this reel.");
       expect(text(markup)).not.toContain("no voice");

@@ -3,6 +3,7 @@ import { skinCategory } from "@/lib/products/__tests__/fixtures";
 import type { ClientProduct, ProductDetails } from "@/lib/products/schema";
 import type { ConceptBeat, TemplateConcept } from "@/lib/templates/schema";
 import type { Reel, ReelIdea, ReelShot, ShotText } from "../schema";
+import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 
 export const skin = skinCategory;
 
@@ -66,7 +67,7 @@ export function reel(over: Partial<Reel> = {}): Reel {
     id: "55555555-5555-4555-8555-555555555555", clientId: product.clientId, batchId: "66666666-6666-4666-8666-666666666666",
     productId: product.id, productName: product.name, conceptName: night.name, onScreen: "person", sound: "voice",
     title: i1.title, angle: i1.angle, place: i1.place, story: null, premise: "", status: "ready", error: null, credits: 0, pictureCount: product.pictures.length,
-    clips: [], pictures: product.pictures.map((p) => p.url), person: null, conceptClipUrl: null, finishSettings: { captionStyle: "highlight" },
+    clips: [], pictures: product.pictures.map((p) => p.url), person: null, conceptClipUrl: null, finishSettings: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS },
     shots: [1, 2, 3, 4, 5, 6].map((n) => shot(n)), ...over,
   };
 }

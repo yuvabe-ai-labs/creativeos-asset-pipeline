@@ -3,6 +3,7 @@ import { SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
 import { reel } from "@/lib/reels/__tests__/fixtures";
 import type { Reel, ReelClip } from "@/lib/reels/schema";
 import { clipChoices, clipView } from "../use-clip-view";
+import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 
 const clip = (over: Partial<ReelClip>): ReelClip => ({
   id: "v1", status: "ready", error: null, modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: "https://x/v1.mp4",
@@ -77,8 +78,8 @@ describe("clipView", () => {
 
 describe("the caption style of a reel's newest clip (D734)", () => {
   type Finish = NonNullable<ReelClip["finish"]>;
-  const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v2-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: { captionStyle: "highlight" }, ...over });
-  const slam: Reel["finishSettings"] = { captionStyle: "slam" };
+  const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v2-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS }, ...over });
+  const slam: Reel["finishSettings"] = { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS };
   const of = (finish: ReelClip["finish"], over: Partial<ReelClip> = {}, finishSettings = slam, viewed: string | null = null) =>
     clipView(reel({ clips: [v1, { ...v2, finish, ...over }], finishSettings }), viewed).captions;
 
@@ -89,7 +90,7 @@ describe("the caption style of a reel's newest clip (D734)", () => {
     expect(of(fin({ madeWith: slam }))).toMatchObject({ offered: true, chosen: "slam", made: "slam", changed: false });
   });
   it("a reel finished before caption styles counts as made in Highlight", () => {
-    expect(of(fin({ madeWith: null }), {}, { captionStyle: "highlight" })).toMatchObject({ offered: true, made: "highlight", changed: false });
+    expect(of(fin({ madeWith: null }), {}, { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS })).toMatchObject({ offered: true, made: "highlight", changed: false });
     expect(of(fin({ madeWith: null }))).toMatchObject({ made: "highlight", changed: true });
   });
   it("is not offered on an older version, a wide clip, or a clip with no finish", () => {
@@ -109,14 +110,14 @@ describe("the caption style of a reel's newest clip (D734)", () => {
     expect(of(fin({ url: null, noVoice: true })).offered).toBe(true);
   });
   it("a reel finished with captions off was made in None", () => {
-    expect(of(fin({ url: null, madeWith: { captionStyle: "none" } }), {}, { captionStyle: "none" })).toMatchObject({ offered: true, made: "none", changed: false });
+    expect(of(fin({ url: null, madeWith: { captionStyle: "none", transitions: DEFAULT_TRANSITIONS } }), {}, { captionStyle: "none", transitions: DEFAULT_TRANSITIONS })).toMatchObject({ offered: true, made: "none", changed: false });
   });
 
   it("a clip with no voice, or with every word left out, has nothing a style could change", () => {
     expect(of(fin({ url: null, noVoice: true }))).toMatchObject({ offered: true, chosen: "slam", made: "highlight", changed: false });
   });
   it("a reel finished with captions off changes when a style is chosen", () => {
-    expect(of(fin({ url: null, madeWith: { captionStyle: "none" } }))).toMatchObject({ made: "none", changed: true });
+    expect(of(fin({ url: null, madeWith: { captionStyle: "none", transitions: DEFAULT_TRANSITIONS } }))).toMatchObject({ made: "none", changed: true });
   });
 });
 

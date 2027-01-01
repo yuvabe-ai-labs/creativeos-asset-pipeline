@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Avatar } from "@/lib/avatars/schema";
 import { SEEDANCE_NO_PHOTO } from "@/lib/reels/clip/models";
+import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 import type { CaptionStyle, Reel } from "@/lib/reels/schema";
 import { useFinishAction, useFinishPreview, useSaveFinishSettings } from "@/hooks/queries/reels";
 import { AvatarTile } from "./avatar-tile";
@@ -99,7 +100,7 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
   const pickStyle = (captionStyle: CaptionStyle) => {
     if (captionStyle === captions.chosen) return;
     markUsed();
-    saveStyle.mutate({ reelId: reel.id, settings: { captionStyle } });
+    saveStyle.mutate({ reelId: reel.id, settings: { captionStyle, transitions: DEFAULT_TRANSITIONS } });
     // The style pressed is what plays, not the clip as made.
     setViewed({ under: newestId, id: current ? viewed.id : null, asMade: false });
   };

@@ -2596,6 +2596,25 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 ---
 
+## Migration 0134 — a reel's cuts and the transitions ranked for them (D739, 2027-01-01)
+
+`supabase/migrations/0134_reel_finish_transitions.sql`. Paste into the Supabase SQL editor → Run, after 0133. `reel_clip_finishes` gains one column, `transitions`. No status changes, no index, no row is rewritten: every earlier finish reads as not measured, and keeps its file until it is finished again. Re-running it changes nothing.
+
+**Apply before the code deploys, in this order: 0134, then the worker, then the website.** The new code reads this column by name in the finish run and in the board's preview. Without it a new clip's finish ends failed before it is listened to (so nothing is paid twice) and the preview shows its error line. The board's polled list does not read the column. The old code runs unchanged with the column there, so applying 0134 early is safe.
+
+**Verify:**
+
+```sql
+-- expect 19
+select count(*) from information_schema.columns where table_name = 'reel_clip_finishes';
+-- expect 1
+select count(*) from information_schema.columns where table_name = 'reel_clip_finishes' and column_name = 'transitions';
+```
+
+**Rollback:** with the earlier code deployed first: `alter table reel_clip_finishes drop column if exists transitions;`. Every finished reel stays as it is; the kept cuts and rankings are lost, and a clip's cuts are measured and ranked again the next time it is finished.
+
+---
+
 ## Migration 0133 — what was found in a reel's clip (D738, 2027-01-01)
 
 `supabase/migrations/0133_reel_finish_look.sql`. Paste into the Supabase SQL editor → Run, after 0132. `reel_clip_finishes` gains one column, `look`. No status changes, no index, no row is rewritten: every earlier finish reads as not looked at, and keeps its captions where they are until it is finished again. Re-running it changes nothing.

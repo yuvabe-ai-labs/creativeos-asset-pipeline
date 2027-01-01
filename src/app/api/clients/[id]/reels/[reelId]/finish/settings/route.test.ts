@@ -15,6 +15,7 @@ const m = vi.hoisted(() => ({ setReelFinishSettings: vi.fn() }));
 vi.mock("@/lib/db/reels", () => ({ setReelFinishSettings: m.setReelFinishSettings }));
 
 import { PUT } from "./route";
+import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 
 const REEL = "00000000-0000-4000-8000-000000000003";
 const put = (body: unknown, reelId = REEL) =>
@@ -27,8 +28,8 @@ describe("PUT /api/clients/[id]/reels/[reelId]/finish/settings", () => {
   it("saves a known style on this brand's reel, and answers with what is kept", async () => {
     const res = await put({ captionStyle: "slam" });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ settings: { captionStyle: "slam" } });
-    expect(m.setReelFinishSettings).toHaveBeenCalledWith("client-1", REEL, { captionStyle: "slam" });
+    expect(await res.json()).toEqual({ settings: { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS } });
+    expect(m.setReelFinishSettings).toHaveBeenCalledWith("client-1", REEL, { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
   });
   it("saves None too", async () => expect((await put({ captionStyle: "none" })).status).toBe(200));
   it("refuses a style it does not know, and a body that is not one, and saves nothing", async () => {
@@ -53,6 +54,6 @@ describe("PUT /api/clients/[id]/reels/[reelId]/finish/settings", () => {
     m.setReelFinishSettings.mockRejectedValue(new Error("connection refused at 10.0.0.4"));
     const res = await put({ captionStyle: "slam" });
     expect(res.status).toBe(500);
-    expect((await res.json()).error).toBe("Could not save the caption style. Try again.");
+    expect((await res.json()).error).toBe("Could not save the setting. Try again.");
   });
 });

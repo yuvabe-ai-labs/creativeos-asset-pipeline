@@ -3,7 +3,7 @@ import type { ProductDetails } from "@/lib/products/schema";
 import { angleFields } from "@/lib/templates/fields";
 import type { ScaffoldField, TemplateConcept } from "@/lib/templates/schema";
 import { REEL_LIMITS, REEL_STUCK_MS, SKETCH_RUNNING_TIMEOUT_MS } from "./constants";
-import type { ClipStatus, FinishStatus, ReelClip, ReelGroup, ReelIdea, ReelStatus, SketchStatus } from "./schema";
+import type { ClipStatus, FinishSettings, FinishStatus, ReelClip, ReelGroup, ReelIdea, ReelStatus, SketchStatus } from "./schema";
 
 // Pure rules of a reel from a template: no reads, no writes.
 
@@ -48,6 +48,11 @@ export function sketchStatusNow(status: SketchStatus, startedAt: string | null, 
 export function reelStatusNow(status: ReelStatus, updatedAt: string, now: number): ReelStatus {
   if (!isReelLive({ status })) return status;
   return now - Date.parse(updatedAt) > REEL_STUCK_MS ? "failed" : status;
+}
+
+/** The same caption style and the same set of transitions, in any order (D739). */
+export function sameFinishSettings(a: FinishSettings, b: FinishSettings): boolean {
+  return a.captionStyle === b.captionStyle && a.transitions.length === b.transitions.length && a.transitions.every((kind) => b.transitions.includes(kind));
 }
 
 /** Who a reel waits for (D728): working while its board is written or drawn, its clip is made, or

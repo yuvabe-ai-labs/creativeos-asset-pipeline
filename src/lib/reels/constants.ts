@@ -1,5 +1,5 @@
 import { templatePath } from "@/lib/products/constants";
-import type { CaptionStyle, ClipStatus, FinishStepKey, ReelRow, ReelStatus, ShotTextKey } from "./schema";
+import type { CaptionStyle, ClipStatus, FinishStepKey, ReelRow, ReelStatus, ShotTextKey, TransitionKind } from "./schema";
 
 // Limits, screen words and paths of a reel from a template (spec 2026-12-22 §4).
 
@@ -87,9 +87,10 @@ export const FINISH_STEP_LABEL: Record<FinishStepKey, { now: string; done: strin
   check: { now: "Checking the captions against the script…", done: "Checked against the script" },
   stress: { now: "Choosing words to stress…", done: "Words to stress chosen" },
   place: { now: "Keeping captions off the product and faces…", done: "Captions placed" },
+  transitions: { now: "Choosing transitions…", done: "Transitions chosen" },
   render: { now: "Making the finished reel…", done: "Finished reel made" },
 };
-export const FINISH_STEP_KEYS = ["listen", "check", "stress", "place", "render"] as const satisfies readonly FinishStepKey[];
+export const FINISH_STEP_KEYS = ["listen", "check", "stress", "place", "transitions", "render"] as const satisfies readonly FinishStepKey[];
 export const FINISH_FAILED = "This reel could not be finished. Try again.";
 export const FINISH_NO_VOICE = "This clip has no voice, so there are no captions.";
 /** Said under a reel finished in the style None: the clip plays as it was made. */
@@ -104,7 +105,7 @@ export const FINISH_AGAIN_FAILED = "This reel could not be finished again. It st
 export const FINISH_AGAIN_STARTING = "Finishing the reel again…";
 export const FINISH_SAME = "This reel already has this look.";
 export const FINISH_PREVIEW_FAILED = "Could not load the preview. Try again.";
-export const FINISH_SETTINGS_FAILED = "Could not save the caption style. Try again.";
+export const FINISH_SETTINGS_FAILED = "Could not save the setting. Try again.";
 /** What a person can press under a reel's newest clip: Try again after a finish that failed, and
  *  Finish again after its settings changed (D734). */
 export const FINISH_ACTIONS = ["retry", "again"] as const;
@@ -146,6 +147,32 @@ export function placeResult(moved: number, shots: number, off: number): string {
 export const PLACE_NOT_LOOKED = "Could not look at the clip, so captions stay where they are";
 /** Said under the finished reel: shots whose captions were left off, because nowhere was clear. */
 export const noteNoPlace = (shots: number) => `In ${shotsOf(shots)} there was no clear place for captions, so they were left off.`;
+/** The transitions, in the order of their tiles, and the four a reel starts with (D739). */
+export const TRANSITIONS = ["flash", "leak", "zoom", "whip", "dip"] as const satisfies readonly TransitionKind[];
+export const TRANSITION_LABEL: Record<TransitionKind, string> =
+  { flash: "Flash", leak: "Light leak", zoom: "Zoom", whip: "Whip", dip: "Dip to dark" };
+export const DEFAULT_TRANSITIONS: TransitionKind[] = ["flash", "leak", "zoom", "dip"];
+/** Why a clip's cuts got the transitions they did (or none): said under the clip. */
+export type TransitionWhy = "ok" | "no-cuts" | "none-allowed" | "no-match" | "not-ranked";
+/** The transitions step's result line. */
+export function transitionsResult(used: number, cuts: number, why: TransitionWhy): string {
+  if (why === "no-cuts") return "The clip has no cuts";
+  if (why === "no-match") return "Plain cuts only: the clip's cuts don't match the script's shots";
+  if (why === "not-ranked") return "Could not choose transitions, so every cut is plain";
+  if (used === 0) return "Plain cuts only";
+  return `On ${used} of ${cuts} ${cuts === 1 ? "cut" : "cuts"}`;
+}
+const TRANSITION_NAME: Record<TransitionKind, string> =
+  { flash: "a flash", leak: "a light leak", zoom: "a zoom", whip: "a whip", dip: "a dip to dark" };
+const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+const cutName = (index: number) => (index < ORDINALS.length ? `the ${ORDINALS[index]} cut` : `cut ${index + 1}`);
+/** Said under the finished reel: which cut got which transition. Null when none was allowed to be used. */
+export function transitionsNote(perCut: Array<TransitionKind | null>, why: TransitionWhy): string | null {
+  if (why === "none-allowed") return null;
+  const used = perCut.flatMap((kind, i) => (kind ? [`${TRANSITION_NAME[kind]} on ${cutName(i)}`] : []));
+  if (used.length === 0) return `In this reel: plain cuts only.${why === "no-match" ? " Its cuts don't match the script's shots." : ""}`;
+  return `In this reel: ${used.join(", ")}.`;
+}
 /** The caption styles, in the order of their tiles (D734). */
 export const CAPTION_STYLES = ["none", "highlight", "karaoke", "slam", "editorial"] as const satisfies readonly CaptionStyle[];
 export const CAPTION_STYLE_LABEL: Record<CaptionStyle, string> =

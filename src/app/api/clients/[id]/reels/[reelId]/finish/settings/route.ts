@@ -1,7 +1,7 @@
 import * as z from "zod";
 import { apiError, apiOk, withClient } from "@/lib/api/route-helpers";
 import { setReelFinishSettings } from "@/lib/db/reels";
-import { CAPTION_STYLES, FINISH_SETTINGS_FAILED } from "@/lib/reels/constants";
+import { CAPTION_STYLES, DEFAULT_TRANSITIONS, FINISH_SETTINGS_FAILED } from "@/lib/reels/constants";
 
 type Ctx = { params: Promise<{ id: string; reelId: string }> };
 
@@ -19,7 +19,7 @@ export async function PUT(req: Request, { params }: Ctx) {
     const body = bodySchema.safeParse(await req.json().catch(() => null));
     if (!body.success) return apiError("Unknown caption style", 400);
     try {
-      const settings = await setReelFinishSettings(clientId, reelId, body.data);
+      const settings = await setReelFinishSettings(clientId, reelId, { ...body.data, transitions: DEFAULT_TRANSITIONS });
       return settings ? apiOk({ settings }) : apiError("Not found", 404);
     } catch (e) {
       // The raw reason is for the log; the person reads one plain line.

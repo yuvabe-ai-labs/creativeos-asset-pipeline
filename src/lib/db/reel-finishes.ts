@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { ReelFinishListRow, ReelFinishRow } from "@/lib/db/types";
 import { readClipRecord } from "@/lib/reels/clip/rows";
 import { FINISH_AGAIN_FAILED, FINISH_STUCK_MS } from "@/lib/reels/constants";
-import type { ClipLook, FinishFault, FinishNote, FinishSettings, FinishStep, HeardWord } from "@/lib/reels/schema";
+import type { ClipLook, ClipTransitions, FinishFault, FinishNote, FinishSettings, FinishStep, HeardWord, ShotText } from "@/lib/reels/schema";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 // A reel's finished clips (migration 0130, D730): one row per clip version. Read and written through
@@ -11,7 +11,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 // claim is filtered by the run's token, so a run that a newer one replaced writes nothing.
 
 const FINISHES = "reel_clip_finishes";
-const COLUMNS = "id, org_id, reel_id, version_id, status, steps, words, output, error, faults, notes, trimmed, made_with, stressed, look, run_token, created_at, updated_at";
+const COLUMNS = "id, org_id, reel_id, version_id, status, steps, words, output, error, faults, notes, trimmed, made_with, stressed, look, transitions, run_token, created_at, updated_at";
 /** For the board and the lists, which poll: only what they show (rule 8). */
 const LIST_COLUMNS = "reel_id, version_id, status, steps, output, error, faults, notes, trimmed, made_with, updated_at";
 /** Postgres: a row with this unique value is already there. */
@@ -67,6 +67,8 @@ export const setFinishSteps = (versionId: string, token: string, steps: FinishSt
 export const saveFinishStressed = (versionId: string, token: string, stressed: number[]) => patch(versionId, token, { stressed });
 /** What was found in the clip (D738), kept like the ranking: looked at once per clip. */
 export const saveFinishLook = (versionId: string, token: string, look: ClipLook) => patch(versionId, token, { look });
+/** The clip's cuts and the model's ranking of transitions for them (D739), kept like the ranking: asked once per clip. */
+export const saveFinishTransitions = (versionId: string, token: string, transitions: ClipTransitions) => patch(versionId, token, { transitions });
 /** `output` null: nothing was laid over the clip (no voice, or captions off). `faults`: what the captions say that
  *  the script does not; `notes`: what is only said under the clip. `madeWith`: the settings it was made with. */
 export const completeFinish = (versionId: string, token: string, output: string | null, found: { notes: FinishNote[]; faults: FinishFault[] }, madeWith: FinishSettings) =>
@@ -85,13 +87,13 @@ export async function failFinishIfLive(versionId: string, token: string, error: 
   await patch(versionId, token, { status: "failed", error }, true);
 }
 
-/** The heard words, the ranking and what was found in the clip, kept on its finish, for the board's
- *  preview (D734, D738): three columns, read by the clip's version. Null when the clip has no finish.
+/** The heard words, the ranking, what was found in the clip and its transitions, kept on its finish, for the board's
+ *  preview (D734, D738, D739): four columns, read by the clip's version. Null when the clip has no finish.
  *  Never the run's token. */
-export async function getFinishHeard(versionId: string): Promise<{ words: unknown; stressed: unknown; look: unknown } | null> {
-  const { data, error } = await createServerSupabase().from(FINISHES).select("words, stressed, look").eq("version_id", versionId).maybeSingle();
+export async function getFinishHeard(versionId: string): Promise<{ words: unknown; stressed: unknown; look: unknown; transitions: unknown } | null> {
+  const { data, error } = await createServerSupabase().from(FINISHES).select("words, stressed, look, transitions").eq("version_id", versionId).maybeSingle();
   if (error) throw error;
-  return (data as { words: unknown; stressed: unknown; look: unknown } | null) ?? null;
+  return (data as { words: unknown; stressed: unknown; look: unknown; transitions: unknown } | null) ?? null;
 }
 
 /** Every finish of these reels' clips, in one query. */
@@ -102,11 +104,15 @@ export async function listReelFinishes(reelIds: string[]): Promise<ReelFinishLis
   return (data ?? []) as ReelFinishListRow[];
 }
 
-/** The spoken lines of the script a clip was made from, in shot order: the `clip.shots` kept with the
+/** Every shot of the script a clip was made from, in shot order: the `clip.shots` kept with the
  *  version when it was made (never the board as it reads now, D732). None for a clip kept without them. */
-export async function getClipScript(versionId: string): Promise<string[]> {
+export async function getClipShots(versionId: string): Promise<ShotText[]> {
   const { data, error } = await createServerSupabase().from("node_versions").select("inputs_used").eq("id", versionId).maybeSingle();
   if (error) throw error;
-  const shots = readClipRecord((data as { inputs_used: unknown } | null)?.inputs_used)?.shots ?? [];
-  return shots.map((s) => s.line.trim()).filter(Boolean);
+  return readClipRecord((data as { inputs_used: unknown } | null)?.inputs_used)?.shots ?? [];
+}
+
+/** The spoken lines of those shots, in order. */
+export async function getClipScript(versionId: string): Promise<string[]> {
+  return (await getClipShots(versionId)).map((s) => s.line.trim()).filter(Boolean);
 }

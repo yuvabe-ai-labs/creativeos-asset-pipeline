@@ -11691,3 +11691,24 @@ The preview is the finish page itself, loaded in the board, so what a person see
 **Rejected.** Measuring the drawn text in the page to place it: the worker could then not say what moved without a second browser pass, so a line's size is worked out from its letters on both sides and errs large. Stopping a reel, or asking a person, when a shot has no clear place (D733: the app fixes what it can and says so). Moving captions sideways: they stay centred. Placing each caption line by itself: lines would jump inside a shot. One request for all frames: a long answer fails whole, and one bad frame should cost one frame.
 
 **Originated →** `docs/superpowers/plans/2027-01-01-template-reels-finish-part-4-placement.md`; spec `docs/superpowers/specs/2026-12-30-template-reels-finish-design.md` §4, §7.
+
+### D739 — Transitions: a model ranks the clip's cuts once, code picks on every press *(recorded 2027-01-01; refines D726, D733, D734, D738)*
+
+**Decision.** A finish gains one step between placing captions and making the reel. It finds the clip's cuts, asks a model once which transitions suit each cut and which cuts matter most, and keeps the answer (`reel_clip_finishes.transitions`, migration 0134: `{cuts, shots, ranked, order}`). A reel keeps its tiles in `finish_settings.transitions` (no migration); a reel starts with Flash, Light leak, Zoom and Dip to dark on, and Whip is a tile too. One pure file, `public/reel-finish/transitions.mjs`, is run by the finish page (render and preview), the worker and the board, so none of them can disagree. A model only suggests; code decides: only tiles that are on, plain where the voice is mid-sentence, never the same transition on neighbouring cuts, at most half the cuts rounded up. The run no longer stops when captions are off or no voice is heard: it records whenever there is a caption or a transition to lay over the clip. Cyril's ten answers, 2027-01-01:
+
+1. The model is asked once per clip and the answer kept. A tile press asks nothing: code picks again from the kept answer, so the preview changes at once.
+2. Gemini 3.8 Flash, text only. Its cost is part of making the clip and is charged to nobody.
+3. When the clip's cuts do not match the script's shots (cuts is not shots minus one), every cut stays plain, the model is not asked, and the line under the clip says why.
+4. At most half the cuts, rounded up, the model's most important cuts first.
+5. The tiles are built as board 3b draws them, in the Transition section under Caption style.
+6. Whip enlarges the picture while it slides so no edge shows (12% slide, a quarter bigger). Checked on a local render; the tile is left out only if the fix fails.
+7. In the preview, the play bar moving during a Zoom or a Whip is accepted for now.
+8. How transitions look on the worker (no graphics card) is Cyril's check on staging after the merge.
+9. The voice is heard even when captions are off, when a transition is allowed.
+10. A caption stays readable through every transition and is never moved, resized or hidden by one. A white flash under captions is checked in all four styles on a local render.
+
+**Why.** Which transition suits a cut is a judgement about the story, so a model is asked; which cut gets one is arithmetic anyone can test (D726). Keeping the answer makes Finish again, Try again and a tile press free, and keeps the preview instant. One shared file means the preview is the reel. A finish never fails because of transitions (D733): every failure ends in plain cuts and a line that says so, and a failed answer is not kept, so the next finish asks again.
+
+**Rejected.** Asking the model again on each tile press: a wait before the preview, and a different reel for the same tiles. The worker handing the page a finished list: the preview would need a request per press, or a second copy of the rules. Keeping the cuts only in the look (D738): it is skipped or fails on exactly the clips that still need transitions, so part 4 is not changed and keeps its own copy. Working out which shots a cut sits between from the heard words when the counts differ: an effect inside one shot marks a beat that is not there. The first cuts keeping theirs at the limit: the closing shot would lose its transition first, so the most important cuts keep theirs.
+
+**Originated →** `docs/superpowers/plans/2027-01-01-template-reels-finish-part-5-transitions.md`; spec `docs/superpowers/specs/2026-12-30-template-reels-finish-design.md` (Transitions, Who decides what, §7).

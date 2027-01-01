@@ -159,6 +159,8 @@ export type ReelFinishRow = {
   stressed: unknown;
   /** Where the clip cuts and where the product, its label and faces are (migration 0133). Null: not looked at. */
   look: unknown;
+  /** The clip's cuts and a model's ranking of transitions for them (migration 0134). Null: the cuts are not measured. */
+  transitions: unknown;
   run_token: string;
   created_at: string;
   updated_at: string;

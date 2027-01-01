@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ClipFinish } from "@/lib/reels/schema";
 import { FinishLines, finishLines } from "../finish-lines";
+import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 
 const finish = (steps: ClipFinish["steps"]): ClipFinish => ({ status: "working", url: null, steps, error: null, noVoice: false, faults: [], notes: [], madeWith: null });
 const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
@@ -21,6 +22,6 @@ describe("FinishLines", () => {
   });
 
   it("a finished reel being made again never says it is listening: the clip is not listened to twice", () => {
-    expect(finishLines({ ...finish([]), madeWith: { captionStyle: "highlight" } })).toEqual([{ text: "Finishing the reel again…", state: "running" }]);
+    expect(finishLines({ ...finish([]), madeWith: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS } })).toEqual([{ text: "Finishing the reel again…", state: "running" }]);
   });
 });
