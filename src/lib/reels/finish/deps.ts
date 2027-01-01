@@ -23,6 +23,8 @@ import { rankTransitions } from "./transitions";
 const PAGE_DIR = path.join("public", "reel-finish");
 /** Finding a clip's cuts that takes longer than this has failed; every cut is then plain. */
 const CUTS_TIMEOUT_MS = 60_000;
+/** A transition is timed on its cut: the cuts are kept to three decimals (the look keeps one). */
+const CUT_DECIMALS = 3;
 /** The page's two faces: Gilroy for every style, Clash Display for Slam and Editorial's stressed word. */
 const FONT_FILES = [path.join("src", "fonts", "gilroy", "Gilroy-SemiBold.ttf"), path.join("src", "fonts", "clash-display", "ClashDisplaySemibold.woff2")];
 
@@ -37,7 +39,7 @@ export function finishDeps(payload: FinishPayload, log: FinishDeps["log"]): Fini
     saveStressed: saveFinishStressed,
     look: findLook,
     saveLook: saveFinishLook,
-    cuts: async (file) => (await measureVideoFile(file, CUTS_TIMEOUT_MS)).cuts,
+    cuts: async (file) => (await measureVideoFile(file, CUTS_TIMEOUT_MS, CUT_DECIMALS)).cuts,
     rankTransitions: (args) => rankTransitions(args),
     saveTransitions: saveFinishTransitions,
     getFinish: getFinishForRun,

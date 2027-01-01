@@ -41,13 +41,13 @@ export function readStressed(value: unknown): number[] | null {
   return Array.isArray(value) ? value.filter((i): i is number => Number.isInteger(i) && i >= 0) : null;
 }
 
-/** What was found in a clip, as kept on its finish (D738). Null when the clip has not been looked at.
- *  Read through the cleaning every time: no box reaches the page or the placing without it. */
 /** The clip's cuts and a model's ranking, cleaned; null when the cuts were not measured (migration 0134). */
 export function readClipTransitions(value: unknown): ClipTransitions | null {
   return cleanTransitions(value);
 }
 
+/** What was found in a clip, as kept on its finish (D738). Null when the clip has not been looked at.
+ *  Read through the cleaning every time: no box reaches the page or the placing without it. */
 export function readLook(value: unknown): ClipLook | null {
   return isObj(value) ? cleanLook(value) : null;
 }

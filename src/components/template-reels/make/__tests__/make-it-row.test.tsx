@@ -33,11 +33,11 @@ vi.mock("../finish-settings", async (original) => {
 vi.mock("@/hooks/queries/products", () => ({ useUploadProductPicture: () => ({ mutate: vi.fn(), isPending: false }) }));
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { MakeItRow } from "../make-it-row";
+import { MakeItRow, triedTransitionsLine } from "../make-it-row";
 import { DEFAULT_TRANSITIONS, transitionsNote } from "@/lib/reels/constants";
 import { ClipFinishNote } from "../clip-finish-note";
 import { clipView } from "../use-clip-view";
-import type { FinishSettings } from "@/lib/reels/schema";
+import type { FinishSettings, TransitionKind } from "@/lib/reels/schema";
 
 const failed = (over: Partial<ReelClip>): ReelClip => ({
   id: "run-1", status: "failed", error: "x", modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: null,
@@ -453,6 +453,31 @@ describe("MakeItRow: the original concept", () => {
       const said = note(fin({ notes: [{ key: "no-voice", text: NO_VOICE }, { key: "transitions", text: KEPT }] }));
       expect(said).toContain(NO_VOICE);
       expect(said).toContain(KEPT);
+    });
+    it("a clip with no voice and no file, with a line about its cuts, says it has no voice once", () => {
+      const NO_VOICE = "This clip has no voice, so there are no captions.";
+      const PLAIN_CUTS = "In this reel: plain cuts only.";
+      const said = note(fin({ url: null, noVoice: true, notes: [{ key: "transitions", text: PLAIN_CUTS }, { key: "no-voice", text: NO_VOICE }] }));
+      expect(said.split(NO_VOICE)).toHaveLength(2);
+      expect(said).toContain(PLAIN_CUTS);
+      // A clip finished with no voice before any line was kept still says it, once.
+      expect(note(fin({ url: null, noVoice: true, notes: [] })).split(NO_VOICE)).toHaveLength(2);
+    });
+    it("every tile off hides the kept line; a line left out keeps it", () => {
+      expect(note(fin(), null)).not.toContain(KEPT);
+      expect(note(fin(), undefined)).toContain(KEPT);
+    });
+    describe("the line for the tiles tried", () => {
+      const WORDS = [{ text: "Meet", start: 0, end: 0.3 }, { text: "DermDoc.", start: 0.4, end: 0.6 }, { text: "Try", start: 1.2, end: 1.4 }, { text: "it.", start: 1.5, end: 1.7 }];
+      const RANKED = { cuts: [0.9], shots: 2, ranked: [["flash"]] as TransitionKind[][], order: [0] };
+      it("a clip not yet ranked says nothing in place of the kept line: the next finish may add transitions", () => {
+        expect(triedTransitionsLine(null, DEFAULT_TRANSITIONS, WORDS)).toBeUndefined();
+        expect(triedTransitionsLine({ ...RANKED, ranked: null, order: [] }, DEFAULT_TRANSITIONS, WORDS)).toBeUndefined();
+      });
+      it("a ranked clip says its line; with every tile off there is none", () => {
+        expect(triedTransitionsLine(RANKED, DEFAULT_TRANSITIONS, WORDS)).toBe(transitionsNote(["flash"], "ok"));
+        expect(triedTransitionsLine(RANKED, [], WORDS)).toBeNull();
+      });
     });
   });
 });

@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Avatar } from "@/lib/avatars/schema";
 import { SEEDANCE_NO_PHOTO } from "@/lib/reels/clip/models";
 import { TRANSITIONS, transitionsNote } from "@/lib/reels/constants";
-import type { CaptionStyle, FinishSettings as Settings, Reel, TransitionKind } from "@/lib/reels/schema";
+import type { CaptionStyle, ClipTransitions, FinishSettings as Settings, HeardWord, Reel, TransitionKind } from "@/lib/reels/schema";
 import { pickTransitions } from "../../../../public/reel-finish/transitions.mjs";
 import { useFinishAction, useFinishPreview, useSaveFinishSettings } from "@/hooks/queries/reels";
 import { AvatarTile } from "./avatar-tile";
@@ -26,6 +26,15 @@ import { ResolutionChoice } from "./resolution-choice";
 import { UploadPhotoTile } from "./upload-photo-tile";
 import { clipChoices, clipView, type ClipChoice } from "./use-clip-view";
 import { useMakeIt } from "./use-make-it";
+
+/** While another look is tried, which cut gets which transition with the tiles on: the same pick the
+ *  preview page makes from the same words, so the line and the picture agree (D739). A clip not yet
+ *  ranked gives no line (undefined), so the kept one stays: the next finish may add transitions. */
+export function triedTransitionsLine(kept: ClipTransitions | null, allowed: readonly TransitionKind[], words: HeardWord[]): string | null | undefined {
+  const picked = pickTransitions({ kept, allowed, words });
+  if (picked.why === "no-cuts" || picked.why === "not-ranked") return undefined;
+  return transitionsNote(picked.perCut, picked.why);
+}
 
 const field = "flex flex-col gap-1.5";
 const fieldLabel = "text-xs font-semibold text-muted-foreground";
@@ -90,7 +99,7 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
     if (key === "prompt") setPromptOpen(true);
     if (key === "as-made") setAsMade(!asMade);
   };
-  const saveStyle = useSaveFinishSettings(clientId, batchId);
+  const saveStyle = useSaveFinishSettings(clientId, batchId, reel.id);
   // The clip's words are read only once another style is tried and this row is used (a board of
   // many reels reads nothing for them when it opens, rule 1), and once for each finished reel.
   const [used, setUsed] = useState(false);
@@ -112,10 +121,7 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
     const on = captions.transitions;
     save({ captionStyle: captions.chosen, transitions: TRANSITIONS.filter((k) => (k === kind ? !on.includes(k) : on.includes(k))) });
   };
-  // While another look is tried, which cut gets which transition with the tiles on: the same pick the
-  // preview page makes from the same words, so the line and the picture agree (D739).
-  const picked = preview ? pickTransitions({ kept: preview.transitions, allowed: captions.transitions, words: preview.words }) : null;
-  const transitionsLine = picked ? transitionsNote(picked.perCut, picked.why) : undefined;
+  const transitionsLine = preview ? triedTransitionsLine(preview.transitions, captions.transitions, preview.words) : undefined;
 
   return (
     <div role="group" aria-label="Make this reel" onPointerEnter={markUsed} onFocus={markUsed} className="flex flex-col gap-3 rounded-2xl bg-muted/50 p-4">

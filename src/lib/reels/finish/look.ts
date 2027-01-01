@@ -7,6 +7,7 @@ import { framesEvery, measureVideoFile } from "@/lib/media/ffmpeg";
 import { REEL_LOOK_ASK, REEL_LOOK_SYSTEM, rawLookSchema, reelLookPrompt } from "@/prompts/reel-look";
 import { FRAME, PLACE, cleanLook } from "../../../../public/reel-finish/place.mjs";
 import type { ClipLook } from "../schema";
+import { within } from "./within";
 
 // Looking at a reel's clip (D738): where it cuts (ffmpeg), and where the product, its label and
 // any face are in a frame taken every half second (a model, one small request a frame). The model
@@ -30,15 +31,6 @@ type Deps = {
   /** LOOK_FRAME_TIMEOUT_MS, shortened by the tests. */
   frameTimeoutMs?: number;
 };
-
-/** `work`, or a rejection once `ms` have passed: a request that stalls must not hold the finish (the
- *  task has 15 minutes, and a finish never fails because of the look). */
-function within<T>(work: Promise<T>, ms: number): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`no answer in ${ms} ms`)), ms);
-    work.then(resolve, reject).finally(() => clearTimeout(timer));
-  });
-}
 
 /** A model's box, `[ymin, xmin, ymax, xmax]` in thousandths of the frame, as pixels. Null when it is not a box. */
 function toPixels(found: unknown): { kind: unknown; x: number; y: number; w: number; h: number } | null {

@@ -142,8 +142,11 @@ can still be watched.
   (2027-01-01): at the flash's peak (0.9 white) every word was readable in Highlight, Karaoke,
   Slam and Editorial, so the peak stays 0.9.
 - The light leak is a warm glow that slides across the frame. On the local render the glow as
-  first drawn was still lit at its own left edge, which showed as a hard line as it slid; it is
-  now centred, and clear before both edges.
+  first drawn was still lit at its own left edge, which showed as a hard line as it slid. On the
+  local render the glow was then centred, to take that line away. This look still waits for
+  Cyril to see it: the frames before and after are in
+  `C:\tmp\reel-finish-part5\leak-highlight\sheet_c5.9.png` and
+  `C:\tmp\reel-finish-part5\leak2-highlight\sheet_c5.9.png`.
 - Whip slides the picture sideways. The picture is enlarged while it slides, so no blank edge
   shows. If that does not hold on a real render, Whip is left out until it does. Checked on a
   local render (2027-01-01): a quarter bigger covered the slide, but the sideways blur still faded

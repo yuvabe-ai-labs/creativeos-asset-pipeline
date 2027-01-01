@@ -4,6 +4,7 @@ import { generateStructured } from "@/lib/image-analysis/gemini";
 import { REEL_TRANSITIONS_SYSTEM, rawTransitionsSchema, reelTransitionsPrompt, transitionsUser } from "@/prompts/reel-transitions";
 import { cleanTransitions } from "../../../../public/reel-finish/transitions.mjs";
 import type { ShotText, TransitionKind } from "../schema";
+import { within } from "./within";
 
 // Asking a model which transitions suit each cut (D739): one request a clip, text only. The model
 // only suggests: the answer goes through cleanTransitions before it is kept or used. Its cost is
@@ -11,14 +12,6 @@ import type { ShotText, TransitionKind } from "../schema";
 
 /** A request that has not answered by now has failed; the run ends in plain cuts and says so. */
 export const TRANSITIONS_TIMEOUT_MS = 30_000;
-
-/** `work`, or a rejection once `ms` have passed. */
-function within<T>(work: Promise<T>, ms: number): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`no answer in ${ms} ms`)), ms);
-    work.then(resolve, reject).finally(() => clearTimeout(timer));
-  });
-}
 
 /** The transitions that suit each cut (best first) and the cuts by importance (indexes from 0).
  *  Throws when the request fails or does not answer in time. Called only when the clip has one cut

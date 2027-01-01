@@ -134,7 +134,7 @@ describe("a reel's caption style on the board (D734)", () => {
   });
 
   const key = reelKeys.batch("c1", "batch-1");
-  const press = (client: QueryClient) => new MutationObserver(client, saveFinishSettingsOptions(client, "c1", "batch-1")).mutate({ reelId: "b", settings: { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS } });
+  const press = (client: QueryClient) => new MutationObserver(client, saveFinishSettingsOptions(client, "c1", "batch-1", "b")).mutate({ reelId: "b", settings: { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS } });
   it("the tile shows at once, and the save names the reel and the style", async () => {
     const client = new QueryClient();
     client.setQueryData(key, [A, B]);
@@ -154,6 +154,13 @@ describe("a reel's caption style on the board (D734)", () => {
     saveFinishSettings.mockRejectedValue(new Error("offline"));
     await press(client).catch(() => undefined);
     expect(client.getQueryData<typeof A[]>(key)?.[1].finishSettings).toEqual({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS });
+  });
+  it("saves for one reel run one after another: the same scope for one reel, another for the next reel", () => {
+    const client = new QueryClient();
+    const scope = (reelId: string) => saveFinishSettingsOptions(client, "c1", "batch-1", reelId).scope;
+    expect(scope("a")?.id).toEqual(expect.any(String));
+    expect(scope("a")).toEqual(scope("a"));
+    expect(scope("a")?.id).not.toBe(scope("b")?.id);
   });
 });
 

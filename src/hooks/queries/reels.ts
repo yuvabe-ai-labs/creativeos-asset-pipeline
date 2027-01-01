@@ -259,10 +259,12 @@ export function withFinishSettings(reels: Reel[], reelId: string, settings: Fini
   return reels.map((r) => (r === reel ? { ...r, finishSettings: settings } : r));
 }
 
-/** What saving a reel's settings (its caption style and transition tiles) does to the board's reels: shown at once, put back if the save fails. */
-export function saveFinishSettingsOptions(queryClient: QueryClient, clientId: string, batchId: string) {
+/** What saving a reel's settings (its caption style and transition tiles) does to the board's reels: shown at once, put back if the save fails.
+ *  Saves for one reel share a scope, so fast presses are saved one after another, in the order pressed. */
+export function saveFinishSettingsOptions(queryClient: QueryClient, clientId: string, batchId: string, reelId: string) {
   const key = reelKeys.batch(clientId, batchId);
   return {
+    scope: { id: `reels:${clientId}:finish-settings:${reelId}` },
     mutationFn: ({ reelId, settings }: { reelId: string; settings: FinishSettings }) => reelsService.saveFinishSettings(clientId, reelId, settings),
     onMutate: async ({ reelId, settings }: { reelId: string; settings: FinishSettings }) => {
       // An older read in flight would put the old style back (rule 10).
@@ -279,9 +281,9 @@ export function saveFinishSettingsOptions(queryClient: QueryClient, clientId: st
 
 /** A press on a caption style or transition tile (D734, D739): the reel's whole settings, remembered on the reel at once. Nothing is made; only
  *  Finish again makes the file. */
-export function useSaveFinishSettings(clientId: string, batchId: string) {
+export function useSaveFinishSettings(clientId: string, batchId: string, reelId: string) {
   const queryClient = useQueryClient();
-  return useMutation(saveFinishSettingsOptions(queryClient, clientId, batchId));
+  return useMutation(saveFinishSettingsOptions(queryClient, clientId, batchId, reelId));
 }
 
 /** A press under a reel's newest clip: Try again, or Finish again after its settings changed (D734).

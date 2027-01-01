@@ -167,14 +167,15 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
       if (kept && used > 0) transitions = { cuts: kept.cuts, perCut: pick.perCut };
     }
 
+    // Captions on and no voice heard: the board says why there are none, with a file or without one.
+    // Words heard but all left out already have their own line.
+    if (captioned && words.length === 0) notes.push({ key: "no-voice", text: FINISH_NO_VOICE });
     if (!drawn && used === 0) {
       // Nothing to lay over the clip: no caption line and every cut plain.
       await say(done);
       await deps.complete(versionId, token, null, { notes, faults: [] }, settings);
       return captioned ? "no-voice" : "done";
     }
-    // A file made with transitions only, though captions are on: the board says why there are none.
-    if (captioned && !drawn) notes.push({ key: "no-voice", text: FINISH_NO_VOICE });
 
     await working("render");
     await deps.buildPage(dir, { clipFile, seconds: clip.seconds, words: drawn ? shown : [], style, stressed, look, transitions });

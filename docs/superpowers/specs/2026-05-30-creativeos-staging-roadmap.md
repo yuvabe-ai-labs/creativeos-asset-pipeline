@@ -11701,11 +11701,13 @@ The preview is the finish page itself, loaded in the board, so what a person see
 3. When the clip's cuts do not match the script's shots (cuts is not shots minus one), every cut stays plain, the model is not asked, and the line under the clip says why.
 4. At most half the cuts, rounded up, the model's most important cuts first.
 5. The tiles are built as board 3b draws them, in the Transition section under Caption style.
-6. Whip enlarges the picture while it slides so no edge shows (12% slide, a quarter bigger). Checked on a local render; the tile is left out only if the fix fails.
+6. Whip enlarges the picture while it slides so no edge shows (12% slide). It was decided as a quarter bigger. The local render showed a pale band at the cut at that size, so it is 1.42 times, which still waits for Cyril to see it. The tile is left out only if the fix fails.
 7. In the preview, the play bar moving during a Zoom or a Whip is accepted for now.
 8. How transitions look on the worker (no graphics card) is Cyril's check on staging after the merge.
 9. The voice is heard even when captions are off, when a transition is allowed.
 10. A caption stays readable through every transition and is never moved, resized or hidden by one. A white flash under captions is checked in all four styles on a local render.
+
+The cuts for transitions are kept to three decimals, so each one plays on its cut; the look keeps its own cuts to one.
 
 **Why.** Which transition suits a cut is a judgement about the story, so a model is asked; which cut gets one is arithmetic anyone can test (D726). Keeping the answer makes Finish again, Try again and a tile press free, and keeps the preview instant. One shared file means the preview is the reel. A finish never fails because of transitions (D733): every failure ends in plain cuts and a line that says so, and a failed answer is not kept, so the next finish asks again.
 

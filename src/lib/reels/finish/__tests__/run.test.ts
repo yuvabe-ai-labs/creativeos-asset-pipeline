@@ -484,6 +484,16 @@ describe("finishing a reel's clip", () => {
       for (const fn of [d.buildPage, d.render, d.upload]) expect(fn).not.toHaveBeenCalled();
       expect(completed(d)[2]).toBeNull();
       expect(stepOf(d, "transitions")).toBe(transitionsResult(0, 2, "ok"));
+      // The board says the clip has no voice, once, beside the line about its cuts.
+      const notes = completed(d)[3].notes;
+      expect(notes.filter((n) => n.key === "no-voice")).toEqual([{ key: "no-voice", text: FINISH_NO_VOICE }]);
+    });
+    it("words heard but all left out, a tile on: the line says they were left out, never that there is no voice", async () => {
+      const d = moving({}, { words: said("um honestly") });
+      await runReelFinish(payload, d);
+      const keys = completed(d)[3].notes.map((n) => n.key);
+      expect(keys).toContain("taken-out");
+      expect(keys).not.toContain("no-voice");
     });
     it("a kept answer is used: the cuts are not measured and the model is not asked (Review Focus 5)", async () => {
       const d = moving({}, { transitions: KEPT });
