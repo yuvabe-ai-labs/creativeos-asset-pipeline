@@ -10,16 +10,23 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-30-template-reels-finish-design.md` (§4 "Captions", the placement bullet and the last bullet; "The check", as changed by D732 and D733; "Who decides what", the rows "Where the cuts are", "Where the product, its label and faces are" and "Where each shot's captions sit"; §7 "My calls", the safe area and the two shares). Decisions D723 to D737 in `docs/superpowers/specs/2026-05-30-creativeos-staging-roadmap.md` §7. The test this was tried in is `C:\tmp\hyperframes-spike\mock\look.mjs` and `mock\patch-place.mjs` (outside the repo; a guide, nothing is copied unread).
 
-## For Cyril to answer before the build
+## Answered by Cyril, 1 January 2027
 
-These are product calls. Each has what I would pick; none is settled until you say.
+The six product calls this part turns on. All settled ("yes all six stand"); D738 records them.
 
-1. **Which model looks at the frames.** I would use Gemini 3.8 Flash, as the test did: one small request per frame, a frame every half second (a 16 s clip is 32 requests). The cost is ours and takes no credits from the brand.
-2. **A shot with no clear place.** The spec has this as my call, never shown to you: that shot's captions are left off, the reel is finished anyway, and a line under it says so. Confirm, or say the captions should stay where they are.
-3. **Reels already finished.** They keep their captions where they are. Placement reaches them the next time they are finished (a new clip, or Finish again after a style change). I would not add a way to finish again in the same style just for this.
-4. **When the looking fails** (the model is down). I would finish the reel with its captions where they always sat, say so in the step's line, and look again the next time it is finished. A failed look never stops a reel.
-5. **The line the person reads while it works.** "Keeping captions off the product and faces…", then "Captions placed · Moved in 2 of 5 shots", or "· Nothing in the way".
-6. **A caption over a small part of the label** (under a quarter of it). The spec says let it through and say so. I would say nothing for this: a line under every reel that touches a label edge reads as a fault when it is not one.
+1. **Gemini 3.8 Flash looks at the frames:** one small request per frame, a frame every half second (a 16 s clip is 32 requests). The cost is ours and takes no credits from the brand.
+2. **A shot with no clear place:** that shot's captions are left off, the reel is finished anyway, and a line under it says so.
+3. **Reels already finished** keep their captions where they are. Placement reaches them the next time they are finished (a new clip, or Finish again after a style change). No way to finish again in the same style is added.
+4. **When the looking fails,** the reel is finished with its captions where they always sat, the step's line says so, and it looks again the next time it is finished. A failed look never stops a reel.
+5. **The line while it works:** "Keeping captions off the product and faces…", then "Captions placed · Moved in 2 of 5 shots", or "· Nothing in the way".
+6. **A caption over a small part of the label** (under a quarter of it): nothing is said. This changes the spec's "lets it through, and says so" for that one case; note it in the spec in Task 6.
+
+## Where this stands (for a new session)
+
+- **Nothing is built.** This plan is the only commit on `feat/reel-finish-placement` (worktree `.claude/worktrees/reel-finish-placement`, cut from `origin/staging` b29e4818).
+- `npm install` has not been run in the worktree. Run it first; never link `node_modules`.
+- Cyril chose to build it in one session, with one fresh review of the whole branch at the end (superpowers:executing-plans).
+- Start at Task 1. The spec is already approved; no new design spec is needed.
 
 ## Global Constraints
 
