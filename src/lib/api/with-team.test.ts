@@ -52,7 +52,8 @@ describe("withTeam (spec §6.1, §6.6)", () => {
     expect(ok).not.toHaveBeenCalled();
   });
 
-  it("lets an Invite holder invite on their client, not on another, and never manage the team", async () => {
+  // Invite is switched off for now (ACTIVE_PERMISSIONS): a member never holds it. Turn this back on with it.
+  it.skip("lets an Invite holder invite on their client, not on another, and never manage the team", async () => {
     m.caller = caller(testAccess({ permissions: [], clientIds: [], clients: { c1: ["invite"], c2: [] } }));
     await withTeam(req("POST"), Promise.resolve({ orgId: "org-1", clientId: "c1" }), { need: "invite" }, ok);
     expect(ok).toHaveBeenCalledWith(expect.objectContaining({ canManage: false, viaAdmin: false }));
@@ -89,7 +90,8 @@ describe("withTeam (spec §6.1, §6.6)", () => {
     expect(ok).not.toHaveBeenCalled();
   });
 
-  it("lets an Invite holder read the people list with no client named, and tells the handler they can't manage", async () => {
+  // Invite is switched off for now (ACTIVE_PERMISSIONS): a member never holds it. Turn this back on with it.
+  it.skip("lets an Invite holder read the people list with no client named, and tells the handler they can't manage", async () => {
     m.caller = caller(testAccess({ permissions: ["invite"], clientIds: ["c1"] }));
     await withTeam(req("GET"), Promise.resolve({ orgId: "org-1" }), { need: "invite" }, ok);
     expect(ok).toHaveBeenCalledWith(expect.objectContaining({ canManage: false }));

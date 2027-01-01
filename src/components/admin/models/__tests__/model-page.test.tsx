@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { seededModelCatalog } from "@/lib/ai-models/test-catalog";
 import type { AiModel } from "@/lib/ai-models/types";
-import { monthSummary, settingsPeoplePick, statusChange, type PickerModel } from "@/lib/admin/model-page";
+import { monthSummary, ordinal, settingsPeoplePick, statusChange, type PickerModel } from "@/lib/admin/model-page";
 import { priceTimeline } from "@/lib/admin/price-sheet";
 import { ModelHeader } from "../model-header";
 import { ModelStatusPending } from "../model-status-pending";
@@ -51,7 +51,8 @@ describe("ModelHeader", () => {
     expect(html).toContain(`aria-label="Model name: ${omni.label}, edit"`);
     expect(html).toContain('aria-label="Status: Live. Change"');
     expect(html).toContain("Made by Google");
-    expect(html).toContain("9th of 9 in the picker");
+    // Worked out from the seeded list, so a new video model does not break it.
+    expect(html).toContain(`${ordinal(picker.findIndex((m) => m.id === OMNI11) + 1)} of ${picker.length} in the picker`);
     expect(html).toContain("Settings people pick");
     expect(html).toContain("Change prices");
     // Not wired until the change-prices flow lands: shown, disabled.

@@ -252,7 +252,7 @@ describe("POST /api/nodes/[id]/video-edit", () => {
     const call = (mocks.insertGeneration.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
     expect(call).toMatchObject({ type: "edit", modelUsed: GEMINI_OMNI_11_MODEL_ID });
     expect((call.inputsSnapshot as { videoEdit: { modelId: string } }).videoEdit.modelId).toBe(GEMINI_OMNI_11_MODEL_ID);
-    expect(mocks.reserveCredits).toHaveBeenCalledWith("org-1", "gen-7", videoEditEstimateCredits(seededPrice(GEMINI_OMNI_11_MODEL_ID), 6, "720p", 1, seededSettingsRow()));
+    expect(mocks.reserveCredits).toHaveBeenCalledWith("org-1", "gen-7", videoEditEstimateCredits(seededPrice(GEMINI_OMNI_11_MODEL_ID, new Date()), 6, "720p", 1, seededSettingsRow()));
     expect(mocks.trigger).toHaveBeenCalledWith("video-generate", expect.objectContaining({ modelId: GEMINI_OMNI_11_MODEL_ID }));
     // 1.1 takes up to 10 s; 1.2 up to 15 s.
     mocks.insertGeneration.mockClear();
