@@ -1,17 +1,18 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { ClipSent, ReelClip } from "@/lib/reels/schema";
 import { cn } from "@/lib/utils";
+import { ClipPromptPictures, pictureLines } from "./clip-prompt-pictures";
 import { ClipPromptText } from "./clip-prompt-text";
 
 /** What a clip's video model was sent (D735), laid out to read beside the clip (D736): the clip as
- *  it was made and the pictures in the order sent on one side, the prompt word for word in large
- *  type on the other, with a toggle to lay the same words out shot by shot. All of it as kept with the clip when it was made, never rebuilt from the board, so it
+ *  it was made on one side, the prompt word for word in large type on the other, with the pictures
+ *  sent set in it after the lines that name them, and a toggle to lay the same words out shot by shot. All of it as kept with the clip when it was made, never rebuilt from the board, so it
  *  still reads right after the board has changed. */
 export function ClipPromptBody({ clip }: { clip: ReelClip & { sent: ClipSent } }) {
   const { sent } = clip;
@@ -31,40 +32,19 @@ export function ClipPromptBody({ clip }: { clip: ReelClip & { sent: ClipSent } }
     setTimeout(() => setCopied(false), 2000);
   }
 
-  const side = clip.videoUrl !== null || sent.pictures.length > 0;
+  const side = clip.videoUrl !== null;
+  // The pictures sit in the prompt, after the opening lines that name them.
+  const lines = sent.prompt.split("\n").filter((l) => l.trim());
+  const named = pictureLines(sent.prompt);
+  const pictures = <ClipPromptPictures sent={sent} />;
   return (
     <div className={cn("grid min-w-0 items-start gap-x-10 gap-y-8", side && "lg:grid-cols-[18.75rem_minmax(0,1fr)]")}>
       {side && (
-        <div className="flex max-w-[18.75rem] flex-col gap-6 lg:sticky lg:top-0">
+        <div className="flex max-w-[18.75rem] flex-col lg:sticky lg:top-0">
           {/* The clip the prompt made, before captions and the rest were added. */}
           {clip.videoUrl && (
             <video src={clip.videoUrl} controls playsInline preload="metadata" aria-label="The clip as it was made"
               className={cn("w-full rounded-xl bg-foreground/90 object-contain", clip.shape === "16:9" ? "aspect-video" : "aspect-[9/16]")} />
-          )}
-          {sent.pictures.length > 0 && (
-            <div className="flex flex-col gap-2.5">
-              <div className="flex flex-col">
-                <h3 className="font-sans text-sm font-semibold text-foreground">Pictures sent, in this order</h3>
-                <span className="text-sm text-muted-foreground">Click one to open the file.</span>
-              </div>
-              <ul className="grid grid-cols-3 gap-x-2.5 gap-y-3">
-                {sent.pictures.map((url, i) => {
-                  const isAvatar = i === sent.avatarAt;
-                  return (
-                    <li key={`${i}-${url}`} className="flex flex-col items-center gap-1">
-                      {/* The whole picture, never cropped. A browser turns a photo by its own orientation tag,
-                          and a video model may not: a photo that looks upright here can still reach the model
-                          turned. The link opens the file itself, to check. */}
-                      <a href={url} target="_blank" rel="noreferrer" className="block aspect-square w-full overflow-hidden rounded-lg border bg-muted">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={url} alt={isAvatar ? `Image ${i + 1}, the avatar` : `Image ${i + 1}`} loading="lazy" className="size-full object-contain" />
-                      </a>
-                      <span className="text-center text-sm font-medium text-foreground tabular-nums">{isAvatar ? `Image ${i + 1} · avatar` : `Image ${i + 1}`}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
           )}
         </div>
       )}
@@ -85,9 +65,15 @@ export function ClipPromptBody({ clip }: { clip: ReelClip & { sent: ClipSent } }
         </div>
         {/* Word for word as sent: nothing is relabelled or rearranged. Each line of the prompt (its
             opening lines, then one per shot) is a paragraph, only so a long shot line is easy to find. */}
-        {byShot ? <ClipPromptText prompt={sent.prompt} /> : (
+        {byShot ? <ClipPromptText prompt={sent.prompt} inset={pictures} insetAfter={named} /> : (
           <div className="flex flex-col gap-5">
-            {sent.prompt.split("\n").map((line, i) => <p key={i} className="break-words whitespace-pre-wrap">{line}</p>)}
+            {named === 0 && pictures}
+            {lines.map((line, i) => (
+              <Fragment key={i}>
+                <p className="break-words whitespace-pre-wrap">{line}</p>
+                {i === named - 1 && pictures}
+              </Fragment>
+            ))}
           </div>
         )}
       </section>

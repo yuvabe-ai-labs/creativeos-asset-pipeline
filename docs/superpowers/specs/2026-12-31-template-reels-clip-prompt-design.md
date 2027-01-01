@@ -78,7 +78,9 @@ and for the clip's card to be tidied. Drawn first on the template-reels canvas, 
   the room in large type, word for word as sent, one paragraph for each of its lines. Nothing is
   relabelled or rearranged. A toggle, "Plain" or "By shot", switches to the same words set out
   shot by shot, each labelled part on its own row. It opens plain. Copy always gives the text as sent.
-- **The clip as it was made, and the pictures sent, stay beside the prompt** while it is read.
+- **The clip as it was made stays beside the prompt** while it is read.
+- **The pictures sent sit inside the prompt**, straight after the lines that name them, so "Image 3"
+  can be checked against picture 3. The block is open to begin with and can be folded away.
 - **On the clip's card, versions are small toggles beside the title.** The stepper is gone.
 - **Three dots on the card hold** Prompt, the way between the finished reel and the clip as it was
   made, and the concept's own clip. They are no longer links under the video.

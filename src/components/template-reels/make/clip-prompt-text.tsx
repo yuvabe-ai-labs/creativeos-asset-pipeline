@@ -1,15 +1,22 @@
+import { Fragment, type ReactNode } from "react";
 import { readPromptParts } from "@/lib/reels/clip/prompt-parts";
 
 /** A clip's prompt laid out for reading (D736): its opening lines, then one block for each shot
  *  under its time, each labelled part on a row of its own. The words are the ones sent, only cut
  *  into lines; a prompt with no shot lines reads as plain paragraphs. */
-export function ClipPromptText({ prompt }: { prompt: string }) {
+export function ClipPromptText({ prompt, inset = null, insetAfter = 0 }: {
+  prompt: string;
+  /** Set in after the first `insetAfter` lines (the pictures, after the lines that name them). */
+  inset?: ReactNode;
+  insetAfter?: number;
+}) {
   return (
     <div className="flex flex-col gap-3">
-      {readPromptParts(prompt).map((part, i) => part.kind === "text" ? (
-        <p key={i}>{part.text}</p>
+      {insetAfter === 0 && inset}
+      {readPromptParts(prompt).map((part, i) => <Fragment key={i}>{part.kind === "text" ? (
+        <p>{part.text}</p>
       ) : (
-        <section key={i} aria-label={part.time} className="mt-3 flex flex-col gap-2.5 border-t pt-6">
+        <section aria-label={part.time} className="mt-3 flex flex-col gap-2.5 border-t pt-6">
           <h4 className="font-sans text-lg font-semibold text-foreground tabular-nums">{part.time}</h4>
           {part.opening && <p>{part.opening}</p>}
           {part.rows.length > 0 && (
@@ -23,7 +30,7 @@ export function ClipPromptText({ prompt }: { prompt: string }) {
             </dl>
           )}
         </section>
-      ))}
+      )}{i === insetAfter - 1 && inset}</Fragment>)}
     </div>
   );
 }
