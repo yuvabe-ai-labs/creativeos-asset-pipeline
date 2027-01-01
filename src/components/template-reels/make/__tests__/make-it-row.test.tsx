@@ -39,6 +39,7 @@ const avatars = [brand("a1", "Priya", SEEDANCE_FACE_MODEL_ID), brand("a2", "Anit
 const render = (r: Reel, list: Avatar[] = avatars, mayGenerate = true) =>
   renderToStaticMarkup(<TooltipProvider><MakeItRow reel={r} clientId="c1" batchId="b1" avatars={list} mayGenerate={mayGenerate} /></TooltipProvider>);
 const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ");
+const MORE = 'aria-label="More about this clip"';
 const makeButton = (markup: string) => (markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => text(b).includes("Make it")) ?? "";
 
 describe("MakeItRow", () => {
@@ -138,7 +139,15 @@ describe("MakeItRow", () => {
     const made = render(reel({ clips: [ready("v1", 1), ready("v2", 2)] }));
     expect(made).toContain('aria-label="Clip · version 2"');
     expect(made).toMatch(/<video[^>]*src="https:\/\/x\/v2\.mp4"/);
-    expect(text(made)).toContain("Version 2 of 2");
+    // Its versions are small toggles beside the title, the one on screen pressed (D736).
+    expect(made).toMatch(/aria-label="Versions of this clip"/);
+    const toggle = (n: number) => (made.match(/<button\b[^>]*>/g) ?? []).find((t) => t.includes(`aria-label="Version ${n}"`)) ?? "";
+    expect(toggle(1)).toContain('aria-pressed="false"');
+    expect(toggle(2)).toContain('aria-pressed="true"');
+    expect(made).toMatch(/>V1<\/button>[\s\S]*>V2<\/button>/);
+    expect(text(made)).not.toContain("Version 2 of 2");
+    // One version has nothing to switch between.
+    expect(render(reel({ clips: [ready("v1", 1)] }))).not.toContain("Versions of this clip");
     expect(text(makeButton(made))).toMatch(/Make it again\s*·\s*90\s*credits/);
   });
   it("a reel with no person on screen has no avatar part", () => {
@@ -150,10 +159,9 @@ describe("MakeItRow", () => {
 });
 
 describe("MakeItRow: the original concept", () => {
-  it("links the concept's own clip under the reel's, to compare them; no link when the concept has none", () => {
-    const markup = render(reel({ conceptClipUrl: "https://x/concept.mp4" }));
-    expect(markup).toMatch(/<a[^>]*href="https:\/\/x\/concept\.mp4"[^>]*target="_blank"[^>]*>Watch the original concept/);
-    expect(text(render(reel()))).not.toContain("Watch the original concept");
+  it("the concept's own clip is in the clip's three dots (D736); no three dots when there is nothing to open", () => {
+    expect(render(reel({ conceptClipUrl: "https://x/concept.mp4" }))).toContain(MORE);
+    expect(render(reel())).not.toContain(MORE);
   });
   describe("the finished reel in the Clip box", () => {
     type Finish = NonNullable<ReelClip["finish"]>;
@@ -171,11 +179,11 @@ describe("MakeItRow: the original concept", () => {
       expect(makeButton(markup)).not.toContain('disabled=""');
       expect(tryAgain(markup)).toBe("");
     });
-    it("a finished reel plays the finished file, with a link to the clip as it was made", () => {
+    it("a finished reel plays the finished file; the clip as it was made is in the three dots, not under the video", () => {
       const markup = render(reel({ clips: [made({ finish: fin({}) })] }));
       expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1-finished\.mp4"/);
-      expect(text(markup)).toContain("Watch the clip as it was made");
-      expect(text(markup)).not.toContain("Watch the finished reel");
+      expect(markup).toContain(MORE);
+      expect(text(markup)).not.toContain("Watch the clip as it was made");
     });
     it("a clip with no voice plays as made and says there are no captions", () => {
       const markup = render(reel({ clips: [made({ finish: fin({ url: null, noVoice: true }) })] }));
@@ -197,7 +205,6 @@ describe("MakeItRow: the original concept", () => {
         const markup = render(reel({ clips: [made({ finish: fin({ notes: [{ key: "taken-out", text: LEFT_OUT }] }) })] }));
         expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1-finished\.mp4"/);
         expect(text(markup)).toContain(LEFT_OUT);
-        expect(text(markup)).toContain("Watch the clip as it was made");
         // No button is about the words left out (the caption style tiles are buttons, and are not).
         expect(buttons(markup).join(" ")).not.toMatch(/Take them out|left out|the captions/);
       });
@@ -264,7 +271,6 @@ describe("MakeItRow: the original concept", () => {
       expect(text(markup)).toContain(CHANGED);
       expect(finishAgain(markup)).not.toBe("");
       expect(finishAgain(markup)).not.toContain('disabled=""');
-      expect(text(markup)).toContain("Watch the clip as it was made");
     });
     it("a board opened on a reel whose style was changed reads nothing for the preview (rule 1): the finished reel plays until the row is used", () => {
       h.preview = PREVIEW;
@@ -360,19 +366,18 @@ describe("what a clip was sent, on the board (D735)", () => {
   const sent = { prompt: "0-4s: She opens the box.", pictures: ["https://x/p1.jpg"], avatarAt: null };
   const ready = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/c.mp4", version: 1, sent, ...over });
 
-  it("a ready clip has a Prompt button under the video", () => {
-    expect(render(reel({ clips: [ready()] }))).toContain(">Prompt<");
-  });
-  it("a clip with nothing kept has none", () => {
-    const html = render(reel({ clips: [ready({ sent: null })] }));
+  it("a ready clip has its prompt in the three dots, not as a button under the video", () => {
+    const html = render(reel({ clips: [ready()] }));
+    expect(html).toContain(MORE);
     expect(html).not.toContain(">Prompt<");
-    // Nothing is left where the button would be: the clip's column is as it was before.
-    expect(html).not.toContain('<div class="self-center"></div>');
+  });
+  it("a clip with nothing kept, and nothing else to open, has no three dots", () => {
+    expect(render(reel({ clips: [ready({ sent: null })] }))).not.toContain(MORE);
   });
   it("a failed clip offers what it was sent beside why it failed, and the version on screen keeps its own", () => {
     const html = render(reel({ clips: [ready(), failed({ sent })] }));
     expect(html).toContain("See what was sent");
-    expect(html).toContain(">Prompt<");
+    expect(html).toContain(MORE);
     expect(html).toMatch(/role="alert"[^>]*>x</);
   });
   it("a failed clip with nothing kept offers nothing", () => {
@@ -380,7 +385,7 @@ describe("what a clip was sent, on the board (D735)", () => {
   });
   it("a clip being made has neither", () => {
     const html = render(reel({ clips: [ready(), failed({ status: "making", error: null, sent })] }));
-    expect(html).not.toContain(">Prompt<");
+    expect(html).not.toContain(MORE);
     expect(html).not.toContain("See what was sent");
   });
 });

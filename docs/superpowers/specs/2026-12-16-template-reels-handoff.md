@@ -496,8 +496,13 @@ Files, by place:
   `clip-card`, `making-reels`, `use-make-it`, `use-clip-view`), the board and reels-list components,
   and the clips page. Query layer: `src/services/reels.service.ts`, `src/hooks/queries/reels.ts`.
 - What a clip was sent (D735): `readClipSent` in `clip/rows.ts` reads the prompt and the pictures
-  kept with each clip (`ReelClip.sent`); `make/clip-prompt.tsx` shows them, from Prompt under the
-  clip and "See what was sent" beside a clip that failed. As kept, never rebuilt from the board.
+  kept with each clip (`ReelClip.sent`); `make/clip-prompt.tsx` shows them, from Prompt in the clip's three dots
+  and "See what was sent" beside a clip that failed. As kept, never rebuilt from the board.
+- How it is read (D736): `clip/prompt-parts.ts` cuts the sent prompt into opening lines and one
+  block per shot (it shares `SHOT_LABELS` with `clip/prompt.ts`, which writes them);
+  `make/clip-prompt.tsx` is the wide drawer, `make/clip-prompt-text.tsx` the reading layout.
+  `make/clip-card-tools.tsx` has the version toggles and the three dots beside the clip's title;
+  `clipChoices` in `make/use-clip-view.ts` says what the three dots hold.
 
 ### What Cyril must do before it works on staging
 

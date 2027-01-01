@@ -68,3 +68,21 @@ Anyone who can open the board can open the prompt.
 Where the button sits among what is already under the clip, the dialog's layout, and whether the
 prompt travels with the board or is read when the dialog opens, as long as "opening the board costs
 nothing more" holds.
+
+## Changed 2027-01-01 (D736)
+
+After the first version was used on staging, Cyril asked for the prompt to be much easier to read
+and for the clip's card to be tidied. Drawn first on the template-reels canvas, boards 3b and 3c.
+
+- **The prompt opens in a wide drawer from the right**, not a small dialog. The prompt gets most of
+  the room in large type: its opening lines, then one block for each shot under its time, with each
+  labelled part on its own row. The words are exactly the ones sent. A prompt that cannot be split
+  this way reads as plain paragraphs. Copy gives the prompt exactly as sent.
+- **The clip as it was made, and the pictures sent, stay beside the prompt** while it is read.
+- **On the clip's card, versions are small toggles beside the title.** The stepper is gone.
+- **Three dots on the card hold** Prompt, the way between the finished reel and the clip as it was
+  made, and the concept's own clip. They are no longer links under the video.
+- **Finish again stays a button.** The finished file only follows a new caption style when it is pressed.
+
+Not in this change: the board's sketches beside each shot (taken out for now; when they come back
+they show the board as it is today), and marking a shot as matched or not.

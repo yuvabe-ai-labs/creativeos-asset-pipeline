@@ -66,3 +66,22 @@ export function clipView(reel: Pick<Reel, "clips"> & Partial<Pick<Reel, "finishS
     canStep: { earlier: at > 0, later: at !== -1 && at < ready.length - 1 },
   };
 }
+
+/** One thing the three dots on a clip open. `href` is a link out; the rest are presses. */
+export type ClipChoice = { key: "prompt" | "as-made" | "concept"; label: string; href?: string };
+
+/** What the three dots on a reel's clip hold (D736), in order: what the clip on screen was sent, the
+ *  way between the finished reel and the clip as it was made, and the concept's own example clip.
+ *  Each is there only when it can be opened, so an empty list means no menu. */
+export function clipChoices(view: ClipView, asMade: boolean, conceptClipUrl: string | null): ClipChoice[] {
+  const { shown, finish, captions } = view;
+  const video = view.state !== "making" ? shown : null;
+  const choices: ClipChoice[] = [];
+  if (video?.sent) choices.push({ key: "prompt", label: "Prompt" });
+  // Only a finished reel with a file of its own differs from the clip as made.
+  if (video && finish?.status === "done" && !finish.noVoice && finish.url) {
+    choices.push({ key: "as-made", label: !asMade ? "Watch the clip as it was made" : captions.offered && captions.changed ? "Watch the preview" : "Watch the finished reel" });
+  }
+  if (conceptClipUrl) choices.push({ key: "concept", label: "Watch the original concept", href: conceptClipUrl });
+  return choices;
+}

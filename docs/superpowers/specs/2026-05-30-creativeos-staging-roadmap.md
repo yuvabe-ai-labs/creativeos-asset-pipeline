@@ -11654,3 +11654,13 @@ The preview is the finish page itself, loaded in the board, so what a person see
 **Rejected.** Rebuilding the prompt for display (it would show what would be sent now, not what was). Showing the product's own pictures in place of the sent ones (hides the conversion step). A fold-out inside the clip card (too narrow for the prompt and the pictures). A tuning page with an editable prompt (the test bench, set aside). A permission of its own.
 
 **Originated →** spec [2026-12-31-template-reels-clip-prompt-design.md](2026-12-31-template-reels-clip-prompt-design.md).
+
+### D736 — A clip's prompt is read in a wide drawer; its versions and three dots sit by its title *(recorded 2027-01-01; refines D735, D734)*
+
+**Decision.** What a clip was sent (D735) opens in a drawer from the right, most of the screen wide, in place of the small dialog. The prompt has most of the room, in large type: its opening lines, then one block for each shot under its time, each labelled part (framing, movement, camera, light, product, sound, the spoken line) on a row of its own. The words are the ones sent, only cut into lines; a prompt that does not split that way reads as plain paragraphs, and Copy still gives the prompt exactly as sent. Beside it, staying in place: the clip as it was made, and the pictures in the order sent. On the clip's card, its versions are small toggles beside the title (no stepper), and three dots hold Prompt, the way between the finished reel and the clip as it was made, and the concept's own clip; none of these is a link under the video any more. Finish again stays a button (D734). A clip that failed keeps its "See what was sent" link, which opens the same drawer. Boards 3b and 3c of the template-reels canvas.
+
+**Why.** Cyril, 2027-01-01, on the first dialog: the prompt was small text in a scrolling box and could not be read against the clip, which is the whole use of it ("make reading the prompt very easy, give that max area and font"). Under the video the card had grown four stacked links and a stepper; the ones used rarely go behind three dots, and versions are picked directly.
+
+**Rejected.** The board's sketches beside each shot in the drawer (drawn, then taken out for now; when they return they show the board as it is today). A control to mark each shot as matched or not (not asked for). Finishing the reel again by itself when a style is picked (a render on every tile press, D734). Dropping the clip as it was made (it is the clip the prompt produced). A model to lay the prompt out (code cuts the words it wrote itself).
+
+**Originated →** spec [2026-12-31-template-reels-clip-prompt-design.md](2026-12-31-template-reels-clip-prompt-design.md), "Changed 2027-01-01".

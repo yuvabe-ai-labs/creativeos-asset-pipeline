@@ -2,7 +2,6 @@
 
 import { Loader2 } from "lucide-react";
 import { GatedButton } from "@/components/permissions/gated-button";
-import { Button } from "@/components/ui/button";
 import { FINISH_NO_VOICE, FINISH_STYLE_NONE, FINISH_WIDE } from "@/lib/reels/constants";
 import { FinishLines } from "./finish-lines";
 import type { ClipView } from "./use-clip-view";
@@ -10,16 +9,13 @@ import type { ClipView } from "./use-clip-view";
 const note = "text-center text-[0.8125rem] text-muted-foreground";
 
 /** Under a clip's video, what has been done to finish it (D730): the lines while it is finished, the way
- *  to the clip as it was made once it is, and Try again when it could not be. A finished reel also says
+ *  and Try again when it could not be (the way to the clip as it was made is in the clip's three dots, D736). A finished reel also says
  *  what the check did (D732): the caption words it left out because the script does not have them,
  *  and what it only notes. Nothing is asked. After another caption style is chosen (D734) it says the
  *  finished reel still has the last look, with Finish again. Only the newest clip is ever finished again: an older
  *  version says nothing while working or failed, and offers no press. */
-export function ClipFinishNote({ view, asMade, onAsMade, mayGenerate, retrying, retryError, onRetry, onAgain, againHeld = false }: {
+export function ClipFinishNote({ view, mayGenerate, retrying, retryError, onRetry, onAgain, againHeld = false }: {
   view: ClipView;
-  /** The clip as made is playing, not the finished reel. */
-  asMade: boolean;
-  onAsMade: (asMade: boolean) => void;
   mayGenerate: boolean;
   /** Try again is starting. */
   retrying: boolean;
@@ -59,12 +55,10 @@ export function ClipFinishNote({ view, asMade, onAsMade, mayGenerate, retrying, 
         </div>
       );
     }
+    if (!again && finish.faults.length === 0 && notes.length === 0) return null;
     return (
       <div className="flex flex-col gap-2">
         {again}
-        <Button variant="link" size="sm" className="self-center" onClick={() => onAsMade(!asMade)}>
-          {!asMade ? "Watch the clip as it was made" : changed ? "Watch the preview" : "Watch the finished reel"}
-        </Button>
         {/* Only a reel finished before the words were left out by themselves still has these. */}
         {finish.faults.map((f) => <p key={f.key} className={note}>{f.text}</p>)}
         {notes}
