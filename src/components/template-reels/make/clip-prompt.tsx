@@ -6,11 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { ClipSent, ReelClip } from "@/lib/reels/schema";
 import { cn } from "@/lib/utils";
-import { ClipPromptText } from "./clip-prompt-text";
 
 /** What a clip's video model was sent (D735), laid out to read beside the clip (D736): the clip as
- *  it was made and the pictures in the order sent on one side, the prompt in large type on the
- *  other. All of it as kept with the clip when it was made, never rebuilt from the board, so it
+ *  it was made and the pictures in the order sent on one side, the prompt word for word in large
+ *  type on the other. All of it as kept with the clip when it was made, never rebuilt from the board, so it
  *  still reads right after the board has changed. */
 export function ClipPromptBody({ clip }: { clip: ReelClip & { sent: ClipSent } }) {
   const { sent } = clip;
@@ -73,7 +72,11 @@ export function ClipPromptBody({ clip }: { clip: ReelClip & { sent: ClipSent } }
             {copied ? "Copied" : "Copy"}
           </Button>
         </div>
-        <ClipPromptText prompt={sent.prompt} />
+        {/* Word for word as sent: nothing is relabelled or rearranged. Each line of the prompt (its
+            opening lines, then one per shot) is a paragraph, only so a long shot line is easy to find. */}
+        <div className="flex flex-col gap-5">
+          {sent.prompt.split("\n").map((line, i) => <p key={i} className="break-words whitespace-pre-wrap">{line}</p>)}
+        </div>
       </section>
     </div>
   );

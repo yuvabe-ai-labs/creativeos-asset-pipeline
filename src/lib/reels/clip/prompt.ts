@@ -6,9 +6,6 @@ import type { ClipModelId } from "./models";
 // The words a clip is made from. Pure. The shot forms are the ones renderPlan writes for the same
 // shotFormat (multishot-plan.ts), without a canvas plan.
 
-/** The labelled parts of a shot, in the order they are written. The prompt's reader splits on the same names. */
-export const SHOT_LABELS = ["Framing", "Movement", "Camera", "Light", "Product", "Sound"] as const;
-
 const sentence = (s: string): string => {
   const t = s.trim();
   return t && !/[.!?"”]$/.test(t) ? `${t}.` : t;
@@ -19,8 +16,8 @@ const names = (list: string[]): string =>
 
 function shotWords(t: ShotText, sound: Reel["sound"]): string {
   const labelled = (k: string, v: string) => (v.trim() ? `${k}: ${v.trim()}` : "");
-  const value = { Framing: t.framing, Movement: t.movement, Camera: t.camera, Light: t.light, Product: t.product, Sound: t.sound };
-  const parts = [t.begins, t.happens, ...SHOT_LABELS.map((k) => labelled(k, value[k]))].map(sentence).filter(Boolean);
+  const parts = [t.begins, t.happens, labelled("Framing", t.framing), labelled("Movement", t.movement), labelled("Camera", t.camera),
+    labelled("Light", t.light), labelled("Product", t.product), labelled("Sound", t.sound)].map(sentence).filter(Boolean);
   if (sound === "voice" && t.line.trim()) parts.push(`${t.speaker} says: "${t.line.trim()}"`);
   return parts.join(" ");
 }

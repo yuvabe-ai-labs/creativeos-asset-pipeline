@@ -9,24 +9,17 @@ const clip = (over: Partial<ReelClip> = {}): ReelClip => ({
   sent: { prompt: "@Image 1 shows the product.\n0-4s: She opens the box. Camera: Low angle. Her says: \"Look at this.\"", pictures: ["https://x/p1.jpg", "https://x/a.png"], avatarAt: 1 }, ...over,
 });
 const body = (c: ReelClip) => renderToStaticMarkup(<ClipPromptBody clip={c as ReelClip & { sent: ClipSent }} />);
-const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 
 describe("what a clip was sent (D735), laid out to read (D736)", () => {
-  it("shows every word of the prompt, in large type, one block for each shot under its time", () => {
+  it("shows the prompt word for word as sent, in large type, with its own line breaks and nothing relabelled", () => {
     const html = body(clip());
     expect(html).toContain("The exact prompt sent");
     expect(html).toMatch(/aria-label="The exact prompt sent"[^>]*class="[^"]*text-lg/);
-    expect(html).toContain("@Image 1 shows the product.");
-    expect(html).toMatch(/<h4[^>]*>0–4 s<\/h4>/);
-    expect(html).toContain("She opens the box.");
-    expect(html).toMatch(/<dt[^>]*>Camera<\/dt><dd>Low angle\.<\/dd>/);
-    expect(text(html)).toContain('Her says "Look at this."');
-    expect(html).not.toContain("<textarea");
-  });
-  it("a prompt with no shot lines reads as plain paragraphs", () => {
-    const html = body(clip({ sent: { prompt: "First line.\nSecond line.", pictures: [], avatarAt: null } }));
-    expect(html).toContain("<p>First line.</p><p>Second line.</p>");
+    // One paragraph for each line of the prompt, each exactly as sent.
+    const lines = [...html.matchAll(/<p class="[^"]*whitespace-pre-wrap[^"]*">([^<]*)<\/p>/g)].map((m) => m[1].replace(/&quot;/g, '"'));
+    expect(lines).toEqual(["@Image 1 shows the product.", '0-4s: She opens the box. Camera: Low angle. Her says: "Look at this."']);
     expect(html).not.toContain("<dl");
+    expect(html).not.toContain("<textarea");
   });
   it("plays the clip as it was made beside the prompt; a clip that failed has none", () => {
     expect(body(clip())).toMatch(/<video[^>]*src="https:\/\/x\/c\.mp4"[^>]*aria-label="The clip as it was made"/);
