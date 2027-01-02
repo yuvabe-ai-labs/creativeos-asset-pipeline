@@ -239,7 +239,7 @@ export const SHEET_NOT_SENT = "The storyboard was not sent.";
 export const SHEET_MISS = {
   missing: "A sketch is missing.",
   failed: "It could not be made.",
-  tooMany: "The reel has more than 15 shots.",
+  tooMany: `The reel has more than ${SHEET_MAX_PANELS} shots.`,
   noRoom: "The model had no room for one more picture.",
   wide: "The sketches are upright and this clip is wide.",
   refused: "The video model refused it.",

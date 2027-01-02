@@ -1,6 +1,6 @@
 import { task, logger, wait, AbortTaskRunError } from "@trigger.dev/sdk/v3";
 import { postGenerationWebhook, postGenerationWebhookSafely, assertWebhookConfig } from "@/lib/generations/post-webhook";
-import { ModelUnavailableError, PaidResultError, ReferenceRefusedError, isFinalAttempt } from "@/lib/generations/task-failure";
+import { ModelUnavailableError, PaidResultError, isFinalAttempt, type ReferenceRefusedError } from "@/lib/generations/task-failure";
 
 // D366 — no automatic retry. A video provider bills the job when it is submitted, so a retry after a
 // failed or timed-out poll would pay for a second clip. The operator regenerates instead.
@@ -11,6 +11,9 @@ const MOCK_DURATION_SECONDS = 8;
 
 type WithoutFirst = { prompt: string; referenceUrls: string[] };
 
+// For the run's read and save below: both are safe to repeat, and nothing is paid.
+const twice = <T>(call: () => Promise<T>): Promise<T> => call().catch(call);
+
 /** D745 — keeps on the run that its clip goes without the storyboard. False when the run is no
  *  longer running, or it could not be kept: the clip is then not sent again. */
 async function keepWithoutSheet(generationId: string, fallback: WithoutFirst): Promise<boolean> {
@@ -19,8 +22,10 @@ async function keepWithoutSheet(generationId: string, fallback: WithoutFirst): P
       import("@/lib/db/generations"),
       import("@/lib/reels/clip/sheet-fallback"),
     ]);
-    const inputs = await getRunningInputs(generationId);
-    return inputs !== null && (await setRunningInputs(generationId, inputsWithoutSheet(inputs, fallback)));
+    const inputs = await twice(() => getRunningInputs(generationId));
+    if (inputs === null) return false;
+    const kept = inputsWithoutSheet(inputs, fallback);
+    return await twice(() => setRunningInputs(generationId, kept));
   } catch (e) {
     logger.error("The clip's second try could not be kept, so it is not made", { generationId, error: e instanceof Error ? e.message : String(e) });
     return false;
@@ -105,9 +110,16 @@ export const videoGenerateTask = task({
         // D745 — Seedance refused the storyboard when the job was submitted, so nothing was made or
         // billed: the clip is sent once more without it. Every other failure stays a failure.
         const fallback = payload.withoutFirst;
-        if (!fallback || !(e instanceof ReferenceRefusedError) || !e.positions.includes(1)) throw e;
+        const { sendsWithoutSheet } = await import("@/lib/reels/clip/sheet-fallback");
+        if (!fallback || !sendsWithoutSheet(e, fallback)) throw e;
         if (!(await keepWithoutSheet(generationId, fallback))) throw e;
-        logger.info("The storyboard was refused: the clip is sent once more without it", { generationId, modelId });
+        const refusal = e as ReferenceRefusedError;
+        logger.info("The storyboard was refused: the clip is sent once more without it", {
+          generationId,
+          modelId,
+          error: refusal.message,
+          positions: refusal.positions,
+        });
         return generate({ ...input, prompt: fallback.prompt, referenceUrls: fallback.referenceUrls });
       });
 

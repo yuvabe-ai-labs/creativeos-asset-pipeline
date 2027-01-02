@@ -251,6 +251,24 @@ describe("pollSeedanceTask — transient network failures", () => {
     await expect(p).resolves.toMatchObject({ videoUrl: "https://v/out.mp4" });
   });
 
+  // D745 — only a refusal at creation is free, so only that one may be sent again.
+  it("a job that fails after creation is a plain error, even when it names a picture", async () => {
+    mockFetch.mockResolvedValueOnce(created).mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ status: "failed", error: { message: "content[1].image_url was refused" } }),
+    });
+
+    const p = runSeededVideoModel("seedance:seedance-2-5", {
+      prompt: "a cat", referenceUrls: [], params: { duration: 8, resolution: "480p", ratio: "9:16" },
+    });
+    const failure = p.catch((e: unknown) => e);
+    await vi.runAllTimersAsync();
+    const error = await failure;
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(ReferenceRefusedError);
+    expect((error as Error).message).toBe("content[1].image_url was refused");
+  });
+
   // A 4xx is us being wrong, not the server being busy — retrying ten times would just delay a
   // failure that is never going to resolve itself.
   it("does NOT retry a 404", async () => {

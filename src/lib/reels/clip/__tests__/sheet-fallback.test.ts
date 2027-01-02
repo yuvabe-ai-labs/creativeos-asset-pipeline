@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { ReferenceRefusedError } from "@/lib/generations/task-failure";
 import { CLIP_PROMPT_RESULT } from "../../constants";
 import { readClipSent, readClipSteps } from "../rows";
-import { inputsWithoutSheet } from "../sheet-fallback";
+import { inputsWithoutSheet, sendsWithoutSheet } from "../sheet-fallback";
 
 // D745 — what a run keeps when Seedance refused its storyboard and the clip is sent once more without it.
 const SHEET = "https://x/sheet.jpg";
@@ -40,5 +41,29 @@ describe("inputsWithoutSheet", () => {
     const inputs = rewritten();
     inputsWithoutSheet(inputs, fallback);
     expect(inputs).toEqual(rewritten());
+  });
+});
+
+describe("sendsWithoutSheet", () => {
+  const refused = (positions: number[]) => new ReferenceRefusedError("refused", positions);
+
+  it("sends again when the first picture was refused", () => {
+    expect(sendsWithoutSheet(refused([1]), fallback)).toBe(true);
+  });
+
+  it("sends again when the first picture was refused among others", () => {
+    expect(sendsWithoutSheet(refused([1, 3]), fallback)).toBe(true);
+  });
+
+  it("does not send again when only another picture was refused", () => {
+    expect(sendsWithoutSheet(refused([2]), fallback)).toBe(false);
+  });
+
+  it("does not send again for a plain error that names the first picture", () => {
+    expect(sendsWithoutSheet(new Error("content[1] was refused"), fallback)).toBe(false);
+  });
+
+  it("does not send again when there is nothing to send instead", () => {
+    expect(sendsWithoutSheet(refused([1]), undefined)).toBe(false);
   });
 });

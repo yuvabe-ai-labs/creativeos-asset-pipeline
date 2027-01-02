@@ -4,7 +4,8 @@ import type { ClipSent } from "@/lib/reels/schema";
 
 /** The pictures a clip was sent, in the order sent, set inside the prompt straight after the lines
  *  that name them ("Image 1 … show the product"), so each name can be checked against its picture.
- *  The storyboard sheet and the avatar are labelled as such. Open to begin with; it folds away to leave the prompt alone. Not part of the prompt's words. */
+ *  The storyboard sheet and the avatar are labelled as such. Open to begin with; it folds away to
+ *  leave the prompt alone. Not part of the prompt's words. */
 export function ClipPromptPictures({ sent }: { sent: ClipSent }) {
   if (sent.pictures.length === 0) return null;
   return (
