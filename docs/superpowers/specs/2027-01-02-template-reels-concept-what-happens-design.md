@@ -1,6 +1,6 @@
 # A concept's shots say what happens, and a reel follows it
 
-**Status:** approved by Cyril, 2 January 2027. Decision number: the next free one in the log when this is built.
+**Status:** approved by Cyril, 2 January 2027. Decision: D752.
 **Size:** a small change: how a concept's video is read, one more line on each shot, and what the
 ideas writer is told to do with it.
 

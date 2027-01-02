@@ -10,7 +10,7 @@ import type { IdeasInput } from "@/lib/reels/ideas/types";
 // The ending pays off the opening (D722): the change is in what the person does, never an invented result.
 // Each shot is written for how this product is really used, not the example's product (D748).
 // A shot that says what happens is done the same in every reel, and the concept's ending wins over
-// the idea's own closing action (D751).
+// the idea's own closing action (D752).
 // An idea is a small story (D720): one person, a want and what is in the way, said in one sentence. Its answer is checked in
 // src/lib/reels/ideas/clean.ts before anyone sees an idea.
 

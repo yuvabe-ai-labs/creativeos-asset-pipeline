@@ -3,7 +3,7 @@ import { TEMPLATE_DRAFT_MODEL } from "@/lib/templates/constants";
 import { BEAT_LABELS, ON_SCREEN, SOUND, type TemplateCategory, type VideoMeasure } from "@/lib/templates/schema";
 
 // D658, D661, D677 — what the model is asked when it watches one video to draft a concept. Each shot
-// also says what happens in it, which every reel then does with its own product. Pure (no
+// also says what happens in it, which every reel then does with its own product (D752). Pure (no
 // "server-only"): the background task sends it and the tests read it. The app measures the
 // video's length and cuts first (a model left alone merges shots and drifts on times), and the
 // answer is cleaned in src/lib/templates/draft/clean.ts before anyone sees it.

@@ -22,7 +22,7 @@ const unique = (items: readonly string[], max: number) => {
   return items.map((s) => tidy(s, max)).filter((s) => s && !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()));
 };
 
-/** A concept holds LIMITS.beats shots. A video with more keeps its first and its last (the ending is
+/** A concept holds LIMITS.beats shots. A video with more keeps its first and its last (D752: the ending is
  *  never the one cut), and loses a repeated shot from the middle: one whose label a neighbour shares,
  *  the shortest of them; when no label repeats, the shortest middle shot. On a tie, the later one. */
 function withinLimit(beats: ConceptBeat[], lengthSeconds: number): ConceptBeat[] {
