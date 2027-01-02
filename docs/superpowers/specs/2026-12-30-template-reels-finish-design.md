@@ -120,7 +120,7 @@ can still be watched.
 - **A model suggests, code decides** (Cyril, 2027-01-01). The model reads the script the clip was
   made from and, for each cut, says which transitions suit it, best first. It is asked once per
   clip and its answer is kept. Code then gives each cut the first suggestion that is allowed, and
-  never a transition the model did not suggest for that cut.
+  never a transition the model did not suggest for a cut it was asked about.
 - Code's rules overrule the model. A cut where the voice is in the middle of a sentence stays
   plain. The same transition never plays on two cuts in a row. At most half of a reel's cuts get
   one, rounded up: three cuts allow two, and one cut allows one.
@@ -135,8 +135,8 @@ can still be watched.
   taken as they are. The model is told that the first cut is from shot 1 to shot 2, the second
   from shot 2 to shot 3, and so on, for as many cuts as the script has shot changes. A cut past
   those is not put to the model: it may take any allowed transition, and it counts as less
-  important than the cuts the model ranked. A clip kept without its shots is not put to the model
-  at all. Where the clip drifted from its script, a transition may suit the plan more than the
+  important than the cuts the model ranked. A clip kept without its shots, or whose script has one shot, is not
+  put to the model at all. Where the clip drifted from its script, a transition may suit the plan more than the
   picture; working out which shots a cut really sits between is for later.
 - With none allowed, every cut is plain.
 - **The voice is heard even when captions are off** (Cyril, 2027-01-01), so the mid-sentence rule
@@ -297,7 +297,7 @@ spelling, a size, a position, or whether a reel passes.
 | Where the product, its label and faces are | Model | Background, once per clip | A frame of the clip every half second | Code drops any box that is malformed. |
 | Which transitions suit each cut, and which cuts matter most | Model ranks | Background, once per clip | The shots of the script the clip was made from, and which two shots each cut sits between. Text only | Asked about as many cuts as the script has shot changes. Code drops any answer that is not one of the five, and any cut named twice or not in the clip. |
 | Whether the voice is mid-sentence at a cut | Code | In the reel's page, both times | The word timings |  |
-| Which cut gets which transition | Code | In the reel's page: in the person's browser for the preview, and again when the file is made | The model's ranking, the allowed set, the word timings | Only from the allowed set, and only what the model ranked for that cut. A plain cut mid-sentence, never the same one twice in a row, one on at most half the cuts, rounded up, the most important cuts first. |
+| Which cut gets which transition | Code | In the reel's page: in the person's browser for the preview, and again when the file is made | The model's ranking, the allowed set, the word timings | Only from the allowed set, and only what the model ranked for a cut it was asked about (a cut it was not asked about may take any allowed one). A plain cut mid-sentence, never the same one twice in a row, one on at most half the cuts, rounded up, the most important cuts first. |
 | Where one caption line ends and the next begins | Code | In the reel's page: in the person's browser for the preview, and again when the file is made | Sentence ends, pauses in the voice, and a line-length limit per style | Changes with the caption style. |
 | How big each line is | Code | In the reel's page, both times | Measuring the line in its real font | Never below 55% of the style's size. |
 | Where each shot's captions sit | Code | In the reel's page, both times | The boxes, the safe area, the end card | One position per shot. A face counts most, then the label, then the product. |
