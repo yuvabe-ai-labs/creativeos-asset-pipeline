@@ -52,6 +52,29 @@ export function endParts(kind, words) {
 /** The pill's place in the frame while it is up, for the placing: the widest it can be. */
 export const PILL = { x: 60, y: 250, w: FRAME.width - 2 * 60, h: 132 };
 
+/** What the captions stay off for the end card (placeLines's `own`): the pill, while it is up. The
+ *  other two looks come after the clip, and cover none of it. */
+export function pillBoxes(kind, clipSeconds) {
+  if (kind !== "over") return [];
+  const { start, seconds } = endSpan(kind, clipSeconds);
+  return [{ from: start, to: start + seconds, ...PILL }];
+}
+
+/**
+ * The end card as the page is handed it, with everything that cannot be used dropped. Null when it
+ * names no look the page draws, or its words cannot be used. `logo` and `last` name pictures, or null.
+ */
+export function cleanEnd(value) {
+  if (typeof value !== "object" || value === null || !END_KINDS.includes(value.kind)) return null;
+  const words = cleanEndWords(value.words);
+  if (!words) return null;
+  const file = (name) => (typeof name === "string" && name !== "" ? name : null);
+  return {
+    kind: value.kind, words, mark: value.mark === "logo" ? "logo" : "name",
+    brandName: typeof value.brandName === "string" ? value.brandName : "", logo: file(value.logo), last: file(value.last),
+  };
+}
+
 /** A channel of 0 to 255 as linear light. */
 const linear = (c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
 

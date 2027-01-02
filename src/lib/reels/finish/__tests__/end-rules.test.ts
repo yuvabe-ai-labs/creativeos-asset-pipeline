@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { END, END_KINDS, END_LIMITS, PILL, cleanEndWords, endParts, endSpan, needsPlate } from "../../../../../public/reel-finish/end.mjs";
+import { END, END_KINDS, END_LIMITS, PILL, cleanEnd, cleanEndWords, endParts, endSpan, needsPlate, pillBoxes } from "../../../../../public/reel-finish/end.mjs";
 
 // The end card's rules (D740). The numbers are written out.
 
@@ -23,6 +23,27 @@ describe("where the end card is", () => {
   });
   it("the pill is the widest it can be, near the top of the frame", () => {
     expect(PILL).toEqual({ x: 60, y: 250, w: 960, h: 132 });
+  });
+});
+
+describe("what the captions stay off for the end card", () => {
+  it("over: the pill's place, for the time it is up", () => {
+    expect(pillBoxes("over", 20)).toEqual([{ from: 17, to: 20, x: 60, y: 250, w: 960, h: 132 }]);
+    expect(pillBoxes("over", 2)).toEqual([{ from: 0, to: 2, x: 60, y: 250, w: 960, h: 132 }]);
+  });
+  it("no other look covers the clip", () => {
+    for (const kind of ["card", "full", "none"]) expect(pillBoxes(kind, 20)).toEqual([]);
+  });
+});
+
+describe("the end card as the page is handed it", () => {
+  const end = { kind: "card", words: { line: "Glow", button: "Shop", where: "" }, mark: "logo", brandName: "DermDoc", logo: "logo.png", last: "last.jpg" };
+  it("keeps a good one", () => expect(cleanEnd(end)).toEqual(end));
+  it("is none without a look it draws or words it can use", () => {
+    for (const bad of [null, "x", [], { ...end, kind: "none" }, { ...end, words: null }, { ...end, words: { ...end.words, button: "b".repeat(25) } }]) expect(cleanEnd(bad)).toBeNull();
+  });
+  it("a file it was not given is null, and anything but the logo mark is the name", () => {
+    expect(cleanEnd({ ...end, logo: "", last: undefined, mark: "x", brandName: null })).toEqual({ ...end, logo: null, last: null, mark: "name", brandName: "" });
   });
 });
 

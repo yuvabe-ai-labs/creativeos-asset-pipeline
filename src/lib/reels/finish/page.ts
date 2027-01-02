@@ -5,19 +5,19 @@
 /** Kept here as well as in schema.ts's HeardWord so this file has no imports: the local render script loads it. */
 type Word = { text: string; start: number; end: number };
 
-const SECONDS_TOKEN = "__SECONDS__";
+const TOKENS = ["__SECONDS__", "__TOTAL__", "__END_START__", "__END_SECONDS__"];
 
 /** The page for a clip of this length: every token in the template becomes its seconds, to 3 decimals.
  *  __SECONDS__ is the clip, __TOTAL__ the finished reel, __END_START__ and __END_SECONDS__ the end card's
  *  time (endSpan in public/reel-finish/end.mjs). With no end card its layer is written from 0 for the
  *  clip's length, so HyperFrames always reads a real duration; the layer is hidden then.
- *  Only __SECONDS__ has to be there for now: Task 5 of the end card's plan writes the other three into
- *  the page, and makes all four required here. */
+ *  All four have to be there: a page missing one would be recorded at the wrong length. */
 export function pageHtml(template: string, span: { clipSeconds: number; total: number; endStart: number; endSeconds: number }): string {
-  if (!template.includes(SECONDS_TOKEN)) throw new Error(`The finish page names no duration (${SECONDS_TOKEN})`);
+  const missing = TOKENS.filter((token) => !template.includes(token));
+  if (missing.length > 0) throw new Error(`The finish page names no duration (${missing.join(", ")})`);
   const shown = span.endSeconds > 0;
   return template
-    .replaceAll(SECONDS_TOKEN, span.clipSeconds.toFixed(3))
+    .replaceAll("__SECONDS__", span.clipSeconds.toFixed(3))
     .replaceAll("__TOTAL__", span.total.toFixed(3))
     .replaceAll("__END_START__", (shown ? span.endStart : 0).toFixed(3))
     .replaceAll("__END_SECONDS__", (shown ? span.endSeconds : span.clipSeconds).toFixed(3));

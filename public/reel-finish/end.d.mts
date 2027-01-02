@@ -8,4 +8,7 @@ export function endSpan(kind: string, clipSeconds: number): { start: number; sec
 export function cleanEndWords(value: unknown): EndWords | null;
 export function endParts(kind: string, words: EndWords): EndWords;
 export const PILL: { x: number; y: number; w: number; h: number };
+export function pillBoxes(kind: string, clipSeconds: number): Array<{ from: number; to: number; x: number; y: number; w: number; h: number }>;
+export type EndCard = { kind: EndKind; words: EndWords; mark: "logo" | "name"; brandName: string; logo: string | null; last: string | null };
+export function cleanEnd(value: unknown): EndCard | null;
 export function needsPlate(rgba: ArrayLike<number>): boolean;

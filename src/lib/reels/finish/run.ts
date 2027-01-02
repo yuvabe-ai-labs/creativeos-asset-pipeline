@@ -2,7 +2,7 @@ import path from "node:path";
 import type { ReelFinishRow } from "@/lib/db/types";
 import type { RecordFor } from "@/lib/generations/record-for";
 import { buildLines, chooseStressed, tooWide } from "../../../../public/reel-finish/captions.mjs";
-import { PILL, endSpan } from "../../../../public/reel-finish/end.mjs";
+import { endSpan, pillBoxes } from "../../../../public/reel-finish/end.mjs";
 import { lineRect, placeLines } from "../../../../public/reel-finish/place.mjs";
 import { STYLE_RULES } from "../../../../public/reel-finish/styles.mjs";
 import { KINDS, pickTransitions } from "../../../../public/reel-finish/transitions.mjs";
@@ -133,8 +133,7 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
     // Decided before the captions are placed, because they stay off the pill only when there is one;
     // its line is said in its turn, after the transitions.
     const card = await endFor(payload, deps, row, settings, shots);
-    const pill = endSpan("over", clip.seconds);
-    const own = card.draw?.kind === "over" ? [{ from: pill.start, to: pill.start + pill.seconds, ...PILL }] : [];
+    const own = pillBoxes(card.draw?.kind ?? "none", clip.seconds);
 
     // The words as drawn: spelt as the script the clip was made from spells them, without the words
     // it does not have. The board's preview draws, and chooses transitions from, the same words.

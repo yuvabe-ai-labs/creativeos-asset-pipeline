@@ -3,14 +3,15 @@
   The page a reel is finished from (D723, D730): the made clip with captions laid over it.
   HyperFrames opens it in Chrome on the worker and records it, frame by frame.
 
-  This is a template. Before a render, every __SECONDS__ is replaced with the clip's length
-  (src/lib/reels/finish/page.ts): HyperFrames reads durations from the markup, before any script runs.
+  This is a template. Before a render, the seconds are written into it (src/lib/reels/finish/page.ts):
+  the clip's length, the finished reel's, and the end card's start and length. HyperFrames reads
+  durations from the markup, before any script runs.
   Between the clip and the captions, three layers play the transitions over the clip's cuts (D739);
-  the captions are drawn over all of them. The same page is the board's preview: opened with
+  the captions are drawn over all of them, and the end card (D740) over everything. The same page is the board's preview: opened with
   ?preview=1 inside the app, it is told what to draw by the page that frames it (preview.mjs), and
   draws it with the same code.
-  Beside it at render time: assets/reel.mp4 (the clip), assets/fonts/Gilroy-SemiBold.ttf and
-  assets/fonts/ClashDisplaySemibold.woff2.
+  Beside it at render time: assets/reel.mp4 (the clip), assets/fonts/Gilroy-SemiBold.ttf,
+  assets/fonts/ClashDisplaySemibold.woff2, and for an end card the brand's logo and the clip's last frame.
 -->
 <html
   lang="en"
@@ -20,7 +21,8 @@
     {"id":"style","type":"string","label":"Caption style: highlight | karaoke | slam | editorial","default":"highlight"},
     {"id":"stressed","type":"string","label":"The indexes of the stressed words, as JSON: [2,7]","default":"[]"},
     {"id":"look","type":"string","label":"Where the product, its label and faces are, as JSON","default":"null"},
-    {"id":"transitions","type":"string","label":"The clip's cuts and the transition on each, as JSON: {cuts,perCut}","default":"null"}
+    {"id":"transitions","type":"string","label":"The clip's cuts and the transition on each, as JSON: {cuts,perCut}","default":"null"},
+    {"id":"end","type":"string","label":"The end card, as JSON: {kind,words,mark,brandName,logo,last}","default":"null"}
   ]'
 >
   <head>
@@ -93,14 +95,58 @@
       }
       #caps[data-style="editorial"] .word.key .bg { opacity: 1; left: 0; right: 0; bottom: -6px; height: 9px; background: #8b6be0; border-radius: 5px; box-shadow: 0 0 0 4px rgba(11, 15, 25, 0.8); }
 
+      /* The end card (D740): a pill over the last shot, a card after the clip, or a full page after it.
+         end-draw.mjs fills it and plays it. --mark is the logo's height, and the brand's name's. */
+      #end { pointer-events: none; }
+      #end[data-look="none"] { display: none; }
+      #end [hidden] { display: none; }
+      #end-under, #end-wrap { position: absolute; inset: 0; visibility: hidden; }
+      #end-wrap { display: flex; align-items: center; justify-content: center; }
+      #end-bg, #end-veil { position: absolute; inset: 0; }
+      #end-under, #end-bg { background-position: center; background-size: cover; }
+      #end-card { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; color: #0b0f19; }
+      #end-mark { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+      #end-logo { display: block; height: var(--mark); width: auto; max-width: 100%; object-fit: contain; }
+      #end-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 calc(var(--mark) * 0.82)/var(--mark) "Clash Display", "Gilroy", sans-serif; letter-spacing: -0.03em; }
+      /* Behind a logo that would be lost on white. */
+      #end-mark.plate { background: #0b0f19; border-radius: 28px; padding: 28px 40px; }
+      #end-line { margin-top: 44px; font: 600 76px/1.04 "Clash Display", "Gilroy", sans-serif; letter-spacing: -0.03em; max-width: 100%; overflow-wrap: anywhere; }
+      #end-button { margin-top: 48px; padding: 30px 60px; border-radius: 999px; background: #5829c7; color: #fff; font: 600 42px/1 "Gilroy", sans-serif; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #end-where { margin-top: 30px; font: 600 32px/1.2 "Gilroy", sans-serif; color: #6b7280; max-width: 100%; overflow-wrap: anywhere; }
+
+      /* Over the last shot. The pill stays inside PILL (end.mjs), the place the captions keep off: a
+         logo or a name too wide for it is shrunk, a button too wide is cut. */
+      #end[data-look="over"] { --mark: 76px; }
+      #end[data-look="over"] #end-wrap { align-items: flex-start; padding-top: 250px; }
+      #end[data-look="over"] #end-card { flex-direction: row; gap: 36px; max-width: 960px; height: 132px; padding: 0 28px 0 44px; background: #fff; border-radius: 999px; box-shadow: 0 1px 2px rgba(11, 15, 25, 0.08), 0 12px 32px rgba(11, 15, 25, 0.22); }
+      #end[data-look="over"] #end-mark.plate { margin-left: -20px; padding: 12px 24px; }
+      #end[data-look="over"] #end-button { flex: none; max-width: 580px; margin-top: 0; padding: 21px 40px; font-size: 34px; }
+
+      /* After the clip, on its last frame, blurred and dimmed. The frame sits sharp underneath, so the
+         blur comes up over it; with no last frame it is plain dark. */
+      #end[data-look="card"] { --mark: 120px; }
+      #end[data-look="card"] #end-under, #end[data-look="full"] #end-under { background-color: #0b0f19; }
+      #end[data-look="card"] #end-bg { background-color: #0b0f19; filter: blur(30px); transform: scale(1.12); }
+      #end[data-look="card"] #end-veil { background: rgba(11, 15, 25, 0.45); }
+      #end[data-look="card"] #end-card { width: 800px; padding: 84px 60px; background: #fff; border: 1px solid #e5e7eb; border-radius: 40px; box-shadow: 0 1px 2px rgba(11, 15, 25, 0.08), 0 12px 32px rgba(11, 15, 25, 0.18); }
+
+      /* After the clip, a clean light page with a soft yellow glow. */
+      #end[data-look="full"] { --mark: 170px; }
+      #end[data-look="full"] #end-bg { background: radial-gradient(55% 34% at 50% 40%, rgba(255, 202, 45, 0.3), transparent 72%), #fbfbfc; }
+      #end[data-look="full"] #end-card { width: 860px; }
+      #end[data-look="full"] #end-line { font-size: 96px; margin-top: 64px; }
+
       /* As the board's preview (?preview=1, preview.mjs): the clip fills the frame and keeps its own
-         controls; the caption layer keeps its 1080 x 1920 layout and is scaled to the frame's width. */
+         controls; the caption layer and the end card keep their 1080 x 1920 layout and are scaled to the frame's
+         width. The clip stays on its last frame, so the end card needs no picture of it. */
       html.preview, html.preview body { width: 100vw; height: 100vh; background: #0b0f19; }
-      html.preview #caps-layer { inset: 0 auto auto 0; width: 1080px; height: 1920px; transform-origin: 0 0; transform: scale(var(--k, 1)); pointer-events: none; }
+      html.preview #caps-layer, html.preview #end { inset: 0 auto auto 0; width: 1080px; height: 1920px; transform-origin: 0 0; transform: scale(var(--k, 1)); pointer-events: none; }
+      html.preview #end #end-under { display: none; }
+      html.preview #end[data-look="card"] #end-bg { background: none; filter: none; transform: none; backdrop-filter: blur(30px); }
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="__SECONDS__" data-width="1080" data-height="1920">
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__TOTAL__" data-width="1080" data-height="1920">
       <video id="footage" class="clip" src="assets/reel.mp4" playsinline data-has-audio="true" data-start="0" data-duration="__SECONDS__" data-track-index="0"></video>
       <div id="fx-flash" class="clip fx" data-start="0" data-duration="__SECONDS__" data-track-index="1"></div>
       <div id="fx-dip" class="clip fx" data-start="0" data-duration="__SECONDS__" data-track-index="2"></div>
@@ -108,6 +154,19 @@
       <!-- Whip's sideways blur, on the footage while it slides. -->
       <svg width="0" height="0" style="position: absolute"><filter id="hblur" x="-20%" width="140%"><feGaussianBlur id="hblur-n" stdDeviation="0 0" /></filter></svg>
       <div id="caps-layer" class="clip" data-start="0" data-duration="__SECONDS__" data-track-index="4"><div id="caps"></div></div>
+      <section id="end" class="clip" data-look="none" data-start="__END_START__" data-duration="__END_SECONDS__" data-track-index="5">
+        <div id="end-under"></div>
+        <div id="end-wrap">
+          <div id="end-bg"></div>
+          <div id="end-veil"></div>
+          <div id="end-card">
+            <div id="end-mark"><img id="end-logo" alt="" hidden /><div id="end-name" hidden></div></div>
+            <div id="end-line"></div>
+            <div id="end-button"></div>
+            <div id="end-where"></div>
+          </div>
+        </div>
+      </section>
     </div>
     <script type="module" src="page.mjs"></script>
   </body>
