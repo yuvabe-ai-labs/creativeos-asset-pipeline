@@ -54,10 +54,10 @@ export async function startReels(args: {
 
 /** Draws a reel's shots again: one, the ones without a sketch, or all. Throws ReelBusyError when
  *  something is already writing or drawing it: the reel is taken in one write, before its task starts. */
-export async function startDraw(args: { clientId: string; reelId: string; userId: string; shotIds: BoardPayload["shotIds"] }, deps: Deps = {}): Promise<void> {
+export async function startDraw(args: { clientId: string; reelId: string; userId: string; shotIds: BoardPayload["shotIds"]; noted?: BoardPayload["noted"] }, deps: Deps = {}): Promise<void> {
   const trigger = deps.trigger ?? tasks.trigger;
   const token = await claimReel(args.clientId, args.reelId, "drawing");
   if (!token) throw new ReelBusyError();
-  const started = await startBoard({ reelId: args.reelId, clientId: args.clientId, userId: args.userId, shotIds: args.shotIds, token }, trigger);
+  const started = await startBoard({ reelId: args.reelId, clientId: args.clientId, userId: args.userId, shotIds: args.shotIds, token, ...(args.noted ? { noted: args.noted } : {}) }, trigger);
   if (!started) throw new Error(BOARD_NOT_STARTED);
 }

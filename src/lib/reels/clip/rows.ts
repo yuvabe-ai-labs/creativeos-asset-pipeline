@@ -1,5 +1,5 @@
 import type { ReelFinishListRow, ReelVersionRow, ReelVideoRun } from "@/lib/db/types";
-import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_STOPPED, CLIP_STUCK_MS, SHEET_MISS, type SheetMiss } from "../constants";
+import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_SHEET_REFUSED, CLIP_STOPPED, CLIP_STUCK_MS, SHEET_MISS, type SheetMiss } from "../constants";
 import { toClipFinish } from "../finish/rows";
 import { toShotText } from "../rows";
 import type { ClipAvatar, ClipRecord, ClipSent, ClipShape, ClipSheetRecord, ClipStatus, ClipStep, ClipWriter, ReelClip } from "../schema";
@@ -74,9 +74,9 @@ export function readClipSteps(inputs: unknown): ClipStep[] {
       ? [{ key: s.key, result: s.result }] : []);
 }
 
-/** A failed clip's words: one of the three sentences when that is what was kept, else "stopped" (the sweep's own words are not for a person). */
+/** A failed clip's words: one of the sentences kept for a person when that is what was kept, else "stopped" (the sweep's own words are not for a person). */
 export function clipErrorText(raw: string | null): string {
-  return raw === CLIP_FAILED || raw === CLIP_PERSON_REFUSED ? raw : CLIP_STOPPED;
+  return raw === CLIP_FAILED || raw === CLIP_PERSON_REFUSED || raw === CLIP_SHEET_REFUSED ? raw : CLIP_STOPPED;
 }
 
 const seconds = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);

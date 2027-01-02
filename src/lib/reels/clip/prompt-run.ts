@@ -16,8 +16,6 @@ import { readClipSteps } from "./rows";
 export type ClipPromptPayload = {
   generationId: string; modelId: string; prompt: string; referenceUrls: string[];
   params: Record<string, unknown>; recordFor: RecordFor;
-  /** The same clip without its first picture, the storyboard sheet (D745). Only when a sheet is sent. */
-  withoutFirst?: { prompt: string; referenceUrls: string[] };
 };
 
 export type ClipPromptDeps = {
@@ -25,7 +23,7 @@ export type ClipPromptDeps = {
   getInputs: typeof getRunningInputs;
   saveInputs: typeof setRunningInputs;
   /** Starts video-generate for this run, under one key for the run: a second call starts nothing more. */
-  startVideo: (video: { generationId: string; modelId: string; prompt: string; referenceUrls: string[]; params: Record<string, unknown>; mockMode: false; withoutFirst?: ClipPromptPayload["withoutFirst"] }) => Promise<void>;
+  startVideo: (video: { generationId: string; modelId: string; prompt: string; referenceUrls: string[]; params: Record<string, unknown>; mockMode: false }) => Promise<void>;
   /** Fails the run and gives its credits back (the generation webhook's "failed"). */
   fail: (generationId: string, error: string) => Promise<void>;
   log: (message: string, data?: Record<string, unknown>) => void;
@@ -115,7 +113,6 @@ export async function runClipPrompt(payload: ClipPromptPayload, deps: ClipPrompt
   const video = {
     generationId, modelId: payload.modelId, prompt: writer === "rewrite" && rewrite.outcome === "used" ? rewrite.prompt : builderPrompt,
     referenceUrls: payload.referenceUrls, params: payload.params, mockMode: false as const,
-    ...(payload.withoutFirst ? { withoutFirst: payload.withoutFirst } : {}),
   };
   try {
     // Tried twice: the start carries one key for the run, so a first try that did reach the other

@@ -11850,3 +11850,29 @@ The cuts for transitions are kept to three decimals, so each one plays on its cu
 **Known risks.** Tested on one product and one concept, four ideas, not through the app. One idea still called the cleanser a "lotion". A concept whose shots have no honest reading for a product (a spray's shots for a bar of soap) will still be forced. Reels already written are not changed.
 
 **Originated →** Cyril, 2027-01-02 ("the product was a cleanser but the script got it wrong and thought it was a cream", "can't the concept be applied to the product?").
+
+### D749 — A refused storyboard sheet is said on the clip, and the next clip goes without it; no clip is sent twice by itself *(recorded 2027-01-02; refines D745, D366)*
+
+**Decision.** When the video model refuses a clip's storyboard sheet, the clip fails with its own sentence ("The video model refused the storyboard. Nothing was charged. Try again, and this clip is made without it.") and its credits go back. The next press of Make it on a reel whose newest clip failed with the sheet among its pictures leaves the sheet out, and the drawer says why ("The last clip failed with it, so this one was made without it."). This is the same on Seedance and Happy Wan. D745's second send inside the background task is removed: no clip is ever sent again by itself.
+
+**Why.** D745's second send worked on Seedance only, where a refusal arrives when the job is submitted and nothing is made or billed. Happy Wan runs on fal, whose own pages say an invalid input "may still be charged" when a runner had begun work (fal's FAQ, read 2027-01-02), so sending again by itself there could pay twice, which D366 forbids. Cyril chose one behaviour for both models: the message, and the person presses again.
+
+**How a refusal is recognised.** From the provider's words, only on a clip that was sent a sheet: Seedance names the refused pictures by number, and the sheet is number 1; fal names the input and its place in the list. Any other failure reads as before. The next press leaves the sheet out after any failure of a clip that carried it, whether or not the sheet was named, so a refusal this reading misses still recovers.
+
+**Rejected.** A second send for Happy Wan too (it may be charged twice). Keeping Seedance's second send beside a message on Happy Wan (two behaviours for one thing). Leaving the sheet out for the rest of the reel's life after one failure (one outage would lose it for good).
+
+**Known risks.** fal's pages give no example of an error naming a place in a list, so Happy Wan's refused sheet may read as the plain failure sentence; the next press still goes without the sheet. A clip that failed for another reason also costs the next clip its sheet, once. A reel whose sheet is always refused fails on every other new clip. None of this has been seen with a real refusal.
+
+**Originated →** Cyril, 2027-01-02 ("show the message on Happy Wan instead of automatic retry, keep it the same for Seedance as well"; asked, he chose "Both show the message").
+
+### D750 — A sketch redrawn from a note is drawn after the sketch it replaces *(recorded 2027-01-02; refines D703, D745, D746)*
+
+**Decision.** When a shot is redrawn with a note that changed its words, the sketch being replaced is sent to the drawing model with the product's and the person's pictures, and the prompt says to keep its composition (framing and camera distance, pose, the same things in the same places) and to change only what the changed words now say: it names them. The words win where the two disagree, and only the composition is taken from the earlier sketch, never its style. A redraw with no note, and a note that changed no words, draw from the words alone, as before.
+
+**Why.** Every redraw started from nothing, so a note about one thing could move the whole picture. A note says what should change; the rest of the sketch is what the person already had. In a test of one shot after a note, the redraw sent the earlier sketch kept the basin, the camera angle and the hands' side of the frame and changed only what the note asked; the one drawn from the words alone moved the camera behind her arms and the tap to the other side.
+
+**Rejected.** Sending the earlier sketch on every redraw: a plain redraw is how a person asks for a different picture, and an earlier sketch that is wrong would be drawn again. Sending it when the words were edited by hand: nothing records which sketch a hand edit belongs to.
+
+**Known risks.** Tested on one shot, two drawings, outside the app. An earlier sketch with the wrong framing is kept unless the note names the framing. An earlier colour sketch (before D745) is sent too, with only the words telling the model to leave its colour. The earlier sketch takes one of the model's places for pictures, so one product picture fewer is sent.
+
+**Originated →** Cyril, 2027-01-02 ("fix these too", of the open bugs on the list).

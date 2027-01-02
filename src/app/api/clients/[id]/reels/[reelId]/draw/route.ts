@@ -61,7 +61,9 @@ export async function POST(req: Request, { params }: Ctx) {
       }
 
       try {
-        await startDraw({ clientId, reelId, userId: caller.userId, shotIds: shotId ? [shotId] : only ? "missing" : "all" });
+        // A note that changed words redraws after the sketch it replaces, so the rest stays where it was (D750).
+        const noted = shot && changed.length > 0 ? { shotId: shot.id, changed } : null;
+        await startDraw({ clientId, reelId, userId: caller.userId, shotIds: shotId ? [shotId] : only ? "missing" : "all", ...(noted ? { noted } : {}) });
       } catch (e) {
         if (e instanceof ReelBusyError) return apiError(REEL_BUSY, 409);
         throw e;

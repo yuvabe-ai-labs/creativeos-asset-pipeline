@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sheetGrid, sheetPixels, sheetPlan } from "../sheet-plan";
+import { lastFailedWithSheet, sheetGrid, sheetPixels, sheetPlan } from "../sheet-plan";
 
 const urls = (n: number) => Array.from({ length: n }, (_, i) => `https://x/sketch-${i + 1}.png`);
 const ready = (n: number) => urls(n).map((url) => ({ sketch: { status: "ready", url } }));
@@ -66,5 +66,17 @@ describe("sheetPlan", () => {
     expect(sheetPlan({ shots: many, shape: "16:9", room: 0 })).toEqual({ ok: false, miss: "wide" });
     expect(sheetPlan({ shots: many, shape: "9:16", room: 0 })).toEqual({ ok: false, miss: "tooMany" });
     expect(sheetPlan({ shots: unready, shape: "9:16", room: 0 })).toEqual({ ok: false, miss: "missing" });
+  });
+});
+
+describe("lastFailedWithSheet (D749)", () => {
+  const ready = { status: "ready", sent: { sheetAt: 0 } };
+  it("is true only when the newest clip failed and had the sheet", () => {
+    expect(lastFailedWithSheet([ready, { status: "failed", sent: { sheetAt: 0 } }])).toBe(true);
+    expect(lastFailedWithSheet([{ status: "failed", sent: { sheetAt: 0 } }, ready])).toBe(false);
+    expect(lastFailedWithSheet([{ status: "failed", sent: { sheetAt: null } }])).toBe(false);
+    expect(lastFailedWithSheet([{ status: "failed", sent: null }])).toBe(false);
+    expect(lastFailedWithSheet([{ status: "making", sent: { sheetAt: 0 } }])).toBe(false);
+    expect(lastFailedWithSheet([])).toBe(false);
   });
 });

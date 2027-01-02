@@ -106,3 +106,27 @@ describe("a sketch's prompt lets the shot's framing decide what is in frame", ()
     expect(lineStyleReferenceClause(4)).toContain("never copy its buildings, street, objects or layout");
   });
 });
+
+describe("a sketch's prompt, redrawn from a note (D750)", () => {
+  it("names the earlier sketch after the person, the style after it, and the words that changed", () => {
+    const p = buildSketchPrompt({ reel: r, shot: s, pictureCount: 2, hasPerson: true, earlier: ["movement", "product", "line"] });
+    expect(p).toContain("Reference image 3 shows the person on screen");
+    expect(p).toContain("Reference image 4 is the earlier sketch of this same shot. Keep its composition: the same framing and camera distance, the same pose, and the same things in the same places.");
+    expect(p).toContain("Change only what these words of the shot now say differently: Movement, The product in frame.");
+    expect(p).toContain("Where the earlier sketch and the shot's words disagree, the words win. Take its composition only, never its drawing style, its colour or its line.");
+    expect(p).toContain(lineStyleReferenceClause(5));
+  });
+  it("with no person, the earlier sketch follows the product's pictures", () => {
+    const p = buildSketchPrompt({ reel: r, shot: s, pictureCount: 3, earlier: ["framing"] });
+    expect(p).toContain("Reference image 4 is the earlier sketch");
+    expect(p).toContain(lineStyleReferenceClause(5));
+  });
+  it("when only what is said changed, asks for the same composition again", () => {
+    const p = buildSketchPrompt({ reel: r, shot: s, pictureCount: 1, earlier: ["line", "sound"] });
+    expect(p).toContain("Nothing that is seen has changed in the shot's words: draw the same composition again.");
+  });
+  it("a plain redraw names no earlier sketch", () => {
+    expect(prompt).not.toContain("earlier sketch");
+    expect(buildSketchPrompt({ reel: r, shot: s, pictureCount: 3, earlier: null })).toContain(lineStyleReferenceClause(4));
+  });
+});

@@ -41,7 +41,6 @@ import { CLIP_BUSY, CLIP_FAILED } from "../../constants";
 import type { MakeClipBody } from "../../schema";
 import { SEEDANCE_NO_PHOTO } from "../models";
 import { clipPrice } from "../price";
-import { KEEP_OUT_CLOSING } from "../prompt";
 import { CLIP_REFUSALS } from "../request";
 import { ClipRefused, startClip } from "../start";
 import { creditLimitError } from "@/lib/billing/credit-limit-error";
@@ -310,9 +309,7 @@ describe("startClip: the storyboard sheet (D745)", () => {
     expect(task).toBe("video-generate");
     expect(sent.referenceUrls).toEqual([SHEET, P1, P2, FRONT]);
     expect(sent.prompt).toBe(inputs().prompt);
-    expect(sent.withoutFirst.referenceUrls).toEqual([P1, P2, FRONT]);
-    expect(sent.withoutFirst.prompt).not.toContain("storyboard");
-    expect(sent.withoutFirst.prompt).toContain("Image 3 is the person on screen");
+    expect(sent).not.toHaveProperty("withoutFirst"); // D749: a refused sheet is never sent again by itself
   });
 
   it("Seedance with a sheet: the rewrite task is started with the sheet first among its pictures", async () => {
@@ -322,9 +319,7 @@ describe("startClip: the storyboard sheet (D745)", () => {
     expect(sent.referenceUrls).toEqual([SHEET, P1, P2, FRONT]);
     expect(sent.prompt).toContain("@Image 1 is the storyboard of this reel");
     expect(sent.prompt).toContain("@Image 4 shows the person on screen");
-    expect(sent.withoutFirst.referenceUrls).toEqual([P1, P2, FRONT]);
-    expect(sent.withoutFirst.prompt).toContain("@Image 3 shows the person on screen");
-    expect(sent.withoutFirst.prompt).not.toContain(KEEP_OUT_CLOSING);
+    expect(sent).not.toHaveProperty("withoutFirst");
   });
 
   it("with nobody on screen, the sheet is not counted among the product's pictures", async () => {
@@ -336,12 +331,35 @@ describe("startClip: the storyboard sheet (D745)", () => {
     expect(inputs().prompt).not.toContain("@Image 4");
   });
 
-  it("the sheet goes through the same readying as the other pictures, and withoutFirst keeps the readied ones", async () => {
+  it("after a clip that failed with the sheet, the next one goes without it and says why (D749)", async () => {
+    const failed = { status: "failed", sent: { sheetAt: 0 } };
+    for (const modelId of [SEEDANCE_MODEL_ID, HAPPY_WAN_MODEL_ID] as const) {
+      m.insertGeneration.mockClear();
+      m.trigger.mockClear();
+      sheet.mockClear();
+      m.getReelForRun.mockResolvedValue(found({ shots: board, clips: [failed] as never }));
+      await press(body({ modelId }));
+      expect(sheet).not.toHaveBeenCalled();
+      expect(inputs().sheet).toEqual({ sent: false, miss: "lastFailed" });
+      expect(inputs().referenceUrls).toEqual([P1, P2, FRONT]);
+      expect(inputs().prompt).not.toContain("storyboard");
+    }
+  });
+  it("a clip that failed without the sheet, or one that is ready, does not hold the next one's sheet back", async () => {
+    for (const last of [{ status: "failed", sent: { sheetAt: null } }, { status: "failed", sent: null }, { status: "ready", sent: { sheetAt: 0 } }]) {
+      m.insertGeneration.mockClear();
+      m.getReelForRun.mockResolvedValue(found({ shots: board, clips: [last] as never }));
+      await press(body({ modelId: HAPPY_WAN_MODEL_ID }));
+      expect(inputs().sheet).toEqual({ sent: true });
+    }
+  });
+
+  it("the sheet goes through the same readying as the other pictures", async () => {
     const copy = "https://storage.googleapis.com/b/copy/p1.jpg";
     const sendable = vi.fn(async (urls: readonly string[]) => urls.map((u) => (u === P1 ? copy : u)));
     await startClip({ orgId: "org-1", clientId: CLIENT, reelId: REEL, userId: "user-1", userEmail: null, body: body() }, { trigger: m.trigger as never, sheet, sendable });
     expect(sendable).toHaveBeenCalledWith([SHEET, P1, P2, FRONT], CLIENT);
-    expect(m.trigger.mock.calls[0][1].withoutFirst.referenceUrls).toEqual([copy, P2, FRONT]);
+    expect(m.trigger.mock.calls[0][1].referenceUrls).toEqual([SHEET, copy, P2, FRONT]);
   });
 
   it("the sheet is made at the clip's own size", async () => {

@@ -56,6 +56,8 @@ describe("POST /api/clients/[id]/reels/[reelId]/draw", () => {
     expect(m.changeShot.mock.calls[0][3]).toEqual({ recordFor: { orgId: "org-1", clientId: "client-1", userId: "user-1" } });
     expect(m.saveShotChanges).toHaveBeenCalledWith("client-1", REEL, U(2), { happens: "She pumps it into her palm" });
     expect(m.startDraw.mock.calls[0][0].shotIds).toEqual([U(2)]);
+    // D750: the redraw is told which words the note changed, so it is drawn after the sketch it replaces.
+    expect(m.startDraw.mock.calls[0][0].noted).toEqual({ shotId: U(2), changed: ["happens"] });
     expect(m.saveShotChanges.mock.invocationCallOrder[0]).toBeLessThan(m.startDraw.mock.invocationCallOrder[0]);
   });
   it("a note that can't be followed changes nothing, draws nothing and says why", async () => {

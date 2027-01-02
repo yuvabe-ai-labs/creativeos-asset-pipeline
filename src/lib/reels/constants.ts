@@ -71,6 +71,8 @@ export const CLIP_STUCK_MS = 70 * 60 * 1000;
 export const CLIP_STOPPED = "This clip stopped. Nothing was charged. Try again.";
 export const CLIP_FAILED = "Could not make this clip. Nothing was charged. Try again.";
 export const CLIP_PERSON_REFUSED = "Seedance refused a picture that shows a person. Nothing was charged. Untick that picture on the board, or try again.";
+/** D749 — the video model refused the storyboard sheet: said on the failed clip, and the next press goes without it. */
+export const CLIP_SHEET_REFUSED = "The video model refused the storyboard. Nothing was charged. Try again, and this clip is made without it.";
 export const CLIP_BUSY = "This reel's clip is still being made.";
 
 /** Adding, removing and moving shots on a ready board (D721). */
@@ -243,5 +245,6 @@ export const SHEET_MISS = {
   noRoom: "The model had no room for one more picture.",
   wide: "The sketches are upright and this clip is wide.",
   refused: "The video model refused it.",
+  lastFailed: "The last clip failed with it, so this one was made without it.",
 } as const;
 export type SheetMiss = keyof typeof SHEET_MISS;

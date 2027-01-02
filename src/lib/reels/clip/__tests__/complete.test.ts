@@ -19,7 +19,7 @@ vi.mock("@/lib/generations/complete", () => ({
 }));
 
 import { completeReelClip, plainClipFailure } from "../complete";
-import { CLIP_FAILED, CLIP_PERSON_REFUSED } from "@/lib/reels/constants";
+import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_SHEET_REFUSED } from "@/lib/reels/constants";
 import { SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
 
 const STORED = "https://storage.googleapis.com/b/clients/c1/reels/r1/clips/g1.mp4";
@@ -96,6 +96,13 @@ describe("completeReelClip", () => {
     expect(mocks.failAndRefund).toHaveBeenCalledWith("g1", "org-1", CLIP_PERSON_REFUSED);
   });
 
+  it("says the storyboard was refused when the refused picture is the clip's sheet (D749)", async () => {
+    generation.inputs_snapshot = { prompt: "p", sheet: { sent: true } };
+    const raw = "Reference image #1 appear to show a real person, which Seedance refuses as a reference.";
+    await completeReelClip(generation, { generationId: "g1", status: "failed", error: raw }, deps);
+    expect(mocks.failAndRefund).toHaveBeenCalledWith("g1", "org-1", CLIP_SHEET_REFUSED);
+  });
+
   it("drops and refunds a clip whose reel belongs to another agency", async () => {
     mocks.getReelForRun.mockResolvedValueOnce({ reel: { id: "r1", clientId: "c1" }, orgId: "org-2", pictures: [], createdBy: null });
     await completeReelClip(generation, succeeded, deps);
@@ -139,5 +146,19 @@ describe("plainClipFailure", () => {
   it("keeps vendor words out of what a person reads", () => {
     expect(plainClipFailure("Failed to download video from provider: 403")).toBe(CLIP_FAILED);
     expect(plainClipFailure("x appear to show a real person, which Seedance refuses")).toBe(CLIP_PERSON_REFUSED);
+  });
+  it("says a refused first picture is the storyboard's, when the clip was sent one (D749)", () => {
+    const seedance = (which: string) => `${which} appear to show a real person, which Seedance refuses as a reference.`;
+    const fal = (index: number) => `HappyWan generation failed: fal HappyWan result failed: 422 {"detail":[{"loc":["body","reference_image_urls",${index}],"msg":"flagged","type":"content_policy_violation"}]}`;
+    for (const raw of [seedance("Reference image #1"), seedance("Reference images #1, #4"), seedance("Reference images #3, #1"), fal(0)]) {
+      expect(plainClipFailure(raw, true)).toBe(CLIP_SHEET_REFUSED);
+    }
+    // Another picture, or a clip with no storyboard: as before.
+    expect(plainClipFailure(seedance("Reference image #4"), true)).toBe(CLIP_PERSON_REFUSED);
+    expect(plainClipFailure(seedance("Reference images #10, #11"), true)).toBe(CLIP_PERSON_REFUSED);
+    expect(plainClipFailure(seedance("Reference image #1"), false)).toBe(CLIP_PERSON_REFUSED);
+    expect(plainClipFailure(seedance("Reference image #1"))).toBe(CLIP_PERSON_REFUSED);
+    expect(plainClipFailure(fal(2), true)).toBe(CLIP_FAILED);
+    expect(plainClipFailure(fal(0), false)).toBe(CLIP_FAILED);
   });
 });

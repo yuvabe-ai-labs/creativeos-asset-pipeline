@@ -4,17 +4,24 @@ import { insertVersion } from "@/lib/db/versions";
 import { uploadReelClip } from "@/lib/storage";
 import { videoDownloadHeaders } from "@/lib/video-gen/download-headers";
 import { isVideoSucceeded, settleFinishedVideo, type CompleteGenerationInput } from "@/lib/generations/complete";
-import { CLIP_FAILED, CLIP_PERSON_REFUSED } from "@/lib/reels/constants";
+import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_SHEET_REFUSED } from "@/lib/reels/constants";
 import type { GenerationRow } from "@/lib/db/types";
 import { startReelFinish } from "@/lib/reels/finish/start";
 import { logClip } from "./log";
-import { readClipRecord } from "./rows";
+import { readClipRecord, readClipSheet } from "./rows";
 
 // explainSeedanceError's words for a reference Seedance refused as a real person.
 const PERSON_REFUSED_WORDS = "appear to show a real person";
 
-/** What a person reads for a failed clip. The raw reason (a vendor message, a URL) stays in the log. */
-export function plainClipFailure(raw: string): string {
+// A refusal that names the first picture sent: "#1" among the pictures Seedance lists
+// (explainSeedanceError), or the first item of reference_image_urls in fal's error for Happy Wan.
+const FIRST_PICTURE_REFUSED = [/Reference images? (?:#\d+, )*#1(?!\d)/, /reference_image_urls\\?"\s*,\s*0\s*\]/];
+
+/** What a person reads for a failed clip. The raw reason (a vendor message, a URL) stays in the log.
+ *  `sheetSent` says the clip's first picture was its storyboard sheet (D749): a refusal of that
+ *  picture is said as the storyboard's, whichever model refused it. */
+export function plainClipFailure(raw: string, sheetSent = false): string {
+  if (sheetSent && FIRST_PICTURE_REFUSED.some((p) => p.test(raw))) return CLIP_SHEET_REFUSED;
   return raw.includes(PERSON_REFUSED_WORDS) ? CLIP_PERSON_REFUSED : CLIP_FAILED;
 }
 
@@ -49,7 +56,7 @@ export async function completeReelClip(
   if (input.status === "failed") {
     // The provider's own reason, whole: the person is shown a plain sentence in its place.
     console.error("[reel-clip] the provider failed the clip: failed and refunded", { reelId, generationId, error: input.error });
-    await failAndRefund(generationId, generation.org_id, plainClipFailure(input.error));
+    await failAndRefund(generationId, generation.org_id, plainClipFailure(input.error, readClipSheet(generation.inputs_snapshot)?.sent === true));
     return;
   }
   if (!isVideoSucceeded(input)) {
