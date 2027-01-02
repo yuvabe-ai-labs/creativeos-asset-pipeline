@@ -14,6 +14,11 @@ const text = (markup: string) => markup.replace(/<[^>]*>/g, " ").replace(/\s+/g,
 const buttonWith = (markup: string, label: string) => markup.match(new RegExp(`<button[^>]*>(?:(?!</button>).)*${label}`))?.[0] ?? "";
 
 describe("ShotRow", () => {
+  it("says only that the words are changing while a note is worked in: the cost would not fit under the sketch", () => {
+    const markup = render(shot(2, { sketch: { status: "ready", url: "https://x/s2.png", error: null } }), reel(), { changing: true });
+    expect(text(markup)).toContain("Changing the words…");
+    expect(text(markup)).not.toMatch(/12\s*credits/);
+  });
   it("shows the sketch, a Redraw with its cost, and every word of the shot", () => {
     const markup = render(shot(2, { sketch: { status: "ready", url: "https://x/s2.png", error: null } }));
     expect(markup).toContain('src="https://x/s2.png"');

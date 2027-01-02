@@ -71,9 +71,10 @@ export function ShotSketch({ shot, number, busy, perSketch, mayGenerate, changin
           onClick={() => onRedraw(takesNote ? note.trim() : "")}
         >
           {adds ? (changing ? "Writing the shot…" : "Add shot") : changing ? "Changing the words…" : drawLabel(status)}
-          {perSketch !== null && <span aria-hidden>·</span>}
-          <AvatarCreditCost credits={perSketch} />
-          {perSketch !== null && "credits"}
+          {/* While the note is worked in, the line says only that: with the cost beside it, it is wider than the sketch. */}
+          {!changing && perSketch !== null && <span aria-hidden>·</span>}
+          {!changing && <AvatarCreditCost credits={perSketch} />}
+          {!changing && perSketch !== null && "credits"}
         </GatedButton>
       )}
     </div>
