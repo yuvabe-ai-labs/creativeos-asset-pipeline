@@ -82,15 +82,17 @@ function share(rect, box) {
  * Places a clip's caption lines. Captions move only on a cut: a shot is the span between two cuts,
  * and every line in it moves up or down by the same amount, to the nearest place inside the safe
  * area that covers least of what was found. A shot with no place clear of a face or the label has
- * its captions left off.
+ * its captions left off. `own` are the page's own boxes (the end card's pill), each up from `from` to
+ * `to`: a line up at any time in that span stays clear of all of it, or its shot's captions are left off.
  * @param {{ lines: Array<{ start: number, end: number }>, rects: Array<{ x: number, y: number, w: number, h: number }>,
- *   look: { cuts: number[], frames: Array<{ t: number, found: Array<{ kind: string, x: number, y: number, w: number, h: number }> }> }, clipSeconds: number }} args
+ *   look: { cuts: number[], frames: Array<{ t: number, found: Array<{ kind: string, x: number, y: number, w: number, h: number }> }> }, clipSeconds: number,
+ *   own?: Array<{ from: number, to: number, x: number, y: number, w: number, h: number }> }} args
  *   `rects[i]` is `lines[i]` at home (lineRect); `look` is a cleaned look (cleanLook)
  * @returns {{ perLine: Array<{ dy: number, off: boolean }>, shots: number, moved: number, off: number }}
  *   `dy`: pixels to move a line by, negative is up. `shots` counts the shots that have a line,
  *   `moved` those whose captions moved, `off` those left off.
  */
-export function placeLines({ lines, rects, look, clipSeconds }) {
+export function placeLines({ lines, rects, look, clipSeconds, own = [] }) {
   const perLine = lines.map(() => ({ dy: 0, off: false }));
   const out = { perLine, shots: 0, moved: 0, off: 0 };
   const edges = [0, ...look.cuts.filter((t) => t < clipSeconds), Infinity];
@@ -100,16 +102,21 @@ export function placeLines({ lines, rects, look, clipSeconds }) {
     if (mine.length === 0) continue;
     out.shots++;
     const inShot = look.frames.filter((f) => f.t >= from && f.t < to);
-    if (inShot.length === 0) continue;
+    // The own boxes each line is up with: those count even where no frame was looked at.
+    const up = mine.map((i) => own.filter((o) => o.from < lines[i].end && o.to > lines[i].start));
+    if (inShot.length === 0 && up.every((boxes) => boxes.length === 0)) continue;
     // What each line is placed against: the frames seen while it is up, or the shot's nearest one.
     const seen = mine.map((i) => {
-      const up = inShot.filter((f) => f.t >= lines[i].start && f.t <= lines[i].end);
-      return up.length > 0 ? up : [inShot.reduce((a, b) => (Math.abs(b.t - lines[i].start) < Math.abs(a.t - lines[i].start) ? b : a))];
+      if (inShot.length === 0) return [];
+      const during = inShot.filter((f) => f.t >= lines[i].start && f.t <= lines[i].end);
+      return during.length > 0 ? during : [inShot.reduce((a, b) => (Math.abs(b.t - lines[i].start) < Math.abs(a.t - lines[i].start) ? b : a))];
     });
     const at = (i, dy) => ({ x: rects[i].x, y: rects[i].y + dy, w: rects[i].w, h: rects[i].h });
     const cost = (dy) => mine.reduce((sum, i, n) => {
       const rect = at(i, dy);
-      return sum + seen[n].reduce((c, f) => c + f.found.reduce((k, b) => k + PLACE.weight[b.kind] * share(rect, b), 0), 0) / seen[n].length;
+      const found = seen[n].reduce((c, f) => c + f.found.reduce((k, b) => k + PLACE.weight[b.kind] * share(rect, b), 0), 0) / (seen[n].length || 1);
+      // Touching an own box at all costs as much as a whole face: a clear place a step further on wins.
+      return sum + found + up[n].reduce((k, o) => { const s = share(rect, o); return k + (s > 0 ? PLACE.weight.face * (1 + s) : 0); }, 0);
     }, 0) + Math.abs(dy) * PLACE.far;
     // Every line of the shot stays inside the safe area; a line already past an edge never moves further out.
     const lo = Math.min(0, Math.max(...mine.map((i) => SAFE.top - rects[i].y)));
@@ -119,7 +126,8 @@ export function placeLines({ lines, rects, look, clipSeconds }) {
       const c = cost(dy);
       if (c < best.cost - 1e-9) best = { dy, cost: c };
     }
-    const covered = mine.some((i, n) => seen[n].some((f) => f.found.some((b) => PLACE.over[b.kind] !== undefined && share(at(i, best.dy), b) >= PLACE.over[b.kind])));
+    const covered = mine.some((i, n) => seen[n].some((f) => f.found.some((b) => PLACE.over[b.kind] !== undefined && share(at(i, best.dy), b) >= PLACE.over[b.kind]))
+      || up[n].some((o) => share(at(i, best.dy), o) > 0));
     mine.forEach((i) => { perLine[i] = { dy: covered ? 0 : best.dy, off: covered }; });
     if (covered) out.off++;
     else if (best.dy !== 0) out.moved++;

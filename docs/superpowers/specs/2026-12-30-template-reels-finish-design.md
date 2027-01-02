@@ -45,7 +45,8 @@ reel's story, so a person who touches nothing still gets a finished reel that su
   selected; Whip starts off. The person can add or remove one. The app decides which cut each
   goes on (Cyril, 2026-12-30: "the user can at best change the default to decide which
   transitions — the app decides where to use it anyways").
-- **End card**: None, On the last shot, Card after the clip, or Full page after the clip.
+- **End card**: None, On the last shot, Card after the clip, or Full page after the clip. Until
+  the app's first pick is built, every reel starts on "On the last shot" (Cyril, 2027-01-01).
 
 **Nothing about the finish is on the board until the reel has a clip.** Then the app picks the
 caption style and end card, writes the end card's words, and finishes the reel in one go.
@@ -172,14 +173,56 @@ can still be watched.
 
 ### End card
 
+*Built on 2027-01-02 (D742), on branch `feat/reel-finish-end-card`; not on staging yet.*
+
 - It shows the brand's logo, one line, a button's words and where to buy.
 - "On the last shot" sits over the clip's last shot and adds no length. The other two come after
   the clip.
+- **The three looks are the ones in the test and on board 3b.** "On the last shot" is a small pill
+  near the top of the frame with the logo and the button, and nothing else: no line and no where
+  to buy, so the shot stays in view. "Card, after the clip" is a white card over a dimmed frame.
+  "Full page, after the clip" is a clean light page with a soft yellow glow. Both of those show all
+  four things. They play in silence for about 2.6 seconds, as in the test, so the finished reel is
+  that much longer than its clip.
+- **"On the last shot" shows for the last 3 seconds of the clip**, whatever its cuts are. A long
+  last shot, or a clip with no cuts, would otherwise keep it on screen for many seconds.
+- **The logo is shown alone, without the brand's name beside it** (Cyril, 2027-01-01). Most logos
+  already hold the name. The name appears only after a skip, in place of the logo. On board 3b the
+  mark and the word together stand in for a logo picture.
+- **A logo too light to see on white gets a dark plate behind it** (Cyril, 2027-01-01). All three
+  looks put the logo on white or near white, and a logo made for dark backgrounds would vanish.
+  The app looks at the logo's colours and decides by itself. A reel never waits for this, and never
+  ships a logo that cannot be seen.
+- **"The brand has a logo" means the brand's own logo**, the one on the brand's page. A logo file
+  that only sits among the brand's other pictures does not count.
+- **Until the app's first pick is built, every reel starts on "On the last shot"** (Cyril,
+  2027-01-01). It is the pick the app falls back to anyway, and it adds no length. The line above
+  the tiles that says what the app picked and why is left off until then, since nothing is picked
+  from the story yet.
+- A reel's end card is part of the same page as its captions and transitions, so the preview shows
+  it at once when a tile or a word changes, and the finished reel matches the preview.
+- A reel finished before this keeps its file as it is. It gets its end card the next time it is
+  finished, and is not offered Finish again only because it has none. A reel of a brand with no
+  logo does not move under Needs you until then.
 - The app writes the line and the button's words, from the reel's script and the product. Where
   to buy is looked up, not written (below). They are written when the reel's first clip is made,
   from the script that clip was made from, never before. The person corrects all three on the
   board, and a correction is kept for the reel: making the clip again does not overwrite it. A person
   who touches nothing still gets an end card, when the brand has a logo.
+- The words are asked for once per reel and kept, like the stressed words and the transitions of a
+  clip. Gemini 3.8 Flash writes them, from text only. The cost is part of making the reel: nothing
+  is charged for it separately. Finish again, a new clip and a changed tile ask nothing.
+- If the words cannot be written, the reel is still finished, without its end card, and the line
+  under the clip says so. They are asked for again the next time the reel is finished. A finish
+  never fails because of the end card.
+- A changed word is a changed setting: the preview shows it at once, and the finished reel changes
+  on Finish again.
+- **Each of the three fields has a length the card can hold.** The model is asked to stay within
+  it, and a person cannot type past it. Words from the model that are over it count as not
+  written.
+- **When the words could not be written, the fields are empty and a person can type them.** Finish
+  again then makes the end card from what was typed and asks the model nothing. The model is asked
+  again only when a finish starts and the line and the button's words are still empty.
 - **A brand with no logo: the end card waits** (Cyril, 2026-12-30: "the end card should wait for
   the logo; a provision should exist to add or skip"). The reel is finished with its captions and
   transitions, sits under Needs you, and its board shows, where the end card would be, a way to
@@ -188,9 +231,28 @@ can still be watched.
   - **Skip** makes this reel's end card with the brand's name in text in place of the logo. It
     holds for that one reel; the next reel for the brand asks again until a logo exists.
   - Either one moves the reel on to Done. This does not apply when the end card is None.
+  - **One press each** (Cyril, 2027-01-01). Add logo saves the logo and finishes the reel again by
+    itself; there is no second press. Skip does the same with the brand's name.
+  - **A skip is not final** (Cyril, 2027-01-01: "allow an option to add a logo and finish again").
+    After a skip the board keeps a way to add the logo, beside a line that says the end card shows
+    the brand's name. Pressing it saves the logo to the brand and finishes the reel again.
+  - While the end card waits, the reel plays with its captions and transitions and no end card, the
+    line under the clip says it is waiting for the logo, and the three words can still be
+    corrected.
+  - **When the brand gets a logo some other way, every reel of it that is waiting is finished again
+    by itself** (Cyril, 2027-01-01). That covers a logo added on the brand's own page and one added
+    from another reel's board. Nothing is charged, since no clip is made. A person opens none of
+    them.
+  - A logo that is replaced later does not offer Finish again on finished reels. A reel takes the
+    new logo the next time it is finished.
+  - The screen is the second frame of board 3b,
+    [a brand with no logo](https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-R2bNoLogo),
+    with its words: "DermDoc has no logo yet", "Add logo", "Skip, use the brand's name", and after
+    a skip "Add logo and finish again".
 - **Where to buy** comes from the product's "where to buy" detail first, since that is what the
   voice says, then the site name from the product's page link. With neither, that line is left
-  off. A missing place to buy never holds a reel.
+  off. A missing place to buy never holds a reel. The detail is shown as the product has it, also
+  when it reads like "Our own shop"; a person can correct it on the board.
 
 ### The check
 
@@ -290,7 +352,7 @@ spelling, a size, a position, or whether a reel passes.
 | Caption style, first pick | Model picks, code limits | Background, once per reel, the first time one of its clips is finished | The reel's story: its premise, its shots and spoken lines, the product | Only one of the four styles, never None. An answer that is not one of them falls back to a fixed style. Never picked again for the reel, so making the clip again keeps the look. |
 | Caption style, after that | Person | The reel's board, previewed on the reel's own clip | Five choices | The person's choice always replaces the app's pick. |
 | Which transitions may be used | Person | The same screen | Five tiles | Four start selected, Whip off. |
-| End card kind, first pick | Model picks, code limits | The same request as the caption style | The same | Only one of the three cards, never None, with the same fallback rule. |
+| End card kind, first pick | Model picks, code limits. Until the first pick is built: code, always "On the last shot" | The same request as the caption style | The same | Only one of the three cards, never None, with the same fallback rule. |
 | End card kind, after that | Person | The same screen | Four choices | The person's choice always replaces the app's pick. |
 | The end card's line and button words | Model writes, person can correct | The reel's board | The reel's script and the product | Checked for fitting the card and being readable. Not checked against the script, since they are not spoken. |
 | Where to buy, on the end card | Code, person can correct | The reel's board | The product's "where to buy" detail, then the site name from its page link | Left off when there is neither. |
@@ -513,6 +575,32 @@ page comes back to Cyril before anything else is built.
 - How transitions look on the worker is checked by Cyril on staging after the merge.
 - The voice is heard even when captions are off, when a transition is allowed.
 
+**Decided by Cyril (2027-01-01), for the end card**
+- Until the app's first pick is built, every reel starts on "On the last shot". He knows this puts
+  every reel of a brand with no logo under Needs you from the day it ships.
+- The end card is one more layer of the reel's page, not a second video joined on afterwards.
+- The looks are the three from the test. The words are asked once per reel and kept, by Gemini 3.8
+  Flash, and charged to nobody.
+- A reel finished before this keeps its file and gets its end card at its next finish.
+- The line saying what the app picked is left off until the first pick is built.
+- The cards after the clip play in silence, about 2.6 seconds.
+- With no logo: Add logo and Skip each take one press and finish the reel again by themselves.
+  After a skip, the logo can still be added, which finishes the reel again.
+- The no-logo screen is the second frame of board 3b, with the words drawn there.
+- When a brand gets a logo, every reel of it that is waiting is finished again by itself.
+- The logo is shown alone; the brand's name appears only after a skip.
+- A logo too light to see on white gets a dark plate behind it.
+
+**My calls for the end card, told to Cyril on 2027-01-01 and not objected to**
+- "On the last shot" shows for the last 3 seconds of the clip.
+- "The brand has a logo" means the brand's own logo, not a logo file among its other pictures.
+- Each field has a length the card can hold; a person cannot type past it.
+- If the words could not be written, the reel is finished without its end card and says so. A
+  person can type the words; the model is asked again only while they are empty.
+- A corrected word changes the preview at once and the finished reel on Finish again.
+- Where to buy is shown as the product has it.
+- A replaced logo does not offer Finish again; a reel takes it at its next finish.
+
 **Shown to Cyril on the board or in the test and not corrected**
 - The four caption styles and None; the four end card choices.
 - One stressed word per caption line; the 55% floor.
@@ -617,3 +705,19 @@ was asked, so the first real ranking of the cuts of a clip happens on staging; t
 without a graphics card, so how Zoom and Whip look there and how long they take is not known; only
 one script was tried; and the tiles and the preview were not opened inside the app in a browser (a
 stand-in page showed that a tile change redraws at once, and tests pin the rest).
+
+**Proven since (2 January 2027), the end card (part 6, D742):** built on branch
+`feat/reel-finish-end-card`, not on staging yet. The test reel was rendered on a laptop with each of
+the three looks (files in `C:\tmp\reel-finish-end`, no model asked). The pill sits over the last
+seconds and adds no length; Card and Full page add 2.6 seconds, over the clip's last frame. A brand's
+name stands where the logo would after a skip. The dark plate appears under a white logo and under no
+other that was tried. The longest words (40, 24 and 32 characters) fit with nothing cut. No caption
+was drawn on the pill, and with a face under it the captions moved clear. A logo file that is broken
+ends in the brand's name. The preview was tried in a headless browser on a stand-in server.
+
+Owed on staging, and not checked: migration 0135; the first words from the real model; a reel of a
+brand with a logo in each look; a brand with no logo through Add logo and through Skip; a corrected
+word; a logo added on the brand's page while two reels wait; the board inside the app; how Card's
+blur looks and how long the render takes on the worker, which has no graphics card, also when a
+second render is needed; and a very long brand name, never rendered. In the preview, Card and Full
+page hide the clip's play controls while they are held.

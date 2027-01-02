@@ -1,8 +1,8 @@
 import type { ReelFinishListRow, ReelFinishRow } from "@/lib/db/types";
-import { CAPTION_STYLES, DEFAULT_CAPTION_STYLE, DEFAULT_TRANSITIONS, TRANSITIONS, FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STUCK_MS } from "../constants";
+import { CAPTION_STYLES, DEFAULT_CAPTION_STYLE, DEFAULT_END_CARD, DEFAULT_TRANSITIONS, END_CARDS, TRANSITIONS, FINISH_FAILED, FINISH_STEP_KEYS, FINISH_STUCK_MS } from "../constants";
 import { cleanLook } from "../../../../public/reel-finish/place.mjs";
 import { cleanTransitions } from "../../../../public/reel-finish/transitions.mjs";
-import type { CaptionStyle, ClipFinish, ClipLook, ClipTransitions, FinishFault, FinishNote, FinishSettings, FinishStep, FinishStatus, HeardWord } from "../schema";
+import type { CaptionStyle, ClipFinish, ClipLook, ClipTransitions, EndCardKind, EndMade, EndWords, FinishFault, FinishNote, FinishSettings, FinishStep, FinishStatus, HeardWord } from "../schema";
 
 // A clip's finish as the board reads it (D730). Read loosely: a wrong shape becomes empty, never a crash.
 
@@ -16,7 +16,7 @@ export function readFinishSteps(steps: unknown): FinishStep[] {
 }
 
 const FAULT_KEYS: readonly unknown[] = ["not-in-script"] satisfies FinishFault["key"][];
-const NOTE_KEYS: readonly unknown[] = ["too-brief", "taken-out", "too-wide", "no-place", "transitions", "no-voice"] satisfies FinishNote["key"][];
+const NOTE_KEYS: readonly unknown[] = ["too-brief", "taken-out", "too-wide", "no-place", "transitions", "no-voice", "end-card"] satisfies FinishNote["key"][];
 function readFound<T extends { key: string; text: string }>(list: unknown, keys: readonly unknown[]): T[] {
   if (!Array.isArray(list)) return [];
   return list.flatMap((f) => (isObj(f) && keys.includes(f.key) && typeof f.text === "string" ? [{ key: f.key, text: f.text } as T] : []));
@@ -26,6 +26,7 @@ export const readFinishFaults = (faults: unknown) => readFound<FinishFault>(faul
 export const readFinishNotes = (notes: unknown) => readFound<FinishNote>(notes, NOTE_KEYS);
 
 const isStyle = (v: unknown): v is CaptionStyle => (CAPTION_STYLES as readonly unknown[]).includes(v);
+const isEndCard = (v: unknown): v is EndCardKind => (END_CARDS as readonly unknown[]).includes(v);
 /** A reel's finish settings, or what a finish was made with (0132). Anything unknown becomes the default. */
 export function readFinishSettings(value: unknown): FinishSettings {
   const kept = isObj(value) && Array.isArray(value.transitions) ? value.transitions : null;
@@ -33,7 +34,25 @@ export function readFinishSettings(value: unknown): FinishSettings {
     captionStyle: isObj(value) && isStyle(value.captionStyle) ? value.captionStyle : DEFAULT_CAPTION_STYLE,
     // Each valid kind once, in tile order; an empty list is a choice (every tile off), not a missing value.
     transitions: kept ? TRANSITIONS.filter((kind) => kept.includes(kind)) : [...DEFAULT_TRANSITIONS],
+    endCard: isObj(value) && isEndCard(value.endCard) ? value.endCard : DEFAULT_END_CARD,
+    useName: isObj(value) && value.useName === true,
   };
+}
+
+const word = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+/** The end card's words as kept (0135). Null when none were written. */
+export function readEndWords(value: unknown): EndWords | null {
+  return isObj(value) ? { line: word(value.line), button: word(value.button), where: word(value.where) } : null;
+}
+
+/** What a finish's end card was made with, from its `made_with`. Null when it was made before end cards,
+ *  or what is kept cannot be read. */
+export function readEndMade(madeWith: unknown): EndMade | null {
+  const end = isObj(madeWith) && isObj(madeWith.end) ? madeWith.end : null;
+  if (!end) return null;
+  if (end.state === "waiting" || end.state === "no-words" || end.state === "off" || end.state === "failed") return { state: end.state };
+  const words = readEndWords(end.words);
+  return end.state === "made" && words && (end.mark === "logo" || end.mark === "name") ? { state: "made", words, mark: end.mark, ...(end.unusable === true ? { unusable: true as const } : {}) } : null;
 }
 
 /** A clip's kept ranking of words to stress, as word indexes. Null when it has not been ranked. */
@@ -82,6 +101,7 @@ export function toClipFinish(row: ReelFinishListRow | undefined, now: number): C
     faults: status === "done" ? readFinishFaults(row.faults) : [],
     notes: status === "done" ? readFinishNotes(row.notes) : [],
     madeWith,
+    end: status === "done" ? readEndMade(row.made_with) : null,
     owesTransitions: status === "done" && typeof row.first_cut === "number" && row.first_ranked == null,
   };
 }

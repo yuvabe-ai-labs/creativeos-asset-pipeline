@@ -13,10 +13,11 @@ vi.mock("@/hooks/queries/reels", () => {
     useAddShot: () => ({ mutate: vi.fn(), isPending: pending.add }), useOrderShots: mutation, useRemoveShot: mutation,
     useFlowReel: () => ({ mutate: vi.fn(), isPending: pending.flow }),
     useSaveShotText: mutation, useDrawReel: mutation, useRemoveReel: mutation, useMakeClip: mutation, useCreateReelAvatar: mutation, useFinishAction: () => ({ mutate: vi.fn(), isPending: false, error: null }),
-    useSaveFinishSettings: () => ({ mutate: vi.fn(), isPending: false, error: null }), useFinishPreview: () => ({ data: undefined }),
+    useSaveFinishSettings: () => ({ mutate: vi.fn(), isPending: false, error: null }), useSaveEndWords: () => ({ mutateAsync: vi.fn(), isPending: false, isError: false, error: null }), useRefreshBatch: () => vi.fn(), useFinishPreview: () => ({ data: undefined }),
     useClipModels: () => models, useClipCredits: () => 90, useAvatarCredits: () => 6,
   };
 });
+vi.mock("@/hooks/queries/clients", () => ({ useUploadClientLogo: () => ({ mutateAsync: vi.fn() }) }));
 vi.mock("@/hooks/queries/products", () => ({ useUploadProductPicture: () => ({ mutate: vi.fn(), isPending: false }) }));
 vi.mock("@/components/permissions/use-can", () => ({ useCan: (action: "generate" | "delete") => can[action] }));
 

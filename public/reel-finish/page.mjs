@@ -2,8 +2,11 @@
 // this file only puts them on the page: one element per line, shown and hidden on the timeline
 // HyperFrames plays. Each style adds its own steps for the word being said. It also plays the
 // transitions over the clip's cuts (D739), under the captions; which cut gets which is decided
-// before the page is drawn (transitions.mjs), and this file only plays them.
+// before the page is drawn (transitions.mjs), and this file only plays them. The end card (D742) is
+// drawn by end-draw.mjs, on the same timeline.
 import { buildLines, chooseStressed, fitScale } from "./captions.mjs";
+import { cleanEnd, pillBoxes } from "./end.mjs";
+import { clearEnd, fitEnd, playEnd } from "./end-draw.mjs";
 import { cleanLook, lineRect, placeLines } from "./place.mjs";
 import { startPreview } from "./preview.mjs";
 import { FALLBACK_STYLE, STYLE_RULES } from "./styles.mjs";
@@ -136,7 +139,7 @@ function playTransitions(tl, transitions, clipSeconds) {
   }
 }
 
-/** Takes the captions and the transitions off the page: the footage and the three layers go back as they were. */
+/** Takes the captions, the transitions and the end card off the page: the footage and every layer go back as they were. */
 export function clear() {
   if (current) current.kill();
   current = null;
@@ -145,19 +148,21 @@ export function clear() {
   gsap.set(footage, { clearProps: "transform" });
   gsap.set(Object.values(fx), { clearProps: "all" });
   setBlur(0);
+  clearEnd();
 }
 
 /**
  * Draws the captions and gives back their timeline. Drawing again replaces what was drawn.
- * @param {{ words: Array<{ text: string, start: number, end: number }>, style: string, stressed?: number[], ranked?: number[], clipSeconds: number, look?: unknown, transitions?: { cuts: number[], perCut: Array<string | null> } | null }} inputs
+ * @param {{ words: Array<{ text: string, start: number, end: number }>, style: string, stressed?: number[], ranked?: number[], clipSeconds: number, look?: unknown, transitions?: { cuts: number[], perCut: Array<string | null> } | null, end?: unknown }} inputs
  *   `stressed` holds the stressed words' indexes, as the worker chose them. The preview hands
  *   `ranked` instead, and the same rule picks from it here, on this style's lines. A style this
  *   page does not know is drawn as the fallback. `look` is what was found in the clip (D738):
  *   each shot's captions move off faces and the product's label, and a shot with no clear place
  *   has none. With no look, every line is drawn at home. `style` "none" draws no captions.
  *   `transitions`: the clip's cuts and the transition on each (null for a plain cut); null, every cut is plain.
+ *   `end`: the end card (cleanEnd in end.mjs), or null for none. The captions stay off its pill.
  */
-export function draw({ words, style, stressed, ranked, clipSeconds, look, transitions }) {
+export function draw({ words, style, stressed, ranked, clipSeconds, look, transitions, end }) {
   const kind = STYLE_RULES[style] ? style : FALLBACK_STYLE;
   const lines = style === "none" ? [] : buildLines(words, clipSeconds, STYLE_RULES[kind]);
   const chosen = stressed ?? chooseStressed(ranked ?? [], lines, words);
@@ -170,7 +175,8 @@ export function draw({ words, style, stressed, ranked, clipSeconds, look, transi
   // Where each line goes is worked out from its letters (place.mjs), never measured here, so the
   // worker, which runs the same function on the same lines, says exactly what this page does.
   const rects = lines.map((line) => lineRect(line, words, STYLE_RULES[kind], chosen));
-  const places = placeLines({ lines, rects, look: cleanLook(look), clipSeconds }).perLine;
+  const ending = cleanEnd(end);
+  const places = placeLines({ lines, rects, look: cleanLook(look), clipSeconds, own: pillBoxes(ending?.kind ?? "none", clipSeconds) }).perLine;
 
   drawn = lines.flatMap((line, n) => {
     // A shot with no clear place: its captions are left off.
@@ -204,6 +210,7 @@ export function draw({ words, style, stressed, ranked, clipSeconds, look, transi
   });
 
   playTransitions(tl, transitions, clipSeconds);
+  playEnd(tl, ending, clipSeconds, ease);
   fitAll();
   window.__timelines = window.__timelines || {};
   window.__timelines["main"] = tl;
@@ -220,7 +227,7 @@ function parseList(text) {
   }
 }
 
-/** What was found in the clip, or the transitions, from their JSON text. Anything else is null; draw() cleans it. */
+/** What was found in the clip, the transitions or the end card, from their JSON text. Anything else is null; draw() cleans it. */
 function parseObject(text) {
   try {
     return JSON.parse(text || "null");
@@ -230,16 +237,16 @@ function parseObject(text) {
 }
 
 // In a render HyperFrames supplies the variables. Opened in a plain browser, the address does:
-// ?words=<json>&style=slam&stressed=[2]&look=<json>&transitions=<json>. With ?preview=1 the page waits to be told (preview.mjs).
+// ?words=<json>&style=slam&stressed=[2]&look=<json>&transitions=<json>&end=<json>. With ?preview=1 the page waits to be told (preview.mjs).
 const query = new URLSearchParams(location.search);
 if (query.has("preview") && !window.__hyperframes) {
   // Inside the app, as the board's preview: the framing page supplies the clip and the words.
   startPreview({ footage, draw });
 } else {
-  const given = window.__hyperframes ? window.__hyperframes.getVariables() : { words: query.get("words"), style: query.get("style"), stressed: query.get("stressed"), look: query.get("look"), transitions: query.get("transitions") };
-  draw({ words: parseList(given.words), style: given.style || FALLBACK_STYLE, stressed: parseList(given.stressed), clipSeconds: parseFloat(footage.dataset.duration), look: parseObject(given.look), transitions: parseObject(given.transitions) });
+  const given = window.__hyperframes ? window.__hyperframes.getVariables() : { words: query.get("words"), style: query.get("style"), stressed: query.get("stressed"), look: query.get("look"), transitions: query.get("transitions"), end: query.get("end") };
+  draw({ words: parseList(given.words), style: given.style || FALLBACK_STYLE, stressed: parseList(given.stressed), clipSeconds: parseFloat(footage.dataset.duration), look: parseObject(given.look), transitions: parseObject(given.transitions), end: parseObject(given.end) });
 }
 
 document.fonts.load('600 72px "Gilroy"');
 document.fonts.load('600 150px "Clash Display"');
-document.fonts.ready.then(fitAll);
+document.fonts.ready.then(() => { fitAll(); fitEnd(); });

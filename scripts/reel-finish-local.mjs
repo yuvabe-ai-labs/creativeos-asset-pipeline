@@ -1,21 +1,25 @@
 // Renders the reel finish page on this laptop, to look at it before it goes to the worker (D730).
-//   node --experimental-strip-types scripts/reel-finish-local.mjs <clip.mp4> <words.json> <out.mp4> [style] [stressed] [look.json] [transitions.json]
+//   node --experimental-strip-types scripts/reel-finish-local.mjs <clip.mp4> <words.json> <out.mp4> [style] [stressed] [look.json] [transitions.json] [end.json]
 // words.json is [{ text, start, end }]. style is highlight (the default), karaoke, slam, editorial or
 // none; stressed is the stressed words' indexes as JSON, e.g. "[2,7]". look.json is what was found in
 // the clip, { cuts, frames } (D738); without it, or given as "-", the captions are drawn at home.
 // transitions.json is the clip's cuts and the transition on each, { cuts, perCut } (D739), e.g.
-// { "cuts": [2.4, 5.1], "perCut": ["flash", null] }; without it every cut is plain. HyperFrames is fetched by npx into a temp folder: it is
+// { "cuts": [2.4, 5.1], "perCut": ["flash", null] }; without it, or given as "-", every cut is plain.
+// end.json is the end card as the finish run hands it to the page, { kind, words: { line, button, where }, mark,
+// brandName, logo, last } (D742); its logo and last are paths of pictures on this laptop (or null), copied
+// beside the page. Without it there is no end card. No model is asked for anything. HyperFrames is fetched by npx into a temp folder: it is
 // never installed in the app (it bumps the app's own packages). Needs ffprobe on the PATH.
 import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { endSpan } from "../public/reel-finish/end.mjs";
 import { pageHtml, renderVars } from "../src/lib/reels/finish/page.ts";
 
-const [clip, wordsFile, out, style = "highlight", stressed = "[]", lookFile, transitionsFile] = process.argv.slice(2);
+const [clip, wordsFile, out, style = "highlight", stressed = "[]", lookFile, transitionsFile, endFile] = process.argv.slice(2);
 if (!clip || !wordsFile || !out) {
-  console.error("Usage: node --experimental-strip-types scripts/reel-finish-local.mjs <clip.mp4> <words.json> <out.mp4> [style] [stressed] [look.json | -] [transitions.json]");
+  console.error("Usage: node --experimental-strip-types scripts/reel-finish-local.mjs <clip.mp4> <words.json> <out.mp4> [style] [stressed] [look.json | -] [transitions.json | -] [end.json]");
   process.exit(1);
 }
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -33,9 +37,20 @@ cpSync(path.join(root, "src", "fonts", "gilroy", "Gilroy-SemiBold.ttf"), path.jo
 cpSync(path.join(root, "src", "fonts", "clash-display", "ClashDisplaySemibold.woff2"), path.join(dir, "assets", "fonts", "ClashDisplaySemibold.woff2"));
 cpSync(path.resolve(clip), path.join(dir, "assets", "reel.mp4"));
 const made = measure(path.resolve(clip));
-writeFileSync(path.join(dir, "index.html"), pageHtml(readFileSync(path.join(dir, "index.template.html"), "utf8"), made.seconds));
 const readJson = (file) => (file && file !== "-" ? JSON.parse(readFileSync(path.resolve(file), "utf8")) : null);
-writeFileSync(path.join(dir, "vars.json"), JSON.stringify(renderVars(JSON.parse(readFileSync(path.resolve(wordsFile), "utf8")), style, JSON.parse(stressed), readJson(lookFile), readJson(transitionsFile))));
+/** Copies a picture of the end card beside the page, under the name the worker gives it. */
+function asset(file, name) {
+  if (!file) return null;
+  const as = name + path.extname(file).toLowerCase();
+  cpSync(path.resolve(file), path.join(dir, "assets", as));
+  return as;
+}
+const given = readJson(endFile);
+const end = given && { ...given, logo: asset(given.logo, "logo"), last: asset(given.last, "last") };
+const span = endSpan(end?.kind ?? "none", made.seconds);
+writeFileSync(path.join(dir, "index.html"), pageHtml(readFileSync(path.join(dir, "index.template.html"), "utf8"),
+  { clipSeconds: made.seconds, total: span.total, endStart: span.start, endSeconds: span.seconds }));
+writeFileSync(path.join(dir, "vars.json"), JSON.stringify(renderVars(JSON.parse(readFileSync(path.resolve(wordsFile), "utf8")), style, JSON.parse(stressed), readJson(lookFile), readJson(transitionsFile), end)));
 
 const outFile = path.resolve(out);
 const started = Date.now();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReelFinishRow } from "@/lib/db/types";
-import { DEFAULT_TRANSITIONS, FINISH_FAILED, FINISH_SETTINGS_FAILED, FINISH_STEP_KEYS, FINISH_STEP_LABEL, PLACE_NOT_LOOKED, TRANSITIONS, TRANSITION_LABEL, noteNoPlace, placeResult, transitionsNote, transitionsResult } from "../../constants";
-import { readFinishNotes, readFinishSettings, readClipTransitions, readFinishSteps, readLook, toClipFinish } from "../rows";
+import { END_CARDS, END_CARD_LABEL, END_LOGO_UNUSABLE, END_NO_WORDS, END_STEP_NO_WORDS, END_STEP_READY, END_STEP_WAITING, END_WORDS_FAILED, END_WORDS_NOT_KEPT, endWaiting, DEFAULT_END_CARD, DEFAULT_TRANSITIONS, FINISH_FAILED, FINISH_SETTINGS_FAILED, FINISH_STEP_KEYS, FINISH_STEP_LABEL, PLACE_NOT_LOOKED, TRANSITIONS, TRANSITION_LABEL, noteNoPlace, placeResult, transitionsNote, transitionsResult } from "../../constants";
+import { readEndMade, readEndWords, readFinishNotes, readFinishSettings, readClipTransitions, readFinishSteps, readLook, toClipFinish } from "../rows";
 
 const NOW = Date.parse("2026-12-30T10:00:00Z");
 const row = (over: Partial<ReelFinishRow> = {}): ReelFinishRow => ({
@@ -14,7 +14,7 @@ describe("a clip's finish, as the board reads it", () => {
   it("a clip with no row has no finish", () => expect(toClipFinish(undefined, NOW)).toBeNull());
   it("a finished clip gives its file", () => {
     expect(toClipFinish(row({ status: "done", output: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }] }), NOW))
-      .toEqual({ status: "done", url: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }], error: null, noVoice: false, faults: [], notes: [], madeWith: null, owesTransitions: false });
+      .toEqual({ status: "done", url: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }], error: null, noVoice: false, faults: [], notes: [], madeWith: null, end: null, owesTransitions: false });
   });
   it("done with no file is a clip with no voice", () => {
     expect(toClipFinish(row({ status: "done", output: null }), NOW)).toMatchObject({ status: "done", url: null, noVoice: true });
@@ -64,7 +64,7 @@ describe("what the check left on a finish (D732)", () => {
 
 describe("keeping captions off faces and the product (D738)", () => {
   it("the step sits between choosing the words to stress and making the reel", () => {
-    expect(FINISH_STEP_KEYS).toEqual(["listen", "check", "stress", "place", "transitions", "render"]);
+    expect(FINISH_STEP_KEYS).toEqual(["listen", "check", "stress", "place", "transitions", "end", "render"]);
     expect(FINISH_STEP_LABEL.place).toEqual({ now: "Keeping captions off the product and faces…", done: "Captions placed" });
   });
   it("the step's result says how many shots were moved, and how many were left off", () => {
@@ -104,12 +104,13 @@ describe("what was found in a clip, as kept on its finish (0133)", () => {
 describe("a reel's finish settings, as kept on the reel (0132)", () => {
   it("anything unknown becomes the default, Highlight", () => {
     const four = ["flash", "leak", "zoom", "dip"];
-    expect(readFinishSettings({})).toEqual({ captionStyle: "highlight", transitions: four });
-    expect(readFinishSettings(null)).toEqual({ captionStyle: "highlight", transitions: four });
-    expect(readFinishSettings({ captionStyle: "wavy" })).toEqual({ captionStyle: "highlight", transitions: four });
+    const end = { endCard: "over", useName: false };
+    expect(readFinishSettings({})).toEqual({ captionStyle: "highlight", transitions: four, ...end });
+    expect(readFinishSettings(null)).toEqual({ captionStyle: "highlight", transitions: four, ...end });
+    expect(readFinishSettings({ captionStyle: "wavy" })).toEqual({ captionStyle: "highlight", transitions: four, ...end });
   });
   it("a known style is kept, and a reel with no transitions setting has the four defaults", () =>
-    expect(readFinishSettings({ captionStyle: "slam" })).toEqual({ captionStyle: "slam", transitions: ["flash", "leak", "zoom", "dip"] }));
+    expect(readFinishSettings({ captionStyle: "slam" })).toEqual({ captionStyle: "slam", transitions: ["flash", "leak", "zoom", "dip"], endCard: "over", useName: false }));
   it("transitions keep their valid kinds, each once, in tile order", () => {
     expect(readFinishSettings({ captionStyle: "slam", transitions: ["dip", "dip", "wipe"] }).transitions).toEqual(["dip"]);
     expect(readFinishSettings({ transitions: ["dip", "flash", "whip"] }).transitions).toEqual(["flash", "whip", "dip"]);
@@ -122,7 +123,7 @@ describe("a reel's finish settings, as kept on the reel (0132)", () => {
     const notes = [{ key: "transitions", text: "In this reel: plain cuts only." }, { key: "no-voice", text: "x" }];
     expect(readFinishNotes(notes)).toEqual(notes);
     expect(readFinishSteps([{ key: "transitions", result: "On 1 of 2 cuts" }])).toEqual([{ key: "transitions", result: "On 1 of 2 cuts" }]);
-    expect(FINISH_STEP_KEYS).toEqual(["listen", "check", "stress", "place", "transitions", "render"]);
+    expect(FINISH_STEP_KEYS).toEqual(["listen", "check", "stress", "place", "transitions", "end", "render"]);
     expect(FINISH_STEP_LABEL.transitions).toEqual({ now: "Choosing transitions…", done: "Transitions chosen" });
   });
   it("the five transitions, their labels, and the settings message", () => {
@@ -160,7 +161,7 @@ describe("what a finish was made with (D734)", () => {
     expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4" }), NOW)?.madeWith).toBeNull();
   });
   it("a finish says the style it was made in", () => {
-    expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4", made_with: { captionStyle: "slam" } }), NOW)?.madeWith).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
+    expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4", made_with: { captionStyle: "slam" } }), NOW)?.madeWith).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
   });
   it("done with no file in the style None is not a clip with no voice", () => {
     expect(toClipFinish(row({ status: "done", output: null, made_with: { captionStyle: "none" } }), NOW)).toMatchObject({ url: null, noVoice: false, madeWith: { captionStyle: "none" } });
@@ -196,4 +197,53 @@ describe("reading a clip's transitions", () => {
     expect(readClipTransitions({ cuts: [4.2, -1, 9.8], shots: 3, ranked: [["dip", "wipe"], ["flash"]], order: [1, 1, 5] })).toEqual({
       cuts: [4.2, 9.8], shots: 3, ranked: [["dip"], ["flash"]], order: [1, 0],
     }));
+});
+
+describe("the end card, as kept on a reel and on its finish (0135)", () => {
+  const WORDS = { line: "Glow", button: "Shop now", where: "On Nykaa" };
+  it("a reel with no end card setting starts on the last shot, with the logo", () => {
+    expect(readFinishSettings({})).toMatchObject({ endCard: "over", useName: false });
+    expect(readFinishSettings({ endCard: "banana", useName: "yes" })).toMatchObject({ endCard: "over", useName: false });
+  });
+  it("keeps a chosen look and a skipped logo", () =>
+    expect(readFinishSettings({ endCard: "none", useName: true })).toMatchObject({ endCard: "none", useName: true }));
+  it("reads the words loosely: each a trimmed string, empty when missing", () => {
+    expect(readEndWords({ line: " Glow ", button: 3 })).toEqual({ line: "Glow", button: "", where: "" });
+    for (const value of [null, undefined, "x", 3, []]) expect(readEndWords(value)).toBeNull();
+  });
+  it("a made end card keeps that its logo could not be used, only when it is exactly true", () => {
+    const end = { state: "made", words: { line: "Glow", button: "", where: "" }, mark: "name" };
+    expect(readEndMade({ end: { ...end, unusable: true } })).toEqual({ ...end, unusable: true });
+    for (const unusable of [false, "true", 1, null]) expect(readEndMade({ end: { ...end, unusable } })).toStrictEqual(end);
+  });
+  it("reads what a finish's end card was made with", () => {
+    expect(readEndMade({ captionStyle: "slam" })).toBeNull();
+    expect(readEndMade(null)).toBeNull();
+    for (const state of ["waiting", "no-words", "off", "failed"]) expect(readEndMade({ end: { state } })).toEqual({ state });
+    expect(readEndMade({ end: { state: "made", words: WORDS, mark: "name" } })).toEqual({ state: "made", words: WORDS, mark: "name" });
+    for (const end of [{ state: "gone" }, { state: "made", mark: "logo" }, { state: "made", words: WORDS, mark: "x" }, "made"]) expect(readEndMade({ end })).toBeNull();
+  });
+  it("a finish carries its end card only once it is done", () => {
+    const made_with = { captionStyle: "slam", end: { state: "waiting" } };
+    expect(toClipFinish(row({ status: "done", output: "https://x/f.mp4", made_with }), NOW)?.end).toEqual({ state: "waiting" });
+    expect(toClipFinish(row({ status: "working", made_with }), NOW)?.end).toBeNull();
+    expect(toClipFinish(row({ status: "failed", made_with }), NOW)?.end).toBeNull();
+  });
+  it("keeps an end step and an end card note", () => {
+    const notes = [{ key: "end-card", text: END_NO_WORDS }];
+    expect(readFinishNotes(notes)).toEqual(notes);
+    expect(readFinishSteps([{ key: "end", result: END_STEP_READY }])).toEqual([{ key: "end", result: "End card ready" }]);
+    expect(FINISH_STEP_LABEL.end).toEqual({ now: "Writing the end card…", done: "End card" });
+  });
+  it("says the board's words", () => {
+    expect(END_CARDS).toEqual(["none", "over", "card", "full"]);
+    expect(END_CARDS.map((k) => END_CARD_LABEL[k])).toEqual(["None", "On the last shot", "Card, after the clip", "Full page, after the clip"]);
+    expect(DEFAULT_END_CARD).toBe("over");
+    expect(END_WORDS_FAILED).toBe("Could not save the end card's words. Try again.");
+    expect(endWaiting("DermDoc")).toBe("No end card yet: it is waiting for DermDoc's logo.");
+    expect(END_NO_WORDS).toBe("The end card's words could not be written, so this reel has no end card. Type them below, then finish again.");
+    expect(END_WORDS_NOT_KEPT).toBe("The end card's words could not be saved. Finish again to write them again.");
+    expect(END_LOGO_UNUSABLE).toBe("The logo could not be used, so the end card shows the brand's name.");
+    expect([END_STEP_READY, END_STEP_WAITING, END_STEP_NO_WORDS]).toEqual(["End card ready", "Waiting for the logo", "Could not write the end card's words"]);
+  });
 });

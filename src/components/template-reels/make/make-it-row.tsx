@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Avatar } from "@/lib/avatars/schema";
 import { SEEDANCE_NO_PHOTO } from "@/lib/reels/clip/models";
-import { TRANSITIONS, transitionsNote } from "@/lib/reels/constants";
-import type { CaptionStyle, ClipTransitions, FinishSettings as Settings, HeardWord, Reel, TransitionKind } from "@/lib/reels/schema";
+import { TRANSITIONS, transitionsNote, type FinishAction } from "@/lib/reels/constants";
+import type { CaptionStyle, ClipTransitions, EndCardKind, FinishSettings as Settings, HeardWord, Reel, TransitionKind } from "@/lib/reels/schema";
 import { pickTransitions } from "../../../../public/reel-finish/transitions.mjs";
 import { useFinishAction, useFinishPreview, useSaveFinishSettings } from "@/hooks/queries/reels";
 import { AvatarTile } from "./avatar-tile";
@@ -24,7 +24,8 @@ import { FinishSettings } from "./finish-settings";
 import { PictureChoices } from "./picture-choices";
 import { ResolutionChoice } from "./resolution-choice";
 import { UploadPhotoTile } from "./upload-photo-tile";
-import { clipChoices, clipView, type ClipChoice } from "./use-clip-view";
+import { clipChoices, clipView, endPreview, type ClipChoice } from "./use-clip-view";
+import { useEndCard } from "./use-end-card";
 import { useMakeIt } from "./use-make-it";
 
 /** While another look is tried, which cut gets which transition with the tiles on: the same pick the
@@ -48,7 +49,7 @@ const fieldLabel = "text-xs font-semibold text-muted-foreground";
  *    product's pictures or an upload). A reel with nobody on screen has the product's pictures only.
  *  On the right (under them on a narrow screen), the clip itself: empty until one is made, then the
  *  video, with its versions and three dots beside the title (D736); Make it sits under it. Once the newest
- *  clip is finished, its caption style and transitions are chosen under the pictures (D734, D739): the
+ *  clip is finished, its caption style, transitions and end card are chosen under the pictures (D734, D739, D742): the
  *  clip then plays with the tiles pressed, and Finish again makes the finished reel with them.
  *  While the clip is made the section stays as it was sent, locked, and the button says so. */
 export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, making = false, locked: held = false }: {
@@ -83,7 +84,9 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
   const newestId = reel.clips[reel.clips.length - 1]?.id ?? null;
   const [viewed, setViewed] = useState<{ under: string | null; id: string | null; asMade: boolean }>({ under: newestId, id: null, asMade: false });
   const current = viewed.under === newestId;
-  const view = clipView(reel, current ? viewed.id : null);
+  const end = useEndCard(reel, clientId, batchId);
+  // Compared with the end card's words as typed, so the preview follows each key.
+  const view = clipView({ ...reel, endWords: end.clean }, current ? viewed.id : null);
   const asMade = current && viewed.asMade;
   const retry = useFinishAction(clientId, batchId);
   const shown = view.state === "ready" ? view.shown : null;
@@ -107,19 +110,30 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
   const trying = shown !== null && captions.offered && captions.changed;
   const previewed = useFinishPreview(clientId, reel.id, shown?.id ?? "", view.finish?.url ?? "", trying && used);
   const preview = trying && !asMade && previewed.data?.versionId === shown.id ? previewed.data : null;
-  // A tile pressed saves the reel's whole settings: the other row's tiles stay as the reel has them.
+  // A tile pressed saves the reel's whole settings: the other rows' tiles stay as the reel has them.
   const save = (settings: Settings) => {
     markUsed();
     saveStyle.mutate({ reelId: reel.id, settings });
     // The settings pressed are what plays, not the clip as made.
-    setViewed({ under: newestId, id: current ? viewed.id : null, asMade: false });
+    setAsMade(false);
+  };
+  const typeEndWord: typeof end.type = (key, value) => {
+    setAsMade(false);
+    end.type(key, value);
   };
   const pickStyle = (captionStyle: CaptionStyle) => {
-    if (captionStyle !== captions.chosen) save({ captionStyle, transitions: captions.transitions });
+    if (captionStyle !== captions.chosen) save({ ...reel.finishSettings, captionStyle, transitions: captions.transitions });
   };
   const toggleTransition = (kind: TransitionKind) => {
     const on = captions.transitions;
-    save({ captionStyle: captions.chosen, transitions: TRANSITIONS.filter((k) => (k === kind ? !on.includes(k) : on.includes(k))) });
+    save({ ...reel.finishSettings, captionStyle: captions.chosen, transitions: TRANSITIONS.filter((k) => (k === kind ? !on.includes(k) : on.includes(k))) });
+  };
+  const pickEndCard = (kind: EndCardKind) => {
+    if (kind !== captions.endCard) save({ ...reel.finishSettings, captionStyle: captions.chosen, transitions: captions.transitions, endCard: kind });
+  };
+  // The words typed are saved first: the finish reads them from the reel.
+  const finish = async (action: FinishAction) => {
+    if (await end.settle()) retry.mutate({ reelId: reel.id, action });
   };
   const transitionsLine = preview ? triedTransitionsLine(preview.transitions, captions.transitions, preview.words) : undefined;
 
@@ -199,7 +213,9 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
       </div>
       {shown && captions.offered && (
         <FinishSettings
-          chosen={captions.chosen} onPick={pickStyle} transitions={captions.transitions} onToggleTransition={toggleTransition} disabled={!mayGenerate || locked || captions.busy}
+          chosen={captions.chosen} onPick={pickStyle} transitions={captions.transitions} onToggleTransition={toggleTransition}
+          endCard={captions.endCard} onEndCard={pickEndCard} logo={captions.logo} endMark={captions.endMark} brand={reel.brand.name} end={{ ...end, type: typeEndWord }}
+          disabled={!mayGenerate || locked || captions.busy || end.running !== null}
           error={saveStyle.error instanceof Error ? saveStyle.error.message : trying && previewed.error instanceof Error ? previewed.error.message : null}
         />
       )}
@@ -217,12 +233,12 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
         <ClipPlayer
           view={view} emptyShape={m.choice.shape} className="min-h-[340px]"
           asMade={asMade}
-          preview={preview && <FinishPreview clipUrl={preview.clipUrl} words={preview.words} ranked={preview.ranked} look={preview.look} transitions={preview.transitions} allowed={captions.transitions} style={captions.chosen} className="size-full" />}
+          preview={preview && <FinishPreview clipUrl={preview.clipUrl} words={preview.words} ranked={preview.ranked} look={preview.look} transitions={preview.transitions} allowed={captions.transitions} end={endPreview(captions, end.words, reel.brand.hasLogo, preview.end)} style={captions.chosen} className="size-full" />}
           under={
             <ClipFinishNote
               view={view}
-              mayGenerate={mayGenerate} retrying={retry.isPending} retryError={retry.error?.message ?? null} onRetry={() => retry.mutate({ reelId: reel.id, action: "retry" })}
-              onAgain={() => retry.mutate({ reelId: reel.id, action: "again" })} againHeld={saveStyle.isPending} transitionsLine={transitionsLine}
+              mayGenerate={mayGenerate} retrying={retry.isPending} retryError={retry.error?.message ?? null} onRetry={() => finish("retry")}
+              onAgain={() => finish("again")} againHeld={saveStyle.isPending || end.held || end.running !== null} transitionsLine={transitionsLine}
             />
           }
         />

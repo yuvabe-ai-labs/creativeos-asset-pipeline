@@ -2596,6 +2596,25 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 ---
 
+## Migration 0135 — the words of a reel's end card (D742, 2027-01-02)
+
+`supabase/migrations/0135_reel_end_card.sql`. Paste into the Supabase SQL editor → Run, after 0134. `template_reels` gains one column, `end_card`. No status changes, no index, no row is rewritten: every earlier reel reads as having no words yet, and every earlier finish keeps its file until it is finished again. Re-running it changes nothing.
+
+**Apply before the code deploys, in this order: 0135, then the worker, then the website.** The new code reads this column by name wherever it reads a whole reel, so without it the board and the finish fail. The old code runs unchanged with the column there, so applying 0135 early is safe.
+
+**Verify:**
+
+```sql
+-- expect 1
+select count(*) from information_schema.columns where table_name = 'template_reels' and column_name = 'end_card';
+-- expect 0 (nothing is written until the new code runs)
+select count(*) from template_reels where end_card is not null;
+```
+
+**Rollback:** with the earlier code deployed first: `alter table template_reels drop column if exists end_card;`. Every finished reel stays as it is; the written and corrected end card words are lost, and they are written again the next time a reel is finished.
+
+---
+
 ## Migration 0134 — a reel's cuts and the transitions ranked for them (D739, 2027-01-01)
 
 `supabase/migrations/0134_reel_finish_transitions.sql`. Paste into the Supabase SQL editor → Run, after 0133. `reel_clip_finishes` gains one column, `transitions`. No status changes, no index, no row is rewritten: every earlier finish reads as not measured, and keeps its file until it is finished again. Re-running it changes nothing.

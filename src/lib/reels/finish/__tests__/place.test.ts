@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SAFE } from "../../../../../public/reel-finish/captions.mjs";
+import { PILL } from "../../../../../public/reel-finish/end.mjs";
 import { FRAME, HOME, PLACE, cleanLook, lineRect, placeLines } from "../../../../../public/reel-finish/place.mjs";
 import { STYLE_RULES } from "../../../../../public/reel-finish/styles.mjs";
 
@@ -164,5 +165,54 @@ describe("placing a clip's captions", () => {
     expect(placeLines({ lines, rects: [HOME_RECT, HOME_RECT], look: { cuts: [], frames: [] }, clipSeconds: 8 }))
       .toEqual({ perLine: [{ dy: 0, off: false }, { dy: 0, off: false }], shots: 1, moved: 0, off: 0 });
     expect(placeLines({ lines: [], rects: [], look: { cuts: [2], frames: [{ t: 0, found: [LOW_FACE] }] }, clipSeconds: 8 })).toEqual({ perLine: [], shots: 0, moved: 0, off: 0 });
+  });
+});
+
+describe("keeping captions off the end card's pill", () => {
+  const PILL_UP = [{ from: 17, to: 20, ...PILL }];
+  /** A line with its top at 500, on a face from 450 to 800: up is the nearer clear place, and up is where the pill is. */
+  const RECT = { x: 263, y: 500, w: 554, h: 119 };
+  const look = (t: number) => ({ cuts: [], frames: [{ t, found: [box("face", 240, 450, 600, 350)] }] });
+
+  it("moves a line elsewhere when a face would send it up onto the pill", () => {
+    const args = { lines: [line(17.5, 19)], rects: [RECT], look: look(18), clipSeconds: 20 };
+    // Up to 320 is over the pill; down to 800 is clear of the face and the pill.
+    expect(placeLines(args).perLine).toEqual([{ dy: -180, off: false }]);
+    expect(placeLines({ ...args, own: PILL_UP }).perLine).toEqual([{ dy: 300, off: false }]);
+  });
+  it("is not felt by a line that ends before the pill is up", () => {
+    const args = { lines: [line(15, 16.9)], rects: [RECT], look: look(16), clipSeconds: 20 };
+    expect(placeLines({ ...args, own: PILL_UP })).toEqual(placeLines(args));
+    expect(placeLines({ ...args, own: PILL_UP }).perLine).toEqual([{ dy: -180, off: false }]);
+  });
+  it("leaves the shot's captions off when a tenth of an own box is covered wherever they go", () => {
+    const wide = { x: 140, y: 1340, w: 800, h: 160 };
+    const own = [{ from: 17, to: 20, x: 290, y: 220, w: 500, h: 1280 }];
+    const out = placeLines({ lines: [line(15, 16), line(17.5, 19, 3)], rects: [wide, wide], look: { cuts: [], frames: [] }, clipSeconds: 20, own });
+    expect(out.perLine).toEqual([{ dy: 0, off: true }, { dy: 0, off: true }]);
+    expect(out).toMatchObject({ shots: 1, moved: 0, off: 1 });
+  });
+  it("is not felt by a line that ends exactly when the pill comes up", () => {
+    const args = { lines: [line(15, 17)], rects: [RECT], look: look(16), clipSeconds: 20 };
+    expect(placeLines({ ...args, own: PILL_UP })).toEqual(placeLines(args));
+  });
+  it("leaves the captions off when any part of an own box is covered wherever they go, however little", () => {
+    // Twenty pixels wide down the whole safe area, beside 1260 of its own width that no line reaches.
+    const own = [{ from: 17, to: 20, x: 797, y: 0, w: 2000, h: 1920 }];
+    const out = placeLines({ lines: [line(17.5, 19)], rects: [HOME_RECT], look: { cuts: [], frames: [] }, clipSeconds: 20, own });
+    expect(out.perLine).toEqual([{ dy: 0, off: true }]);
+  });
+  it("a clear place a step further on wins over one that touches an own box by a hair", () => {
+    // At -100 the line's bottom edge (1412) is 0.2 over the box; at -120 it is clear.
+    const own = [{ from: 17, to: 20, x: 263, y: 1411.8, w: 554, h: 300 }];
+    const out = placeLines({ lines: [line(17.5, 19)], rects: [HOME_RECT], look: { cuts: [], frames: [] }, clipSeconds: 20, own });
+    expect(out.perLine).toEqual([{ dy: -120, off: false }]);
+  });
+  it("counts in a shot where nothing was looked at", () => {
+    const own = [{ from: 17, to: 20, ...HOME_RECT }];
+    const out = placeLines({ lines: [line(17.5, 19)], rects: [HOME_RECT], look: { cuts: [], frames: [] }, clipSeconds: 20, own });
+    expect(out.perLine[0].off).toBe(false);
+    expect(out.perLine[0].dy).toBeLessThan(0);
+    expect(out).toMatchObject({ shots: 1, moved: 1, off: 0 });
   });
 });

@@ -1,16 +1,18 @@
 import * as z from "zod";
 import { apiError, apiOk, withClient } from "@/lib/api/route-helpers";
 import { setReelFinishSettings } from "@/lib/db/reels";
-import { CAPTION_STYLES, FINISH_SETTINGS_FAILED, TRANSITIONS } from "@/lib/reels/constants";
+import { CAPTION_STYLES, END_CARDS, FINISH_SETTINGS_FAILED, TRANSITIONS } from "@/lib/reels/constants";
 
 type Ctx = { params: Promise<{ id: string; reelId: string }> };
 
-// PUT /api/clients/:id/reels/:reelId/finish/settings { captionStyle, transitions } → 200 { settings }
-// A press on a caption style or transition tile (D734, D739): the reel remembers its whole settings at
+// PUT /api/clients/:id/reels/:reelId/finish/settings { captionStyle, transitions, endCard?, useName? } → 200 { settings }
+// A press on a caption style, transition or end card tile, or on skipping the logo (D734, D739, D742): the reel remembers its whole settings at
 // once, so they survive closing the page and a colleague sees them. Nothing is made and nothing is charged: the finished file keeps its
-// look until Finish again is pressed.
+// look until Finish again is pressed. The end card's two may be left out, and are then kept as they
+// are: a page opened before end cards sends neither.
 
-const bodySchema = z.object({ captionStyle: z.enum(CAPTION_STYLES), transitions: z.array(z.enum(TRANSITIONS)).max(TRANSITIONS.length) });
+const bodySchema = z.object({ captionStyle: z.enum(CAPTION_STYLES), transitions: z.array(z.enum(TRANSITIONS)).max(TRANSITIONS.length),
+  endCard: z.enum(END_CARDS).optional(), useName: z.boolean().optional() });
 
 export async function PUT(req: Request, { params }: Ctx) {
   return withClient(req, params, { need: "generate" }, async (clientId) => {
@@ -21,7 +23,7 @@ export async function PUT(req: Request, { params }: Ctx) {
     // Each tile once, in the tiles' order.
     const transitions = TRANSITIONS.filter((kind) => body.data.transitions.includes(kind));
     try {
-      const settings = await setReelFinishSettings(clientId, reelId, { captionStyle: body.data.captionStyle, transitions });
+      const settings = await setReelFinishSettings(clientId, reelId, { ...body.data, transitions });
       return settings ? apiOk({ settings }) : apiError("Not found", 404);
     } catch (e) {
       // The raw reason is for the log; the person reads one plain line.

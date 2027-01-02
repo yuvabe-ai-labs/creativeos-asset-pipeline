@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { GatedButton } from "@/components/permissions/gated-button";
-import { FINISH_NO_VOICE, FINISH_OWES_TRANSITIONS, FINISH_STYLE_NONE, FINISH_WIDE } from "@/lib/reels/constants";
+import { FINISH_NO_VOICE, FINISH_STYLE_NONE, FINISH_WIDE } from "@/lib/reels/constants";
 import type { FinishNote } from "@/lib/reels/schema";
 import { FinishLines } from "./finish-lines";
 import type { ClipView } from "./use-clip-view";
@@ -19,10 +19,9 @@ function withLine(notes: FinishNote[], line: string | null): FinishNote[] {
 /** Under a clip's video, what has been done to finish it (D730): the lines while it is finished, the way
  *  and Try again when it could not be (the way to the clip as it was made is in the clip's three dots, D736). A finished reel also says
  *  what the check did (D732): the caption words it left out because the script does not have them,
- *  and what it only notes. Nothing is asked. After another caption style is chosen (D734) it says the
- *  finished reel still has the last look, with Finish again; while other tiles are tried, the line about its
- *  transitions is the one for them (D739). A finished reel whose transitions were never chosen says so, with
- *  Finish again, though nothing was changed (D740). Only the newest clip is ever finished again: an older
+ *  and what it only notes. Nothing is asked. When a finish made now would give another reel it says why
+ *  (view.captions.line), with Finish again (D734); while other tiles are tried, the line about its
+ *  transitions is the one for them (D739). Only the newest clip is ever finished again: an older
  *  version says nothing while working or failed, and offers no press. */
 export function ClipFinishNote({ view, mayGenerate, retrying, retryError, onRetry, onAgain, againHeld = false, transitionsLine }: {
   view: ClipView;
@@ -34,7 +33,7 @@ export function ClipFinishNote({ view, mayGenerate, retrying, retryError, onRetr
   onRetry: () => void;
   /** Finish again, where the reel's settings can be changed (the board). */
   onAgain?: () => void;
-  /** The style pressed is still being saved: Finish again waits for it. */
+  /** A tile pressed, or an end card word typed, is still being saved: Finish again waits for it. */
   againHeld?: boolean;
   /** While other settings are tried: which cut gets which transition with them, said in place of the
    *  kept line (null: nothing to say). Left out, the kept line is said. */
@@ -46,12 +45,10 @@ export function ClipFinishNote({ view, mayGenerate, retrying, retryError, onRetr
   if (finish.status === "done") {
     const kept = transitionsLine === undefined ? finish.notes : withLine(finish.notes, transitionsLine);
     const notes = kept.map((n) => <p key={n.key} className={note}>{n.text}</p>);
-    const changed = onAgain !== undefined && view.captions.offered && view.captions.changed;
-    // Nothing changed, but the reel's transitions were never chosen (D740): the same button, with its own line.
-    const owed = onAgain !== undefined && view.captions.offered && view.captions.owed;
-    const again = (changed || owed) && (
+    const line = onAgain !== undefined && view.captions.offered ? view.captions.line : null;
+    const again = line !== null && (
       <div className="flex flex-col gap-2">
-        <p className="text-[0.8125rem] text-foreground">{changed ? "You changed the settings. The finished reel still has the last look." : FINISH_OWES_TRANSITIONS}</p>
+        <p className="text-[0.8125rem] text-foreground">{line}</p>
         {/* Why the press did not start, or that the last Finish again could not be made. */}
         {(retryError ?? finish.error) && <p role="alert" className="text-sm font-medium text-destructive-text">{retryError ?? finish.error}</p>}
         <GatedButton allowed={mayGenerate} className="w-full" triggerClassName="block" disabled={retrying || againHeld} onClick={onAgain}>

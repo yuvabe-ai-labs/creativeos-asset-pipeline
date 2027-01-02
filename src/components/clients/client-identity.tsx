@@ -6,11 +6,10 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/format/initials";
 import { ClientLogo } from "@/components/shared/client-logo";
-import { LOGO_EXTENSIONS, LOGO_TYPES_LABEL } from "@/lib/clients/constants";
+import { LOGO_ACCEPT } from "@/lib/clients/constants";
+import { logoProblem } from "@/lib/clients/logo";
 import { EditableField } from "@/components/nodes/editable-field";
 import { useRenameClient, useUploadClientLogo } from "@/hooks/queries/clients";
-
-const LOGO_ACCEPT = [...LOGO_EXTENSIONS].map((e) => `.${e}`).join(",");
 
 type Props = {
   clientId: string;
@@ -57,9 +56,9 @@ export function ClientIdentity({ clientId, name, logoUrl, size = "lg" }: Props) 
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-    if (!LOGO_EXTENSIONS.has(ext)) {
-      toast.error(`That file can't be a logo. Use ${LOGO_TYPES_LABEL}.`);
+    const problem = logoProblem(file.name);
+    if (problem) {
+      toast.error(problem);
       return;
     }
     const previous = shownLogo;

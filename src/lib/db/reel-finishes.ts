@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { ReelFinishListRow, ReelFinishRow } from "@/lib/db/types";
 import { readClipRecord } from "@/lib/reels/clip/rows";
 import { FINISH_AGAIN_FAILED, FINISH_STUCK_MS } from "@/lib/reels/constants";
-import type { ClipLook, ClipTransitions, FinishFault, FinishNote, FinishSettings, FinishStep, HeardWord, ShotText } from "@/lib/reels/schema";
+import type { ClipLook, ClipTransitions, EndMade, FinishFault, FinishNote, FinishSettings, FinishStep, HeardWord, ShotText } from "@/lib/reels/schema";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 // A reel's finished clips (migration 0130, D730): one row per clip version. Read and written through
@@ -71,8 +71,9 @@ export const saveFinishLook = (versionId: string, token: string, look: ClipLook)
 /** The clip's cuts and the model's ranking of transitions for them (D739), kept like the ranking: asked once per clip. */
 export const saveFinishTransitions = (versionId: string, token: string, transitions: ClipTransitions) => patch(versionId, token, { transitions });
 /** `output` null: nothing was laid over the clip (no voice, or captions off). `faults`: what the captions say that
- *  the script does not; `notes`: what is only said under the clip. `madeWith`: the settings it was made with. */
-export const completeFinish = (versionId: string, token: string, output: string | null, found: { notes: FinishNote[]; faults: FinishFault[] }, madeWith: FinishSettings) =>
+ *  the script does not; `notes`: what is only said under the clip. `madeWith`: the settings it was made with,
+ *  and what its end card was made with (D742). */
+export const completeFinish = (versionId: string, token: string, output: string | null, found: { notes: FinishNote[]; faults: FinishFault[] }, madeWith: FinishSettings & { end: EndMade }) =>
   patch(versionId, token, { status: "done", output, error: null, notes: found.notes, faults: found.faults, made_with: madeWith });
 /** Fails the finish this run still holds, and only while it is working: a done finish is never undone.
  *  That holds for a finished reel being made again too (D734): what it had is still on the row (its
@@ -103,6 +104,19 @@ export async function listReelFinishes(reelIds: string[]): Promise<ReelFinishLis
   const { data, error } = await createServerSupabase().from(FINISHES).select(LIST_COLUMNS).in("reel_id", reelIds);
   if (error) throw error;
   return (data ?? []) as ReelFinishListRow[];
+}
+
+/** The brand's reels, not removed, with a finish whose end card waits for a logo (D742), each once. Two queries
+ *  whatever their number, and one for a brand with no reels. */
+export async function listWaitingReelIds(clientId: string): Promise<string[]> {
+  const supabase = createServerSupabase();
+  const reels = await supabase.from("template_reels").select("id").eq("client_id", clientId).is("removed_at", null);
+  if (reels.error) throw reels.error;
+  const ids = ((reels.data ?? []) as Array<{ id: string }>).map((r) => r.id);
+  if (ids.length === 0) return [];
+  const waiting = await supabase.from(FINISHES).select("reel_id").in("reel_id", ids).eq("made_with->end->>state", "waiting");
+  if (waiting.error) throw waiting.error;
+  return [...new Set(((waiting.data ?? []) as Array<{ reel_id: string }>).map((f) => f.reel_id))];
 }
 
 /** Every shot of the script a clip was made from, in shot order: the `clip.shots` kept with the

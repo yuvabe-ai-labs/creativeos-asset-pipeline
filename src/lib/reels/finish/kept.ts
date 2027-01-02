@@ -9,24 +9,33 @@ import type { FinishDeps, FinishPayload } from "./run";
 // model's ranking of transitions (D739). Each is read back when it is kept, else asked for and kept.
 // Only the heard words fail the finish when they cannot be kept; everything else goes on without it.
 
-/** How many times the heard words are saved before giving up. */
+/** How many times what was paid for is saved before giving up. */
 const SAVE_TRIES = 3;
 
-const failed = (payload: FinishPayload, e: unknown) => ({ versionId: payload.versionId, error: e instanceof Error ? e.message : String(e) });
-const recordFor = (payload: FinishPayload, row: ReelFinishRow) => ({ orgId: row.org_id, clientId: payload.clientId });
+export const failed = (payload: FinishPayload, e: unknown) => ({ versionId: payload.versionId, error: e instanceof Error ? e.message : String(e) });
+export const recordFor = (payload: FinishPayload, row: ReelFinishRow) => ({ orgId: row.org_id, clientId: payload.clientId });
 
-/** Listening has been paid for by now, so the words must not be lost to a retry that would listen
- *  again (rule 12): the save is tried again in place, and if it never lands the finish fails for good. */
-export async function keepWords(deps: FinishDeps, versionId: string, token: string, words: HeardWord[]): Promise<void> {
+/** Saves something that was paid for, tried again in place. Throws the last failure when it never lands. */
+export async function saveTrying<T>(save: () => Promise<T>): Promise<T> {
   let last: unknown;
   for (let i = 0; i < SAVE_TRIES; i++) {
     try {
-      return await deps.saveWords(versionId, token, words);
+      return await save();
     } catch (e) {
       last = e;
     }
   }
-  throw new FinalFinishFailure(`the heard words could not be saved: ${last instanceof Error ? last.message : String(last)}`);
+  throw last;
+}
+
+/** Listening has been paid for by now, so the words must not be lost to a retry that would listen
+ *  again (rule 12): the save is tried again in place, and if it never lands the finish fails for good. */
+export async function keepWords(deps: FinishDeps, versionId: string, token: string, words: HeardWord[]): Promise<void> {
+  try {
+    await saveTrying(() => deps.saveWords(versionId, token, words));
+  } catch (e) {
+    throw new FinalFinishFailure(`the heard words could not be saved: ${e instanceof Error ? e.message : String(e)}`);
+  }
 }
 
 /** The clip's ranking of words to stress: the one kept on the finish, or asked for now and kept.

@@ -18,6 +18,7 @@ const deps = { trigger: trigger as never };
 const clip = (over: Record<string, unknown> = {}) => ({ id: "v1", status: "ready", shape: "9:16", videoUrl: "https://files/clip.mp4", finish: null, ...over });
 const HIGHLIGHT = { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS };
 const SLAM = { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS };
+const WORDS = { line: "Sleep on it", button: "Shop now", where: "Nykaa" };
 
 beforeEach(() => { vi.clearAllMocks(); m.claimFinish.mockResolvedValue("t1"); delete process.env.REEL_FINISH_MACHINE; });
 
@@ -84,7 +85,9 @@ describe("Try again: finishing a reel's newest clip", () => {
 
 describe("Finish again: making a finished reel again in the reel's style (D734)", () => {
   const again = () => startFinishOfNewest({ orgId: "o1", clientId: "c1", reelId: "r1" }, "again", deps);
-  const reel = (finish: unknown, finishSettings: unknown = SLAM, over: Record<string, unknown> = {}) => ({ finishSettings, clips: [clip({ finish, ...over })] });
+  const reel = (finish: Record<string, unknown> | null, finishSettings: unknown = SLAM, over: Record<string, unknown> = {}) => ({
+    finishSettings, endWords: null, brand: { name: "DermDoc", hasLogo: true }, clips: [clip({ finish: finish && { end: null, ...finish }, ...over })],
+  });
 
   it("a done finish made in another style is started again, keeping its file until the new one is made", async () => {
     m.getReel.mockResolvedValue(reel({ status: "done", madeWith: HIGHLIGHT }));
@@ -138,6 +141,31 @@ describe("Finish again: making a finished reel again in the reel's style (D734)"
   it("a finish that failed is started again too", async () => {
     m.getReel.mockResolvedValue(reel({ status: "failed", madeWith: null }));
     expect(await again()).toBe("started");
+  });
+  describe("the end card (D742)", () => {
+    const LOOK = { ...SLAM, endCard: "over", useName: false };
+    const withEnd = (end: unknown, over: Record<string, unknown> = {}) => ({ ...reel({ status: "done", madeWith: LOOK, end }, LOOK), ...over });
+    it("a reel that waited for a logo is made again once its brand has one, and not before", async () => {
+      m.getReel.mockResolvedValue(withEnd({ state: "waiting" }, { endWords: WORDS }));
+      expect(await again()).toBe("started");
+      expect(m.claimFinish).toHaveBeenCalledWith(expect.anything(), { redo: true });
+      m.claimFinish.mockClear();
+      m.getReel.mockResolvedValue(withEnd({ state: "waiting" }, { endWords: WORDS, brand: { name: "DermDoc", hasLogo: false } }));
+      expect(await again()).toBe("same");
+      expect(m.claimFinish).not.toHaveBeenCalled();
+    });
+    it("nothing changed is the same; another word is not", async () => {
+      const made = { state: "made", words: WORDS, mark: "logo" };
+      m.getReel.mockResolvedValue(withEnd(made, { endWords: WORDS }));
+      expect(await again()).toBe("same");
+      m.getReel.mockResolvedValue(withEnd(made, { endWords: { ...WORDS, button: "Try it" } }));
+      expect(await again()).toBe("started");
+    });
+    it("a reel finished before end cards keeps its file, also when its brand has no logo", async () => {
+      m.getReel.mockResolvedValue(withEnd(null, { brand: { name: "DermDoc", hasLogo: false } }));
+      expect(await again()).toBe("same");
+      expect(trigger).not.toHaveBeenCalled();
+    });
   });
   it("never while a clip is being made, never a wide clip, never a reel that is gone", async () => {
     m.getReel.mockResolvedValue({ finishSettings: SLAM, clips: [clip({ finish: { status: "done", madeWith: HIGHLIGHT } }), { id: "g2", status: "making" }] });

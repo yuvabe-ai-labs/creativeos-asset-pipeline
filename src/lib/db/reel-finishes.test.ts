@@ -4,7 +4,7 @@ const mockFrom = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom }) }));
 vi.mock("server-only", () => ({}));
 
-import { claimFinish, completeFinish, getClipScript, getClipShots, getFinishHeard, failFinishIfLive, getFinishForRun, listReelFinishes, saveFinishLook, saveFinishStressed, saveFinishTransitions, saveFinishWords, setFinishSteps } from "./reel-finishes";
+import { claimFinish, completeFinish, getClipScript, getClipShots, getFinishHeard, failFinishIfLive, getFinishForRun, listReelFinishes, listWaitingReelIds, saveFinishLook, saveFinishStressed, saveFinishTransitions, saveFinishWords, setFinishSteps } from "./reel-finishes";
 import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 
 type Call = [method: string, ...args: unknown[]];
@@ -67,12 +67,12 @@ describe("a clip's finish, in the database", () => {
     // What the last run found is cleared. The heard words are not in the update, so they are kept.
     expect(takeover.arg("update")).toEqual({ status: "working", steps: [], error: null, output: null, faults: [], notes: [], made_with: null, run_token: token, updated_at: "2026-12-30T10:00:00.000Z" });
   });
-  it("completing keeps what the check found and what it only notes", async () => {
+  it("completing keeps what the check found, what it only notes, and what the end card was made with", async () => {
     const write = chain({});
     queue(write);
     const faults = [{ key: "not-in-script" as const, text: 'The captions say "um", which is not in the script.' }];
-    await completeFinish("v1", "t1", "https://files/f.mp4", { notes: [], faults }, { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
-    expect(write.arg("update")).toEqual({ status: "done", output: "https://files/f.mp4", error: null, notes: [], faults, made_with: { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS }, updated_at: "2026-12-30T10:00:00.000Z" });
+    await completeFinish("v1", "t1", "https://files/f.mp4", { notes: [], faults }, { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false, end: { state: "waiting" } });
+    expect(write.arg("update")).toEqual({ status: "done", output: "https://files/f.mp4", error: null, notes: [], faults, made_with: { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false, end: { state: "waiting" } }, updated_at: "2026-12-30T10:00:00.000Z" });
   });
   it("keeps a clip's ranking by itself, for the run that owns the finish", async () => {
     const write = chain({});
@@ -114,7 +114,7 @@ describe("a clip's finish, in the database", () => {
     queue(writes[0], writes[1], writes[2], chain({ data: [] }), writes[3]);
     await saveFinishWords("v1", "t1", [{ text: "Hi", start: 0, end: 0.3 }]);
     await setFinishSteps("v1", "t1", [{ key: "listen", result: null }]);
-    await completeFinish("v1", "t1", "https://files/finished.mp4", { notes: [], faults: [] }, { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS });
+    await completeFinish("v1", "t1", "https://files/finished.mp4", { notes: [], faults: [] }, { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "none", useName: false, end: { state: "off" } });
     await failFinishIfLive("v1", "t1", "This reel could not be finished. Try again.");
     for (const w of writes) {
       expect(w.calls).toContainEqual(["eq", "version_id", "v1"]);
@@ -198,6 +198,33 @@ describe("a clip's finish, in the database", () => {
       await failFinishIfLive("v1", "t1", "This reel could not be finished. Try again.");
       expect(fail.arg("update")).toMatchObject({ status: "failed", error: "This reel could not be finished. Try again." });
       expect(fail.calls).toContainEqual(["eq", "status", "working"]);
+    });
+  });
+
+  describe("the reels that wait for a logo (D742)", () => {
+    it("reads the brand's reels, then the finishes that wait, and gives each reel once", async () => {
+      const reels = chain({ data: [{ id: "r1" }, { id: "r2" }] });
+      const waiting = chain({ data: [{ reel_id: "r1" }, { reel_id: "r1" }, { reel_id: "r2" }] });
+      queue(reels, waiting);
+      expect(await listWaitingReelIds("c1")).toEqual(["r1", "r2"]);
+      expect(mockFrom.mock.calls.map((c) => c[0])).toEqual(["template_reels", "reel_clip_finishes"]);
+      expect(reels.arg("select")).toBe("id");
+      expect(reels.calls).toContainEqual(["eq", "client_id", "c1"]);
+      expect(reels.calls).toContainEqual(["is", "removed_at", null]);
+      expect(waiting.arg("select")).toBe("reel_id");
+      expect(waiting.calls).toContainEqual(["in", "reel_id", ["r1", "r2"]]);
+      expect(waiting.calls).toContainEqual(["eq", "made_with->end->>state", "waiting"]);
+    });
+    it("asks nothing more for a brand with no reels", async () => {
+      queue(chain({ data: [] }));
+      expect(await listWaitingReelIds("c1")).toEqual([]);
+      expect(mockFrom).toHaveBeenCalledTimes(1);
+    });
+    it("a failed read throws: it is never 'nobody waits'", async () => {
+      queue(chain({ error: new Error("down") }));
+      await expect(listWaitingReelIds("c1")).rejects.toThrow("down");
+      queue(chain({ data: [{ id: "r1" }] }), chain({ error: new Error("down too") }));
+      await expect(listWaitingReelIds("c1")).rejects.toThrow("down too");
     });
   });
 

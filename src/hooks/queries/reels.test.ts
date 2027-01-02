@@ -4,11 +4,12 @@ import { reel, shot } from "@/lib/reels/__tests__/fixtures";
 import { HAPPY_WAN_MODEL_ID, HAPPY_WAN_PRIME_MODEL_ID, SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
 import type { VideoModels } from "@/lib/ai-models/model-lists";
 import type { ReelClip } from "@/lib/reels/schema";
-import { clipModelsFrom, reelKeys, reelsPollMs, REELS_POLL_MS, saveFinishSettingsOptions, withFinishSettings, withShotOrder, withShotText } from "./reels";
+import { clipModelsFrom, reelKeys, reelsPollMs, REELS_POLL_MS, saveEndWordsOptions, saveFinishSettingsOptions, withEndWords, withFinishSettings, withShotOrder, withShotText } from "./reels";
 import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 
 const saveFinishSettings = vi.hoisted(() => vi.fn());
-vi.mock("@/services/reels.service", () => ({ reelsService: { saveFinishSettings } }));
+const saveEndWords = vi.hoisted(() => vi.fn());
+vi.mock("@/services/reels.service", () => ({ reelsService: { saveFinishSettings, saveEndWords } }));
 
 describe("reelsPollMs", () => {
   it("looks again only while a reel is being written or drawn", () => {
@@ -115,45 +116,45 @@ describe("withShotOrder", () => {
 });
 
 describe("a reel's caption style on the board (D734)", () => {
-  const A = reel({ id: "a", finishSettings: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS } });
-  const B = reel({ id: "b", finishSettings: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS } });
+  const A = reel({ id: "a", finishSettings: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false } });
+  const B = reel({ id: "b", finishSettings: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false } });
   it("changes the one reel, and leaves the others as they are", () => {
-    const next = withFinishSettings([A, B], "b", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
-    expect(next[1].finishSettings).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
+    const next = withFinishSettings([A, B], "b", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
+    expect(next[1].finishSettings).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
     expect(next[0]).toBe(A);
   });
   it("changes the reel when its tiles change, and gives the same list back when only their order does", () => {
     const list = [A, B];
-    expect(withFinishSettings(list, "a", { captionStyle: "highlight", transitions: ["dip", "zoom", "leak", "flash"] })).toBe(list);
-    expect(withFinishSettings(list, "a", { captionStyle: "highlight", transitions: ["flash"] })[0].finishSettings.transitions).toEqual(["flash"]);
+    expect(withFinishSettings(list, "a", { captionStyle: "highlight", transitions: ["dip", "zoom", "leak", "flash"], endCard: "over", useName: false })).toBe(list);
+    expect(withFinishSettings(list, "a", { captionStyle: "highlight", transitions: ["flash"], endCard: "over", useName: false })[0].finishSettings.transitions).toEqual(["flash"]);
   });
   it("gives the same list back when nothing changes (rule 4)", () => {
     const list = [A, B];
-    expect(withFinishSettings(list, "a", { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS })).toBe(list);
-    expect(withFinishSettings(list, "nope", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS })).toBe(list);
+    expect(withFinishSettings(list, "a", { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false })).toBe(list);
+    expect(withFinishSettings(list, "nope", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false })).toBe(list);
   });
 
   const key = reelKeys.batch("c1", "batch-1");
-  const press = (client: QueryClient) => new MutationObserver(client, saveFinishSettingsOptions(client, "c1", "batch-1", "b")).mutate({ reelId: "b", settings: { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS } });
+  const press = (client: QueryClient) => new MutationObserver(client, saveFinishSettingsOptions(client, "c1", "batch-1", "b")).mutate({ reelId: "b", settings: { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false } });
   it("the tile shows at once, and the save names the reel and the style", async () => {
     const client = new QueryClient();
     client.setQueryData(key, [A, B]);
     let seenWhileSaving: unknown;
     saveFinishSettings.mockImplementation(async () => {
       seenWhileSaving = client.getQueryData<typeof A[]>(key)?.[1].finishSettings;
-      return { settings: { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS } };
+      return { settings: { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false } };
     });
     await press(client);
-    expect(saveFinishSettings).toHaveBeenCalledWith("c1", "b", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
-    expect(seenWhileSaving).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
-    expect(client.getQueryData<typeof A[]>(key)?.[1].finishSettings).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
+    expect(saveFinishSettings).toHaveBeenCalledWith("c1", "b", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
+    expect(seenWhileSaving).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
+    expect(client.getQueryData<typeof A[]>(key)?.[1].finishSettings).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
   });
   it("is put back when the save fails", async () => {
     const client = new QueryClient();
     client.setQueryData(key, [A, B]);
     saveFinishSettings.mockRejectedValue(new Error("offline"));
     await press(client).catch(() => undefined);
-    expect(client.getQueryData<typeof A[]>(key)?.[1].finishSettings).toEqual({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS });
+    expect(client.getQueryData<typeof A[]>(key)?.[1].finishSettings).toEqual({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
   });
   it("saves for one reel run one after another: the same scope for one reel, another for the next reel", () => {
     const client = new QueryClient();
@@ -161,6 +162,45 @@ describe("a reel's caption style on the board (D734)", () => {
     expect(scope("a")?.id).toEqual(expect.any(String));
     expect(scope("a")).toEqual(scope("a"));
     expect(scope("a")?.id).not.toBe(scope("b")?.id);
+  });
+});
+
+describe("saving the end card's words (D742)", () => {
+  const OLD = { line: "Old line", button: "Shop now", where: "" };
+  const NEW = { line: "New line", button: "Shop now", where: "" };
+  const A = reel({ id: "a", endWords: OLD });
+  const B = reel({ id: "b", endWords: OLD });
+  const key = reelKeys.batch("c1", "batch-1");
+  const wordsOf = (client: QueryClient) => client.getQueryData<typeof A[]>(key)?.[1].endWords;
+  const save = (client: QueryClient, words = NEW) => new MutationObserver(client, saveEndWordsOptions(client, "c1", "batch-1", "b")).mutate({ reelId: "b", words });
+
+  it("changes the one reel, and gives the same list back when nothing changes (rule 4)", () => {
+    const list = [A, B];
+    expect(withEndWords(list, "b", NEW)[1].endWords).toEqual(NEW);
+    expect(withEndWords(list, "b", NEW)[0]).toBe(A);
+    expect(withEndWords(list, "b", { ...OLD })).toBe(list);
+    expect(withEndWords(list, "nope", NEW)).toBe(list);
+  });
+  it("shows them at once, and names the reel and the words", async () => {
+    const client = new QueryClient();
+    client.setQueryData(key, [A, B]);
+    let seen: unknown;
+    saveEndWords.mockImplementation(async () => { seen = wordsOf(client); return { words: NEW }; });
+    await save(client);
+    expect(saveEndWords).toHaveBeenCalledWith("c1", "b", NEW);
+    expect(seen).toEqual(NEW);
+    expect(wordsOf(client)).toEqual(NEW);
+  });
+  it("are put back when the save fails, and a later save's words are left alone", async () => {
+    const client = new QueryClient();
+    client.setQueryData(key, [A, B]);
+    saveEndWords.mockRejectedValue(new Error("offline"));
+    await save(client).catch(() => undefined);
+    expect(wordsOf(client)).toEqual(OLD);
+    const LATER = { ...NEW, line: "Later line" };
+    saveEndWords.mockImplementation(async () => { client.setQueryData(key, [A, { ...B, endWords: LATER }]); throw new Error("offline"); });
+    await save(client).catch(() => undefined);
+    expect(wordsOf(client)).toEqual(LATER);
   });
 });
 
