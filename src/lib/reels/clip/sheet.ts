@@ -7,9 +7,9 @@ import type { SheetGrid } from "./sheet-plan";
 // D745 — a reel's sketches stitched into the one storyboard sheet the video model is sent. The sheet
 // is an extra: when it can't be made in time the clip goes without it, so nothing here throws.
 
-/** Mean chroma above this is a colour sketch. Measured on one reel: line sketches, whose paper is a
- *  warm off-white, 9.6 to 13.1; colour sketches 21.7 to 54.3. */
-const COLOUR_CHROMA = 14;
+/** Mean chroma above this is a colour sketch. Measured on the lotion reel's 18 sketches (2027-01-02):
+ *  line sketches, whose paper is a warm off-white, 9.6 to 13.1; colour sketches 21.7 to 54.3. */
+const COLOUR_CHROMA = 17;
 const SAMPLE_WIDTH = 64;
 /** Where the pen lines of a colour sketch part from its washes. */
 const PEN_THRESHOLD = 95;
