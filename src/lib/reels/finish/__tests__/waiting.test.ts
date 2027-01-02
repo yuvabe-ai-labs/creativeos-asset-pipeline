@@ -52,6 +52,37 @@ describe("a brand gets a logo: its waiting reels are finished again (D740)", () 
     expect(await run()).toBe(0);
     expect(logged).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ reelId: "r1", result: "missing" }));
   });
+  describe("only a reel that waits now", () => {
+    const clip = (id: string, finish: unknown) => ({ id, status: "ready", shape: "9:16", videoUrl: `https://files/${id}.mp4`, finish });
+    const WAITS = { status: "done", madeWith: SETTINGS, end: { state: "waiting" } };
+    const leftAlone = async (over: Record<string, unknown>) => {
+      m.listWaitingReelIds.mockResolvedValue(["r1"]);
+      m.getReel.mockResolvedValue(waiting("r1", over));
+      expect(await run()).toBe(0);
+      expect(m.claimFinish).not.toHaveBeenCalled();
+      expect(trigger).not.toHaveBeenCalled();
+      // The reel is read once, and being left alone is no fault to log.
+      expect(m.getReel).toHaveBeenCalledTimes(1);
+      expect(logged).not.toHaveBeenCalled();
+    };
+    it("not one whose older version waits and whose newest finish failed", () =>
+      leftAlone({ clips: [clip("v1", WAITS), clip("v2", { status: "failed", madeWith: null, end: null })] }));
+    it("not one whose newest finish is being made, was made another way, or was never made", async () => {
+      for (const finish of [{ status: "working", madeWith: SETTINGS, end: null }, { status: "done", madeWith: SETTINGS, end: { state: "no-words" } }, { status: "done", madeWith: SETTINGS, end: null }, null]) {
+        m.getReel.mockClear();
+        await leftAlone({ clips: [clip("v1", WAITS), clip("v2", finish)] });
+      }
+    });
+    it("not one whose end card was set to None since", () => leftAlone({ finishSettings: { ...SETTINGS, endCard: "none" } }));
+    it("not one whose logo was skipped since", () => leftAlone({ finishSettings: { ...SETTINGS, useName: true } }));
+    it("one whose newest finish waits is started, whatever its older versions are", async () => {
+      m.listWaitingReelIds.mockResolvedValue(["r1"]);
+      m.getReel.mockResolvedValue(waiting("r1", { clips: [clip("v1", { status: "failed", madeWith: null, end: null }), clip("v2", WAITS)] }));
+      expect(await run()).toBe(1);
+      expect(m.claimFinish).toHaveBeenCalledWith({ orgId: "o1", reelId: "r1", versionId: "v2" }, { redo: true });
+      expect(m.getReel).toHaveBeenCalledTimes(1);
+    });
+  });
   it("no waiting reel makes no call", async () => {
     m.listWaitingReelIds.mockResolvedValue([]);
     expect(await run()).toBe(0);

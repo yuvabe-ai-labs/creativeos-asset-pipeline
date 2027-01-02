@@ -4,7 +4,7 @@ import { claimFinish, failFinishIfLive } from "@/lib/db/reel-finishes";
 import { getReel } from "@/lib/db/reels";
 import { FINISH_FAILED, REEL_FINISH_TASK, type FinishAction } from "../constants";
 import { finishIsCurrent } from "../rules";
-import type { ClipShape } from "../schema";
+import type { ClipShape, Reel } from "../schema";
 import type { FinishPayload } from "./run";
 
 // Starting a clip's finish (D724): by itself when the clip is made, again on Try again after a
@@ -41,6 +41,8 @@ export async function startReelFinish(
 
 export type FinishPress = "started" | "busy" | "wide" | "done" | "same" | "making" | "no-clip" | "missing";
 
+const newestReady = (reel: Reel) => [...reel.clips].reverse().find((c) => c.status === "ready" && c.videoUrl);
+
 /** A press under the reel's newest ready clip, and only that one (older versions are read-only).
  *  `retry`, Try again: any finish that is not done. `again`, Finish again: also a done one, unless
  *  the finished file is what a finish made now would give, its caption style, transitions and end
@@ -48,9 +50,23 @@ export type FinishPress = "started" | "busy" | "wide" | "done" | "same" | "makin
  *  The run reads the reel's settings itself when it starts, so the last saved style is the one made. */
 export async function startFinishOfNewest(args: { orgId: string; clientId: string; reelId: string }, action: FinishAction = "retry", deps: Deps = {}): Promise<FinishPress> {
   const reel = await getReel(args.clientId, args.reelId);
+  return reel ? finishNewestOf(reel, args, action, deps) : "missing";
+}
+
+/** Finish again, pressed by nobody (D740): the brand has a logo now. Only for a reel that waits for one
+ *  as it is now: its newest clip's finish is the one that waits, and its end card has been neither
+ *  turned off nor given the brand's name since. Any other reel is "not-waiting" and is left alone. */
+export async function startFinishIfWaiting(args: { orgId: string; clientId: string; reelId: string }, deps: Deps = {}): Promise<FinishPress | "not-waiting"> {
+  const reel = await getReel(args.clientId, args.reelId);
   if (!reel) return "missing";
+  const finish = newestReady(reel)?.finish;
+  const waits = finish?.status === "done" && finish.end?.state === "waiting" && reel.finishSettings.endCard !== "none" && !reel.finishSettings.useName;
+  return waits ? finishNewestOf(reel, args, "again", deps) : "not-waiting";
+}
+
+async function finishNewestOf(reel: Reel, args: { orgId: string; clientId: string; reelId: string }, action: FinishAction, deps: Deps): Promise<FinishPress> {
   if (reel.clips.some((c) => c.status === "making")) return "making";
-  const newest = [...reel.clips].reverse().find((c) => c.status === "ready" && c.videoUrl);
+  const newest = newestReady(reel);
   if (!newest?.videoUrl) return "no-clip";
   const clip = { ...args, versionId: newest.id, clipUrl: newest.videoUrl, shape: newest.shape };
   if (action === "again") {

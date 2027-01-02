@@ -15,7 +15,11 @@ const as = (access: Access) => callerMock.mockResolvedValue({ userId: "user-1", 
 import { GET } from "./route";
 
 const LOGO = "https://storage.googleapis.com/b/clients/client-1/logo/a.png";
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const PNG = new Uint8Array([...SIGNATURE, 1, 2, 3]);
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>';
+const SVG_LOGO = "https://storage.googleapis.com/b/clients/client-1/logo/a.svg";
+const pngOf = (bytes: number) => { const file = new Uint8Array(bytes); file.set(SIGNATURE); return file; };
 const fetchMock = vi.fn();
 const get = (query = "") => GET(new NextRequest(`http://localhost/api/clients/client-1/logo/file${query}`), { params: Promise.resolve({ id: "client-1" }) });
 const answers = (body: BodyInit | null, type: string, init: ResponseInit = {}) => fetchMock.mockResolvedValue(new Response(body, { ...init, headers: { "content-type": type, ...init.headers } }));
@@ -52,10 +56,36 @@ describe("GET /api/clients/[id]/logo/file", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
   it("an SVG opened directly can run nothing", async () => {
-    answers("<svg/>", "image/svg+xml; charset=utf-8");
+    hasLogo(SVG_LOGO);
+    // Also when storage does not know its type: the type given here is what brings the header.
+    for (const type of ["image/svg+xml; charset=utf-8", "application/octet-stream"]) {
+      answers(SVG, type);
+      const res = await get();
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toMatch(/^image\/svg\+xml/);
+      expect(res.headers.get("content-security-policy")).toBe("default-src 'none'; style-src 'unsafe-inline'");
+    }
+  });
+  it("a logo kept with no type of its own is served as what its address and its bytes say", async () => {
+    answers(PNG, "application/octet-stream");
     const res = await get();
     expect(res.status).toBe(200);
-    expect(res.headers.get("content-security-policy")).toBe("default-src 'none'; style-src 'unsafe-inline'");
+    expect(res.headers.get("content-type")).toBe("image/png");
+    hasLogo("https://storage.googleapis.com/b/clients/client-1/logo/a.JPG");
+    answers(new Uint8Array([0xff, 0xd8, 0xff, 1]), "application/octet-stream");
+    expect((await get()).headers.get("content-type")).toBe("image/jpeg");
+  });
+  it("refuses what the finished reel could not draw either, whatever type storage gives it", async () => {
+    for (const type of ["application/octet-stream", "image/png"]) {
+      answers("<!doctype html><html></html>", type);
+      expect((await get()).status).toBe(502);
+    }
+    hasLogo(SVG_LOGO);
+    answers("<svg/>", "image/svg+xml"); // no size of its own
+    expect((await get()).status).toBe(502);
+    hasLogo("https://storage.googleapis.com/b/clients/client-1/logo/a.gif");
+    answers(PNG, "image/gif");
+    expect((await get()).status).toBe(502);
   });
   it("refuses an answer that is not an image, one that failed, and one that never came", async () => {
     answers("<html/>", "text/html");
@@ -70,9 +100,9 @@ describe("GET /api/clients/[id]/logo/file", () => {
   it("refuses a file over 5 MB, by what it says and by what it holds", async () => {
     answers(PNG, "image/png", { headers: { "content-length": String(5 * 1024 * 1024 + 1) } });
     expect((await get()).status).toBe(502);
-    answers(new Uint8Array(5 * 1024 * 1024 + 1), "image/png");
+    answers(pngOf(5 * 1024 * 1024 + 1), "image/png");
     expect((await get()).status).toBe(502);
-    answers(new Uint8Array(5 * 1024 * 1024), "image/png");
+    answers(pngOf(5 * 1024 * 1024), "image/png");
     expect((await get()).status).toBe(200);
   });
   it("anyone who may see the brand may see its logo; anyone else may not", async () => {
