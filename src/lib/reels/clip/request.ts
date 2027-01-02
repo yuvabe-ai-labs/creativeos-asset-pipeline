@@ -38,14 +38,17 @@ export function clipRefusal(args: {
   return null;
 }
 
-/** The pictures sent, in order: the product's pictures minus `skipped` (the ones unticked, on every
- *  model), then the avatar's picture last. */
+/** The pictures sent, in order: the storyboard sheet first (when the reel has one), then the product's
+ *  pictures minus `skipped` (the ones unticked, on every model), then the avatar's picture last. */
 export function clipReferences(args: {
   modelId: ClipModelId; pictures: readonly string[]; skipped: readonly string[]; avatar: ClipAvatar | null;
-}): { urls: string[]; avatarIndex: number | null } {
+  sheet?: string | null;
+}): { urls: string[]; avatarIndex: number | null; sheetIndex: 0 | null } {
   const dropped = new Set(args.skipped);
   const urls = args.pictures.filter((u) => !dropped.has(u));
-  if (!args.avatar) return { urls, avatarIndex: null };
+  const sheetIndex = args.sheet ? 0 : null;
+  if (args.sheet) urls.unshift(args.sheet);
+  if (!args.avatar) return { urls, avatarIndex: null, sheetIndex };
   urls.push(args.avatar.url);
-  return { urls, avatarIndex: urls.length - 1 };
+  return { urls, avatarIndex: urls.length - 1, sheetIndex };
 }

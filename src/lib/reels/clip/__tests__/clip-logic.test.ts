@@ -103,11 +103,23 @@ describe("clipPrompt", () => {
 describe("clipReferences", () => {
   const pictures = ["p1", "p2", "p3"];
   it("Seedance drops skipped, avatar last", () => {
-    expect(clipReferences({ modelId: SEEDANCE_MODEL_ID, pictures, skipped: ["p2"], avatar })).toEqual({ urls: ["p1", "p3", "https://x/a.jpg"], avatarIndex: 2 });
-    expect(clipReferences({ modelId: SEEDANCE_MODEL_ID, pictures, skipped: [], avatar: null })).toEqual({ urls: pictures, avatarIndex: null });
+    expect(clipReferences({ modelId: SEEDANCE_MODEL_ID, pictures, skipped: ["p2"], avatar })).toEqual({ urls: ["p1", "p3", "https://x/a.jpg"], avatarIndex: 2, sheetIndex: null });
+    expect(clipReferences({ modelId: SEEDANCE_MODEL_ID, pictures, skipped: [], avatar: null })).toEqual({ urls: pictures, avatarIndex: null, sheetIndex: null });
   });
   it("an unticked picture is left out on every model", () => {
     expect(clipReferences({ modelId: HAPPY_WAN_MODEL_ID, pictures, skipped: ["p2"], avatar }).urls).toEqual(["p1", "p3", "https://x/a.jpg"]);
+  });
+  it("a sheet goes first; the product's pictures and the avatar each move one later", () => {
+    expect(clipReferences({ modelId: SEEDANCE_MODEL_ID, pictures: ["a", "b"], skipped: [], avatar, sheet: "s" }))
+      .toEqual({ urls: ["s", "a", "b", avatar.url], avatarIndex: 3, sheetIndex: 0 });
+  });
+  it("no sheet: exactly as before", () => {
+    expect(clipReferences({ modelId: SEEDANCE_MODEL_ID, pictures: ["a", "b"], skipped: [], avatar }))
+      .toEqual({ urls: ["a", "b", avatar.url], avatarIndex: 2, sheetIndex: null });
+  });
+  it("a sheet and no avatar", () => {
+    expect(clipReferences({ modelId: SEEDANCE_MODEL_ID, pictures: ["a"], skipped: [], avatar: null, sheet: "s" }))
+      .toEqual({ urls: ["s", "a"], avatarIndex: null, sheetIndex: 0 });
   });
 });
 
