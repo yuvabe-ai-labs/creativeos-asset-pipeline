@@ -16,8 +16,8 @@ const rawDraft = {
   name: "Night routine", idea: "Last step before bed.", lengthSeconds: 14, onScreen: "person", sound: "voice",
   cameraStory: "Close and handheld.", feel: "Quiet.",
   beats: [
-    { label: "HOOK", startSeconds: 0.1, job: "Open", begins: "b", camera: "c", light: "l", framing: "f", movement: "m", product: "p", sample: "s" },
-    { label: "STEP", startSeconds: 3.3, job: "Scoop", begins: "b", camera: "c", light: "l", framing: "f", movement: "m", product: "p", sample: "s" },
+    { label: "HOOK", startSeconds: 0.1, job: "Open", happens: "h", begins: "b", camera: "c", light: "l", framing: "f", movement: "m", product: "p", sample: "s" },
+    { label: "STEP", startSeconds: 3.3, job: "Scoop", happens: "h", begins: "b", camera: "c", light: "l", framing: "f", movement: "m", product: "p", sample: "s" },
   ],
   leftOut: ["Glow jar"], places: ["bathroom"],
 };

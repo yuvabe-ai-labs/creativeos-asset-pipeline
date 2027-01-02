@@ -82,6 +82,8 @@ export function useConceptDraft({ categoryId, onDraft }: {
     drafted: draft !== null,
     places: draft?.places ?? [],
     measured: draft?.measured ?? null,
+    /** How many shots a long video had left out; a draft made before this was counted says none. */
+    leftOutShots: draft?.leftOutShots ?? 0,
     /** The video the reading is of: the form's own video is lost when the page is opened again. */
     clipUrl: data?.clipUrl ?? null,
     /** Where that video came from (null for an upload). */

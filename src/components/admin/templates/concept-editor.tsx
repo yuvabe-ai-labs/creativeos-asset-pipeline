@@ -145,7 +145,7 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
             )}
             {showForm && (
               <>
-                {draft.drafted && <ConceptDraftNotes places={draft.places} busy={busy} onDraftAgain={flow.draftAgain} />}
+                {draft.drafted && <ConceptDraftNotes places={draft.places} leftOutShots={draft.leftOutShots} busy={busy} onDraftAgain={flow.draftAgain} />}
                 <section className={card}>
                   <h2 className={cardTitle}>About</h2>
                   <ConceptAboutFields form={form} categoryTypes={category.productTypes} onChange={patch} />
