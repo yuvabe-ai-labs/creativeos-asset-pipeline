@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ReelVersionRow, ReelVideoRun } from "@/lib/db/types";
-import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_STOPPED } from "../../constants";
+import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_SHEET_REFUSED, CLIP_STOPPED } from "../../constants";
 import { clipErrorText, clipStateOf, readClipRecord, readClipSent, readClipSheet, readClipSteps, toReelClips } from "../rows";
 
 const version = (n: number, over: Partial<ReelVersionRow> = {}): ReelVersionRow => ({
@@ -60,6 +60,7 @@ describe("clipErrorText", () => {
   it("keeps one of the three sentences and turns anything else into CLIP_STOPPED", () => {
     expect([CLIP_STOPPED, CLIP_FAILED, CLIP_PERSON_REFUSED].map(clipErrorText)).toEqual([CLIP_STOPPED, CLIP_FAILED, CLIP_PERSON_REFUSED]);
     expect(clipErrorText("boom")).toBe(CLIP_STOPPED);
+    expect(clipErrorText(CLIP_SHEET_REFUSED)).toBe(CLIP_SHEET_REFUSED);
     expect(clipErrorText(null)).toBe(CLIP_STOPPED);
   });
 });

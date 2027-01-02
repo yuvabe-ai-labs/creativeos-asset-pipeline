@@ -21,7 +21,7 @@ import { logClip } from "./log";
 import { clipReferences, clipRefusal, clipSeconds, needsAvatar } from "./request";
 import { sendablePictures } from "./sendable";
 import { makeSheet } from "./sheet";
-import { sheetPixels, sheetPlan } from "./sheet-plan";
+import { lastFailedWithSheet, sheetPixels, sheetPlan } from "./sheet-plan";
 
 export { ClipRefused } from "./refused";
 
@@ -93,9 +93,12 @@ export async function startClip(args: {
   if (left !== null && priced.credits > left) throw new ClipRefused(creditLimitError("short").message, 402);
 
   // D745 — the board's sketches go as one storyboard sheet, the first picture. It is an extra: when
-  // it can't be sent the clip is made without it, and the run keeps why.
+  // it can't be sent the clip is made without it, and the run keeps why. D749 — a clip that failed
+  // with the sheet is never sent again by itself: the next press goes without it.
   const made = asResolutionString(priced.params.resolution);
-  const plan = sheetPlan({ shots: reel.shots, shape: body.shape, room: priced.maxPictures - base.urls.length });
+  const plan = lastFailedWithSheet(reel.clips)
+    ? ({ ok: false, miss: "lastFailed" } as const)
+    : sheetPlan({ shots: reel.shots, shape: body.shape, room: priced.maxPictures - base.urls.length });
   const sheetUrl = plan.ok
     ? await (deps.sheet ?? makeSheet)({ urls: plan.urls, grid: plan.grid, size: sheetPixels(made), clientId, reelId })
     : null;
@@ -118,10 +121,6 @@ export async function startClip(args: {
   const sent = base.avatarIndex === null ? base.urls : base.urls.slice(0, base.avatarIndex);
   const words = { modelId: body.modelId, reel, pictureCount: sent.length };
   const prompt = clipPrompt({ ...words, avatarIndex: refs.avatarIndex, sheet: grid });
-  // What the clip is made from if the video model refuses the sheet.
-  const withoutFirst = grid
-    ? { prompt: clipPrompt({ ...words, avatarIndex: base.avatarIndex, sheet: null }), referenceUrls: sentUrls.slice(1) }
-    : null;
   const clip: ClipRecord = { shape: body.shape, ...(made ? { resolution: made } : {}), seconds, avatar, skipped, pictures: sent, shots: reel.shots.map((s) => s.text) };
   // D744 — a Seedance clip's prompt is rewritten in the background before the clip is made. The run
   // is recorded with the builder's prompt either way: it is what is sent when the rewrite is not used.
@@ -149,7 +148,7 @@ export async function startClip(args: {
     const reservation = await reserveCredits(orgId, generationId, priced.credits);
     if (!reservation.ok) throw creditLimitError(reservation.reason);
     logClip("4 credits reserved", { reelId, generationId, credits: priced.credits });
-    const video = { generationId, modelId: body.modelId, prompt, referenceUrls: sentUrls, params: priced.params, ...(withoutFirst ? { withoutFirst } : {}) };
+    const video = { generationId, modelId: body.modelId, prompt, referenceUrls: sentUrls, params: priced.params };
     const rewrite: ClipPromptPayload = { ...video, recordFor: { orgId, clientId, userId, userEmail } };
     const task = rewrites ? CLIP_PROMPT_TASK : "video-generate";
     const handle = rewrites ? await trigger(task, rewrite) : await trigger(task, { ...video, mockMode: args.mock === true });

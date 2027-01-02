@@ -34,3 +34,10 @@ export function sheetPlan({ shots, shape, room }: {
   if (room < 1) return { ok: false, miss: "noRoom" };
   return { ok: true, urls, grid: sheetGrid(shots.length) };
 }
+
+/** Whether the reel's newest clip failed with the storyboard sheet among its pictures (D749): the
+ *  next clip then goes without it. `clips` are the reel's, the one being made or failed last. */
+export function lastFailedWithSheet(clips: ReadonlyArray<{ status: string; sent: { sheetAt: number | null } | null }>): boolean {
+  const last = clips.at(-1);
+  return last?.status === "failed" && last.sent != null && last.sent.sheetAt !== null;
+}
