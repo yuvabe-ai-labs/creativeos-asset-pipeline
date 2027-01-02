@@ -252,7 +252,7 @@ export function lastFrameArgs(file: string, out: string): string[] {
   return ["-sseof", "-1", "-i", file, "-update", "1", "-q:v", "3", out];
 }
 
-/** The video's last frame as a JPEG at `out`, at its own size (the end card's ground, D740). Throws when
+/** The video's last frame as a JPEG at `out`, at its own size (the end card's ground, D742). Throws when
  *  there is none: ffmpeg can end well having written nothing. */
 export async function lastFrameOf(file: string, out: string, timeoutMs?: number): Promise<void> {
   await run(lastFrameArgs(file, out), { timeoutMs });

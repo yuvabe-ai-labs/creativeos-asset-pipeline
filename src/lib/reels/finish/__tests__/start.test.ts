@@ -142,7 +142,7 @@ describe("Finish again: making a finished reel again in the reel's style (D734)"
     m.getReel.mockResolvedValue(reel({ status: "failed", madeWith: null }));
     expect(await again()).toBe("started");
   });
-  describe("the end card (D740)", () => {
+  describe("the end card (D742)", () => {
     const LOOK = { ...SLAM, endCard: "over", useName: false };
     const withEnd = (end: unknown, over: Record<string, unknown> = {}) => ({ ...reel({ status: "done", madeWith: LOOK, end }, LOOK), ...over });
     it("a reel that waited for a logo is made again once its brand has one, and not before", async () => {

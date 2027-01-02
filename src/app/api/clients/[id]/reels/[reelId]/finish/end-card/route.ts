@@ -7,7 +7,7 @@ import { END_LIMITS, cleanEndWords } from "../../../../../../../../../public/ree
 type Ctx = { params: Promise<{ id: string; reelId: string }> };
 
 // PUT /api/clients/:id/reels/:reelId/finish/end-card { line, button, where } → 200 { words }
-// The end card's words as a person typed them (D740), all three at once. Nothing is made and nothing
+// The end card's words as a person typed them (D742), all three at once. Nothing is made and nothing
 // is charged: the finished file keeps its words until Finish again is pressed. An empty word is
 // left off the card; one past its limit is refused, never cut short.
 

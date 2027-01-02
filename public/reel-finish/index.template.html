@@ -7,7 +7,7 @@
   the clip's length, the finished reel's, and the end card's start and length. HyperFrames reads
   durations from the markup, before any script runs.
   Between the clip and the captions, three layers play the transitions over the clip's cuts (D739);
-  the captions are drawn over all of them, and the end card (D740) over everything. The same page is the board's preview: opened with
+  the captions are drawn over all of them, and the end card (D742) over everything. The same page is the board's preview: opened with
   ?preview=1 inside the app, it is told what to draw by the page that frames it (preview.mjs), and
   draws it with the same code.
   Beside it at render time: assets/reel.mp4 (the clip), assets/fonts/Gilroy-SemiBold.ttf,
@@ -95,7 +95,7 @@
       }
       #caps[data-style="editorial"] .word.key .bg { opacity: 1; left: 0; right: 0; bottom: -6px; height: 9px; background: #8b6be0; border-radius: 5px; box-shadow: 0 0 0 4px rgba(11, 15, 25, 0.8); }
 
-      /* The end card (D740): a pill over the last shot, a card after the clip, or a full page after it.
+      /* The end card (D742): a pill over the last shot, a card after the clip, or a full page after it.
          end-draw.mjs fills it and plays it. --mark is the logo's height, and the brand's name's. */
       #end { pointer-events: none; }
       #end[data-look="none"] { display: none; }

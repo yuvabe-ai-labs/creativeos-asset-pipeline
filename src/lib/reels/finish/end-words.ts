@@ -6,7 +6,7 @@ import { cleanEndWords } from "../../../../public/reel-finish/end.mjs";
 import type { ShotText } from "../schema";
 import { within } from "./within";
 
-// Asking a model for the end card's line and button words (D740): one request, text only. The answer
+// Asking a model for the end card's line and button words (D742): one request, text only. The answer
 // goes through cleanEndWords before it is kept or used. Its cost is recorded for `recordFor` and
 // charged to nobody.
 

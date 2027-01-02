@@ -156,7 +156,7 @@ export type ReelFinishRow = {
   /** A person approved taking those words out: this finish is made without them. */
   trimmed: boolean;
   /** The settings the finished file was made with (migration 0132), and under `end` what its end card was
-   *  made with (D740). Null: made before caption styles. */
+   *  made with (D742). Null: made before caption styles. */
   made_with: unknown;
   /** The clip's caption words ranked for stress, as word indexes. Null: not ranked yet. */
   stressed: unknown;

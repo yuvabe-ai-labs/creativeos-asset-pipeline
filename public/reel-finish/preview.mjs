@@ -2,7 +2,7 @@
 // takes the clip, the caption words, the ranking, the style, what was found in the clip, the clip's
 // kept transitions, the tiles that are on and the end card from the page that frames it, and plays
 // its timeline along with the clip, and on past the clip's end for an end card that comes after it
-// (D740). It draws nothing itself: page.mjs's draw() does, the same function the worker records, so
+// (D742). It draws nothing itself: page.mjs's draw() does, the same function the worker records, so
 // the preview and the finished reel cannot differ. It picks the transitions with the rules the
 // worker uses (transitions.mjs, D739), so a tile press redraws at once and asks nobody.
 // Nothing is run on load, and its imports are pure, so the tests can import it.

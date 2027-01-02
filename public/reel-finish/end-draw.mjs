@@ -1,4 +1,4 @@
-// Draws a reel's end card (D740) over its clip or after it: page.mjs's draw() calls playEnd, in the
+// Draws a reel's end card (D742) over its clip or after it: page.mjs's draw() calls playEnd, in the
 // render and in the board's preview. What is shown, when, and when a logo needs a plate are the
 // rules in end.mjs; the three looks' sizes are in the page's styles, by the section's data-look.
 import { END_KINDS, endParts, endSpan, needsPlate } from "./end.mjs";

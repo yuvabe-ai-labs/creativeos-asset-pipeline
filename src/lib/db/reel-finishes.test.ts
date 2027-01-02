@@ -201,7 +201,7 @@ describe("a clip's finish, in the database", () => {
     });
   });
 
-  describe("the reels that wait for a logo (D740)", () => {
+  describe("the reels that wait for a logo (D742)", () => {
     it("reads the brand's reels, then the finishes that wait, and gives each reel once", async () => {
       const reels = chain({ data: [{ id: "r1" }, { id: "r2" }] });
       const waiting = chain({ data: [{ reel_id: "r1" }, { reel_id: "r1" }, { reel_id: "r2" }] });

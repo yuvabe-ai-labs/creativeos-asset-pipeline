@@ -10,12 +10,15 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-30-template-reels-finish-design.md` (§4 "End card", "Everything set to None", "The Reels list", "Who decides what": the three end card rows and "Where each shot's captions sit"; §7 "Decided by Cyril (2027-01-01), for the end card" and "My calls for the end card"). Approved by Cyril on 2 January 2027 ("go ahead"), the seven calls included. The screens are board 3b, `https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-R2bCaptions`, and "3b · The finished reel: a brand with no logo", `https://claude.ai/artifact/PQ99yagfc2yvXFiLa3uWnX#artboard-R2bNoLogo` (file `project/R2bNoLogo.dc.html`, which draws both): read it before Task 7. The test is `C:\tmp\hyperframes-spike\trans\end-over.html` and `end-after.html` (the `#end` block, its CSS and its timeline), with its renders in `C:\tmp\hyperframes-spike\out-end\` (outside the repo; a guide, nothing is copied unread).
 
+ADR number: written as D740 when planned; recorded as D742, because D740 and D741 were taken on staging by then.
+
 ## Where this stands (for a new session)
 
-- **Not built.** Worktree `.claude/worktrees/reel-finish-end-card`, branch `feat/reel-finish-end-card`, cut from `origin/staging` b3545100. `npm install` has been run there (a real install).
-- Parts 1 to 5 are on `origin/staging` and checked by Cyril. Migration 0134 is applied.
-- The next ADR is **D740**; the migration is **0135**.
-- Not merged, not pushed until Cyril says. Staging deploys by itself on a push (Vercel and the Trigger worker).
+- **Built, 2027-01-02.** Worktree `.claude/worktrees/reel-finish-end-card`, branch `feat/reel-finish-end-card`, commits `b3545100..HEAD`, local only. The record is ADR D742.
+- `origin/staging` (1bc87968: D740, D741) is merged into the branch (`f261b2b8`).
+- **Fix wave** after the whole-branch review (`b6cff7e0`): one rule for "waits for a logo"; true lines over Finish again; a prompt that keeps the button within its length; a render that fails with the end card is made again without it (end state `failed`); small fixes.
+- **Owed to Cyril:** apply 0135 (then worker, then website; these two go out together); the staging check (each look, Add logo, Skip, a corrected word, a logo added while two reels wait, the board in the real app, the render on the worker); a yes to the skipped reel being offered Finish again once its brand has a logo; the wording of the new lines.
+- Not merged to staging, not pushed until Cyril says. Staging deploys by itself on a push (Vercel and the Trigger worker).
 
 ## Global Constraints
 

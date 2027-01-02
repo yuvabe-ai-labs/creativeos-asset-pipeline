@@ -15,7 +15,7 @@ Apply through the Supabase SQL editor (paste + Run), in this order. There is no
 
 ## Pending
 
-- [ ] **`0135_reel_end_card.sql`** — D740 (template reels' end card; not part of the approval batch)
+- [ ] **`0135_reel_end_card.sql`** — D742 (template reels' end card; not part of the approval batch)
       `template_reels.end_card`. Apply before the merge: 0135, then the worker, then the website.
       Verify queries: `docs/auth-production-migration.md` § "Migration 0135".
 

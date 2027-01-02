@@ -25,7 +25,7 @@ describe("the preview of a reel's captions", () => {
     expect(sent.transitions).toEqual(transitions);
     expect(sent.allowed).toEqual(["flash", "dip"]);
   });
-  it("hands the page the end card (D740), and null when there is none", () => {
+  it("hands the page the end card (D742), and null when there is none", () => {
     const end = { kind: "card" as const, words: { line: "Kojic does the work.", button: "Shop now", where: "dermdoc.in" }, mark: "logo" as const, brandName: "DermDoc", logo: "/api/clients/c1/logo/file?v=1" };
     const inputs = { clipUrl: "https://files/clip.mp4", words, ranked: [0], style: "slam" as const, look: null, transitions: null, allowed: [] };
     expect(previewMessage({ ...inputs, end }).end).toEqual(end);

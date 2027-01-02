@@ -12,7 +12,7 @@ type Ctx = { params: Promise<{ id: string; reelId: string }> };
 // finished reel shows them, the clip's ranking of words to stress, what was found in it (D738) and
 // its kept cuts and transition ranking (D739), which the page picks from with the tiles that are on. Read once per finish of a
 // clip, never polled: the heard words are large, so they stay out of the board's own read (rule 8).
-// `end` is its end card (D740): the reel's words, the brand's name and the address of its logo on this
+// `end` is its end card (D742): the reel's words, the brand's name and the address of its logo on this
 // origin. The brand is the row withClient has already read, so the end card adds no query.
 // 404 when there is nothing to preview: no ready upright clip, or a clip not listened to yet on a
 // reel with no end card.

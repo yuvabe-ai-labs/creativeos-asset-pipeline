@@ -3,7 +3,7 @@ import { listWaitingReelIds } from "@/lib/db/reel-finishes";
 import { startFinishIfWaiting } from "./start";
 
 // A brand without a logo gets its reels finished with no end card, and they wait under Needs you
-// (D740). Once it has one, whoever added it and wherever, every reel that waits is finished again.
+// (D742). Once it has one, whoever added it and wherever, every reel that waits is finished again.
 
 /** Finishes again every reel of this brand whose newest finish waits for a logo. Never throws: what
  *  could not be started is logged. Returns how many were started. The list names any reel with a waiting

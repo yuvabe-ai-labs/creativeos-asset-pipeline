@@ -72,7 +72,7 @@ export const saveFinishLook = (versionId: string, token: string, look: ClipLook)
 export const saveFinishTransitions = (versionId: string, token: string, transitions: ClipTransitions) => patch(versionId, token, { transitions });
 /** `output` null: nothing was laid over the clip (no voice, or captions off). `faults`: what the captions say that
  *  the script does not; `notes`: what is only said under the clip. `madeWith`: the settings it was made with,
- *  and what its end card was made with (D740). */
+ *  and what its end card was made with (D742). */
 export const completeFinish = (versionId: string, token: string, output: string | null, found: { notes: FinishNote[]; faults: FinishFault[] }, madeWith: FinishSettings & { end: EndMade }) =>
   patch(versionId, token, { status: "done", output, error: null, notes: found.notes, faults: found.faults, made_with: madeWith });
 /** Fails the finish this run still holds, and only while it is working: a done finish is never undone.
@@ -106,7 +106,7 @@ export async function listReelFinishes(reelIds: string[]): Promise<ReelFinishLis
   return (data ?? []) as ReelFinishListRow[];
 }
 
-/** The brand's reels, not removed, with a finish whose end card waits for a logo (D740), each once. Two queries
+/** The brand's reels, not removed, with a finish whose end card waits for a logo (D742), each once. Two queries
  *  whatever their number, and one for a brand with no reels. */
 export async function listWaitingReelIds(clientId: string): Promise<string[]> {
   const supabase = createServerSupabase();

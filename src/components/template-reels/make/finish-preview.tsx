@@ -8,7 +8,7 @@ import type { EndPreview } from "./use-clip-view";
 /** `look`: what was found in the clip when it was finished, so the captions sit where the finished
  *  reel has them (D738); null for a clip that was not looked at. `transitions`: the clip's kept cuts
  *  and ranking, null for none; `allowed`: the transition tiles that are on. The page picks which cut
- *  gets which from the two, with the worker's rules (D739). `end`: the end card, null for none (D740). */
+ *  gets which from the two, with the worker's rules (D739). `end`: the end card, null for none (D742). */
 type Props = { clipUrl: string; words: HeardWord[]; ranked: number[]; style: CaptionStyle; look: ClipLook | null; transitions: ClipTransitions | null; allowed: readonly string[]; end: EndPreview | null };
 
 /** The finish page, opened as a preview: the same page the worker records. */

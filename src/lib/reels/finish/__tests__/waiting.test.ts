@@ -28,7 +28,7 @@ beforeEach(() => {
   trigger.mockResolvedValue({ id: "run-1" });
 });
 
-describe("a brand gets a logo: its waiting reels are finished again (D740)", () => {
+describe("a brand gets a logo: its waiting reels are finished again (D742)", () => {
   it("two waiting reels start two finishes, each keeping its file until the new one is made", async () => {
     m.listWaitingReelIds.mockResolvedValue(["r1", "r2"]);
     expect(await run()).toBe(2);

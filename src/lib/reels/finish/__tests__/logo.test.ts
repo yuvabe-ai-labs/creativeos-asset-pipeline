@@ -8,7 +8,7 @@ const WEBP = new Uint8Array([...text("RIFF"), 0x24, 0, 0, 0, ...text("WEBPVP8 ")
 const HTML = text('<!doctype html><html><body>Not found <svg viewBox="0 0 24 24"></svg></body></html>');
 const svg = (attributes: string, before = "") => usableLogo(text(`${before}<svg xmlns="http://www.w3.org/2000/svg"${attributes}><path d="M0 0h9"/></svg>`), "svg");
 
-describe("whether a downloaded logo is a picture the page can draw (D740)", () => {
+describe("whether a downloaded logo is a picture the page can draw (D742)", () => {
   it("a PNG, a JPG and a WebP are", () => {
     expect(usableLogo(PNG, "png")).toBe(true);
     expect(usableLogo(JPG, "jpg")).toBe(true);

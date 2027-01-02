@@ -9,7 +9,7 @@ import type { EndWords, Reel } from "@/lib/reels/schema";
 import { cleanEndWords } from "../../../../public/reel-finish/end.mjs";
 import { refusalMessage } from "../refusal-message";
 
-// A reel's end card on its board (D740): its words as they are typed, and the presses of a brand
+// A reel's end card on its board (D742): its words as they are typed, and the presses of a brand
 // with no logo. The components hold no rules.
 
 /** How long after the last key the words are saved. */

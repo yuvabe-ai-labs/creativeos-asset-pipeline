@@ -10,7 +10,7 @@ import { TransitionTiles } from "./transition-tiles";
 import type { CaptionView } from "./use-clip-view";
 import type { EndCardState } from "./use-end-card";
 
-/** What the finished reel is made with, under the newest clip's choices (D734, D739, D740, board 3b): its
+/** What the finished reel is made with, under the newest clip's choices (D734, D739, D742, board 3b): its
  *  caption style, the transitions it may use, then how it ends, with the end card's words. A tile pressed is remembered on the reel at once;
  *  the finished reel changes only on Finish again, which is under the clip. */
 export function FinishSettings({ chosen, onPick, transitions, onToggleTransition, endCard, onEndCard, logo, endMark, brand, end, disabled, error }: {

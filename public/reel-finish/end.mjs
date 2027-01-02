@@ -1,4 +1,4 @@
-// The end card's rules (D740): when it shows, how long its words may be, what each look draws and
+// The end card's rules (D742): when it shows, how long its words may be, what each look draws and
 // when a logo needs a plate behind it. Plain JavaScript with no imports but place.mjs: the finish
 // page runs it in the render and in the board's preview, the worker runs it, and the tests import
 // the same file.

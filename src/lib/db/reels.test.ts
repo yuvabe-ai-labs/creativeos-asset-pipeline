@@ -102,7 +102,7 @@ describe("reel db access", () => {
     expect(out.map((r) => [r.id, r.shots.length, r.credits])).toEqual([["r1", 0, 24], ["r2", 1, 0]]);
     expect(out.map((r) => r.clips.map((c) => [c.id, c.status]))).toEqual([[["v1", "ready"]], [["g2", "making"]]]);
     expect(mockFrom.mock.calls.length + mockRpc.mock.calls.length).toBe(7);
-    // The brands of the page's reels (D740): one query, each brand asked for once, only the columns used.
+    // The brands of the page's reels (D742): one query, each brand asked for once, only the columns used.
     expect(brands.calls).toContainEqual(["in", "id", ["c1"]]);
     expect(brands.arg("select")).toBe("id, name, logo_url");
     expect(out.map((r) => r.brand)).toEqual([{ name: "DermDoc", hasLogo: false }, { name: "DermDoc", hasLogo: false }]);
@@ -433,7 +433,7 @@ describe("reel db access", () => {
     });
   });
 
-  describe("the end card (D740)", () => {
+  describe("the end card (D742)", () => {
     const WORDS = { line: "Sleep on it", button: "Shop now", where: "Nykaa" };
     const details = { fixed: { where_to_buy: { value: "Nykaa", source: "you", found: "" } } };
     it("reads the reel, then its brand and its product, only the columns it uses", async () => {

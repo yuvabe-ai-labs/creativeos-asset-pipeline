@@ -57,7 +57,7 @@ function pictureUrls(v: unknown): string[] {
   return (Array.isArray(v) ? v : []).flatMap((p) => (isObj(p) && typeof p.url === "string" ? [p.url] : []));
 }
 
-/** A brand that cannot be found: "has a logo", so its reels never show a wait nobody can end (D740). */
+/** A brand that cannot be found: "has a logo", so its reels never show a wait nobody can end (D742). */
 const UNKNOWN_BRAND: Reel["brand"] = { name: "", hasLogo: true };
 
 export function toReel(row: Row, shots: Row[], credits: number, now: number, clips: ReelClip[] = [], person: ReelPerson | null = null, conceptClipUrl: string | null = null,

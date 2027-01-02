@@ -67,7 +67,7 @@ const png = new File(["x"], "logo.png");
 beforeEach(() => { h.calls = []; h.fail = null; h.props = null; h.saveMutate.mockReset(); });
 afterEach(() => vi.useRealTimers());
 
-describe("the end card on the reel's board (D740)", () => {
+describe("the end card on the reel's board (D742)", () => {
   it("four tiles under Transition, in the board's order, with the reel's look pressed and no line about what the app picked", () => {
     const markup = render(finished());
     expect(markup.indexOf('aria-label="End card"')).toBeGreaterThan(markup.indexOf('aria-label="Transition"'));

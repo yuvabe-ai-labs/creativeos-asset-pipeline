@@ -49,7 +49,7 @@ const fieldLabel = "text-xs font-semibold text-muted-foreground";
  *    product's pictures or an upload). A reel with nobody on screen has the product's pictures only.
  *  On the right (under them on a narrow screen), the clip itself: empty until one is made, then the
  *  video, with its versions and three dots beside the title (D736); Make it sits under it. Once the newest
- *  clip is finished, its caption style, transitions and end card are chosen under the pictures (D734, D739, D740): the
+ *  clip is finished, its caption style, transitions and end card are chosen under the pictures (D734, D739, D742): the
  *  clip then plays with the tiles pressed, and Finish again makes the finished reel with them.
  *  While the clip is made the section stays as it was sent, locked, and the button says so. */
 export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, making = false, locked: held = false }: {

@@ -7,7 +7,7 @@ import { REEL_END_WORDS_SYSTEM, endWordsUser, reelEndWordsPrompt } from "@/promp
 import type { ShotText } from "../../schema";
 import { END_WORDS_TIMEOUT_MS, writeEndWords } from "../end-words";
 
-// Asking the model for the end card's line and button words (D740). The model is faked; what is
+// Asking the model for the end card's line and button words (D742). The model is faked; what is
 // tested is what code makes of the answer and what the request says.
 
 const shot = (label: string, line: string): ShotText => ({

@@ -38,7 +38,7 @@ export async function POST(
 
     const logoUrl = publicUrlFor(body.path);
     await updateClientLogoUrl(clientId, logoUrl);
-    // Reels that waited for this logo are finished again (D740). The logo is saved whatever happens to them.
+    // Reels that waited for this logo are finished again (D742). The logo is saved whatever happens to them.
     try {
       await finishWaitingReels({ orgId, clientId });
     } catch (e) {

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { apiError, withClient } from "@/lib/api/route-helpers";
 import { LOGO_MAX_BYTES, usableLogo } from "@/lib/reels/finish/logo";
 
-// GET /api/clients/:id/logo/file → the brand's logo, its bytes served from this origin (D740).
+// GET /api/clients/:id/logo/file → the brand's logo, its bytes served from this origin (D742).
 // The board's preview draws the logo on a canvas and reads its pixels back (a pale logo gets a dark
 // plate), which a browser allows only for a picture of the page's own origin: so never a redirect to
 // storage. Only the address kept on the brand is fetched, nothing the request names, and a redirect

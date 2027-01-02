@@ -40,7 +40,7 @@ describe("reel rows", () => {
     expect(toReel(reelRow({ status: "drawing", updated_at: ago(16) }), [], 0, NOW)).toMatchObject({ status: "failed", error: REEL_STOPPED });
     expect(toReel(reelRow({ status: "drawing", updated_at: ago(3) }), [], 0, NOW)).toMatchObject({ status: "drawing", error: null });
   });
-  it("keeps the end card's words, null until they are written, and the brand it is given (D740)", () => {
+  it("keeps the end card's words, null until they are written, and the brand it is given (D742)", () => {
     const words = { line: "Sleep on it", button: "Shop now", where: "Nykaa" };
     const r = toReel(reelRow({ end_card: words }), [], 0, NOW, [], null, null, { name: "DermDoc", hasLogo: false });
     expect(r.endWords).toEqual(words);

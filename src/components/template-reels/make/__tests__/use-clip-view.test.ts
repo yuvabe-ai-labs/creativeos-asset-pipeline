@@ -151,7 +151,7 @@ describe("the transition tiles of a reel's newest clip (D739)", () => {
   });
 });
 
-describe("the end card of a reel's newest clip (D740)", () => {
+describe("the end card of a reel's newest clip (D742)", () => {
   type Finish = NonNullable<ReelClip["finish"]>;
   const words: EndWords = { line: "Kojic does the work.", button: "Shop now", where: "dermdoc.in" };
   const settings = (over: Partial<Reel["finishSettings"]> = {}): Reel["finishSettings"] => ({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false, ...over });

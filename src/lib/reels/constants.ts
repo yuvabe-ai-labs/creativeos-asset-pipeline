@@ -18,7 +18,7 @@ export const REEL_STATE_LABEL: Record<ReelStatus, string> =
 /** A reel whose clip is made and is being finished (D728). */
 export const FINISH_STATE_LABEL = "Finishing the reel";
 export const CLIP_STATE_LABEL: Record<ClipStatus, string> = { making: "Making the clip", ready: "Clip made", failed: "Needs a fix" };
-/** A finished reel whose end card waits for the brand's logo (D740). */
+/** A finished reel whose end card waits for the brand's logo (D742). */
 export const NEEDS_LOGO_LABEL = "Needs a logo";
 
 /** A reel's state in the Reels list: its clip's once the board is ready and it has one, else its board's
@@ -183,7 +183,7 @@ export function transitionsNote(perCut: Array<TransitionKind | null>, why: Trans
   if (used.length === 0) return "In this reel: plain cuts only.";
   return `In this reel: ${used.join(", ")}.`;
 }
-/** The end card's looks, in the order of their tiles (D740). */
+/** The end card's looks, in the order of their tiles (D742). */
 export const END_CARDS = ["none", "over", "card", "full"] as const satisfies readonly EndCardKind[];
 export const END_CARD_LABEL: Record<EndCardKind, string> =
   { none: "None", over: "On the last shot", card: "Card, after the clip", full: "Full page, after the clip" };

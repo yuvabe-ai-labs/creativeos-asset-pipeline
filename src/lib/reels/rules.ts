@@ -50,13 +50,13 @@ export function reelStatusNow(status: ReelStatus, updatedAt: string, now: number
   return now - Date.parse(updatedAt) > REEL_STUCK_MS ? "failed" : status;
 }
 
-/** The same caption style, the same set of transitions in any order (D739), and the same end card (D740). */
+/** The same caption style, the same set of transitions in any order (D739), and the same end card (D742). */
 export function sameFinishSettings(a: FinishSettings, b: FinishSettings): boolean {
   return a.captionStyle === b.captionStyle && a.transitions.length === b.transitions.length && a.transitions.every((kind) => b.transitions.includes(kind))
     && a.endCard === b.endCard && a.useName === b.useName;
 }
 
-/** The same end card words, both none counting as the same (D740). */
+/** The same end card words, both none counting as the same (D742). */
 export const sameEndWords = (a: EndWords | null, b: EndWords | null): boolean =>
   a === b || (a !== null && b !== null && a.line === b.line && a.button === b.button && a.where === b.where);
 
@@ -70,7 +70,7 @@ export const endWaits = (settings: Pick<FinishSettings, "endCard" | "useName">, 
 
 type EndNow = { settings: FinishSettings; words: EndWords | null; hasLogo: boolean };
 
-/** The end card a finish made now would have (D740). A skip leaves the
+/** The end card a finish made now would have (D742). A skip leaves the
  *  brand's name only while the brand has no logo: a logo added later is used. */
 export function expectedEnd({ settings, words, hasLogo }: EndNow): EndMade {
   if (settings.endCard === "none") return { state: "off" };
@@ -122,7 +122,7 @@ export function finishOwesTransitions(finish: ClipFinish | null | undefined, set
  *  that clip is finished; needs you when any of those failed; done once its newest clip is ready
  *  and finished. A ready clip with no finish (a wide clip, a reel made before finishing) is done.
  *  `finish` is the newest ready clip's, so it counts only while that clip is the reel's newest.
- *  A finished reel whose end card waits for a logo needs you too (D740). */
+ *  A finished reel whose end card waits for a logo needs you too (D742). */
 export function reelGroup(row: { status: ReelStatus; clip: ClipStatus | null; finish?: FinishStatus | null; waits?: boolean }): ReelGroup {
   if (isReelLive(row) || row.clip === "making") return "working";
   if (row.status === "failed" || row.clip === "failed") return "needs_you";

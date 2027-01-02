@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyDetails, setFixed } from "@/lib/products/answers";
 import { whereToBuy } from "../where";
 
-// Where to buy, on the end card (D740): looked up by code, never written by a model.
+// Where to buy, on the end card (D742): looked up by code, never written by a model.
 
 const details = (value: string) => setFixed(emptyDetails(), "where_to_buy", value);
 const page = "https://www.purplle.com/p/x";

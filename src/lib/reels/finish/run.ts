@@ -16,7 +16,7 @@ import { fileFaults, type Measured } from "./render";
 import { readHeardWords } from "./rows";
 import { captionWords } from "./words";
 
-// Finishing one clip (D723, D730, D732, D734, D739, D740): listen, spell the words as the script does, leave
+// Finishing one clip (D723, D730, D732, D734, D739, D742): listen, spell the words as the script does, leave
 // out the words the script does not have, choose the words to stress, find what is in the clip so the
 // captions stay off faces and the product (D738), choose a transition for some of the clip's cuts,
 // decide the end card (end.ts), lay them all over the clip, check the file, keep it. Every outside thing

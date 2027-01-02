@@ -165,7 +165,7 @@ describe("a reel's caption style on the board (D734)", () => {
   });
 });
 
-describe("saving the end card's words (D740)", () => {
+describe("saving the end card's words (D742)", () => {
   const OLD = { line: "Old line", button: "Shop now", where: "" };
   const NEW = { line: "New line", button: "Shop now", where: "" };
   const A = reel({ id: "a", endWords: OLD });

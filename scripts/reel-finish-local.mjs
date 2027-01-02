@@ -6,7 +6,7 @@
 // transitions.json is the clip's cuts and the transition on each, { cuts, perCut } (D739), e.g.
 // { "cuts": [2.4, 5.1], "perCut": ["flash", null] }; without it, or given as "-", every cut is plain.
 // end.json is the end card as the finish run hands it to the page, { kind, words: { line, button, where }, mark,
-// brandName, logo, last } (D740); its logo and last are paths of pictures on this laptop (or null), copied
+// brandName, logo, last } (D742); its logo and last are paths of pictures on this laptop (or null), copied
 // beside the page. Without it there is no end card. No model is asked for anything. HyperFrames is fetched by npx into a temp folder: it is
 // never installed in the app (it bumps the app's own packages). Needs ffprobe on the PATH.
 import { execFileSync, spawnSync } from "node:child_process";

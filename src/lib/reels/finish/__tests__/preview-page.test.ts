@@ -55,7 +55,7 @@ describe("what the preview accepts from the page that frames it", () => {
   });
 });
 
-describe("the end card the preview accepts (D740)", () => {
+describe("the end card the preview accepts (D742)", () => {
   const end = { kind: "card", words: { line: "Glow starts tonight", button: "Shop on Purplle", where: "purplle.com" }, mark: "logo", brandName: "DermDoc", logo: "/api/clients/c1/logo" };
   const taken = (over: object) => previewInputs({ ...message, end: { ...end, ...over } }, OWN, OWN)?.end;
   it("keeps a good one, its words tidied as the worker tidies them", () => {
@@ -83,7 +83,7 @@ describe("the end card the preview accepts (D740)", () => {
   });
 });
 
-describe("the preview plays the end card after the clip (D740)", () => {
+describe("the preview plays the end card after the clip (D742)", () => {
   afterEach(() => vi.unstubAllGlobals());
   /** A page with a clip of 10 s, its listeners and its animation frames in the test's hands. */
   function open(kind: string) {
@@ -183,7 +183,7 @@ describe("the page, set up to be its own preview", () => {
     expect(template).toMatch(/\.fx \{[^}]*opacity: 0;[^}]*pointer-events: none;/);
     expect(template).toMatch(/<filter id="hblur"[^>]*><feGaussianBlur /);
   });
-  it("has the end card above the captions, on its own time, in a page as long as the finished reel (D740)", () => {
+  it("has the end card above the captions, on its own time, in a page as long as the finished reel (D742)", () => {
     expect(template).toMatch(/<section id="end" class="clip"[^>]* data-start="__END_START__" data-duration="__END_SECONDS__" data-track-index="5"/);
     expect(template.indexOf('<section id="end"')).toBeGreaterThan(template.indexOf('<div id="caps-layer"'));
     expect(template).toMatch(/<div id="root"[^>]* data-duration="__TOTAL__"/);

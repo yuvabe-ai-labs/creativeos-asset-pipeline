@@ -1,4 +1,4 @@
-// Whether a downloaded logo is a picture the finish page can draw (D740), told from its bytes: an
+// Whether a downloaded logo is a picture the finish page can draw (D742), told from its bytes: an
 // address can answer 200 with a web page, and an SVG may not say its size. Told before the page is
 // built, so the reel is made with the brand's name instead and says so. Pure, and no image library.
 

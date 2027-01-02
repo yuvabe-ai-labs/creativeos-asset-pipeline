@@ -2,7 +2,7 @@ import { answerAsLine } from "@/lib/products/answers";
 import type { ProductDetails } from "@/lib/products/schema";
 import { END_LIMITS } from "../../../../public/reel-finish/end.mjs";
 
-// Where to buy, on a reel's end card (D740). Looked up by code from what the product already says,
+// Where to buy, on a reel's end card (D742). Looked up by code from what the product already says,
 // never written by a model. Pure.
 
 /** The product's "where to buy" detail when it has one of at most END_LIMITS.where characters; else

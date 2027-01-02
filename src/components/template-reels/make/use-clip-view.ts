@@ -21,7 +21,7 @@ export type ClipView = {
   isNewest: boolean;
   /** What the video plays: the finished reel once there is one, unless the clip as made is asked for. */
   playUrl: (asMade: boolean) => string | null;
-  /** How the reel is finished (its caption style, transition tiles and end card), against how its finished reel was made (D734, D739, D740). */
+  /** How the reel is finished (its caption style, transition tiles and end card), against how its finished reel was made (D734, D739, D742). */
   captions: CaptionView;
 };
 
@@ -34,7 +34,7 @@ export type CaptionView = {
   chosen: CaptionStyle;
   /** The transition tiles on for the reel; the four defaults for a reel from before transitions (D739). */
   transitions: TransitionKind[];
-  /** How the reel ends, and whether a person chose the brand's name in place of a logo (D740). */
+  /** How the reel ends, and whether a person chose the brand's name in place of a logo (D742). */
   endCard: EndCardKind;
   useName: boolean;
   /** "waiting": the reel's end card waits for a logo. "name": it was made with the brand's
@@ -120,7 +120,7 @@ export function clipView(reel: Pick<Reel, "clips"> & Partial<Pick<Reel, "finishS
 /** The end card the preview page is asked to draw (public/reel-finish/preview.mjs). */
 export type EndPreview = Omit<EndCard, "last">;
 
-/** The reel's end card for its preview (D740), with the words as typed; `data` is what the server
+/** The reel's end card for its preview (D742), with the words as typed; `data` is what the server
  *  says of the brand. Null with None, when a finish made now would wait for the logo, and with neither a line nor a button. */
 export function endPreview({ endCard, useName }: Pick<CaptionView, "endCard" | "useName">, words: EndWords, hasLogo: boolean, data: FinishPreviewData["end"]): EndPreview | null {
   if (endCard === "none" || endWaits({ endCard, useName }, hasLogo) || (!words.line.trim() && !words.button.trim())) return null;

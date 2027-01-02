@@ -30,7 +30,7 @@ const SAMPLE: Record<EndCardKind, ReactNode> = {
 
 const ITEMS = END_CARDS.map((kind) => ({ id: kind, label: END_CARD_LABEL[kind], sample: SAMPLE[kind] }));
 
-/** How a reel ends (D740), one tile each in the board's order; the chosen one has the primary border.
+/** How a reel ends (D742), one tile each in the board's order; the chosen one has the primary border.
  *  A press chooses: nothing else is asked. */
 export function EndCardTiles({ chosen, onPick, disabled = false }: {
   chosen: EndCardKind;

@@ -54,7 +54,7 @@ export type ClipLook = { cuts: number[]; frames: Array<{ t: number; found: LookB
 export type CaptionStyle = "none" | "highlight" | "karaoke" | "slam" | "editorial";
 /** How a reel is finished: kept on the reel, and on each finish as what it was made with. */
 export type FinishSettings = { captionStyle: CaptionStyle; transitions: TransitionKind[]; endCard: EndCardKind; useName: boolean };
-/** How a reel ends (D740). "none": no end card. "over": over the last shot. "card" and "full": after the clip. */
+/** How a reel ends (D742). "none": no end card. "over": over the last shot. "card" and "full": after the clip. */
 export type EndCardKind = "none" | "over" | "card" | "full";
 /** The words of a reel's end card, written once for the reel and kept on it. An empty one is left off. */
 export type EndWords = { line: string; button: string; where: string };

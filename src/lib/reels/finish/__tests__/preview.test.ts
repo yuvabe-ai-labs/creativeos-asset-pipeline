@@ -95,7 +95,7 @@ describe("what a reel's preview draws", () => {
     expect(await previewOf(none, BRAND, deps({ getHeard: vi.fn(async () => ({ words: null, stressed: null, look: null })) }))).toBeNull();
     expect(await previewOf(none, BRAND, deps({ getHeard: vi.fn(async () => null) }))).toBeNull();
   });
-  it("a clip never listened to still previews its end card, with no words (D740)", async () => {
+  it("a clip never listened to still previews its end card, with no words (D742)", async () => {
     for (const kept of [{ words: null, stressed: [0], look: null }, null]) {
       expect(await previewOf(reel({ clips: [clip()] }), BRAND, deps({ getHeard: vi.fn(async () => kept) })))
         .toEqual({ versionId: "v1", clipUrl: "https://files/clip.mp4", words: [], ranked: [], look: null, transitions: null, end: { words: null, brandName: "DermDoc", logo: null } });

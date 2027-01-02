@@ -115,7 +115,7 @@ async function finishesOrNone(reelIds: string[]): Promise<ReelFinishListRow[]> {
   }
 }
 
-/** The brands of these reels as the end card needs them (D740), in one query. A failed read throws: it is
+/** The brands of these reels as the end card needs them (D742), in one query. A failed read throws: it is
  *  never taken for a brand with no logo (performance rule 13). */
 async function brandsOf(rows: Row[]): Promise<Map<string, Reel["brand"]>> {
   const ids = [...new Set(rows.map((r) => r.client_id as string))];
@@ -167,7 +167,7 @@ export async function getReelFinishInfo(reelId: string): Promise<{ settings: Fin
 
 const text = (v: unknown): string => (typeof v === "string" ? v : "");
 
-/** What a finish needs for its end card (D740), read only when the look is not None: one read of the
+/** What a finish needs for its end card (D742), read only when the look is not None: one read of the
  *  reel, then its brand and its product in parallel. A product that is gone leaves `where` empty. */
 export async function getReelEndInfo(reelId: string): Promise<{ words: EndWords | null; brandName: string; logoUrl: string | null; where: string }> {
   const supabase = createServerSupabase();
@@ -201,7 +201,7 @@ export async function saveEndWordsIfEmpty(reelId: string, words: EndWords): Prom
   return (over.data ?? []).length > 0;
 }
 
-/** Keeps the end card's words as a person typed them (D740), all three over what is kept. Null when the reel
+/** Keeps the end card's words as a person typed them (D742), all three over what is kept. Null when the reel
  *  is not this brand's or is gone. */
 export async function setReelEndWords(clientId: string, reelId: string, words: EndWords): Promise<EndWords | null> {
   const { data, error } = await createServerSupabase().from(REELS).update({ end_card: words })
@@ -212,7 +212,7 @@ export async function setReelEndWords(clientId: string, reelId: string, words: E
 
 /** Keeps how a reel of this brand is finished (D734, D739). Written only when it changes what is kept
  *  (rule 4: the same tiles in another order do not); the finished file is not touched. The end card's
- *  two settings may be left out: the reel's own stay (D740). Gives the settings as they are now kept.
+ *  two settings may be left out: the reel's own stay (D742). Gives the settings as they are now kept.
  *  Null when the reel is not this brand's or is gone. */
 export async function setReelFinishSettings(clientId: string, reelId: string,
   settings: Omit<FinishSettings, "endCard" | "useName"> & Partial<Pick<FinishSettings, "endCard" | "useName">>): Promise<FinishSettings | null> {
@@ -300,7 +300,7 @@ export async function listReelRows(args: { clientIds: string[] | null; orgId: st
       clientName: brand?.name ?? "", clientSlug: brand?.slug ?? "", startedBy: (by && names.get(by)) || "",
       mine: by === userId, credits: credits.get(r.id as string) ?? 0, clip: clipStateOf(run, now),
       finish: finishNow,
-      // Waiting for a logo (D740): what its finished file was made with, while a finish made now
+      // Waiting for a logo (D742): what its finished file was made with, while a finish made now
       // would still wait. A brand that could not be found is never taken for one with no logo.
       waits: finishNow === "done" && readEndMade(finish?.made_with)?.state === "waiting" && endWaits(readFinishSettings(r.finish_settings), !brand || !!brand.logo_url),
     }, now);

@@ -8,7 +8,7 @@ import { END_LIMITS } from "../../../../public/reel-finish/end.mjs";
 
 const FIELDS = [{ key: "line", label: "Line" }, { key: "button", label: "Button" }, { key: "where", label: "Where to buy" }] as const;
 
-/** The end card's words (D740), corrected where they are read. They are saved as they are typed, and
+/** The end card's words (D742), corrected where they are read. They are saved as they are typed, and
  *  an empty one is left off the card. */
 export function EndCardWords({ words, kept, onType, disabled, error }: {
   words: EndWords;

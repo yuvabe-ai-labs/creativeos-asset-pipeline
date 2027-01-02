@@ -11,7 +11,7 @@ import type { EndCardState } from "./use-end-card";
 const quiet = "text-[0.8125rem] text-muted-foreground";
 const spinner = <Loader2 className="animate-spin" strokeWidth={1.5} aria-hidden />;
 
-/** What a brand with no logo means for this reel's end card (D740): the card with the two ways on
+/** What a brand with no logo means for this reel's end card (D742): the card with the two ways on
  *  while it waits, the brand's name after a skip with the way to a logo, and, for this visit, that a
  *  logo added here was used, once the reel finished with it is there. Each press is the whole action. Nothing for a brand with a logo. */
 export function EndCardLogo({ logo, mark, brand, end, disabled }: {

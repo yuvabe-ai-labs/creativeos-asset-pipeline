@@ -5,7 +5,7 @@ import { endWaits, hasEndWords } from "../rules";
 import { failed, recordFor, saveTrying } from "./kept";
 import type { FinishDeps, FinishPayload } from "./run";
 
-// A reel's end card, decided for one finish (D740): the words kept on the reel, or written now and
+// A reel's end card, decided for one finish (D742): the words kept on the reel, or written now and
 // kept, then the logo. Nothing here fails the finish (D733): what cannot be had is left out, and a
 // line under the reel says so.
 

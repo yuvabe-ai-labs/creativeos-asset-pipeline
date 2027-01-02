@@ -11,7 +11,7 @@ import { captionWords } from "./words";
 // the preview never asks for a look. It plays the transitions, too (D739): `transitions` is the clip's
 // kept cuts and ranking, and the page picks from them with the tiles on screen, as the worker does.
 // It is null for a clip finished before transitions, and the preview never asks a model. It draws the
-// end card, too (D740): `end` is the reel's words, the brand's name and its logo.
+// end card, too (D742): `end` is the reel's words, the brand's name and its logo.
 
 export type FinishPreviewData = { versionId: string; clipUrl: string; words: HeardWord[]; ranked: number[]; look: ClipLook | null; transitions: ClipTransitions | null;
   /** `words`: null until they are written. `logo`: its address on this app's own origin, so the page can read its pixels; null when the brand has none. */

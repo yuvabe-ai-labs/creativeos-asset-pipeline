@@ -257,7 +257,7 @@ describe("MakeItRow: the original concept", () => {
     const styled = (captionStyle: Reel["finishSettings"]["captionStyle"], finish: ReelClip["finish"] = fin(), clip: Partial<ReelClip> = {}) =>
       reel({ finishSettings: { captionStyle, transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false }, clips: [made({ finish, ...clip })] });
     const buttons = (markup: string) => markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? [];
-    // Of the Caption style group only: the End card tiles have a None of their own (D740).
+    // Of the Caption style group only: the End card tiles have a None of their own (D742).
     const captions = (markup: string) => (markup.includes('aria-label="Transition"') ? markup.slice(0, markup.indexOf('aria-label="Transition"')) : markup);
     const tiles = (markup: string) => buttons(captions(markup)).filter((b) => /aria-pressed=/.test(b) && /None|Highlight|Karaoke|Slam|Editorial/.test(text(b)) && !/aria-label=/.test(b));
     const tileNames = (markup: string) => tiles(markup).map((b) => ["None", "Highlight", "Karaoke", "Slam", "Editorial"].find((n) => text(b).trim().endsWith(n)));
@@ -311,7 +311,7 @@ describe("MakeItRow: the original concept", () => {
       h.savePending = true;
       expect(finishAgain(render(styled("slam")))).toContain('disabled=""');
     });
-    it("Finish again waits for the end card's words to be saved (D740)", () => {
+    it("Finish again waits for the end card's words to be saved (D742)", () => {
       h.wordsPending = true;
       const markup = render(styled("slam"));
       h.wordsPending = false;

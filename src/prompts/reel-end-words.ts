@@ -2,7 +2,7 @@ import * as z from "zod";
 import type { ShotText } from "@/lib/reels/schema";
 import { REEL_WRITE_MODEL } from "./reel-ideas";
 
-// What the model is asked for a reel's end card (D740): one short line and the button's words. Only
+// What the model is asked for a reel's end card (D742): one short line and the button's words. Only
 // those two. Code checks the answer (public/reel-finish/end.mjs, cleanEndWords) and looks up where
 // to buy itself (src/lib/reels/finish/where.ts).
 // Pure (no "server-only"). Asked in src/lib/reels/finish/end-words.ts.

@@ -2596,7 +2596,7 @@ select relrowsecurity from pg_class where relname in ('template_categories', 'te
 
 ---
 
-## Migration 0135 — the words of a reel's end card (D740, 2027-01-02)
+## Migration 0135 — the words of a reel's end card (D742, 2027-01-02)
 
 `supabase/migrations/0135_reel_end_card.sql`. Paste into the Supabase SQL editor → Run, after 0134. `template_reels` gains one column, `end_card`. No status changes, no index, no row is rewritten: every earlier reel reads as having no words yet, and every earlier finish keeps its file until it is finished again. Re-running it changes nothing.
 

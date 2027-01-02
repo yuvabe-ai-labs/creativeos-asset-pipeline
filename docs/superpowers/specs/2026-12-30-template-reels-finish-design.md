@@ -173,6 +173,8 @@ can still be watched.
 
 ### End card
 
+*Built on 2027-01-02 (D742), on branch `feat/reel-finish-end-card`; not on staging yet.*
+
 - It shows the brand's logo, one line, a button's words and where to buy.
 - "On the last shot" sits over the clip's last shot and adds no length. The other two come after
   the clip.
@@ -703,3 +705,19 @@ was asked, so the first real ranking of the cuts of a clip happens on staging; t
 without a graphics card, so how Zoom and Whip look there and how long they take is not known; only
 one script was tried; and the tiles and the preview were not opened inside the app in a browser (a
 stand-in page showed that a tile change redraws at once, and tests pin the rest).
+
+**Proven since (2 January 2027), the end card (part 6, D742):** built on branch
+`feat/reel-finish-end-card`, not on staging yet. The test reel was rendered on a laptop with each of
+the three looks (files in `C:\tmp\reel-finish-end`, no model asked). The pill sits over the last
+seconds and adds no length; Card and Full page add 2.6 seconds, over the clip's last frame. A brand's
+name stands where the logo would after a skip. The dark plate appears under a white logo and under no
+other that was tried. The longest words (40, 24 and 32 characters) fit with nothing cut. No caption
+was drawn on the pill, and with a face under it the captions moved clear. A logo file that is broken
+ends in the brand's name. The preview was tried in a headless browser on a stand-in server.
+
+Owed on staging, and not checked: migration 0135; the first words from the real model; a reel of a
+brand with a logo in each look; a brand with no logo through Add logo and through Skip; a corrected
+word; a logo added on the brand's page while two reels wait; the board inside the app; how Card's
+blur looks and how long the render takes on the worker, which has no graphics card, also when a
+second render is needed; and a very long brand name, never rendered. In the preview, Card and Full
+page hide the clip's play controls while they are held.

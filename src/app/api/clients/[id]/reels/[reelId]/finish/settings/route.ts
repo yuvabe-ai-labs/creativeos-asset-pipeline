@@ -6,7 +6,7 @@ import { CAPTION_STYLES, END_CARDS, FINISH_SETTINGS_FAILED, TRANSITIONS } from "
 type Ctx = { params: Promise<{ id: string; reelId: string }> };
 
 // PUT /api/clients/:id/reels/:reelId/finish/settings { captionStyle, transitions, endCard?, useName? } → 200 { settings }
-// A press on a caption style, transition or end card tile, or on skipping the logo (D734, D739, D740): the reel remembers its whole settings at
+// A press on a caption style, transition or end card tile, or on skipping the logo (D734, D739, D742): the reel remembers its whole settings at
 // once, so they survive closing the page and a colleague sees them. Nothing is made and nothing is charged: the finished file keeps its
 // look until Finish again is pressed. The end card's two may be left out, and are then kept as they
 // are: a page opened before end cards sends neither.

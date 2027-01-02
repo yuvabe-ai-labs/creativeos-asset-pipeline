@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 
 describe("POST /api/clients/[id]/logo", () => {
-  it("keeps the logo, then finishes the brand's waiting reels (D740)", async () => {
+  it("keeps the logo, then finishes the brand's waiting reels (D742)", async () => {
     const order: string[] = [];
     m.updateClientLogoUrl.mockImplementation(async () => { order.push("logo"); });
     m.finishWaitingReels.mockImplementation(async () => { order.push("reels"); return 2; });

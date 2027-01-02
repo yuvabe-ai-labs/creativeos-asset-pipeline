@@ -2,7 +2,7 @@
 // this file only puts them on the page: one element per line, shown and hidden on the timeline
 // HyperFrames plays. Each style adds its own steps for the word being said. It also plays the
 // transitions over the clip's cuts (D739), under the captions; which cut gets which is decided
-// before the page is drawn (transitions.mjs), and this file only plays them. The end card (D740) is
+// before the page is drawn (transitions.mjs), and this file only plays them. The end card (D742) is
 // drawn by end-draw.mjs, on the same timeline.
 import { buildLines, chooseStressed, fitScale } from "./captions.mjs";
 import { cleanEnd, pillBoxes } from "./end.mjs";

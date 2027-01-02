@@ -600,7 +600,7 @@ describe("finishing a reel's clip", () => {
     });
   });
 
-  describe("the end card (D740)", () => {
+  describe("the end card (D742)", () => {
     /** Captions and transitions off: the end card is all there is to lay. */
     const ALONE: FinishSettings = { captionStyle: "none", transitions: NO_TILES, endCard: "over", useName: false };
     const ending = (settings: Partial<FinishSettings> = {}, over: Partial<FinishDeps> = {}) => deps({ getSettings: vi.fn(async () => ({ ...ALONE, ...settings })), ...over });

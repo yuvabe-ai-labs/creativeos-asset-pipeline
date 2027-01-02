@@ -1,4 +1,4 @@
--- The words of a reel's end card, so they are written once for a reel and can be corrected (D740).
+-- The words of a reel's end card, so they are written once for a reel and can be corrected (D742).
 -- Spec: docs/superpowers/specs/2026-12-30-template-reels-finish-design.md ("End card").
 --
 -- template_reels (0127) gains:

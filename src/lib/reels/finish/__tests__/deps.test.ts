@@ -8,7 +8,7 @@ vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: vi.fn() }));
 
 import { finishDeps } from "../deps";
 
-// The logo's download, with a fake network: what it refuses, and where it puts the file (D740).
+// The logo's download, with a fake network: what it refuses, and where it puts the file (D742).
 describe("fetching the brand's logo", () => {
   let dir: string;
   const fetchLogo = (url: string) => finishDeps({ reelId: "r1", clientId: "c1", versionId: "v1", clipUrl: "", token: "t1" }, () => {}).fetchLogo(url, dir);

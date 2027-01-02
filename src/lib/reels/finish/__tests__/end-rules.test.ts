@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { END, END_KINDS, END_LIMITS, PILL, cleanEnd, cleanEndWords, endParts, endSpan, needsPlate, pillBoxes } from "../../../../../public/reel-finish/end.mjs";
 
-// The end card's rules (D740). The numbers are written out.
+// The end card's rules (D742). The numbers are written out.
 
 describe("where the end card is", () => {
   it("has the three looks and the spec's times and lengths", () => {

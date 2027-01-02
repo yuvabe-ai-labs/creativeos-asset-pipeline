@@ -294,7 +294,7 @@ export function withEndWords(reels: Reel[], reelId: string, words: EndWords | nu
   return reels.map((r) => (r === reel ? { ...r, endWords: words } : r));
 }
 
-/** What saving a reel's end card words does to the board's reels (D740): shown at once. A save that
+/** What saving a reel's end card words does to the board's reels (D742): shown at once. A save that
  *  fails puts back this reel's words only, and not over words saved after them. Saves for one reel
  *  share a scope, so they are kept in the order typed. */
 export function saveEndWordsOptions(queryClient: QueryClient, clientId: string, batchId: string, reelId: string) {
@@ -317,13 +317,13 @@ export function saveEndWordsOptions(queryClient: QueryClient, clientId: string, 
   };
 }
 
-/** The end card's words as a person corrected them (D740): kept on the reel. Nothing is made; only Finish again makes the file. */
+/** The end card's words as a person corrected them (D742): kept on the reel. Nothing is made; only Finish again makes the file. */
 export function useSaveEndWords(clientId: string, batchId: string, reelId: string) {
   const queryClient = useQueryClient();
   return useMutation(saveEndWordsOptions(queryClient, clientId, batchId, reelId));
 }
 
-/** Reads the board's reels again, and both lists: a logo saved for the brand finishes its waiting reels on the server (D740). */
+/** Reads the board's reels again, and both lists: a logo saved for the brand finishes its waiting reels on the server (D742). */
 export function useRefreshBatch(clientId: string, batchId: string) {
   const queryClient = useQueryClient();
   return useCallback(() => {
