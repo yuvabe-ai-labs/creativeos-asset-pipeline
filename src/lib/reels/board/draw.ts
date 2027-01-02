@@ -5,11 +5,11 @@ import { setSketch } from "@/lib/db/reels";
 import { runBilledImageGeneration } from "@/lib/image-gen/billed-run";
 import { plainImageFailure } from "@/lib/image-gen/failure-copy";
 import { PANEL_MODEL_ID } from "@/lib/scripts/visualise/constants";
-import { HOUSE_STYLE_REF } from "@/lib/scripts/visualise/house-style";
 import { uploadReelSketch } from "@/lib/storage";
 import { extForContentType } from "@/lib/storage/paths";
 import { REEL_SKETCH_ASPECT } from "../constants";
 import type { Reel, ReelShot } from "../schema";
+import { LINE_STYLE_REF } from "./line-style";
 import { buildSketchPrompt } from "./sketch-prompt";
 
 // One rough sketch (D700), owned by its reel and billed like any image: the billed run reserves,
@@ -29,15 +29,15 @@ export async function drawSketch(
   const person = reel.onScreen === "person" && args.cap > 0 ? reel.person?.url ?? null : null;
   const pictures = args.pictures.slice(0, Math.max(0, args.cap - (person ? 1 : 0)));
   const prompt = buildSketchPrompt({ reel, shot, pictureCount: pictures.length, hasPerson: person !== null });
-  // In the prompt's order: the product, then the person, the house style image last.
+  // In the prompt's order: the product, then the person, the line style image last.
   const sent = [...pictures, ...(person ? [person] : [])];
   await setSketch(shot.id, { status: "drawing" });
   try {
     const { generation } = await run({
       owner: { reelId: reel.id }, orgId, clientId: reel.clientId, userId, userEmail: null,
       modelId: PANEL_MODEL_ID, aspect: REEL_SKETCH_ASPECT, prompt,
-      referenceUrls: [...sent, HOUSE_STYLE_REF.dataUrl],
-      inputsSnapshot: { slot: "reel-sketch", shotId: shot.id, prompt, referenceUrls: [...sent, HOUSE_STYLE_REF.id] },
+      referenceUrls: [...sent, LINE_STYLE_REF.dataUrl],
+      inputsSnapshot: { slot: "reel-sketch", shotId: shot.id, prompt, referenceUrls: [...sent, LINE_STYLE_REF.id] },
       store: (body, mimeType) =>
         uploadReelSketch({ clientId: reel.clientId, reelId: reel.id, shotId: shot.id, ext: extForContentType(mimeType), body, contentType: mimeType }),
     });
