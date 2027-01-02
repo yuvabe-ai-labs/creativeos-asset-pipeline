@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { reelsService, type DrawBody, type ShotTextChange, type StartReelsBody } from "@/services/reels.service";
 import { paramDefaults, type VideoModels } from "@/lib/ai-models/model-lists";
@@ -11,8 +12,8 @@ import { asResolutionString, isVideoAudioEnabled } from "@/lib/video-gen/cost";
 import { sketchCredits } from "@/lib/reels/cost";
 import { isIdeasLive } from "@/lib/reels/ideas/view";
 import type { IdeasJobInput } from "@/lib/reels/ideas/types";
-import { isReelFinishing, isReelLive, sameFinishSettings } from "@/lib/reels/rules";
-import type { ClipShape, ClipStatus, FinishSettings, FinishStatus, MakeClipBody, Reel, ReelClip, ReelRow } from "@/lib/reels/schema";
+import { isReelFinishing, isReelLive, sameEndWords, sameFinishSettings } from "@/lib/reels/rules";
+import type { ClipShape, ClipStatus, EndWords, FinishSettings, FinishStatus, MakeClipBody, Reel, ReelClip, ReelRow } from "@/lib/reels/schema";
 import { PANEL_MODEL_ID } from "@/lib/scripts/visualise/constants";
 import type { FinishAction } from "@/lib/reels/constants";
 import { useCreditSettings, useImageModels, useModelPrice, useVideoModels } from "./ai-models";
@@ -284,6 +285,52 @@ export function saveFinishSettingsOptions(queryClient: QueryClient, clientId: st
 export function useSaveFinishSettings(clientId: string, batchId: string, reelId: string) {
   const queryClient = useQueryClient();
   return useMutation(saveFinishSettingsOptions(queryClient, clientId, batchId, reelId));
+}
+
+/** One reel's end card words changed. The same array back when nothing changes (rule 4). */
+export function withEndWords(reels: Reel[], reelId: string, words: EndWords | null): Reel[] {
+  const reel = reels.find((r) => r.id === reelId);
+  if (!reel || sameEndWords(reel.endWords, words)) return reels;
+  return reels.map((r) => (r === reel ? { ...r, endWords: words } : r));
+}
+
+/** What saving a reel's end card words does to the board's reels (D740): shown at once. A save that
+ *  fails puts back this reel's words only, and not over words saved after them. Saves for one reel
+ *  share a scope, so they are kept in the order typed. */
+export function saveEndWordsOptions(queryClient: QueryClient, clientId: string, batchId: string, reelId: string) {
+  const key = reelKeys.batch(clientId, batchId);
+  const wordsOf = (reelId: string) => queryClient.getQueryData<Reel[]>(key)?.find((r) => r.id === reelId)?.endWords ?? null;
+  const put = (reelId: string, words: EndWords | null) => queryClient.setQueryData<Reel[]>(key, (reels: Reel[] | undefined) => reels && withEndWords(reels, reelId, words));
+  return {
+    scope: { id: `reels:${clientId}:end-words:${reelId}` },
+    mutationFn: ({ reelId, words }: { reelId: string; words: EndWords }) => reelsService.saveEndWords(clientId, reelId, words),
+    onMutate: async ({ reelId, words }: { reelId: string; words: EndWords }) => {
+      // An older read in flight would put the old words back (rule 10).
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = wordsOf(reelId);
+      put(reelId, words);
+      return { before };
+    },
+    onError: (_e: unknown, { reelId, words }: { reelId: string; words: EndWords }, context: { before: EndWords | null } | undefined) => {
+      if (context && sameEndWords(wordsOf(reelId), words)) put(reelId, context.before);
+    },
+  };
+}
+
+/** The end card's words as a person corrected them (D740): kept on the reel. Nothing is made; only Finish again makes the file. */
+export function useSaveEndWords(clientId: string, batchId: string, reelId: string) {
+  const queryClient = useQueryClient();
+  return useMutation(saveEndWordsOptions(queryClient, clientId, batchId, reelId));
+}
+
+/** Reads the board's reels again, and both lists: a logo saved for the brand finishes its waiting reels on the server (D740). */
+export function useRefreshBatch(clientId: string, batchId: string) {
+  const queryClient = useQueryClient();
+  return useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: reelKeys.list(clientId) });
+    void queryClient.invalidateQueries({ queryKey: reelKeys.all() });
+    return queryClient.invalidateQueries({ queryKey: reelKeys.batch(clientId, batchId) });
+  }, [queryClient, clientId, batchId]);
 }
 
 /** A press under a reel's newest clip: Try again, or Finish again after its settings changed (D734).

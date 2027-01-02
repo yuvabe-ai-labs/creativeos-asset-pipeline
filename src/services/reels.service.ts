@@ -1,6 +1,6 @@
-import { FINISH_FAILED, FINISH_PREVIEW_FAILED, FINISH_SETTINGS_FAILED, type FinishAction } from "@/lib/reels/constants";
+import { END_WORDS_FAILED, FINISH_FAILED, FINISH_PREVIEW_FAILED, FINISH_SETTINGS_FAILED, type FinishAction } from "@/lib/reels/constants";
 import type { FinishPreviewData } from "@/lib/reels/finish/preview";
-import type { FinishSettings, IdeaPick, MakeClipBody, Reel, ReelPerson, ReelRow, ShotTextKey } from "@/lib/reels/schema";
+import type { EndWords, FinishSettings, IdeaPick, MakeClipBody, Reel, ReelPerson, ReelRow, ShotTextKey } from "@/lib/reels/schema";
 import type { IdeasJobInput, IdeasStatus } from "@/lib/reels/ideas/types";
 import { readJson } from "./read-json";
 
@@ -86,9 +86,14 @@ export const reelsService = {
     return readJson(await fetch(`${base(clientId)}/${reelId}/finish/preview`), FINISH_PREVIEW_FAILED);
   },
 
-  /** Keeps how a reel is finished: its caption style and its transition tiles, both. Nothing is made: the file waits for Finish again. */
+  /** Keeps how a reel is finished: its caption style, its transition tiles and its end card, all of them. Nothing is made: the file waits for Finish again. */
   async saveFinishSettings(clientId: string, reelId: string, settings: FinishSettings): Promise<{ settings: FinishSettings }> {
     return readJson(await fetch(`${base(clientId)}/${reelId}/finish/settings`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(settings) }), FINISH_SETTINGS_FAILED);
+  },
+
+  /** Keeps the end card's words, all three at once. Nothing is made: the file waits for Finish again. */
+  async saveEndWords(clientId: string, reelId: string, words: EndWords): Promise<{ words: EndWords }> {
+    return readJson(await fetch(`${base(clientId)}/${reelId}/finish/end-card`, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(words) }), END_WORDS_FAILED);
   },
 
   /** A press under a reel's newest clip: Try again after a finish that failed, or Finish again after its settings changed. */

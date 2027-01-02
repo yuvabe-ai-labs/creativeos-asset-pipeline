@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { ImageIcon } from "lucide-react";
 import { createClientAction } from "@/lib/actions/clients";
 import { uploadViaSignedUrl } from "@/lib/uploads/client";
-import { LOGO_EXTENSIONS, LOGO_TYPES_LABEL } from "@/lib/clients/constants";
+import { LOGO_ACCEPT, LOGO_TYPES_LABEL } from "@/lib/clients/constants";
+import { logoProblem } from "@/lib/clients/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,8 +23,6 @@ import {
 
 type LogoState = { file: File; preview: string } | null;
 
-const LOGO_ACCEPT = [...LOGO_EXTENSIONS].map((e) => `.${e}`).join(",");
-
 // `trigger` lets the empty state reuse this dialog instead of standing up a second
 // creation path — one dialog, two entry points.
 export function NewClientDialog({ trigger }: { trigger?: ReactElement } = {}) {
@@ -37,9 +36,9 @@ export function NewClientDialog({ trigger }: { trigger?: ReactElement } = {}) {
     const file = e.target.files?.[0];
     if (!file) return;
     // YUV-392 — the server takes only these; any other image used to be dropped without a word.
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-    if (!LOGO_EXTENSIONS.has(ext)) {
-      toast.error(`That file can't be a logo. Use ${LOGO_TYPES_LABEL}.`);
+    const problem = logoProblem(file.name);
+    if (problem) {
+      toast.error(problem);
       e.target.value = "";
       return;
     }

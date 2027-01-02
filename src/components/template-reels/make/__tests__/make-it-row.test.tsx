@@ -8,15 +8,16 @@ import type { Reel, ReelClip } from "@/lib/reels/schema";
 
 vi.mock("@/hooks/queries/ai-models", () => ({ useAiCatalog: () => ({ isPending: false, data: undefined }) }));
 const h = vi.hoisted(() => ({ finishError: null as string | null, saveError: null as string | null, savePending: false, previewError: null as string | null, preview: null as unknown, previewArgs: [] as unknown[][],
-  saveMutate: vi.fn(), settingsProps: null as null | Record<string, unknown> }));
+  saveMutate: vi.fn(), wordsPending: false, settingsProps: null as null | Record<string, unknown> }));
 vi.mock("@/hooks/queries/reels", () => {
   const mutation = () => ({ mutate: vi.fn(), isPending: false });
   const limits = { min: 4, max: 20 };
   const shapes = ["9:16", "16:9"];
   const resolutions = ["480p", "720p", "1080p"];
   return {
-    useMakeClip: mutation, useCreateReelAvatar: mutation, useFinishAction: () => ({ mutate: vi.fn(), isPending: false, error: h.finishError ? new Error(h.finishError) : null }),
-    useSaveFinishSettings: () => ({ mutate: h.saveMutate, isPending: h.savePending, error: h.saveError ? new Error(h.saveError) : null }),
+    useMakeClip: mutation, useCreateReelAvatar: mutation, useFinishAction: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, error: h.finishError ? new Error(h.finishError) : null }),
+    useSaveFinishSettings: () => ({ mutate: h.saveMutate, mutateAsync: vi.fn(), isPending: h.savePending, error: h.saveError ? new Error(h.saveError) : null }),
+    useSaveEndWords: () => ({ mutateAsync: vi.fn(), isPending: h.wordsPending, error: null, isError: false }), useRefreshBatch: () => vi.fn(),
     useFinishPreview: (...args: unknown[]) => { h.previewArgs.push(args); return { data: args[4] ? h.preview : undefined, error: h.previewError ? new Error(h.previewError) : null }; }, useClipCredits: () => 90, useAvatarCredits: () => 6,
     useClipModels: () => [
       { id: "seedance:seedance-2-5", label: "Seedance 2.5", limits, shapes, resolutions },
@@ -30,6 +31,7 @@ vi.mock("../finish-settings", async (original) => {
   const actual = await original<typeof import("../finish-settings")>();
   return { FinishSettings: (props: Parameters<typeof actual.FinishSettings>[0]) => { h.settingsProps = props; return actual.FinishSettings(props); } };
 });
+vi.mock("@/hooks/queries/clients", () => ({ useUploadClientLogo: () => ({ mutateAsync: vi.fn() }) }));
 vi.mock("@/hooks/queries/products", () => ({ useUploadProductPicture: () => ({ mutate: vi.fn(), isPending: false }) }));
 
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -255,7 +257,9 @@ describe("MakeItRow: the original concept", () => {
     const styled = (captionStyle: Reel["finishSettings"]["captionStyle"], finish: ReelClip["finish"] = fin(), clip: Partial<ReelClip> = {}) =>
       reel({ finishSettings: { captionStyle, transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false }, clips: [made({ finish, ...clip })] });
     const buttons = (markup: string) => markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? [];
-    const tiles = (markup: string) => buttons(markup).filter((b) => /aria-pressed=/.test(b) && /None|Highlight|Karaoke|Slam|Editorial/.test(text(b)) && !/aria-label=/.test(b));
+    // Of the Caption style group only: the End card tiles have a None of their own (D740).
+    const captions = (markup: string) => (markup.includes('aria-label="Transition"') ? markup.slice(0, markup.indexOf('aria-label="Transition"')) : markup);
+    const tiles = (markup: string) => buttons(captions(markup)).filter((b) => /aria-pressed=/.test(b) && /None|Highlight|Karaoke|Slam|Editorial/.test(text(b)) && !/aria-label=/.test(b));
     const tileNames = (markup: string) => tiles(markup).map((b) => ["None", "Highlight", "Karaoke", "Slam", "Editorial"].find((n) => text(b).trim().endsWith(n)));
     const finishAgain = (markup: string) => buttons(markup).find((b) => text(b).includes("Finish again")) ?? "";
     const CHANGED = "You changed the settings. The finished reel still has the last look.";
@@ -293,6 +297,12 @@ describe("MakeItRow: the original concept", () => {
     it("Finish again waits for the style pressed to be saved", () => {
       h.savePending = true;
       expect(finishAgain(render(styled("slam")))).toContain('disabled=""');
+    });
+    it("Finish again waits for the end card's words to be saved (D740)", () => {
+      h.wordsPending = true;
+      const markup = render(styled("slam"));
+      h.wordsPending = false;
+      expect(finishAgain(markup)).toContain('disabled=""');
     });
     it("a Finish again that could not be made says so above the button", () => {
       const AGAIN = "This reel could not be finished again. It still has the last look.";

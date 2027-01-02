@@ -23,7 +23,7 @@ export function ChoiceTiles<T extends string>({ items, isOn, onPress, disabled =
         return (
           <Button
             key={id} variant="outline" aria-pressed={on} disabled={disabled} onClick={() => onPress(id)}
-            className={cn("h-auto flex-col items-stretch gap-1.5 rounded-xl border-2 p-2.5 text-left whitespace-normal", on && "border-primary")}
+            className={cn("h-auto flex-col items-stretch justify-start gap-1.5 rounded-xl border-2 p-2.5 text-left whitespace-normal", on && "border-primary")}
           >
             <span aria-hidden className="relative flex h-[76px] w-full items-center justify-center overflow-hidden rounded-lg bg-foreground/90 p-2">{sample}</span>
             <span className="font-semibold">{label}</span>

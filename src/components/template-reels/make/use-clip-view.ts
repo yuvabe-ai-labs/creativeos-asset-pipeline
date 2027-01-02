@@ -1,6 +1,8 @@
-import { latestClip, sameFinishSettings } from "@/lib/reels/rules";
+import { finishIsCurrent, latestClip } from "@/lib/reels/rules";
 import { DEFAULT_CAPTION_STYLE, DEFAULT_END_CARD, DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
-import type { CaptionStyle, ClipFinish, Reel, ReelClip, TransitionKind } from "@/lib/reels/schema";
+import type { FinishPreviewData } from "@/lib/reels/finish/preview";
+import type { CaptionStyle, ClipFinish, EndCardKind, EndWords, FinishSettings, Reel, ReelClip, TransitionKind } from "@/lib/reels/schema";
+import type { EndCard } from "../../../../public/reel-finish/end.mjs";
 
 // What a reel's card on the clips page shows (board 4a). Pure: the card holds no rules.
 
@@ -19,7 +21,7 @@ export type ClipView = {
   isNewest: boolean;
   /** What the video plays: the finished reel once there is one, unless the clip as made is asked for. */
   playUrl: (asMade: boolean) => string | null;
-  /** How the reel is finished (its caption style and transition tiles), against how its finished reel was made (D734, D739). */
+  /** How the reel is finished (its caption style, transition tiles and end card), against how its finished reel was made (D734, D739, D740). */
   captions: CaptionView;
 };
 
@@ -32,9 +34,15 @@ export type CaptionView = {
   chosen: CaptionStyle;
   /** The transition tiles on for the reel; the four defaults for a reel from before transitions (D739). */
   transitions: TransitionKind[];
+  /** How the reel ends, and whether a person chose the brand's name in place of a logo (D740). */
+  endCard: EndCardKind;
+  useName: boolean;
+  /** "waiting": the reel's end card waits for a logo. "name": it shows the brand's name after a skip. */
+  logo: "has" | "waiting" | "name";
   /** The style the finished reel has; null while there is no finished reel to compare with. */
   made: CaptionStyle | null;
-  /** Other tiles were chosen since the reel was finished, or another style that would change the reel. */
+  /** A finish made now would give another reel: other tiles, another end card or other words for it since the
+   *  reel was finished, or another style that would change the reel (finishIsCurrent, as the server judges it). */
   changed: boolean;
 };
 
@@ -42,8 +50,16 @@ export type CaptionView = {
 const hasListened = (finish: ClipFinish) =>
   finish.status === "done" || finish.madeWith !== null || finish.steps.some((s) => s.key === "listen" && s.result !== null);
 
+/** What the reel's end card waits for. A reel finished before end cards waits for nothing, whatever its
+ *  brand, and neither does one whose brand has got a logo since: that one is offered Finish again. */
+function logoOf(finish: ClipFinish | null, endCard: EndCardKind, useName: boolean, hasLogo: boolean): CaptionView["logo"] {
+  if (!finish?.end || endCard === "none") return "has";
+  if (useName) return "name";
+  return finish.end.state === "waiting" && !hasLogo ? "waiting" : "has";
+}
+
 /** `viewedId` is the version stepped to, or null to follow the newest. */
-export function clipView(reel: Pick<Reel, "clips"> & Partial<Pick<Reel, "finishSettings">>, viewedId: string | null): ClipView {
+export function clipView(reel: Pick<Reel, "clips"> & Partial<Pick<Reel, "finishSettings" | "endWords" | "brand">>, viewedId: string | null): ClipView {
   const ready = reel.clips.filter((c) => c.status === "ready");
   const newest = latestClip(reel.clips);
   const shown = (viewedId ? ready.find((c) => c.id === viewedId) : undefined) ?? ready[ready.length - 1] ?? null;
@@ -56,24 +72,39 @@ export function clipView(reel: Pick<Reel, "clips"> & Partial<Pick<Reel, "finishS
   const transitions = reel.finishSettings?.transitions ?? DEFAULT_TRANSITIONS;
   // A reel finished before caption styles was made in the one look there was.
   const made = finish?.status === "done" ? finish.madeWith?.captionStyle ?? DEFAULT_CAPTION_STYLE : null;
-  const madeTiles = finish?.madeWith?.transitions ?? DEFAULT_TRANSITIONS;
-  // The same tiles in any order are the same (the set rule of sameFinishSettings). The end card is the
-  // reel's on both sides here: only the tiles are compared.
-  const end = { endCard: reel.finishSettings?.endCard ?? DEFAULT_END_CARD, useName: reel.finishSettings?.useName ?? false };
-  const otherTiles = made !== null && !sameFinishSettings({ captionStyle: made, transitions, ...end }, { captionStyle: made, transitions: madeTiles, ...end });
+  const endCard = reel.finishSettings?.endCard ?? DEFAULT_END_CARD;
+  const useName = reel.finishSettings?.useName ?? false;
+  const hasLogo = reel.brand?.hasLogo ?? true;
+  const now: FinishSettings = { captionStyle: chosen, transitions, endCard, useName };
+  const madeWith: FinishSettings = {
+    // A clip with no voice, or with every word left out, has no captions in any style: another style
+    // changes nothing in it. Its tiles and its end card still can.
+    captionStyle: finish?.url == null && made !== "none" ? chosen : made ?? chosen,
+    transitions: finish?.madeWith?.transitions ?? DEFAULT_TRANSITIONS,
+    endCard: finish?.madeWith?.endCard ?? DEFAULT_END_CARD, useName: finish?.madeWith?.useName ?? false,
+  };
   return {
     ready, shown, newest, finish, isNewest,
     captions: {
       offered: isNewest && shown?.shape !== "16:9" && finish !== null && hasListened(finish),
       busy: finish?.status === "working",
-      chosen, transitions, made,
-      // A clip with no voice, or with every word left out, has no captions in any style; its tiles can still change.
-      changed: otherTiles || (made !== null && chosen !== made && (finish?.url != null || made === "none")),
+      chosen, transitions, endCard, useName, logo: logoOf(finish, endCard, useName, hasLogo), made,
+      changed: made !== null && !finishIsCurrent({ settings: madeWith, end: finish?.end ?? null }, { settings: now, words: reel.endWords ?? null, hasLogo }),
     },
     playUrl: (asMade) => (asMade ? null : finished) ?? shown?.videoUrl ?? null,
     state: newest?.status ?? "ready",
     canStep: { earlier: at > 0, later: at !== -1 && at < ready.length - 1 },
   };
+}
+
+/** The end card the preview page is asked to draw (public/reel-finish/preview.mjs). */
+export type EndPreview = Omit<EndCard, "last">;
+
+/** The reel's end card for its preview (D740), with the words as typed; `data` is what the server
+ *  says of the brand. Null with None, while it waits for the logo, and with neither a line nor a button. */
+export function endPreview({ endCard, useName, logo }: Pick<CaptionView, "endCard" | "useName" | "logo">, words: EndWords, hasLogo: boolean, data: FinishPreviewData["end"]): EndPreview | null {
+  if (endCard === "none" || logo === "waiting" || (!words.line.trim() && !words.button.trim())) return null;
+  return { kind: endCard, words, mark: useName || !hasLogo ? "name" : "logo", brandName: data.brandName, logo: data.logo };
 }
 
 /** One thing the three dots on a clip open. `href` is a link out; the rest are presses. */

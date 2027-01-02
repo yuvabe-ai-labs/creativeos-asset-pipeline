@@ -56,6 +56,10 @@ export function sameFinishSettings(a: FinishSettings, b: FinishSettings): boolea
     && a.endCard === b.endCard && a.useName === b.useName;
 }
 
+/** The same end card words, both none counting as the same (D740). */
+export const sameEndWords = (a: EndWords | null, b: EndWords | null): boolean =>
+  a === b || (a !== null && b !== null && a.line === b.line && a.button === b.button && a.where === b.where);
+
 type EndNow = { settings: FinishSettings; words: EndWords | null; hasLogo: boolean };
 
 /** The end card a finish made now would have (D740). A skipped logo, or none to show, leaves the brand's name. */
@@ -71,7 +75,7 @@ export function expectedEnd({ settings, words, hasLogo }: EndNow): EndMade {
 const sameEnd = (expected: EndMade, made: EndMade): boolean =>
   expected.state === "made" && made.state === "made"
     ? (expected.mark === made.mark || (made.unusable === true && made.mark === "name" && expected.mark === "logo"))
-      && expected.words.line === made.words.line && expected.words.button === made.words.button && expected.words.where === made.words.where
+      && sameEndWords(expected.words, made.words)
     : expected.state === made.state;
 
 /** Whether a finished file is what a finish made now would give, so Finish again is not offered. One made

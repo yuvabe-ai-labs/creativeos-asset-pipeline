@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
 import { reel } from "@/lib/reels/__tests__/fixtures";
-import type { Reel, ReelClip } from "@/lib/reels/schema";
-import { clipChoices, clipView } from "../use-clip-view";
+import type { EndMade, EndWords, Reel, ReelClip } from "@/lib/reels/schema";
+import { clipChoices, clipView, endPreview } from "../use-clip-view";
 import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 
 const clip = (over: Partial<ReelClip>): ReelClip => ({
@@ -84,7 +84,7 @@ describe("the caption style of a reel's newest clip (D734)", () => {
     clipView(reel({ clips: [v1, { ...v2, finish, ...over }], finishSettings }), viewed).captions;
 
   it("is offered under the newest upright clip once it is finished: the reel's style, the finished one, and that they differ", () => {
-    expect(of(fin())).toEqual({ offered: true, busy: false, chosen: "slam", transitions: DEFAULT_TRANSITIONS, made: "highlight", changed: true });
+    expect(of(fin())).toEqual({ offered: true, busy: false, chosen: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false, logo: "has", made: "highlight", changed: true });
   });
   it("is the same as the finished one until a tile is pressed", () => {
     expect(of(fin({ madeWith: slam }))).toMatchObject({ offered: true, chosen: "slam", made: "slam", changed: false });
@@ -142,6 +142,71 @@ describe("the transition tiles of a reel's newest clip (D739)", () => {
     expect(of(fin({ madeWith: none }), none)).toMatchObject({ transitions: DEFAULT_TRANSITIONS, changed: false });
     expect(of(fin({ madeWith: null }), none)).toMatchObject({ transitions: DEFAULT_TRANSITIONS, changed: false });
     expect(of(fin({ madeWith: null }), highlight(DEFAULT_TRANSITIONS)).changed).toBe(false);
+  });
+});
+
+describe("the end card of a reel's newest clip (D740)", () => {
+  type Finish = NonNullable<ReelClip["finish"]>;
+  const words: EndWords = { line: "Kojic does the work.", button: "Shop now", where: "dermdoc.in" };
+  const settings = (over: Partial<Reel["finishSettings"]> = {}): Reel["finishSettings"] => ({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false, ...over });
+  const fin = (end: EndMade | null, madeWith = settings(), over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v2-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith, end, ...over });
+  const made = (mark: "logo" | "name" = "logo"): EndMade => ({ state: "made", words, mark });
+  const of = (finish: Finish, over: Partial<Reel> = {}) => clipView(reel({ clips: [{ ...v2, finish }], endWords: words, finishSettings: settings(), ...over }), null).captions;
+  const noLogo = { name: "DermDoc", hasLogo: false };
+
+  it("a reel finished before end cards is not changed and waits for nothing, whatever its brand, until a tile is pressed", () => {
+    expect(of(fin(null), { endWords: null })).toMatchObject({ endCard: "over", logo: "has", changed: false });
+    expect(of(fin(null), { endWords: null, brand: noLogo })).toMatchObject({ logo: "has", changed: false });
+    // Nothing named at all, as such a reel was kept.
+    const bare = { captionStyle: "highlight" } as Reel["finishSettings"];
+    expect(of(fin(null, bare), { finishSettings: bare, brand: noLogo })).toMatchObject({ endCard: "over", useName: false, logo: "has", changed: false });
+    expect(of(fin(null), { finishSettings: settings({ endCard: "card" }) }).changed).toBe(true);
+  });
+  it("a finish that waits for the logo: waiting, and nothing to finish again", () => {
+    expect(of(fin({ state: "waiting" }), { brand: noLogo })).toMatchObject({ logo: "waiting", changed: false });
+  });
+  it("the brand has a logo by now: no card says it has none, and the reel can be finished again", () => {
+    expect(of(fin({ state: "waiting" }))).toMatchObject({ logo: "has", changed: true });
+  });
+  it("after a skip it shows the brand's name", () => {
+    const skipped = settings({ useName: true });
+    expect(of(fin({ state: "waiting" }), { brand: noLogo, finishSettings: skipped })).toMatchObject({ logo: "name", useName: true, changed: true });
+    expect(of(fin(made("name"), skipped), { brand: noLogo, finishSettings: skipped })).toMatchObject({ logo: "name", changed: false });
+  });
+  it("None chosen while it waits: nothing waits any more, and Finish again is offered", () => {
+    expect(of(fin({ state: "waiting" }), { brand: noLogo, finishSettings: settings({ endCard: "none" }) })).toMatchObject({ logo: "has", changed: true });
+  });
+  it("another look, or a word typed, changes it; the words it was made with do not", () => {
+    expect(of(fin(made())).changed).toBe(false);
+    expect(of(fin(made()), { finishSettings: settings({ endCard: "full" }) }).changed).toBe(true);
+    expect(of(fin(made()), { endWords: { ...words, button: "Buy now" } }).changed).toBe(true);
+  });
+  it("words typed where none could be written offer Finish again", () => {
+    expect(of(fin({ state: "no-words" }), { endWords: null }).changed).toBe(false);
+    expect(of(fin({ state: "no-words" })).changed).toBe(true);
+  });
+  it("a clip with no captions is not changed by a style, and is by its end card", () => {
+    const silent = fin({ state: "off" }, settings({ endCard: "none" }), { url: null, noVoice: true });
+    expect(of(silent, { finishSettings: settings({ endCard: "none", captionStyle: "slam" }) }).changed).toBe(false);
+    expect(of(silent, { finishSettings: settings({ endCard: "card" }) }).changed).toBe(true);
+  });
+
+  describe("what the preview draws of it", () => {
+    const data = { words: null, brandName: "DermDoc", logo: "/api/clients/c1/logo/file?v=1" };
+    const view = { endCard: "card" as const, useName: false, logo: "has" as const };
+    it("the look, the words as typed, and the brand's logo", () => {
+      expect(endPreview(view, words, true, data)).toEqual({ kind: "card", words, mark: "logo", brandName: "DermDoc", logo: data.logo });
+    });
+    it("the brand's name after a skip, and for a brand with no logo", () => {
+      expect(endPreview({ ...view, useName: true, logo: "name" }, words, true, data)?.mark).toBe("name");
+      expect(endPreview(view, words, false, { ...data, logo: null })?.mark).toBe("name");
+    });
+    it("nothing with None, while it waits for the logo, or with no line and no button", () => {
+      expect(endPreview({ ...view, endCard: "none" }, words, true, data)).toBeNull();
+      expect(endPreview({ ...view, logo: "waiting" }, words, false, data)).toBeNull();
+      expect(endPreview(view, { line: " ", button: "", where: "dermdoc.in" }, true, data)).toBeNull();
+      expect(endPreview(view, { line: "", button: "Shop now", where: "" }, true, data)).not.toBeNull();
+    });
   });
 });
 

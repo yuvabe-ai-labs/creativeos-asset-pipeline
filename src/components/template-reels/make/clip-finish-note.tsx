@@ -33,7 +33,7 @@ export function ClipFinishNote({ view, mayGenerate, retrying, retryError, onRetr
   onRetry: () => void;
   /** Finish again, where the reel's settings can be changed (the board). */
   onAgain?: () => void;
-  /** The style pressed is still being saved: Finish again waits for it. */
+  /** A tile pressed, or an end card word typed, is still being saved: Finish again waits for it. */
   againHeld?: boolean;
   /** While other settings are tried: which cut gets which transition with them, said in place of the
    *  kept line (null: nothing to say). Left out, the kept line is said. */

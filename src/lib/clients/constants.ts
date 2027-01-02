@@ -11,5 +11,8 @@ export const LOGO_EXTENSIONS = new Set([
   "webp",
 ]);
 
+/** The logo types as a file picker takes them. */
+export const LOGO_ACCEPT = [...LOGO_EXTENSIONS].map((e) => `.${e}`).join(",");
+
 /** The logo types in plain words, for the picker's hint and its "not a logo" message (YUV-392). */
 export const LOGO_TYPES_LABEL = "PNG, JPG, SVG or WebP";
