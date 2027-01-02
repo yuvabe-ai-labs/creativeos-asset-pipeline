@@ -157,7 +157,7 @@ describe("rewriteBrief", () => {
     expect(b).not.toContain("Self-update");
   });
 
-  const KEEP_BOTH = "The prompt names a storyboard: keep its statement of the real, photographed look at the start, and keep its list of looks to keep out (sketch, line art, illustration, storyboard panels) at the end.";
+  const KEEP_BOTH = "The prompt names a storyboard: keep its statement of the real, photographed look at the start, and keep its list of looks to keep out (sketch, line art, illustration, storyboard panels) at the end. Keep its sentence that the product is never blank in the footage and keeps its printed label.";
 
   it("with a storyboard, asks for the real look and the keep-out list to be kept", () => {
     const b = rewriteBrief(`PROMPT\n${KEEP_OUT_CLOSING}`, 9);
