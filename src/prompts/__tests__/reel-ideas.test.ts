@@ -28,7 +28,7 @@ describe("the ideas prompt", () => {
   it("accepts the shape it asks for", () => {
     const idea = { title: "t", premise: "She wants x, but y, so z.", angle: [{ key: "who", value: "v" }], place: "p", story: "", breaks: "", shots: [{ happens: "h", framing: "f", movement: "m", product: "p" }] };
     expect(rawIdeasSchema.parse({ ideas: [idea] }).ideas).toHaveLength(1);
-    expect(reelIdeasPrompt).toEqual({ id: "reel-ideas", version: "1.3.0", model: "gemini-3.8-flash" });
+    expect(reelIdeasPrompt).toEqual({ id: "reel-ideas", version: "1.4.0", model: "gemini-3.8-flash" });
   });
 
   it("asks for a small story about one person, said in one sentence (D720)", () => {
@@ -58,5 +58,21 @@ describe("the ideas prompt", () => {
   it("puts the concept before a rule: its shot order is never a broken rule (D718)", () => {
     expect(REEL_IDEAS_SYSTEM).toContain("The concept comes first: the order of its shots and each shot's job are never a broken rule");
     expect(REEL_IDEAS_SYSTEM).toContain("A rule applies only to what you write inside a shot.");
+  });
+});
+
+describe("the ideas prompt writes each shot for how this product is really used (D748)", () => {
+  it("says the example was filmed with another product, and that this product's real use wins", () => {
+    for (const part of [
+      "The concept's example was filmed with another product.",
+      "Write every shot for how this product is really used",
+      "A product that is washed off is wetted, worked in and rinsed off, never left on the skin",
+      "Never carry over a word of the example that names another kind of product",
+      "Read a shot's job for its place in the story",
+      "place: name one place that fits the moment of use in the angle and has what the product's use needs",
+    ]) expect(REEL_IDEAS_SYSTEM).toContain(part);
+  });
+  it("marks each shot's example as another product's", () => {
+    expect(user).toContain("in the example, filmed with another product:");
   });
 });

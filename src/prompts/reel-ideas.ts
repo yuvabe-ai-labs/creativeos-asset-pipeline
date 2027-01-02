@@ -8,6 +8,7 @@ import type { IdeasInput } from "@/lib/reels/ideas/types";
 // "server-only"): the background task sends it and the tests read it. The concept comes before a
 // rule (D718): what the concept fixes, its shot order above all, is never reported as a broken rule.
 // The ending pays off the opening (D722): the change is in what the person does, never an invented result.
+// Each shot is written for how this product is really used, not the example's product (D748).
 // An idea is a small story (D720): one person, a want and what is in the way, said in one sentence. Its answer is checked in
 // src/lib/reels/ideas/clean.ts before anyone sees an idea.
 
@@ -34,9 +35,10 @@ When nobody is on screen, the same story is told through the hands, the place an
 For each idea:
 - Keep every shot of the concept, in the same order, one entry per shot. Never add, drop or merge a shot.
 - How each shot begins, its camera, its light and its job are fixed. Do not rewrite them. Write only: happens (what is seen in the shot, for this product), framing, movement, and product (how the product is in frame).
+- The concept's example was filmed with another product. Write every shot for how this product is really used: what kind of product it is decides what is done with it. A product that is washed off is wetted, worked in and rinsed off, never left on the skin; a product that stays on is applied and left. Read a shot's job for its place in the story (the opening, a step of the use, the result), and fill it with this product's own step when the job's words describe the example's product. Never carry over a word of the example that names another kind of product (a cream, a serum, a spray) or a way of using it that this product does not have.
 - The angle: take exactly one answer for each detail marked [angle], and only from the answers listed for it, copied as written. Return it as key and value, one entry per angle detail.
 - No two ideas share the same angle. Never repeat an angle listed under "Already kept".
-- place: name one place that fits the moment of use in the angle.
+- place: name one place that fits the moment of use in the angle and has what the product's use needs (water and a basin for a product that is rinsed off).
 - For each story given, write one idea built around it, and return that story, copied exactly, as the idea's story. Every other idea has an empty story.
 - Say nothing about the product that its details or its "may say" lines do not say. No invented results, ingredients or claims.
 - Follow every rule listed, in what you write. The concept comes first: the order of its shots and each shot's job are never a broken rule, even when a rule asks for another order. A rule applies only to what you write inside a shot. When what you write for an idea cannot follow a rule, still write it, and set breaks to that rule's exact text. Otherwise breaks is empty.
@@ -72,7 +74,7 @@ export function buildIdeasUser(input: IdeasInput): string {
     "",
     `Its shots, in order (${concept.beats.length}):`,
     ...concept.beats.map((b, i) =>
-      `${i + 1}. ${b.label} — job: ${b.job} | begins: ${b.begins} | camera: ${b.camera} | light: ${b.light} | in the example: framing ${b.framing}; movement ${b.movement}; product ${b.product}`),
+      `${i + 1}. ${b.label} — job: ${b.job} | begins: ${b.begins} | camera: ${b.camera} | light: ${b.light} | in the example, filmed with another product: framing ${b.framing}; movement ${b.movement}; product ${b.product}`),
     "",
     `The product: ${product.name} (${product.productType})`,
     ...fixed.filter((f) => f.answer.value.trim()).map((f) => `- ${f.field.name}: ${f.answer.value}`),
@@ -88,4 +90,4 @@ export function buildIdeasUser(input: IdeasInput): string {
   ].join("\n");
 }
 
-export const reelIdeasPrompt = { id: "reel-ideas", version: "1.3.0", model: REEL_WRITE_MODEL } as const;
+export const reelIdeasPrompt = { id: "reel-ideas", version: "1.4.0", model: REEL_WRITE_MODEL } as const;
