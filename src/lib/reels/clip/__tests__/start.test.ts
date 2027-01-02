@@ -26,14 +26,22 @@ vi.mock("@/lib/storage", () => ({
   isProductPictureUrl: (url: string, clientId: string) => url.startsWith(`https://storage.googleapis.com/b/clients/${clientId}/products/`),
 }));
 
+// The real price, watched: a test reads what it was asked for.
+vi.mock("../price", async () => {
+  const actual = await vi.importActual<typeof import("../price")>("../price");
+  return { ...actual, clipPrice: vi.fn(actual.clipPrice) };
+});
+
 import { SEEDANCE_MODEL_ID, HAPPY_WAN_MODEL_ID } from "@/lib/ai-models/model-ids";
-import { seededModelCatalog, withPrice } from "@/lib/ai-models/test-catalog";
+import { seededModelCatalog, withModel, withPrice } from "@/lib/ai-models/test-catalog";
 import { currentPrice } from "@/lib/ai-models/pricing";
 import { GENERATED, makeAvatar, makeImage } from "@/lib/avatars/__tests__/fixtures";
 import { reel, shot } from "../../__tests__/fixtures";
 import { CLIP_BUSY, CLIP_FAILED } from "../../constants";
 import type { MakeClipBody } from "../../schema";
 import { SEEDANCE_NO_PHOTO } from "../models";
+import { clipPrice } from "../price";
+import { KEEP_OUT_CLOSING } from "../prompt";
 import { CLIP_REFUSALS } from "../request";
 import { ClipRefused, startClip } from "../start";
 import { creditLimitError } from "@/lib/billing/credit-limit-error";
@@ -243,7 +251,7 @@ describe("startClip", () => {
       generationId: "gen-1", modelId: HAPPY_WAN_MODEL_ID, prompt: g.inputsSnapshot.prompt, referenceUrls: g.inputsSnapshot.referenceUrls,
       params: g.paramsSnapshot, mockMode: false,
     });
-    expect(Object.keys(g.inputsSnapshot).sort()).toEqual(["clip", "prompt", "referenceUrls"]);
+    expect(Object.keys(g.inputsSnapshot).sort()).toEqual(["clip", "prompt", "referenceUrls", "sheet"]);
   });
 });
 
@@ -267,5 +275,154 @@ describe("startClip: pictures the model can't take", () => {
     expect(m.insertGeneration).not.toHaveBeenCalled();
     expect(m.reserveCredits).not.toHaveBeenCalled();
     expect(m.trigger).not.toHaveBeenCalled();
+  });
+});
+
+describe("startClip: the storyboard sheet (D745)", () => {
+  const SHEET = "https://storage.googleapis.com/b/clients/client-1/reels/r/sheets/sheet.jpg";
+  const sketchUrl = (n: number) => `https://x/sketch-${n}.png`;
+  const drawn = (n: number) => shot(n, { sketch: { status: "ready", url: sketchUrl(n), error: null } });
+  const board = [1, 2, 3, 4, 5, 6].map(drawn);
+  const sheet = vi.fn();
+  const press = (b: MakeClipBody = body(), mock?: boolean) =>
+    startClip({ orgId: "org-1", clientId: CLIENT, reelId: REEL, userId: "user-1", userEmail: null, body: b, mock }, { trigger: m.trigger as never, sheet });
+  const inputs = (call = 0) => m.insertGeneration.mock.calls[call][0].inputsSnapshot;
+
+  beforeEach(() => {
+    sheet.mockReset().mockResolvedValue(SHEET);
+    m.getReelForRun.mockResolvedValue(found({ shots: board }));
+  });
+
+  it("a ready upright board: the sheet is made once, sent first, and named in the prompt", async () => {
+    await press(body({ modelId: HAPPY_WAN_MODEL_ID }));
+    expect(sheet).toHaveBeenCalledTimes(1);
+    expect(sheet.mock.calls[0][0]).toMatchObject({
+      urls: [1, 2, 3, 4, 5, 6].map(sketchUrl), grid: { panels: 6, across: 3, down: 2 }, clientId: CLIENT, reelId: REEL,
+    });
+    expect(inputs().referenceUrls).toEqual([SHEET, P1, P2, FRONT]);
+    expect(inputs().prompt).toContain("Image 1 is the storyboard of this reel");
+    expect(inputs().prompt).toContain("Image 2 and Image 3 show the product");
+    expect(inputs().prompt).toContain("Image 4 is the person on screen");
+    expect(inputs().sheet).toEqual({ sent: true });
+    expect(inputs().clip.pictures).toEqual([P1, P2]); // the product's only
+
+    const [task, sent] = m.trigger.mock.calls[0];
+    expect(task).toBe("video-generate");
+    expect(sent.referenceUrls).toEqual([SHEET, P1, P2, FRONT]);
+    expect(sent.prompt).toBe(inputs().prompt);
+    expect(sent.withoutFirst.referenceUrls).toEqual([P1, P2, FRONT]);
+    expect(sent.withoutFirst.prompt).not.toContain("storyboard");
+    expect(sent.withoutFirst.prompt).toContain("Image 3 is the person on screen");
+  });
+
+  it("Seedance with a sheet: the rewrite task is started with the sheet first among its pictures", async () => {
+    await press();
+    const [task, sent] = m.trigger.mock.calls[0];
+    expect(task).toBe("template-reel-clip-prompt");
+    expect(sent.referenceUrls).toEqual([SHEET, P1, P2, FRONT]);
+    expect(sent.prompt).toContain("@Image 1 is the storyboard of this reel");
+    expect(sent.prompt).toContain("@Image 4 shows the person on screen");
+    expect(sent.withoutFirst.referenceUrls).toEqual([P1, P2, FRONT]);
+    expect(sent.withoutFirst.prompt).toContain("@Image 3 shows the person on screen");
+    expect(sent.withoutFirst.prompt).not.toContain(KEEP_OUT_CLOSING);
+  });
+
+  it("with nobody on screen, the sheet is not counted among the product's pictures", async () => {
+    m.getReelForRun.mockResolvedValue(found({ shots: board, onScreen: "hands" }));
+    await press(body({ avatar: null }));
+    expect(inputs().referenceUrls).toEqual([SHEET, P1, P2]);
+    expect(inputs().clip.pictures).toEqual([P1, P2]);
+    expect(inputs().prompt).toContain("@Image 2 and @Image 3 are pictures of one and the same product");
+    expect(inputs().prompt).not.toContain("@Image 4");
+  });
+
+  it("the sheet goes through the same readying as the other pictures, and withoutFirst keeps the readied ones", async () => {
+    const copy = "https://storage.googleapis.com/b/copy/p1.jpg";
+    const sendable = vi.fn(async (urls: readonly string[]) => urls.map((u) => (u === P1 ? copy : u)));
+    await startClip({ orgId: "org-1", clientId: CLIENT, reelId: REEL, userId: "user-1", userEmail: null, body: body() }, { trigger: m.trigger as never, sheet, sendable });
+    expect(sendable).toHaveBeenCalledWith([SHEET, P1, P2, FRONT], CLIENT);
+    expect(m.trigger.mock.calls[0][1].withoutFirst.referenceUrls).toEqual([copy, P2, FRONT]);
+  });
+
+  it("the sheet is made at the clip's own size", async () => {
+    await press(); // no resolution asked for: made at 1080p
+    await press(body({ resolution: "720p" }));
+    await press(body({ resolution: "480p" }));
+    expect(sheet.mock.calls.map(([a]) => a.size)).toEqual([
+      { width: 1080, height: 1920 }, { width: 720, height: 1280 }, { width: 480, height: 854 },
+    ]);
+  });
+
+  it("a sketch still being drawn: the clip is made, no sheet, miss 'missing'", async () => {
+    const drawing = shot(6, { sketch: { status: "drawing", url: null, error: null } });
+    m.getReelForRun.mockResolvedValue(found({ shots: [...board.slice(0, 5), drawing] }));
+    expect(await press()).toEqual({ clipId: "gen-1" });
+    expect(sheet).not.toHaveBeenCalled();
+    expect(inputs().sheet).toEqual({ sent: false, miss: "missing" });
+    expect(inputs().referenceUrls).toEqual([P1, P2, FRONT]);
+    expect(m.trigger.mock.calls[0][1]).not.toHaveProperty("withoutFirst");
+  });
+
+  it("a wide clip: no sheet, miss 'wide'", async () => {
+    await press(body({ shape: "16:9" }));
+    expect(sheet).not.toHaveBeenCalled();
+    expect(inputs().sheet).toEqual({ sent: false, miss: "wide" });
+    expect(inputs().referenceUrls).toEqual([P1, P2, FRONT]);
+  });
+
+  it("the sheet could not be made: the clip is made, miss 'failed', prompt and pictures exactly as without a sheet", async () => {
+    sheet.mockResolvedValue(null);
+    await press();
+    m.getReelForRun.mockResolvedValue(found()); // the same board, with no sketches
+    await press();
+    expect(sheet).toHaveBeenCalledTimes(1);
+    expect(inputs(0).sheet).toEqual({ sent: false, miss: "failed" });
+    expect(inputs(0).prompt).toBe(inputs(1).prompt);
+    expect(inputs(0).referenceUrls).toEqual(inputs(1).referenceUrls);
+    expect(m.trigger.mock.calls[0][1]).toEqual(m.trigger.mock.calls[1][1]);
+    expect(m.trigger.mock.calls[0][1]).not.toHaveProperty("withoutFirst");
+  });
+
+  it("no room: a model whose limit is already reached gets no sheet, and no picture is dropped; one more place and it goes", async () => {
+    const caps = catalog.models.find((x) => x.id === SEEDANCE_MODEL_ID)!.capabilities;
+    const taking = (n: number) => withModel(catalog, SEEDANCE_MODEL_ID, {
+      capabilities: { ...caps, imageInputs: { ...(caps.imageInputs as object), maxReferenceImages: n } },
+    });
+    m.getAiCatalog.mockResolvedValue(taking(3));
+    await press();
+    expect(sheet).not.toHaveBeenCalled();
+    expect(inputs(0).sheet).toEqual({ sent: false, miss: "noRoom" });
+    expect(inputs(0).referenceUrls).toEqual([P1, P2, FRONT]);
+    m.getAiCatalog.mockResolvedValue(taking(4));
+    await press();
+    expect(inputs(1).referenceUrls).toEqual([SHEET, P1, P2, FRONT]);
+  });
+
+  it("the price is the same with and without a sheet", async () => {
+    await press();
+    sheet.mockResolvedValue(null);
+    await press();
+    expect(vi.mocked(clipPrice).mock.calls.map((c) => c[1].images)).toEqual([3, 3]); // two pictures and the avatar
+    expect(m.reserveCredits.mock.calls[0][2]).toBe(m.reserveCredits.mock.calls[1][2]);
+  });
+
+  it("a refused press makes no sheet", async () => {
+    m.getReelForRun.mockResolvedValue(found({ shots: board, status: "writing" }));
+    expect((await refusal(press())).status).toBe(409);
+    m.getReelForRun.mockResolvedValue(found({ shots: board }));
+    m.availableCredits.mockResolvedValue(1);
+    expect((await refusal(press())).status).toBe(402);
+    expect(sheet).not.toHaveBeenCalled();
+  });
+
+  it("a test clip gets its sheet too, and is still never rewritten", async () => {
+    await press(body(), true);
+    expect(sheet).toHaveBeenCalledTimes(1);
+    const [task, sent] = m.trigger.mock.calls[0];
+    expect(task).toBe("video-generate");
+    expect(sent.mockMode).toBe(true);
+    expect(sent.referenceUrls[0]).toBe(SHEET);
+    expect(inputs().sheet).toEqual({ sent: true });
+    expect(inputs().steps).toBeUndefined();
   });
 });

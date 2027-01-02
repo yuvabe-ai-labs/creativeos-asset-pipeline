@@ -20,6 +20,7 @@ describe("clipPrice", () => {
     expect(got.params).toMatchObject({ duration: 18, ratio: "16:9", resolution: "1080p" });
     expect(got.limits).toEqual({ min: 4, max: 30 });
     expect(got.label).toBe(seedance.label);
+    expect(got.maxPictures).toBe(30); // the seeded row's own limit
     const price = currentPrice(catalog, SEEDANCE_MODEL_ID, new Date())!;
     expect(got.price.id).toBe(price.id);
     expect(got.credits).toBe(clipCredits(price, creditSettingsAt(catalog, new Date()), { seconds: 18, resolution: "1080p", audioEnabled: false, images: 3 }));

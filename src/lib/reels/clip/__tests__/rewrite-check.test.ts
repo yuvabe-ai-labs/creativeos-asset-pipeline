@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { checkRewrite, cleanRewrite, rewriteBrief, REWRITE_MAX_CHARS } from "../rewrite-check";
+import { KEEP_OUT_CLOSING } from "../prompt";
 
 // D744 — a model suggests, code decides. The pair is the real one from 2 January 2027 (the brand's
 // names replaced): the builder's prompt, and GPT-6.3 Astra's rewrite with its stray first line.
@@ -125,6 +126,22 @@ describe("checkRewrite", () => {
     if (r.ok) expect(r.prompt).toBe(cleanRewrite(astra));
   });
 
+  it("a rewrite of a prompt with a storyboard must still keep sketch and line art out", () => {
+    const withSheet = `${builderWithStoryboard.trimEnd()}\n${KEEP_OUT_CLOSING}`;
+    const checkSheet = (rewrite: string) => checkRewrite({ builderPrompt: withSheet, rewrite, pictureCount: 10 });
+    const refused = { ok: false, reason: "storyboard-look" };
+    expect(astra).not.toMatch(/sketch|line art/i);
+    expect(checkSheet(astra)).toEqual(refused);
+    expect(checkSheet(`${astra}\nNo sketch look.`)).toEqual(refused);
+    expect(checkSheet(`${astra}\nNo line art.`)).toEqual(refused);
+    expect(checkSheet(`${astra}\nNo Sketch and no Line Art in the footage.`).ok).toBe(true);
+  });
+
+  it("a prompt with no storyboard is checked as before", () => {
+    expect(builder).not.toContain(KEEP_OUT_CLOSING);
+    expect(check(astra).ok).toBe(true);
+  });
+
   it("unwraps a code fence", () => {
     const r = check("```text\n" + astra + "\n```");
     expect(r.ok).toBe(true);
@@ -138,6 +155,27 @@ describe("rewriteBrief", () => {
     expect(b).toContain("@Image 1 to @Image 9");
     expect(b.endsWith("PROMPT")).toBe(true);
     expect(b).not.toContain("Self-update");
+  });
+
+  const KEEP_BOTH = "The prompt names a storyboard: keep its statement of the real, photographed look at the start, and keep its list of looks to keep out (sketch, line art, illustration, storyboard panels) at the end.";
+
+  it("with a storyboard, asks for the real look and the keep-out list to be kept", () => {
+    const b = rewriteBrief(`PROMPT\n${KEEP_OUT_CLOSING}`, 9);
+    expect(b).toContain(KEEP_BOTH);
+    expect(b.endsWith(`The user's input:\n\nPROMPT\n${KEEP_OUT_CLOSING}`)).toBe(true);
+  });
+
+  it("with no storyboard, is written as before", () => {
+    expect(rewriteBrief("PROMPT", 2)).toBe([
+      "Apply the skill in your instructions to one task.",
+      "The user's input is the prompt below. It is a video generation task with no reference video. It was submitted with 2 reference images, in this upload order: @Image 1 to @Image 2. Each image follows its name below. Look at them, as the skill's \"Assets Are Readable\" state requires.",
+      "Follow the skill exactly as written: its principles, asset-role rules, templates, output contract and final checklist. Add no improvement of your own that the skill does not call for, and leave out nothing it requires.",
+      "Return the optimized prompt only, as plain text. Put nothing before it and nothing after it: no note, no heading of your own, no code fence.",
+      "",
+      "The user's input:",
+      "",
+      "PROMPT",
+    ].join("\n"));
   });
 
   it("says so when no picture is sent", () => {

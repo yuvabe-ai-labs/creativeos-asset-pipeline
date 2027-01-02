@@ -245,7 +245,7 @@ describe("the end card of a reel's newest clip (D742)", () => {
 describe("clipChoices: what a clip's three dots hold (D736)", () => {
   type Finish = NonNullable<ReelClip["finish"]>;
   const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: null, end: null, ...over });
-  const sent = { prompt: "p", pictures: [], avatarAt: null, writer: null };
+  const sent = { prompt: "p", pictures: [], avatarAt: null, writer: null, sheetAt: null, sheetMiss: null };
   const labels = (clips: ReelClip[], asMade = false, concept: string | null = null, settings?: Reel["finishSettings"]) =>
     clipChoices(clipView(reel({ clips, ...(settings ? { finishSettings: settings } : {}) }), null), asMade, concept).map((c) => c.label);
 

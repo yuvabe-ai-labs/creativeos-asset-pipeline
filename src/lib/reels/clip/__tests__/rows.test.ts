@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReelVersionRow, ReelVideoRun } from "@/lib/db/types";
 import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_STOPPED } from "../../constants";
-import { clipErrorText, clipStateOf, readClipRecord, readClipSent, readClipSteps, toReelClips } from "../rows";
+import { clipErrorText, clipStateOf, readClipRecord, readClipSent, readClipSheet, readClipSteps, toReelClips } from "../rows";
 
 const version = (n: number, over: Partial<ReelVersionRow> = {}): ReelVersionRow => ({
   id: `v${n}`, reel_id: "r1", inputs_used: { clip: { shape: "9:16", seconds: 12, avatar: null, skipped: [], pictures: [], shots: [] } },
@@ -113,13 +113,13 @@ describe("readClipSent", () => {
   it("reads the prompt and the pictures as sent, the avatar last", () => {
     const sent = readClipSent({ prompt: "Image 1 shows…", referenceUrls: ["https://x/p1.jpg", "https://x/p2.jpg", "https://x/a.png"],
       clip: { ...clip, avatar: { kind: "picture", url: "https://x/a.png" } } });
-    expect(sent).toEqual({ prompt: "Image 1 shows…", pictures: ["https://x/p1.jpg", "https://x/p2.jpg", "https://x/a.png"], avatarAt: 2, writer: null });
+    expect(sent).toEqual({ prompt: "Image 1 shows…", pictures: ["https://x/p1.jpg", "https://x/p2.jpg", "https://x/a.png"], avatarAt: 2, writer: null, sheetAt: null, sheetMiss: null });
   });
   it("marks no avatar when the clip had none", () => {
     expect(readClipSent({ prompt: "p", referenceUrls: ["https://x/p1.jpg"], clip: { ...clip, avatar: null } })?.avatarAt).toBeNull();
   });
   it("reads a clip sent with words alone", () => {
-    expect(readClipSent({ prompt: "p", clip: { ...clip, avatar: null } })).toEqual({ prompt: "p", pictures: [], avatarAt: null, writer: null });
+    expect(readClipSent({ prompt: "p", clip: { ...clip, avatar: null } })).toEqual({ prompt: "p", pictures: [], avatarAt: null, writer: null, sheetAt: null, sheetMiss: null });
   });
   it("gives null with no prompt kept", () => {
     expect(readClipSent({ clip })).toBeNull();
@@ -133,7 +133,7 @@ describe("toReelClips carries what each clip was sent", () => {
     const v = version(1, { inputs_used: { prompt: "ready words", referenceUrls: ["https://x/p.jpg"], clip: { shape: "9:16", seconds: 12, avatar: null, skipped: [], pictures: [], shots: [] } } });
     const failedRun = run("failed", { inputs_snapshot: { prompt: "failed words", referenceUrls: [], clip: { shape: "9:16", seconds: 8, avatar: null, skipped: [] } } });
     const [ready, old, failed] = toReelClips([v, version(2)], failedRun, NOW);
-    expect(ready.sent).toEqual({ prompt: "ready words", pictures: ["https://x/p.jpg"], avatarAt: null, writer: null });
+    expect(ready.sent).toEqual({ prompt: "ready words", pictures: ["https://x/p.jpg"], avatarAt: null, writer: null, sheetAt: null, sheetMiss: null });
     expect(old.sent).toBeNull();
     expect(failed.sent?.prompt).toBe("failed words");
   });
@@ -178,5 +178,35 @@ describe("who wrote the prompt that was sent", () => {
     expect(clips).toHaveLength(2);
     expect(JSON.stringify(clips)).not.toContain("THE BUILDER'S OWN WORDS");
     expect(JSON.stringify(clips)).toContain("SENT");
+  });
+});
+
+// D745 — the storyboard sheet a clip was (or was not) sent, kept under `sheet` beside the prompt.
+describe("a clip's storyboard sheet", () => {
+  const clip = { shape: "9:16", seconds: 12, avatar: null, skipped: [], pictures: [], shots: [] };
+  const withAvatar = { ...clip, avatar: { kind: "picture", url: "av" } };
+  it("a clip sent with a sheet: the sheet is picture 1, the avatar still the last", () => {
+    expect(readClipSent({ prompt: "p", referenceUrls: ["s", "a", "av"], clip: withAvatar, sheet: { sent: true } }))
+      .toMatchObject({ sheetAt: 0, sheetMiss: null, avatarAt: 2 });
+  });
+  it("a clip whose sheet was not sent keeps why", () => {
+    expect(readClipSent({ prompt: "p", referenceUrls: ["a"], clip, sheet: { sent: false, miss: "missing" } }))
+      .toMatchObject({ sheetAt: null, sheetMiss: "missing" });
+  });
+  it("a clip made before D745 has neither", () => {
+    expect(readClipSent({ prompt: "p", referenceUrls: ["a"], clip })).toMatchObject({ sheetAt: null, sheetMiss: null });
+    expect(readClipSheet({ prompt: "p", referenceUrls: ["a"], clip })).toBeNull();
+  });
+  it("a sheet record of the wrong shape, or an unknown reason, reads as none", () => {
+    const wrong = [null, "x", [], {}, { sent: "true" }, { sent: false }, { sent: false, miss: 3 }, { sent: false, miss: "lost" }, { sent: false, miss: "toString" }];
+    for (const sheet of wrong) {
+      expect(readClipSheet({ sheet })).toBeNull();
+      expect(readClipSent({ prompt: "p", referenceUrls: ["a"], clip, sheet })).toMatchObject({ sheetAt: null, sheetMiss: null });
+    }
+    expect(readClipSheet(null)).toBeNull();
+  });
+  it("a sheet marked sent with no pictures reads as none", () => {
+    expect(readClipSent({ prompt: "p", referenceUrls: [], clip, sheet: { sent: true } })).toMatchObject({ sheetAt: null, sheetMiss: null });
+    expect(readClipSent({ prompt: "p", clip, sheet: { sent: true } })).toMatchObject({ sheetAt: null, sheetMiss: null });
   });
 });

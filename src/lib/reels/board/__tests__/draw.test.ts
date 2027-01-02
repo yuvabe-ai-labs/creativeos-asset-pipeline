@@ -10,8 +10,8 @@ vi.mock("@/lib/db/credit-transactions", () => ({ CreditLimitError: class CreditL
 
 import { ModelRefusedError } from "@/lib/ai-models/runnable";
 import { CreditLimitError } from "@/lib/db/credit-transactions";
-import { HOUSE_STYLE_REF } from "@/lib/scripts/visualise/house-style";
 import { drawSketch } from "../draw";
+import { LINE_STYLE_REF } from "../line-style";
 
 const r = reel();
 const s = shot(1);
@@ -33,12 +33,12 @@ describe("drawSketch", () => {
       modelId: "gemini:gemini-nano-banana-3", aspect: "9:16" });
     expect(run.mock.calls[0][0].inputsSnapshot).toMatchObject({ slot: "reel-sketch", shotId: "shot-1" });
   });
-  it("sends the product's first pictures up to the model's room for them, then the house style last", async () => {
+  it("sends the product's first pictures up to the model's room for them, then the line style last", async () => {
     const run = ok();
     await drawSketch(args, { run });
     const sent = run.mock.calls[0][0];
-    expect(sent.referenceUrls).toEqual([...pictures.slice(0, 5), HOUSE_STYLE_REF.dataUrl]);
-    expect(sent.inputsSnapshot.referenceUrls).toEqual([...pictures.slice(0, 5), HOUSE_STYLE_REF.id]);
+    expect(sent.referenceUrls).toEqual([...pictures.slice(0, 5), LINE_STYLE_REF.dataUrl]);
+    expect(sent.inputsSnapshot.referenceUrls).toEqual([...pictures.slice(0, 5), LINE_STYLE_REF.id]);
     expect(sent.prompt).toContain("Reference images 1 to 5 show the product");
     expect(sent.inputsSnapshot.prompt).toBe(sent.prompt);
   });
@@ -71,9 +71,9 @@ describe("drawSketch: the reel's avatar (D715)", () => {
     const run = ok();
     await drawSketch({ ...args, reel: reel({ person }) }, { run });
     const sent = run.mock.calls[0][0];
-    expect(sent.referenceUrls).toEqual([...pictures.slice(0, 4), person.url, HOUSE_STYLE_REF.dataUrl]);
+    expect(sent.referenceUrls).toEqual([...pictures.slice(0, 4), person.url, LINE_STYLE_REF.dataUrl]);
     expect(sent.prompt).toContain("Reference image 5 shows the person on screen");
-    expect(sent.inputsSnapshot.referenceUrls).toEqual([...pictures.slice(0, 4), person.url, HOUSE_STYLE_REF.id]);
+    expect(sent.inputsSnapshot.referenceUrls).toEqual([...pictures.slice(0, 4), person.url, LINE_STYLE_REF.id]);
   });
 
   it("never sends it for hands or nobody on screen", async () => {

@@ -1,8 +1,8 @@
 import type { ReelFinishListRow, ReelVersionRow, ReelVideoRun } from "@/lib/db/types";
-import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_STOPPED, CLIP_STUCK_MS } from "../constants";
+import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_STOPPED, CLIP_STUCK_MS, SHEET_MISS, type SheetMiss } from "../constants";
 import { toClipFinish } from "../finish/rows";
 import { toShotText } from "../rows";
-import type { ClipAvatar, ClipRecord, ClipSent, ClipShape, ClipStatus, ClipStep, ClipWriter, ReelClip } from "../schema";
+import type { ClipAvatar, ClipRecord, ClipSent, ClipShape, ClipSheetRecord, ClipStatus, ClipStep, ClipWriter, ReelClip } from "../schema";
 
 // A reel's clips (D711): finished ones are rows of the versions table owned by the reel, one being
 // made or failed is the reel's video run. Read loosely: a wrong shape becomes empty, never a crash.
@@ -33,13 +33,28 @@ export function readClipRecord(inputs: unknown): ClipRecord | null {
   };
 }
 
+const isSheetMiss = (v: unknown): v is SheetMiss => typeof v === "string" && Object.hasOwn(SHEET_MISS, v);
+
+/** The `sheet` kept beside a clip's prompt (D745). Null on an older clip, a wrong shape or an unknown reason. */
+export function readClipSheet(inputs: unknown): ClipSheetRecord | null {
+  const sheet = isObj(inputs) ? inputs.sheet : null;
+  if (!isObj(sheet)) return null;
+  if (sheet.sent === true) return { sent: true };
+  return sheet.sent === false && isSheetMiss(sheet.miss) ? { sent: false, miss: sheet.miss } : null;
+}
+
 /** What a clip's video model was sent (D735): the `prompt` and `referenceUrls` kept beside `clip`.
- *  The avatar's picture is always the last one sent. Null when no prompt was kept. */
+ *  The storyboard, when sent, is the first picture and the avatar's is always the last. Null when no prompt was kept. */
 export function readClipSent(inputs: unknown): ClipSent | null {
   if (!isObj(inputs) || typeof inputs.prompt !== "string" || !inputs.prompt.trim()) return null;
   const pictures = strings(inputs.referenceUrls);
   const hasAvatar = readClipRecord(inputs)?.avatar != null && pictures.length > 0;
-  return { prompt: inputs.prompt, pictures, avatarAt: hasAvatar ? pictures.length - 1 : null, writer: readWriter(inputs.rewrite) };
+  const sheet = readClipSheet(inputs);
+  return {
+    prompt: inputs.prompt, pictures, avatarAt: hasAvatar ? pictures.length - 1 : null, writer: readWriter(inputs.rewrite),
+    sheetAt: sheet?.sent && pictures.length > 0 ? 0 : null,
+    sheetMiss: sheet && !sheet.sent ? sheet.miss : null,
+  };
 }
 
 /** Who wrote the prompt kept beside a `rewrite` record (D744). Only the outcome is read: the

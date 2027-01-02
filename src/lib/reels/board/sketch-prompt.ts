@@ -1,21 +1,23 @@
-import { PANEL_NOBODY_CLAUSE, PANEL_STYLE_BLOCK, styleReferenceClause } from "@/lib/scripts/visualise/panel-prompt";
+import { PANEL_NOBODY_CLAUSE } from "@/lib/scripts/visualise/panel-prompt";
 import type { Reel, ReelShot } from "../schema";
+import { LINE_STYLE_BLOCK, lineStyleReferenceClause } from "./line-style";
 
-// The prompt for one rough sketch (D700): the shot as it is written, in the storyboard's own house
-// style. Pure. What is said or heard in the shot never goes in: a sketch shows what is seen.
+// The prompt for one rough sketch (D700): the shot as it is written, drawn as fine line
+// art (D745). Pure. What is said or heard in the shot never goes in: a sketch shows what is seen.
 
-/** Which reference images are the product's pictures: they come first, the house style image last. */
+/** Which reference images are the product's pictures: they come first, the line style image last. */
 function productClause(pictureCount: number): string | null {
   if (pictureCount <= 0) return null;
   const which = pictureCount === 1 ? "Reference image 1 shows the product" : `Reference images 1 to ${pictureCount} show the product`;
-  return `${which}: draw its pack, shape, colours and label as they are there; never copy their background or lighting.`;
+  return `${which}: draw its pack's shape and proportions in outline, and leave its label blank, with no words, logo or colour; never copy their background or lighting.`;
 }
 
 /** Which reference image is the reel's person: after the product's pictures, before the style image. */
 function personClause(personRef: number | null): string | null {
   if (personRef === null) return null;
   return `Reference image ${personRef} shows the person on screen: draw this same person in every shot, with their face, hair, skin tone and build, ` +
-    "in the drawing style, never as a photo. Their clothes and pose come from the shot; never copy the picture's background.";
+    "as a line drawing, never as a photo. Draw them in the clothes this picture shows, the same in every shot, unless the shot's words name other clothes. " +
+    "Their pose comes from the shot; never copy the picture's background.";
 }
 
 function onScreenClause(reel: Reel, hasPerson: boolean): string {
@@ -29,15 +31,15 @@ function onScreenClause(reel: Reel, hasPerson: boolean): string {
 }
 
 /** `pictureCount` is how many of the product's pictures are sent; `hasPerson` says the reel's person
- *  follows them. The house style image is always last. */
+ *  follows them. The line style image is always last. */
 export function buildSketchPrompt(input: { reel: Reel; shot: ReelShot; pictureCount: number; hasPerson?: boolean }): string {
   const { reel, shot, pictureCount } = input;
   const hasPerson = input.hasPerson === true && reel.onScreen === "person";
   const personRef = hasPerson ? pictureCount + 1 : null;
   const t = shot.text;
   return [
-    PANEL_STYLE_BLOCK,
-    styleReferenceClause(pictureCount + (hasPerson ? 2 : 1)),
+    LINE_STYLE_BLOCK,
+    lineStyleReferenceClause(pictureCount + (hasPerson ? 2 : 1)),
     productClause(pictureCount),
     personClause(personRef),
     "",
@@ -52,6 +54,6 @@ export function buildSketchPrompt(input: { reel: Reel; shot: ReelShot; pictureCo
     `- Light: ${t.light}`,
     "",
     onScreenClause(reel, hasPerson),
-    "No words, captions, labels or logos drawn into the frame, except what is printed on the product itself.",
+    "No words, letters, captions, labels or logos anywhere in the frame, the product's own label included.",
   ].filter((line): line is string => line !== null).join("\n");
 }

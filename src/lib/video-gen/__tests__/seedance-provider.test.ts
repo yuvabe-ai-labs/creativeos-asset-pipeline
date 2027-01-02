@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 // Static, unlike the `generate` tests below: `explainSeedanceError` is a pure function of a status
 // and a response body, so it needs neither the fetch stub nor a re-import after env changes.
-import { explainSeedanceError } from "../providers/seedance";
+import { ReferenceRefusedError } from "@/lib/generations/task-failure";
+import { explainSeedanceError, refusedReferencePositions } from "../providers/seedance";
 import { runSeededVideoModel } from "./run-seeded-model";
 
 const mockFetch = vi.fn();
@@ -131,6 +132,46 @@ describe("explainSeedanceError — real-person references", () => {
   });
 });
 
+// D745 — a template reel's clip is sent once more without its storyboard when Seedance refuses it,
+// so the refusal says by code which pictures it named, not only in its sentence.
+describe("a refused reference picture", () => {
+  const refusal = (message: string, code = "InputImageSensitiveContentDetected.X") => JSON.stringify({ error: { code, message } });
+  const create = () => runSeededVideoModel("seedance:seedance-2-5", { prompt: "test prompt", referenceUrls: [], params: {} });
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    process.env.BYTEPLUS_API_KEY = "test-key";
+  });
+
+  it("reads the refused pictures' positions from Seedance's answer", () => {
+    expect(refusedReferencePositions(refusal("content[1] and content[3]"))).toEqual([1, 3]);
+    expect(refusedReferencePositions("not json")).toEqual([]);
+    expect(refusedReferencePositions(refusal("content[1]", "Other"))).toEqual([]);
+  });
+
+  it("does not count the prompt, content[0], as a picture", () => {
+    expect(refusedReferencePositions(refusal("content[0] and content[2]"))).toEqual([2]);
+  });
+
+  it("a refused picture is thrown as ReferenceRefusedError with the same sentence as before", async () => {
+    const body = refusal("the input image 'content[1]' 'content[3]' may contain real person");
+    mockFetch.mockResolvedValueOnce({ ok: false, status: 400, text: async () => body });
+    const error = await create().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ReferenceRefusedError);
+    expect(error).toMatchObject({ positions: [1, 3], message: explainSeedanceError(400, body) });
+    // Refused when it was submitted: nothing was polled, so nothing was made.
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("any other error is thrown as it was", async () => {
+    const body = refusal("no quota left", "QuotaExceeded");
+    mockFetch.mockResolvedValueOnce({ ok: false, status: 429, text: async () => body });
+    const error = await create().catch((e: unknown) => e);
+    expect(error).not.toBeInstanceOf(ReferenceRefusedError);
+    expect(error).toMatchObject({ name: "Error", message: explainSeedanceError(429, body) });
+  });
+});
+
 // The exact failure from a real run: the task was CREATED and left `running` at the vendor, then
 // one `TypeError: fetch failed` on a poll threw out of the loop and abandoned it. BytePlus kept
 // generating and kept billing; the operator got a stack trace and no video.
@@ -208,6 +249,24 @@ describe("pollSeedanceTask — transient network failures", () => {
     });
     await vi.runAllTimersAsync();
     await expect(p).resolves.toMatchObject({ videoUrl: "https://v/out.mp4" });
+  });
+
+  // D745 — only a refusal at creation is free, so only that one may be sent again.
+  it("a job that fails after creation is a plain error, even when it names a picture", async () => {
+    mockFetch.mockResolvedValueOnce(created).mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ status: "failed", error: { message: "content[1].image_url was refused" } }),
+    });
+
+    const p = runSeededVideoModel("seedance:seedance-2-5", {
+      prompt: "a cat", referenceUrls: [], params: { duration: 8, resolution: "480p", ratio: "9:16" },
+    });
+    const failure = p.catch((e: unknown) => e);
+    await vi.runAllTimersAsync();
+    const error = await failure;
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(ReferenceRefusedError);
+    expect((error as Error).message).toBe("content[1].image_url was refused");
   });
 
   // A 4xx is us being wrong, not the server being busy — retrying ten times would just delay a

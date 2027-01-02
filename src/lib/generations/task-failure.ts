@@ -21,6 +21,14 @@ export class ModelUnavailableError extends Error {
   }
 }
 
+/** A provider refused named reference pictures when the job was submitted: nothing was made or billed. Positions count from 1. */
+export class ReferenceRefusedError extends Error {
+  constructor(message: string, readonly positions: number[]) {
+    super(message);
+    this.name = "ReferenceRefusedError";
+  }
+}
+
 /** Whether this failure ends the run: report it as `failed`, and do not retry. */
 export function isFinalAttempt(attemptNumber: number, maxAttempts: number, error: unknown): boolean {
   return error instanceof PaidResultError || error instanceof ModelUnavailableError || attemptNumber >= maxAttempts;

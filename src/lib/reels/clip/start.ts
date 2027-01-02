@@ -11,7 +11,7 @@ import { failGeneration, failStaleReelVideo, insertGeneration, isReelVideoBusy }
 import { getReelForRun } from "@/lib/db/reels";
 import { isProductPictureUrl, isReelPersonUrl } from "@/lib/storage";
 import { CLIP_BUSY, CLIP_FAILED, CLIP_PROMPT_TASK } from "../constants";
-import type { ClipAvatar, ClipRecord, ClipStep, MakeClipBody } from "../schema";
+import type { ClipAvatar, ClipRecord, ClipSheetRecord, ClipStep, MakeClipBody } from "../schema";
 import { avatarFits, SEEDANCE_NO_PHOTO, madeWithSeedream, rewritesPrompt } from "./models";
 import type { ClipPromptPayload } from "./prompt-run";
 import { clipPrice } from "./price";
@@ -20,6 +20,8 @@ import { ClipRefused } from "./refused";
 import { logClip } from "./log";
 import { clipReferences, clipRefusal, clipSeconds, needsAvatar } from "./request";
 import { sendablePictures } from "./sendable";
+import { makeSheet } from "./sheet";
+import { sheetPixels, sheetPlan } from "./sheet-plan";
 
 export { ClipRefused } from "./refused";
 
@@ -27,7 +29,7 @@ export { ClipRefused } from "./refused";
 // before the run is recorded, so a refusal records and reserves nothing. Two presses at once are
 // decided by the database: only one running video run per reel (generations_one_reel_video_running).
 
-type Deps = { trigger?: typeof tasks.trigger; sendable?: typeof sendablePictures };
+type Deps = { trigger?: typeof tasks.trigger; sendable?: typeof sendablePictures; sheet?: typeof makeSheet };
 
 export const CLIP_CANT_USE = "That can't be used.";
 
@@ -77,17 +79,30 @@ export async function startClip(args: {
   // Only the reel's own pictures can be left out; anything else the browser sent is dropped.
   const skipped = [...new Set(body.skipped)].filter((u) => pictures.includes(u));
 
-  const refs = clipReferences({ modelId: body.modelId, pictures, skipped, avatar });
+  // Priced without the storyboard sheet: the cost shown beside Make it never counts it.
+  const base = clipReferences({ modelId: body.modelId, pictures, skipped, avatar, sheet: null });
   const seconds = clipSeconds(reel.shots);
-  const priced = await clipPrice(body.modelId, { seconds, images: refs.urls.length, shape: body.shape, resolution: body.resolution }, catalog);
+  const priced = await clipPrice(body.modelId, { seconds, images: base.urls.length, shape: body.shape, resolution: body.resolution }, catalog);
   if (priced instanceof ClipRefused) throw priced;
-  logClip("2 priced", { reelId, seconds, picturesSent: refs.urls.length, credits: priced.credits, creditsLeft: left });
+  logClip("2 priced", { reelId, seconds, picturesSent: base.urls.length, credits: priced.credits, creditsLeft: left });
 
   const refusal = clipRefusal({ reel, modelId: body.modelId, label: priced.label, limits: priced.limits, avatar, pictureCount: pictures.length, skipped });
   if (refusal) throw new ClipRefused(refusal, 409);
   // Too few credits is refused here, before anything is recorded: a failed run would read as a failed
   // clip. The reservation below stays the backstop for a press that races another spend.
   if (left !== null && priced.credits > left) throw new ClipRefused(creditLimitError("short").message, 402);
+
+  // D745 — the board's sketches go as one storyboard sheet, the first picture. It is an extra: when
+  // it can't be sent the clip is made without it, and the run keeps why.
+  const made = asResolutionString(priced.params.resolution);
+  const plan = sheetPlan({ shots: reel.shots, shape: body.shape, room: priced.maxPictures - base.urls.length });
+  const sheetUrl = plan.ok
+    ? await (deps.sheet ?? makeSheet)({ urls: plan.urls, grid: plan.grid, size: sheetPixels(made), clientId, reelId })
+    : null;
+  const grid = plan.ok && sheetUrl ? plan.grid : null;
+  const sheet: ClipSheetRecord = grid ? { sent: true } : { sent: false, miss: plan.ok ? "failed" : plan.miss };
+  logClip(sheet.sent ? "2b the storyboard goes as the first picture" : "2b no storyboard goes", { reelId, ...(sheet.sent ? { panels: reel.shots.length } : { miss: sheet.miss }) });
+  const refs = clipReferences({ modelId: body.modelId, pictures, skipped, avatar, sheet: sheetUrl });
 
   // Still nothing recorded: a picture that can't be made ready refuses the press, it never fails a run.
   const sentUrls = await (deps.sendable ?? sendablePictures)(refs.urls, clientId);
@@ -99,9 +114,14 @@ export async function startClip(args: {
     await refundReservation({ orgId: stale.orgId, generationId: stale.generationId });
   }
 
-  const sent = refs.avatarIndex === null ? refs.urls : refs.urls.slice(0, refs.avatarIndex);
-  const prompt = clipPrompt({ modelId: body.modelId, reel, pictureCount: sent.length, avatarIndex: refs.avatarIndex });
-  const made = asResolutionString(priced.params.resolution);
+  // The product's pictures only: never the sheet, never the avatar's.
+  const sent = base.avatarIndex === null ? base.urls : base.urls.slice(0, base.avatarIndex);
+  const words = { modelId: body.modelId, reel, pictureCount: sent.length };
+  const prompt = clipPrompt({ ...words, avatarIndex: refs.avatarIndex, sheet: grid });
+  // What the clip is made from if the video model refuses the sheet.
+  const withoutFirst = grid
+    ? { prompt: clipPrompt({ ...words, avatarIndex: base.avatarIndex, sheet: null }), referenceUrls: sentUrls.slice(1) }
+    : null;
   const clip: ClipRecord = { shape: body.shape, ...(made ? { resolution: made } : {}), seconds, avatar, skipped, pictures: sent, shots: reel.shots.map((s) => s.text) };
   // D744 — a Seedance clip's prompt is rewritten in the background before the clip is made. The run
   // is recorded with the builder's prompt either way: it is what is sent when the rewrite is not used.
@@ -112,7 +132,7 @@ export async function startClip(args: {
   try {
     const generation = await insertGeneration({
       reelId, orgId, clientId, userId, userEmail, type: "video", modelUsed: body.modelId, modelPriceId: priced.price.id,
-      paramsSnapshot: priced.params, inputsSnapshot: { prompt, referenceUrls: sentUrls, clip, ...(rewrites ? { steps: firstStep } : {}) },
+      paramsSnapshot: priced.params, inputsSnapshot: { prompt, referenceUrls: sentUrls, clip, sheet, ...(rewrites ? { steps: firstStep } : {}) },
     });
     generationId = generation.id;
     logClip("3 recorded", { reelId, generationId });
@@ -129,7 +149,7 @@ export async function startClip(args: {
     const reservation = await reserveCredits(orgId, generationId, priced.credits);
     if (!reservation.ok) throw creditLimitError(reservation.reason);
     logClip("4 credits reserved", { reelId, generationId, credits: priced.credits });
-    const video = { generationId, modelId: body.modelId, prompt, referenceUrls: sentUrls, params: priced.params };
+    const video = { generationId, modelId: body.modelId, prompt, referenceUrls: sentUrls, params: priced.params, ...(withoutFirst ? { withoutFirst } : {}) };
     const rewrite: ClipPromptPayload = { ...video, recordFor: { orgId, clientId, userId, userEmail } };
     const task = rewrites ? CLIP_PROMPT_TASK : "video-generate";
     const handle = rewrites ? await trigger(task, rewrite) : await trigger(task, { ...video, mockMode: args.mock === true });

@@ -1,5 +1,6 @@
 import "server-only";
 import { SEEDANCE_MAX_AUDIO } from "@/lib/dialogue/voices";
+import { ReferenceRefusedError } from "@/lib/generations/task-failure";
 import { logger } from "@trigger.dev/sdk/v3";
 import type { VideoGenInput, VideoGenResult } from "../types";
 import { fitSeedanceImages } from "./seedance-images";
@@ -87,6 +88,21 @@ export function buildSeedanceBody(
   };
 }
 
+const IMAGE_REFUSED_CODE = "InputImageSensitiveContentDetected";
+
+/** The pictures Seedance named when it refused one, counted from 1 (content[0] is the prompt, so
+ *  content[N] is the Nth attached image). Empty for any other answer, or when it named none. */
+export function refusedReferencePositions(body: string): number[] {
+  let error: { code?: string; message?: string } | undefined;
+  try {
+    error = (JSON.parse(body) as { error?: { code?: string; message?: string } }).error;
+  } catch {
+    return [];
+  }
+  if (!error?.code?.startsWith(IMAGE_REFUSED_CODE)) return [];
+  return [...(error.message ?? "").matchAll(/content\[(\d+)\]/g)].map((m) => Number(m[1])).filter((n) => n > 0);
+}
+
 /**
  * Turn a Seedance rejection into something an operator can act on.
  *
@@ -123,12 +139,8 @@ export function explainSeedanceError(status: number, body: string): string {
     return `Seedance task creation failed (${status}): ${truncate(body)}`;
   }
 
-  if (code.startsWith("InputImageSensitiveContentDetected")) {
-    // content[0] is the prompt, so content[N] is the Nth attached image.
-    const positions = [...message.matchAll(/content\[(\d+)\]/g)]
-      .map((m) => Number(m[1]))
-      .filter((n) => n > 0)
-      .map((n) => `#${n}`);
+  if (code.startsWith(IMAGE_REFUSED_CODE)) {
+    const positions = refusedReferencePositions(body).map((n) => `#${n}`);
     const which = positions.length
       ? `Reference image${positions.length > 1 ? "s" : ""} ${positions.join(", ")}`
       : "One or more reference images";
@@ -176,7 +188,9 @@ async function createSeedanceTask(body: Record<string, unknown>): Promise<string
   const text = await res.text();
 
   if (!res.ok) {
-    throw new Error(explainSeedanceError(res.status, text));
+    const reason = explainSeedanceError(res.status, text);
+    const refused = refusedReferencePositions(text);
+    throw refused.length > 0 ? new ReferenceRefusedError(reason, refused) : new Error(reason);
   }
 
   let json: { id?: string; error?: { message?: string } };

@@ -506,7 +506,7 @@ describe("MakeItRow: the original concept", () => {
 });
 
 describe("what a clip was sent, on the board (D735)", () => {
-  const sent = { prompt: "0-4s: She opens the box.", pictures: ["https://x/p1.jpg"], avatarAt: null, writer: null };
+  const sent = { prompt: "0-4s: She opens the box.", pictures: ["https://x/p1.jpg"], avatarAt: null, writer: null, sheetAt: null, sheetMiss: null };
   const ready = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/c.mp4", version: 1, sent, ...over });
 
   it("a ready clip has its prompt in the three dots, not as a button under the video", () => {

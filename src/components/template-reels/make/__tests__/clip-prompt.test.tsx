@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { SHEET_MISS, SHEET_NOT_SENT } from "@/lib/reels/constants";
 import type { ClipSent, ReelClip } from "@/lib/reels/schema";
 import { ClipPromptBody, ClipPromptButton, ClipPromptSheet } from "../clip-prompt";
 import { pictureLines } from "../clip-prompt-pictures";
@@ -8,7 +9,7 @@ import { ClipPromptText } from "../clip-prompt-text";
 const clip = (over: Partial<ReelClip> = {}): ReelClip => ({
   id: "v2", status: "ready", error: null, modelId: "seedance:seedance-2-5", shape: "9:16", seconds: 12, videoUrl: "https://x/c.mp4",
   avatar: null, skipped: [], version: 2, createdAt: "2026-12-31T10:00:00.000Z", finish: null, steps: [], resolution: "1080p",
-  sent: { prompt: "@Image 1 shows the product.\n0-4s: She opens the box. Camera: Low angle. Her says: \"Look at this.\"", pictures: ["https://x/p1.jpg", "https://x/a.png"], avatarAt: 1, writer: null }, ...over,
+  sent: { prompt: "@Image 1 shows the product.\n0-4s: She opens the box. Camera: Low angle. Her says: \"Look at this.\"", pictures: ["https://x/p1.jpg", "https://x/a.png"], avatarAt: 1, writer: null, sheetAt: null, sheetMiss: null }, ...over,
 });
 const body = (c: ReelClip) => renderToStaticMarkup(<ClipPromptBody clip={c as ReelClip & { sent: ClipSent }} />);
 
@@ -70,11 +71,11 @@ describe("what a clip was sent (D735), laid out to read (D736)", () => {
     // A prompt that opens on its story and the music line: the pictures still go after the last line that names one.
     expect(pictureLines("She is late, so she hurries.\nNo background music or soundtrack at any point.\n@Image 1 and @Image 2 are pictures of one and the same product, Gel.\n@Image 3 shows the person on screen.\nSetting: A kitchen.\n0-2s: She holds Image 1.")).toBe(4);
     expect(pictureLines("Setting: A kitchen.\n0-2s: She holds Image 1.")).toBe(0);
-    const html = body(clip({ sent: { prompt: "Setting: A kitchen.", pictures: ["https://x/p1.jpg"], avatarAt: null, writer: null } }));
+    const html = body(clip({ sent: { prompt: "Setting: A kitchen.", pictures: ["https://x/p1.jpg"], avatarAt: null, writer: null, sheetAt: null, sheetMiss: null } }));
     expect(html.indexOf("Pictures sent, in this order")).toBeLessThan(html.indexOf("Setting: A kitchen."));
   });
   it("shows no pictures for a clip sent with words alone", () => {
-    expect(body(clip({ sent: { prompt: "p", pictures: [], avatarAt: null, writer: null } }))).not.toContain("Pictures sent");
+    expect(body(clip({ sent: { prompt: "p", pictures: [], avatarAt: null, writer: null, sheetAt: null, sheetMiss: null } }))).not.toContain("Pictures sent");
   });
   it("the link is absent with nothing kept, and while the clip is made", () => {
     const button = (c: ReelClip) => renderToStaticMarkup(<ClipPromptButton clip={c} modelLabel="Seedance 2.5">See what was sent</ClipPromptButton>);
@@ -124,5 +125,31 @@ describe("by shot, for a rewritten prompt (D744)", () => {
     expect(html).toMatch(/<dt[^>]*>Sound<\/dt><dd>&lt;Robe rustling\.&gt;<\/dd>/);
     expect(html).toMatch(/<dt[^>]*><\/dt><dd>The woman says: \{Hello,\}<\/dd>/);
     expect(html).toContain("<p>No music.</p>");
+  });
+});
+
+// A clip may be sent the board's sketches as one sheet: the drawer names it, or says why it was not sent.
+describe("the storyboard sheet a clip was sent", () => {
+  const plain = (html: string) => html.replace(/&#x27;/g, "'");
+  const with_ = (over: Partial<ClipSent>) => plain(body(clip({ sent: { ...clip().sent!, ...over } })));
+  it("labels the sheet as the storyboard, the avatar still marked", () => {
+    const html = with_({ pictures: ["https://x/sheet.jpg", "https://x/p1.jpg", "https://x/a.png"], sheetAt: 0, avatarAt: 2 });
+    expect(html).toContain("Image 1 · storyboard");
+    expect(html).toContain('alt="Image 1, the storyboard"');
+    expect(html).toContain("Image 3 · avatar");
+    expect(html).not.toContain(SHEET_NOT_SENT);
+  });
+  it("a clip made before this change reads as before: no storyboard label and no line", () => {
+    const html = with_({});
+    expect(html).not.toContain("storyboard");
+    expect(html).toContain('alt="Image 1"');
+  });
+  it("says the storyboard was not sent and why, above the prompt", () => {
+    const html = with_({ sheetMiss: "missing" });
+    const line = `${SHEET_NOT_SENT} ${SHEET_MISS.missing}`;
+    expect(html).toContain(line);
+    expect(html.indexOf("The exact prompt sent</h3>")).toBeLessThan(html.indexOf(line));
+    expect(html.indexOf(line)).toBeLessThan(html.indexOf("@Image 1 shows the product."));
+    expect(html).not.toContain("Image 1 · storyboard");
   });
 });
