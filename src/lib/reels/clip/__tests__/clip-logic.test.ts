@@ -120,7 +120,7 @@ describe("clipPrompt", () => {
     expect(p.slice(-3)).toEqual(["No subtitles or on-screen text, apart from the product's own label.", "Natural sound and the spoken lines only. No music.", KEEP_OUT_CLOSING]);
   });
   it("with a sheet, says the product is never the blank pack the sketches draw; without one, says nothing of it", () => {
-    expect(PRODUCT_NOT_BLANK).toBe("The storyboard draws it as a blank outline: in the footage it is never blank, and keeps the shape, the colours and the printed label of its pictures.");
+    expect(PRODUCT_NOT_BLANK).toBe("The storyboard draws its label as empty shapes, with nothing written in it: in the footage it is never blank, and keeps the shape, the colours and the printed label of its pictures.");
     for (const modelId of [SEEDANCE_MODEL_ID, HAPPY_WAN_MODEL_ID] as const) {
       expect(clipPrompt({ modelId, reel: reel(), pictureCount: 2, avatarIndex: null, sheet: grid })).toContain(`Keep it exactly as pictured${modelId === SEEDANCE_MODEL_ID ? ", and show only one of it" : ""}. ${PRODUCT_NOT_BLANK}`);
       expect(clipPrompt({ modelId, reel: reel(), pictureCount: 2, avatarIndex: null })).not.toContain("blank");

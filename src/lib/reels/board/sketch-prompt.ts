@@ -9,7 +9,7 @@ import { LINE_STYLE_BLOCK, lineStyleReferenceClause } from "./line-style";
 function productClause(pictureCount: number): string | null {
   if (pictureCount <= 0) return null;
   const which = pictureCount === 1 ? "Reference image 1 shows the product" : `Reference images 1 to ${pictureCount} show the product`;
-  return `${which}: draw its pack's shape and proportions in outline, and leave its label blank, with no words, logo or colour; never copy their background or lighting.`;
+  return `${which}: draw its pack's shape and proportions in outline. Draw its label as empty shapes only: the label's edge where it sits on the pack, and its main blocks (a band, a panel, the outline of the logo), with no letters, no words, no numbers and no colour; never copy their background or lighting.`;
 }
 
 /** Which reference image is the reel's person: after the product's pictures, before the style image. */
@@ -81,6 +81,6 @@ export function buildSketchPrompt(input: { reel: Reel; shot: ReelShot; pictureCo
     "",
     framingClause(hasPerson),
     onScreenClause(reel, hasPerson),
-    "No words, letters, captions, labels or logos anywhere in the frame, the product's own label included.",
+    "No words, letters, numbers or captions anywhere in the frame. The product's label is drawn as empty shapes, with nothing written in it.",
   ].filter((line): line is string => line !== null).join("\n");
 }
