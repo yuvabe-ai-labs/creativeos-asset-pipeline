@@ -90,7 +90,8 @@ When a person presses Make it, with Seedance or Happy Wan chosen:
 4. **The prompt opens with the look:** real, photographed footage. **It closes with what to keep
    out:** hand-drawn, sketch, line art, illustration, storyboard frames or panels, and panel borders.
 5. **The avatar's picture owns the clothes.** The person wears what their picture shows, in every
-   shot, unless a shot's words name other clothes. (See the first settled point.)
+   shot, unless a shot's words name other clothes. (See the first settled point.) As built, the clip's
+   line changes on Seedance; Happy Wan's line never told the model to ignore the clothes.
 6. **On Seedance, the rewrite step sees the sheet too,** because it is given the same pictures
    Seedance gets. Happy Wan has no rewrite step, so on Happy Wan the prompt's own lines are all
    that tell the model what the sheet is.
@@ -215,7 +216,8 @@ Each of these was put to Cyril as a proposal, and he accepted all eight as writt
    anything is charged. If the sheet is the one refused, the clip would fail, and pressing again
    would send the same sheet and fail again. Proposed: the clip is sent once more without the
    sheet and without its lines, and the "not sent" line says why. Nothing is paid twice, because a
-   refused request makes no clip.
+   refused request makes no clip. As built, this is Seedance only: the app cannot tell which picture
+   Happy Wan refused, so a Happy Wan clip whose sheet is refused fails as any refused picture does today.
 6. **A board that still has colour sketches.** Sent as they are, they leak. Proposed: for the
    sheet only, code takes the pen lines from a colour sketch and drops the colour. This was tried
    once and is free. The other way is to send no sheet until the board is redrawn, which makes a
