@@ -3,7 +3,7 @@ import { tasks } from "@trigger.dev/sdk";
 import { claimFinish, failFinishIfLive } from "@/lib/db/reel-finishes";
 import { getReel } from "@/lib/db/reels";
 import { FINISH_FAILED, REEL_FINISH_TASK, type FinishAction } from "../constants";
-import { sameFinishSettings } from "../rules";
+import { finishOwesTransitions, sameFinishSettings } from "../rules";
 import type { ClipShape } from "../schema";
 import type { FinishPayload } from "./run";
 
@@ -44,6 +44,7 @@ export type FinishPress = "started" | "busy" | "wide" | "done" | "same" | "makin
 /** A press under the reel's newest ready clip, and only that one (older versions are read-only).
  *  `retry`, Try again: any finish that is not done. `again`, Finish again: also a done one, unless
  *  the finished file already has the reel's settings, its caption style and set of transitions ("same"), or it is being finished ("busy").
+ *  A finished reel whose transitions were never chosen is not "same" while a tile is on (D740).
  *  The run reads the reel's settings itself when it starts, so the last saved style is the one made. */
 export async function startFinishOfNewest(args: { orgId: string; clientId: string; reelId: string }, action: FinishAction = "retry", deps: Deps = {}): Promise<FinishPress> {
   const reel = await getReel(args.clientId, args.reelId);
@@ -55,7 +56,8 @@ export async function startFinishOfNewest(args: { orgId: string; clientId: strin
   if (action === "again") {
     if (newest.finish?.status === "working") return "busy";
     const made = newest.finish?.status === "done" ? newest.finish.madeWith : null;
-    if (made && sameFinishSettings(made, reel.finishSettings)) return "same";
+    // A reel whose transitions were never chosen is made again in the same look (D740).
+    if (made && sameFinishSettings(made, reel.finishSettings) && !finishOwesTransitions(newest.finish, reel.finishSettings)) return "same";
     return startReelFinish(clip, deps, { redo: true });
   }
   if (newest.finish?.status === "done") return "done";

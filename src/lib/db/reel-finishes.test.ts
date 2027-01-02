@@ -39,7 +39,9 @@ describe("a clip's finish, in the database", () => {
     expect(read.calls).toContainEqual(["in", "reel_id", ["r1", "r2"]]);
     expect(read.arg("select")).not.toBe("*");
     // Rule 8: the board polls this; the heard words and the run's token are never downloaded for it.
-    expect(read.arg("select")).not.toMatch(/words|run_token|stressed|look|transitions/);
+    expect(read.arg("select")).not.toMatch(/words|run_token|stressed|look/);
+    // Of the kept transitions, only the first cut and its ranking (D740), never the whole value.
+    expect(String(read.arg("select")).split(", ").filter((c) => c.includes("transitions"))).toEqual(["first_cut:transitions->cuts->0", "first_ranked:transitions->ranked->0"]);
     for (const column of ["reel_id", "version_id", "status", "steps", "output", "error", "faults", "notes", "trimmed", "made_with", "updated_at"]) expect(read.arg("select")).toContain(column);
   });
   it("claims a clip nobody has finished, and returns the run's token", async () => {

@@ -3,7 +3,7 @@ import type { ProductDetails } from "@/lib/products/schema";
 import { angleFields } from "@/lib/templates/fields";
 import type { ScaffoldField, TemplateConcept } from "@/lib/templates/schema";
 import { REEL_LIMITS, REEL_STUCK_MS, SKETCH_RUNNING_TIMEOUT_MS } from "./constants";
-import type { ClipStatus, FinishSettings, FinishStatus, ReelClip, ReelGroup, ReelIdea, ReelStatus, SketchStatus } from "./schema";
+import type { ClipFinish, ClipStatus, FinishSettings, FinishStatus, ReelClip, ReelGroup, ReelIdea, ReelStatus, SketchStatus } from "./schema";
 
 // Pure rules of a reel from a template: no reads, no writes.
 
@@ -53,6 +53,12 @@ export function reelStatusNow(status: ReelStatus, updatedAt: string, now: number
 /** The same caption style and the same set of transitions, in any order (D739). */
 export function sameFinishSettings(a: FinishSettings, b: FinishSettings): boolean {
   return a.captionStyle === b.captionStyle && a.transitions.length === b.transitions.length && a.transitions.every((kind) => b.transitions.includes(kind));
+}
+
+/** A finished reel whose transitions were never chosen, while a transition tile is on (D740): it is
+ *  offered Finish again, and the press is let through, though its look has not changed. */
+export function finishOwesTransitions(finish: ClipFinish | null | undefined, settings: Pick<FinishSettings, "transitions">): boolean {
+  return finish?.status === "done" && finish.owesTransitions === true && settings.transitions.length > 0;
 }
 
 /** Who a reel waits for (D728): working while its board is written or drawn, its clip is made, or

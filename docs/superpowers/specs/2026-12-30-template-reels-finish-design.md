@@ -138,6 +138,11 @@ can still be watched.
   important than the cuts the model ranked. A clip kept without its shots, or whose script has one shot, is not
   put to the model at all. Where the clip drifted from its script, a transition may suit the plan more than the
   picture; working out which shots a cut really sits between is for later.
+- **A finished reel whose transitions were never chosen offers Finish again** (Cyril, 2027-01-02),
+  though none of its settings changed. That is a reel finished while the old rule left its cuts
+  plain, and a reel whose request for transitions failed. Under its clip it says "This reel's
+  transitions are not chosen yet." with the Finish again button; one press, nothing charged. It
+  is offered only while a transition tile is on.
 - With none allowed, every cut is plain.
 - **The voice is heard even when captions are off** (Cyril, 2027-01-01), so the mid-sentence rule
   holds for every reel that may get a transition.

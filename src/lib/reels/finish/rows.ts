@@ -82,5 +82,6 @@ export function toClipFinish(row: ReelFinishListRow | undefined, now: number): C
     faults: status === "done" ? readFinishFaults(row.faults) : [],
     notes: status === "done" ? readFinishNotes(row.notes) : [],
     madeWith,
+    owesTransitions: status === "done" && typeof row.first_cut === "number" && row.first_ranked == null,
   };
 }

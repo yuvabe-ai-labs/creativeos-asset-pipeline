@@ -14,12 +14,22 @@ describe("a clip's finish, as the board reads it", () => {
   it("a clip with no row has no finish", () => expect(toClipFinish(undefined, NOW)).toBeNull());
   it("a finished clip gives its file", () => {
     expect(toClipFinish(row({ status: "done", output: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }] }), NOW))
-      .toEqual({ status: "done", url: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }], error: null, noVoice: false, faults: [], notes: [], madeWith: null });
+      .toEqual({ status: "done", url: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }], error: null, noVoice: false, faults: [], notes: [], madeWith: null, owesTransitions: false });
   });
   it("done with no file is a clip with no voice", () => {
     expect(toClipFinish(row({ status: "done", output: null }), NOW)).toMatchObject({ status: "done", url: null, noVoice: true });
   });
   it("a finish being made is working", () => expect(toClipFinish(row(), NOW)).toMatchObject({ status: "working", noVoice: false }));
+  // D740: the list read carries only the first cut and the first cut's ranking, never the whole value.
+  it("a finished reel whose cuts are measured and not ranked owes its transitions", () => {
+    const done = { status: "done" as const, output: "https://files/f.mp4" };
+    expect(toClipFinish({ ...row(done), first_cut: 2.417, first_ranked: null }, NOW)?.owesTransitions).toBe(true);
+    expect(toClipFinish({ ...row(done), first_cut: 2.417, first_ranked: [] }, NOW)?.owesTransitions).toBe(false);
+    expect(toClipFinish({ ...row(done), first_cut: 2.417, first_ranked: ["flash"] }, NOW)?.owesTransitions).toBe(false);
+    expect(toClipFinish({ ...row(done), first_cut: null, first_ranked: null }, NOW)?.owesTransitions).toBe(false);
+    expect(toClipFinish(row(done), NOW)?.owesTransitions).toBe(false);
+    expect(toClipFinish({ ...row(), first_cut: 2.417, first_ranked: null }, NOW)?.owesTransitions).toBe(false);
+  });
   it("a finish nobody has touched for 35 minutes has failed", () => {
     expect(toClipFinish(row({ updated_at: "2026-12-30T09:24:00Z" }), NOW)).toMatchObject({ status: "failed", error: FINISH_FAILED });
   });
