@@ -1,5 +1,6 @@
 import type { BeatLabel, OnScreen, Sound } from "@/lib/templates/schema";
 import type { ClipModelId } from "./clip/models";
+import type { SheetMiss } from "./constants";
 
 // A reel from a template (spec 2026-12-22-template-reels-ideas-boards-design.md). An idea is a
 // concept's shots written for one product from one angle; a reel is one ticked idea with its
@@ -99,7 +100,15 @@ export type ClipFinish = {
  *  orientation tag goes as it is. `avatarAt` is where the avatar's picture sits among them, or null. */
 export type ClipSent = { prompt: string; pictures: string[]; avatarAt: number | null;
   /** Who wrote `prompt`; null for a clip whose prompt was never rewritten (Happy Wan, a test clip, one made before D744). */
-  writer: ClipWriter | null };
+  writer: ClipWriter | null;
+  /** Where the storyboard is among `pictures` (always 0), or null when none was sent. */
+  sheetAt: number | null;
+  /** Why no storyboard was sent; null when one was, and on a clip made before D745. */
+  sheetMiss: SheetMiss | null };
+
+/** Whether a clip's storyboard sheet was sent, and why not (D745): kept under `sheet` in a run's
+ *  inputs_snapshot, and so in a version's inputs_used. */
+export type ClipSheetRecord = { sent: true } | { sent: false; miss: SheetMiss };
 /** A step of making a Seedance clip (D744), in order. `result` is null while it is being done. */
 export type ClipStepKey = "prompt" | "clip";
 export type ClipStep = { key: ClipStepKey; result: string | null };
