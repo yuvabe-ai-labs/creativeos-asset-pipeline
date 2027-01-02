@@ -64,7 +64,7 @@ describe("what a reel's preview draws", () => {
       saveWords: async () => {}, setSteps: async () => {}, complete: async () => {}, getShots: async () => SCRIPT.map((line) => ({ line } as ShotText)), listen: async () => HEARD,
       tmpDir: async () => "/tmp/f", download: async () => {}, measure: async () => ({ width: 1080, height: 1920, seconds: 20, hasAudio: true }),
       buildPage, render: async () => ({ ok: true, seconds: 1, tail: "" }), upload: async () => "https://files/f.mp4", cleanUp: async () => {}, log: () => {},
-      getSettings: async () => ({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS }), getProductName: async () => "Cream", rank: async () => [], saveStressed: async () => {},
+      getSettings: async () => ({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false }), getProductName: async () => "Cream", rank: async () => [], saveStressed: async () => {},
       look: async () => ({ cuts: [], frames: [] }), saveLook: async () => {},
       cuts: async () => [], rankTransitions: async () => ({ ranked: [], order: [] }), saveTransitions: async () => {},
     };

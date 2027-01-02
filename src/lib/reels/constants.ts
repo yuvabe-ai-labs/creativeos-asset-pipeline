@@ -1,5 +1,5 @@
 import { templatePath } from "@/lib/products/constants";
-import type { CaptionStyle, ClipStatus, FinishStepKey, ReelRow, ReelStatus, ShotTextKey, TransitionKind } from "./schema";
+import type { CaptionStyle, ClipStatus, EndCardKind, FinishStepKey, ReelRow, ReelStatus, ShotTextKey, TransitionKind } from "./schema";
 
 // Limits, screen words and paths of a reel from a template (spec 2026-12-22 §4).
 
@@ -18,14 +18,17 @@ export const REEL_STATE_LABEL: Record<ReelStatus, string> =
 /** A reel whose clip is made and is being finished (D728). */
 export const FINISH_STATE_LABEL = "Finishing the reel";
 export const CLIP_STATE_LABEL: Record<ClipStatus, string> = { making: "Making the clip", ready: "Clip made", failed: "Needs a fix" };
+/** A finished reel whose end card waits for the brand's logo (D740). */
+export const NEEDS_LOGO_LABEL = "Needs a logo";
 
 /** A reel's state in the Reels list: its clip's once the board is ready and it has one, else its board's
  *  (a failed board's own error when it has one). */
-export function reelRowLabel(row: Pick<ReelRow, "status" | "clip" | "error"> & { finish?: ReelRow["finish"] }): string {
+export function reelRowLabel(row: Pick<ReelRow, "status" | "clip" | "error"> & { finish?: ReelRow["finish"]; waits?: boolean }): string {
   // Its newest clip's finish, while that clip is ready (D728). A finished reel reads as the list
   // always read a made clip, and a failed finish as any other fix: only "being finished" is new.
   if (row.status === "ready" && row.clip === "ready" && row.finish === "working") return FINISH_STATE_LABEL;
   if (row.status === "ready" && row.clip === "ready" && row.finish === "failed") return CLIP_STATE_LABEL.failed;
+  if (row.status === "ready" && row.clip === "ready" && row.waits) return NEEDS_LOGO_LABEL;
   if (row.status === "ready" && row.clip) return CLIP_STATE_LABEL[row.clip];
   if (row.status === "failed") return row.error ?? REEL_STATE_LABEL.failed;
   return REEL_STATE_LABEL[row.status];
@@ -88,9 +91,10 @@ export const FINISH_STEP_LABEL: Record<FinishStepKey, { now: string; done: strin
   stress: { now: "Choosing words to stress…", done: "Words to stress chosen" },
   place: { now: "Keeping captions off the product and faces…", done: "Captions placed" },
   transitions: { now: "Choosing transitions…", done: "Transitions chosen" },
+  end: { now: "Writing the end card…", done: "End card" },
   render: { now: "Making the finished reel…", done: "Finished reel made" },
 };
-export const FINISH_STEP_KEYS = ["listen", "check", "stress", "place", "transitions", "render"] as const satisfies readonly FinishStepKey[];
+export const FINISH_STEP_KEYS = ["listen", "check", "stress", "place", "transitions", "end", "render"] as const satisfies readonly FinishStepKey[];
 export const FINISH_FAILED = "This reel could not be finished. Try again.";
 export const FINISH_NO_VOICE = "This clip has no voice, so there are no captions.";
 /** Said under a reel finished in the style None: the clip plays as it was made. */
@@ -173,6 +177,20 @@ export function transitionsNote(perCut: Array<TransitionKind | null>, why: Trans
   if (used.length === 0) return `In this reel: plain cuts only.${why === "no-match" ? " Its cuts don't match the script's shots." : ""}`;
   return `In this reel: ${used.join(", ")}.`;
 }
+/** The end card's looks, in the order of their tiles (D740). */
+export const END_CARDS = ["none", "over", "card", "full"] as const satisfies readonly EndCardKind[];
+export const END_CARD_LABEL: Record<EndCardKind, string> =
+  { none: "None", over: "On the last shot", card: "Card, after the clip", full: "Full page, after the clip" };
+export const DEFAULT_END_CARD: EndCardKind = "over";
+export const END_WORDS_FAILED = "Could not save the end card's words. Try again.";
+/** Said under a finished reel whose brand has no logo yet. */
+export const endWaiting = (brand: string) => `No end card yet: it is waiting for ${brand}'s logo.`;
+export const END_NO_WORDS = "The end card's words could not be written, so this reel has no end card. Type them below, then finish again.";
+export const END_LOGO_UNUSABLE = "The logo could not be used, so the end card shows the brand's name.";
+/** The end step's result lines. */
+export const END_STEP_READY = "End card ready";
+export const END_STEP_WAITING = "Waiting for the logo";
+export const END_STEP_NO_WORDS = "Could not write the end card's words";
 /** The caption styles, in the order of their tiles (D734). */
 export const CAPTION_STYLES = ["none", "highlight", "karaoke", "slam", "editorial"] as const satisfies readonly CaptionStyle[];
 export const CAPTION_STYLE_LABEL: Record<CaptionStyle, string> =

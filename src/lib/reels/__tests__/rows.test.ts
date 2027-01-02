@@ -45,6 +45,6 @@ describe("reel rows", () => {
       { clientName: "DermDoc", clientSlug: "dermdoc", startedBy: "Priya", mine: true, credits: 12, clip: "ready" }, NOW);
     expect(row).toEqual({ id: "r1", batchId: "b1", clientId: "c1", clientName: "DermDoc", clientSlug: "dermdoc", title: "Before bed",
       productName: "Calm Night Cream", conceptName: "Night routine", status: "failed", error: REEL_STOPPED, credits: 12,
-      startedBy: "Priya", mine: true, createdAt: reelRow().created_at, clip: "ready", finish: null });
+      startedBy: "Priya", mine: true, createdAt: reelRow().created_at, clip: "ready", finish: null, waits: false });
   });
 });

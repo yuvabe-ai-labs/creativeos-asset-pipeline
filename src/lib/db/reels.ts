@@ -154,19 +154,24 @@ export async function getReelFinishInfo(reelId: string): Promise<{ settings: Fin
 }
 
 /** Keeps how a reel of this brand is finished (D734, D739). Written only when it changes what is kept
- *  (rule 4: the same tiles in another order do not); the finished file is not touched. Null when the reel is not this brand's or is gone. */
-export async function setReelFinishSettings(clientId: string, reelId: string, settings: FinishSettings): Promise<FinishSettings | null> {
+ *  (rule 4: the same tiles in another order do not); the finished file is not touched. The end card's
+ *  two settings may be left out: the reel's own stay (D740). Gives the settings as they are now kept.
+ *  Null when the reel is not this brand's or is gone. */
+export async function setReelFinishSettings(clientId: string, reelId: string,
+  settings: Omit<FinishSettings, "endCard" | "useName"> & Partial<Pick<FinishSettings, "endCard" | "useName">>): Promise<FinishSettings | null> {
   const supabase = createServerSupabase();
   const read = await supabase.from(REELS).select("finish_settings").eq("client_id", clientId).eq("id", reelId).is("removed_at", null).maybeSingle();
   if (read.error) throw read.error;
   if (!read.data) return null;
   const stored = (read.data as Row).finish_settings;
-  if (sameFinishSettings(readFinishSettings(stored), settings)) return settings;
+  const before = readFinishSettings(stored);
+  const next: FinishSettings = { ...before, ...settings };
+  if (sameFinishSettings(before, next)) return next;
   const kept = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
   const { data, error } = await supabase.from(REELS).update({ finish_settings: { ...kept, ...settings } })
     .eq("client_id", clientId).eq("id", reelId).is("removed_at", null).select("id");
   if (error) throw error;
-  return (data ?? []).length > 0 ? settings : null;
+  return (data ?? []).length > 0 ? next : null;
 }
 
 /** The board task's read: by id alone, with what drawing needs. Null when the reel is gone. */

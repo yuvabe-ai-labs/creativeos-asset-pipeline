@@ -1,5 +1,5 @@
 import { latestClip, sameFinishSettings } from "@/lib/reels/rules";
-import { DEFAULT_CAPTION_STYLE, DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
+import { DEFAULT_CAPTION_STYLE, DEFAULT_END_CARD, DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 import type { CaptionStyle, ClipFinish, Reel, ReelClip, TransitionKind } from "@/lib/reels/schema";
 
 // What a reel's card on the clips page shows (board 4a). Pure: the card holds no rules.
@@ -57,8 +57,10 @@ export function clipView(reel: Pick<Reel, "clips"> & Partial<Pick<Reel, "finishS
   // A reel finished before caption styles was made in the one look there was.
   const made = finish?.status === "done" ? finish.madeWith?.captionStyle ?? DEFAULT_CAPTION_STYLE : null;
   const madeTiles = finish?.madeWith?.transitions ?? DEFAULT_TRANSITIONS;
-  // The same tiles in any order are the same (the set rule of sameFinishSettings).
-  const otherTiles = made !== null && !sameFinishSettings({ captionStyle: made, transitions }, { captionStyle: made, transitions: madeTiles });
+  // The same tiles in any order are the same (the set rule of sameFinishSettings). The end card is the
+  // reel's on both sides here: only the tiles are compared.
+  const end = { endCard: reel.finishSettings?.endCard ?? DEFAULT_END_CARD, useName: reel.finishSettings?.useName ?? false };
+  const otherTiles = made !== null && !sameFinishSettings({ captionStyle: made, transitions, ...end }, { captionStyle: made, transitions: madeTiles, ...end });
   return {
     ready, shown, newest, finish, isNewest,
     captions: {

@@ -176,7 +176,7 @@ describe("MakeItRow: the original concept", () => {
   });
   describe("the finished reel in the Clip box", () => {
     type Finish = NonNullable<ReelClip["finish"]>;
-    const fin = (over: Partial<Finish>): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: null, ...over });
+    const fin = (over: Partial<Finish>): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: null, end: null, ...over });
     const made = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1,
       avatar: { kind: "avatar", avatarId: "a1", url: "https://x/a1.png" }, ...over });
     const tryAgain = (markup: string) => (markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => text(b).includes("Try again")) ?? "";
@@ -250,10 +250,10 @@ describe("MakeItRow: the original concept", () => {
 
   describe("caption styles on the reel's board (D734, board 3b)", () => {
     type Finish = NonNullable<ReelClip["finish"]>;
-    const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS }, ...over });
+    const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false }, end: null, ...over });
     const made = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1, ...over });
     const styled = (captionStyle: Reel["finishSettings"]["captionStyle"], finish: ReelClip["finish"] = fin(), clip: Partial<ReelClip> = {}) =>
-      reel({ finishSettings: { captionStyle, transitions: DEFAULT_TRANSITIONS }, clips: [made({ finish, ...clip })] });
+      reel({ finishSettings: { captionStyle, transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false }, clips: [made({ finish, ...clip })] });
     const buttons = (markup: string) => markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? [];
     const tiles = (markup: string) => buttons(markup).filter((b) => /aria-pressed=/.test(b) && /None|Highlight|Karaoke|Slam|Editorial/.test(text(b)) && !/aria-label=/.test(b));
     const tileNames = (markup: string) => tiles(markup).map((b) => ["None", "Highlight", "Karaoke", "Slam", "Editorial"].find((n) => text(b).trim().endsWith(n)));
@@ -331,7 +331,7 @@ describe("MakeItRow: the original concept", () => {
       }
     });
     it("finished with captions off: the clip plays as made, the line says so, and there is no link to the clip as made", () => {
-      const markup = render(styled("none", fin({ url: null, madeWith: { captionStyle: "none", transitions: DEFAULT_TRANSITIONS } })));
+      const markup = render(styled("none", fin({ url: null, madeWith: { captionStyle: "none", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false } })));
       expect(markup).toMatch(/<video[^>]*src="https:\/\/x\/v1\.mp4"/);
       expect(text(markup)).toContain("Captions are off for this reel.");
       expect(text(markup)).not.toContain("no voice");
@@ -374,7 +374,7 @@ describe("MakeItRow: the original concept", () => {
 
   describe("transitions on the reel's board (D739, board 3b)", () => {
     type Finish = NonNullable<ReelClip["finish"]>;
-    const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS }, ...over });
+    const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false }, end: null, ...over });
     const made = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1, ...over });
     const NAMES = ["Flash", "Light leak", "Zoom", "Whip", "Dip to dark"];
     const buttons = (markup: string) => markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? [];
@@ -407,20 +407,20 @@ describe("MakeItRow: the original concept", () => {
       render(before());
       (h.settingsProps?.onToggleTransition as (k: string) => void)("flash");
       expect(h.saveMutate.mock.calls[0][0].settings).toEqual({ captionStyle: "highlight", transitions: ["leak", "zoom", "dip"] });
-      render(reel({ finishSettings: { captionStyle: "slam", transitions: ["zoom"] }, clips: [made({ finish: fin() })] }));
+      render(reel({ finishSettings: { captionStyle: "slam", transitions: ["zoom"], endCard: "over", useName: false }, clips: [made({ finish: fin() })] }));
       (h.settingsProps?.onToggleTransition as (k: string) => void)("zoom");
-      expect(h.saveMutate.mock.calls[1][0].settings).toEqual({ captionStyle: "slam", transitions: [] });
+      expect(h.saveMutate.mock.calls[1][0].settings).toEqual({ captionStyle: "slam", transitions: [], endCard: "over", useName: false });
     });
     it("a caption style pressed keeps the reel's own tiles", () => {
-      render(reel({ finishSettings: { captionStyle: "highlight", transitions: ["whip"] }, clips: [made({ finish: fin() })] }));
+      render(reel({ finishSettings: { captionStyle: "highlight", transitions: ["whip"], endCard: "over", useName: false }, clips: [made({ finish: fin() })] }));
       (h.settingsProps?.onPick as (s: string) => void)("slam");
-      expect(h.saveMutate.mock.calls[0][0].settings).toEqual({ captionStyle: "slam", transitions: ["whip"] });
+      expect(h.saveMutate.mock.calls[0][0].settings).toEqual({ captionStyle: "slam", transitions: ["whip"], endCard: "over", useName: false });
     });
     it("a tile turned on since the reel was finished offers Finish again; the tiles it was made with do not", () => {
-      const more = render(reel({ finishSettings: { captionStyle: "highlight", transitions: ["flash", "leak", "zoom", "whip", "dip"] }, clips: [made({ finish: fin() })] }));
+      const more = render(reel({ finishSettings: { captionStyle: "highlight", transitions: ["flash", "leak", "zoom", "whip", "dip"], endCard: "over", useName: false }, clips: [made({ finish: fin() })] }));
       expect(text(more)).toContain(CHANGED);
       expect(text(more)).toContain("Finish again");
-      const same = render(reel({ finishSettings: { captionStyle: "highlight", transitions: ["dip", "zoom", "leak", "flash"] }, clips: [made({ finish: fin() })] }));
+      const same = render(reel({ finishSettings: { captionStyle: "highlight", transitions: ["dip", "zoom", "leak", "flash"], endCard: "over", useName: false }, clips: [made({ finish: fin() })] }));
       expect(text(same)).not.toContain(CHANGED);
     });
     it("the tiles are off while the reel is finished again, and for someone who may not make things", () => {
@@ -433,8 +433,8 @@ describe("MakeItRow: the original concept", () => {
   describe("the line under the clip about its transitions (D739)", () => {
     type Finish = NonNullable<ReelClip["finish"]>;
     const KEPT = "In this reel: a flash on the first cut.";
-    const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [{ key: "transitions", text: KEPT }], madeWith: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS }, ...over });
-    const note = (finish: Finish, transitionsLine?: string | null, settings: FinishSettings = { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS }) => {
+    const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [{ key: "transitions", text: KEPT }], madeWith: { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false }, end: null, ...over });
+    const note = (finish: Finish, transitionsLine?: string | null, settings: FinishSettings = { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false }) => {
       const view = clipView(reel({ finishSettings: settings, clips: [failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1, finish })] }), null);
       return text(renderToStaticMarkup(<TooltipProvider><ClipFinishNote view={view} mayGenerate retrying={false} retryError={null} onRetry={() => {}} onAgain={() => {}} transitionsLine={transitionsLine} /></TooltipProvider>));
     };
@@ -443,7 +443,7 @@ describe("MakeItRow: the original concept", () => {
     });
     it("says the line for the tiles tried in its place, when one is given", () => {
       const tried = transitionsNote(["whip", null], "ok") as string;
-      const said = note(fin(), tried, { captionStyle: "highlight", transitions: ["whip"] });
+      const said = note(fin(), tried, { captionStyle: "highlight", transitions: ["whip"], endCard: "over", useName: false });
       expect(said).toContain(tried);
       expect(said).not.toContain(KEPT);
       expect(said).toContain("Finish again");

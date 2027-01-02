@@ -1,7 +1,7 @@
 import { BEAT_LABELS, type BeatLabel, type OnScreen, type Sound } from "@/lib/templates/schema";
 import { REEL_STOPPED, SKETCH_TIMED_OUT } from "./constants";
 import { sketchPictures } from "./cost";
-import { readFinishSettings } from "./finish/rows";
+import { readEndWords, readFinishSettings } from "./finish/rows";
 import { reelStatusNow, sketchStatusNow } from "./rules";
 import type { AngleAnswer, ReelClip, Reel, ReelPerson, ReelRow, ReelShot, ReelStatus, ShotText, SketchStatus } from "./schema";
 
@@ -9,8 +9,8 @@ import type { AngleAnswer, ReelClip, Reel, ReelPerson, ReelRow, ReelShot, ReelSt
 // loosely: a value that is not the expected shape becomes empty, never a crash on the board.
 
 /** A reel as a line of a list: no pictures, no shots. */
-export const REEL_ROW_COLUMNS = "id, client_id, batch_id, product_id, product_name, concept_name, on_screen, sound, idea, status, error, created_by, created_at, updated_at";
-export const REEL_COLUMNS = `${REEL_ROW_COLUMNS}, org_id, pictures, concept_id, finish_settings`;
+export const REEL_ROW_COLUMNS = "id, client_id, batch_id, product_id, product_name, concept_name, on_screen, sound, idea, status, error, created_by, created_at, updated_at, finish_settings";
+export const REEL_COLUMNS = `${REEL_ROW_COLUMNS}, org_id, pictures, concept_id, end_card`;
 export const SHOT_COLUMNS = "id, reel_id, position, details, sketch_status, sketch_url, sketch_error, sketch_started_at";
 
 type Row = Record<string, unknown>;
@@ -65,15 +65,18 @@ export function toReel(row: Row, shots: Row[], credits: number, now: number, cli
     title: str(idea.title), angle: toAngle(idea.angle), place: str(idea.place), story: orNull(idea.story), premise: str(idea.premise),
     ...stateNow(row, now), credits, pictureCount: sketchPictures(Array.isArray(row.pictures) ? row.pictures.length : 0, person !== null),
     clips, pictures: pictureUrls(row.pictures), person, finishSettings: readFinishSettings(row.finish_settings),
+    endWords: readEndWords(row.end_card),
+    // Until the brand's read replaces this (the end card's own task): "has a logo" never shows a wait.
+    brand: { name: "", hasLogo: true },
     shots: shots.map((s) => toReelShot(s, now)).sort((a, b) => a.position - b.position),
   };
 }
 
-export function toReelRow(row: Row, extra: Pick<ReelRow, "clientName" | "clientSlug" | "startedBy" | "mine" | "credits" | "clip"> & { finish?: ReelRow["finish"] }, now: number): ReelRow {
+export function toReelRow(row: Row, extra: Pick<ReelRow, "clientName" | "clientSlug" | "startedBy" | "mine" | "credits" | "clip"> & { finish?: ReelRow["finish"]; waits?: boolean }, now: number): ReelRow {
   const idea = isObj(row.idea) ? row.idea : {};
   return {
     id: str(row.id), batchId: str(row.batch_id), clientId: str(row.client_id), clientName: extra.clientName, clientSlug: extra.clientSlug,
     title: str(idea.title), productName: str(row.product_name), conceptName: str(row.concept_name),
-    ...stateNow(row, now), credits: extra.credits, startedBy: extra.startedBy, mine: extra.mine, createdAt: str(row.created_at), clip: extra.clip, finish: extra.finish ?? null,
+    ...stateNow(row, now), credits: extra.credits, startedBy: extra.startedBy, mine: extra.mine, createdAt: str(row.created_at), clip: extra.clip, finish: extra.finish ?? null, waits: extra.waits ?? false,
   };
 }

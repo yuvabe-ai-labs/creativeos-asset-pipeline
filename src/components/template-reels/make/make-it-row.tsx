@@ -115,11 +115,11 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
     setViewed({ under: newestId, id: current ? viewed.id : null, asMade: false });
   };
   const pickStyle = (captionStyle: CaptionStyle) => {
-    if (captionStyle !== captions.chosen) save({ captionStyle, transitions: captions.transitions });
+    if (captionStyle !== captions.chosen) save({ ...reel.finishSettings, captionStyle, transitions: captions.transitions });
   };
   const toggleTransition = (kind: TransitionKind) => {
     const on = captions.transitions;
-    save({ captionStyle: captions.chosen, transitions: TRANSITIONS.filter((k) => (k === kind ? !on.includes(k) : on.includes(k))) });
+    save({ ...reel.finishSettings, captionStyle: captions.chosen, transitions: TRANSITIONS.filter((k) => (k === kind ? !on.includes(k) : on.includes(k))) });
   };
   const transitionsLine = preview ? triedTransitionsLine(preview.transitions, captions.transitions, preview.words) : undefined;
 

@@ -45,7 +45,7 @@ export type MakeClipBody = { modelId: ClipModelId; shape: ClipShape;
 export type HeardWord = { text: string; start: number; end: number };
 /** A clip's finish (D723): captions, and later transitions and an end card, laid over the made clip. */
 export type FinishStatus = "working" | "done" | "failed";
-export type FinishStepKey = "listen" | "check" | "stress" | "place" | "transitions" | "render";
+export type FinishStepKey = "listen" | "check" | "stress" | "place" | "transitions" | "end" | "render";
 /** Something found in one frame of a clip (D738): a face, the product's label or the product. Pixels of a 1080 x 1920 frame. */
 export type LookBox = { kind: "face" | "label" | "product"; x: number; y: number; w: number; h: number };
 /** What was found in a clip: where it cuts (seconds), and what is in a frame taken every half second. */
@@ -53,7 +53,16 @@ export type ClipLook = { cuts: number[]; frames: Array<{ t: number; found: LookB
 /** How a reel's captions look (D734). "none": no captions, the clip plays as it was made. */
 export type CaptionStyle = "none" | "highlight" | "karaoke" | "slam" | "editorial";
 /** How a reel is finished: kept on the reel, and on each finish as what it was made with. */
-export type FinishSettings = { captionStyle: CaptionStyle; transitions: TransitionKind[] };
+export type FinishSettings = { captionStyle: CaptionStyle; transitions: TransitionKind[]; endCard: EndCardKind; useName: boolean };
+/** How a reel ends (D740). "none": no end card. "over": over the last shot. "card" and "full": after the clip. */
+export type EndCardKind = "none" | "over" | "card" | "full";
+/** The words of a reel's end card, written once for the reel and kept on it. An empty one is left off. */
+export type EndWords = { line: string; button: string; where: string };
+/** What a finished file's end card was made with. "off": the look was None. "waiting": the brand had no
+ *  logo. "no-words": the words could not be written. */
+export type EndMade =
+  | { state: "made"; words: EndWords; mark: "logo" | "name" }
+  | { state: "waiting" } | { state: "no-words" } | { state: "off" };
 /** What plays over a cut (D739). */
 export type TransitionKind = "flash" | "leak" | "zoom" | "whip" | "dip";
 /** A clip's cuts and what a model ranked for them, kept on its finish (D739). `cuts`: seconds. `shots`: how many
@@ -66,7 +75,7 @@ export type FinishFault = { key: "not-in-script"; text: string };
 /** What is only said under the clip: a caption too quick to read, the words that were taken out, or
  *  a word too long for the frame even at the smallest size (D734), or a shot with no clear place
  *  for captions, where they were left off (D738). */
-export type FinishNote = { key: "too-brief" | "taken-out" | "too-wide" | "no-place" | "transitions" | "no-voice"; text: string };
+export type FinishNote = { key: "too-brief" | "taken-out" | "too-wide" | "no-place" | "transitions" | "no-voice" | "end-card"; text: string };
 /** One line of the finish's work. `result` is null while that step runs. */
 export type FinishStep = { key: FinishStepKey; result: string | null };
 /** `url` is the finished file; null while it is made, and when nothing was laid over the clip.
@@ -77,6 +86,8 @@ export type FinishStep = { key: FinishStepKey; result: string | null };
 export type ClipFinish = {
   status: FinishStatus; url: string | null; steps: FinishStep[]; error: string | null; noVoice: boolean;
   faults: FinishFault[]; notes: FinishNote[]; madeWith: FinishSettings | null;
+  /** What the finished file's end card was made with; null until it is done, and for one finished before end cards. */
+  end: EndMade | null;
 };
 /** What a clip's video model was sent, as kept with the clip when it was made (D735): never rebuilt
  *  from the board. `pictures` are the addresses handed to the video step, in order (an avif's jpg
@@ -111,7 +122,11 @@ export type Reel = { id: string; clientId: string; batchId: string; productId: s
   person: ReelPerson | null;
   /** How the reel is finished: what a person last chose, or the default. The finished file may still
    *  have an earlier look: each clip's finish says what it was made with. */
-  finishSettings: FinishSettings };
+  finishSettings: FinishSettings;
+  /** The end card's words; null until they are written. */
+  endWords: EndWords | null;
+  /** The brand as the end card needs it: its name, and whether it has a logo. */
+  brand: { name: string; hasLogo: boolean } };
 /** A reel as a line of the Reels list. */
 export type ReelRow = { id: string; batchId: string; clientId: string; clientName: string; clientSlug: string;
   title: string; productName: string; conceptName: string; status: ReelStatus; error: string | null;
@@ -119,7 +134,9 @@ export type ReelRow = { id: string; batchId: string; clientId: string; clientNam
   /** The state of its newest video run; null when it has none. */
   clip: ClipStatus | null;
   /** The finish of its newest clip; null when that clip has none. */
-  finish: FinishStatus | null };
+  finish: FinishStatus | null;
+  /** Its newest finish waits for the brand's logo, and its end card is not None. */
+  waits: boolean };
 export type ReelGroup = "needs_you" | "working" | "done";
 /** A ticked idea, named by the job that wrote it: the server reads its words back, never the browser's. */
 export type IdeaPick = { jobId: string; ideaId: string };

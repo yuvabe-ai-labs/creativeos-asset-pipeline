@@ -51,7 +51,7 @@ const PLAIN = { notes: [], faults: [] };
 const NO_TILES: TransitionKind[] = [];
 /** The script's shots, with only their spoken lines filled in. */
 const shotsOf = (lines: string[]): ShotText[] => lines.map((line) => ({ line } as ShotText));
-const HIGHLIGHT = { captionStyle: "highlight" as const, transitions: NO_TILES };
+const HIGHLIGHT = { captionStyle: "highlight" as const, transitions: NO_TILES, endCard: "over" as const, useName: false };
 const NONE_CHOSEN = { key: "stress", result: "None chosen" };
 /** A clip looked at, with nothing found in it. */
 const EMPTY_LOOK: ClipLook = { cuts: [], frames: [] };
@@ -223,7 +223,7 @@ describe("finishing a reel's clip", () => {
     const SCRIPT = ["My night routine always ends with this kojic cream tonight"];
     const TEN = said("my night routine always ends with this kojic cream tonight");
     const styled = (captionStyle: "none" | "highlight" | "karaoke" | "slam" | "editorial", over: Partial<FinishDeps> = {}, rowOver: Partial<ReelFinishRow> = {}) =>
-      deps({ getFinish: vi.fn(async () => row({ words: TEN, ...rowOver })), getShots: vi.fn(async () => shotsOf(SCRIPT)), getSettings: vi.fn(async () => ({ captionStyle, transitions: NO_TILES })), ...over });
+      deps({ getFinish: vi.fn(async () => row({ words: TEN, ...rowOver })), getShots: vi.fn(async () => shotsOf(SCRIPT)), getSettings: vi.fn(async () => ({ captionStyle, transitions: NO_TILES, endCard: "over" as const, useName: false })), ...over });
     const built = (d: FinishDeps) => (d.buildPage as ReturnType<typeof vi.fn>).mock.calls[0][1] as { style: string; stressed: number[] };
 
     it("reads the reel's own style, and the page is built in it", async () => {
@@ -231,13 +231,13 @@ describe("finishing a reel's clip", () => {
       expect(await runReelFinish(payload, d)).toBe("done");
       expect(d.getSettings).toHaveBeenCalledWith("r1");
       expect(built(d).style).toBe("slam");
-      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN, { captionStyle: "slam", transitions: NO_TILES });
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", PLAIN, { captionStyle: "slam", transitions: NO_TILES, endCard: "over" as const, useName: false });
     });
     it("None is done at once: no listening, no model, no file, and it says what it was made with", async () => {
-      const d = deps({ getSettings: vi.fn(async () => ({ captionStyle: "none" as const, transitions: NO_TILES })) });
+      const d = deps({ getSettings: vi.fn(async () => ({ captionStyle: "none" as const, transitions: NO_TILES, endCard: "over" as const, useName: false })) });
       expect(await runReelFinish(payload, d)).toBe("done");
       for (const fn of [d.listen, d.saveWords, d.rank, d.download, d.render, d.upload, d.setSteps]) expect(fn).not.toHaveBeenCalled();
-      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, { captionStyle: "none", transitions: NO_TILES });
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, { captionStyle: "none", transitions: NO_TILES, endCard: "over" as const, useName: false });
     });
     it("asks for the ranking once, with the words as drawn, the script and the product, and keeps it", async () => {
       const rank = vi.fn(async () => [7, 8, 1]);
@@ -294,16 +294,16 @@ describe("finishing a reel's clip", () => {
     });
     it("a word too long for the frame at the smallest size is drawn there, and a line says so", async () => {
       const long = [{ text: "Dermatologicallytested", start: 0, end: 0.6 }, { text: "cream", start: 0.7, end: 1 }];
-      const d = deps({ getFinish: vi.fn(async () => row({ words: long })), getSettings: vi.fn(async () => ({ captionStyle: "slam" as const, transitions: NO_TILES })) });
+      const d = deps({ getFinish: vi.fn(async () => row({ words: long })), getSettings: vi.fn(async () => ({ captionStyle: "slam" as const, transitions: NO_TILES, endCard: "over" as const, useName: false })) });
       expect(await runReelFinish(payload, d)).toBe("done");
       expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4",
-        { notes: [{ key: "too-wide", text: '"Dermatologicallytested" is too long for the frame, so it is drawn at the smallest caption size.' }], faults: [] }, { captionStyle: "slam", transitions: NO_TILES });
+        { notes: [{ key: "too-wide", text: '"Dermatologicallytested" is too long for the frame, so it is drawn at the smallest caption size.' }], faults: [] }, { captionStyle: "slam", transitions: NO_TILES, endCard: "over" as const, useName: false });
     });
     it("a clip with no voice says what it was made with", async () => {
-      const d = deps({ listen: vi.fn(async () => []), getSettings: vi.fn(async () => ({ captionStyle: "karaoke" as const, transitions: NO_TILES })) });
+      const d = deps({ listen: vi.fn(async () => []), getSettings: vi.fn(async () => ({ captionStyle: "karaoke" as const, transitions: NO_TILES, endCard: "over" as const, useName: false })) });
       expect(await runReelFinish(payload, d)).toBe("no-voice");
       expect(d.rank).not.toHaveBeenCalled();
-      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, { captionStyle: "karaoke", transitions: NO_TILES });
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, { captionStyle: "karaoke", transitions: NO_TILES, endCard: "over" as const, useName: false });
     });
   });
 
@@ -337,7 +337,7 @@ describe("finishing a reel's clip", () => {
       expect(steps(d)).toContainEqual([expect.anything(), expect.anything(), expect.anything(), { key: "place", result: null }]);
     });
     it("counts on the lines of the reel's own style", async () => {
-      const d = placing({ look: vi.fn(async () => FACE_LOOK), getSettings: vi.fn(async () => ({ captionStyle: "karaoke" as const, transitions: NO_TILES })) });
+      const d = placing({ look: vi.fn(async () => FACE_LOOK), getSettings: vi.fn(async () => ({ captionStyle: "karaoke" as const, transitions: NO_TILES, endCard: "over" as const, useName: false })) });
       await runReelFinish(payload, d);
       const placed = placedFor(FACE_LOOK, "karaoke");
       expect(steps(d).at(-1)?.[3]).toEqual({ key: "place", result: placeResult(placed.moved, placed.shots, placed.off) });
@@ -397,7 +397,7 @@ describe("finishing a reel's clip", () => {
       expect(d.complete).toHaveBeenCalledWith("v1", "t1", "https://files/finished.mp4", { notes: [{ key: "no-place", text: noteNoPlace(1) }], faults: [] }, HIGHLIGHT);
     });
     it("the clip is never looked at when nothing will be laid over it: captions off, no voice, every word left out", async () => {
-      const off = deps({ getSettings: vi.fn(async () => ({ captionStyle: "none" as const, transitions: DEFAULT_TRANSITIONS })) });
+      const off = deps({ getSettings: vi.fn(async () => ({ captionStyle: "none" as const, transitions: DEFAULT_TRANSITIONS, endCard: "over" as const, useName: false })) });
       const silent = deps({ listen: vi.fn(async () => []) });
       const allOut = deps({ getFinish: vi.fn(async () => row({ words: said("um honestly") })), getShots: vi.fn(async () => shotsOf(["Try DermDoc today"])) });
       for (const d of [off, silent, allOut]) {
@@ -414,8 +414,8 @@ describe("finishing a reel's clip", () => {
     const SAID = said("Meet DermDoc. Your skin friend. Try it today.");
     const CUTS = [0.7, 1.9];
     const RANKING = { ranked: [["flash"], ["leak", "dip"]] as TransitionKind[][], order: [1, 0] };
-    const TILES = { captionStyle: "highlight" as const, transitions: DEFAULT_TRANSITIONS };
-    const OFF_TILES = { captionStyle: "none" as const, transitions: DEFAULT_TRANSITIONS };
+    const TILES = { captionStyle: "highlight" as const, transitions: DEFAULT_TRANSITIONS, endCard: "over" as const, useName: false };
+    const OFF_TILES = { captionStyle: "none" as const, transitions: DEFAULT_TRANSITIONS, endCard: "over" as const, useName: false };
     const KEPT: ClipTransitions = { cuts: CUTS, shots: 3, ...RANKING };
     const moving = (over: Partial<FinishDeps> = {}, rowOver: Partial<ReelFinishRow> = {}) => deps({
       getFinish: vi.fn(async () => row({ words: SAID, ...rowOver })), getShots: vi.fn(async () => shotsOf(LINES)),
@@ -473,10 +473,10 @@ describe("finishing a reel's clip", () => {
       expect(found.notes).toContainEqual({ key: "no-voice", text: FINISH_NO_VOICE });
     });
     it("captions off and every tile off: nothing is listened to, measured or built", async () => {
-      const d = moving({ getFinish: vi.fn(async () => row()), getSettings: vi.fn(async () => ({ captionStyle: "none" as const, transitions: NO_TILES })) });
+      const d = moving({ getFinish: vi.fn(async () => row()), getSettings: vi.fn(async () => ({ captionStyle: "none" as const, transitions: NO_TILES, endCard: "over" as const, useName: false })) });
       expect(await runReelFinish(payload, d)).toBe("done");
       for (const fn of [d.listen, d.download, d.measure, d.cuts, d.rankTransitions, d.buildPage, d.render]) expect(fn).not.toHaveBeenCalled();
-      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, { captionStyle: "none", transitions: NO_TILES });
+      expect(d.complete).toHaveBeenCalledWith("v1", "t1", null, PLAIN, { captionStyle: "none", transitions: NO_TILES, endCard: "over" as const, useName: false });
     });
     it("no voice and every cut plain: no file, no render, and it reads as no voice", async () => {
       const d = moving({ getFinish: vi.fn(async () => row()), listen: vi.fn(async () => []), rankTransitions: vi.fn(async () => ({ ranked: [[], []] as TransitionKind[][], order: [0, 1] })) });

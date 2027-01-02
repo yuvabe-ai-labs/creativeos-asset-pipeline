@@ -69,8 +69,8 @@ describe("a clip's finish, in the database", () => {
     const write = chain({});
     queue(write);
     const faults = [{ key: "not-in-script" as const, text: 'The captions say "um", which is not in the script.' }];
-    await completeFinish("v1", "t1", "https://files/f.mp4", { notes: [], faults }, { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
-    expect(write.arg("update")).toEqual({ status: "done", output: "https://files/f.mp4", error: null, notes: [], faults, made_with: { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS }, updated_at: "2026-12-30T10:00:00.000Z" });
+    await completeFinish("v1", "t1", "https://files/f.mp4", { notes: [], faults }, { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
+    expect(write.arg("update")).toEqual({ status: "done", output: "https://files/f.mp4", error: null, notes: [], faults, made_with: { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false }, updated_at: "2026-12-30T10:00:00.000Z" });
   });
   it("keeps a clip's ranking by itself, for the run that owns the finish", async () => {
     const write = chain({});
@@ -112,7 +112,7 @@ describe("a clip's finish, in the database", () => {
     queue(writes[0], writes[1], writes[2], chain({ data: [] }), writes[3]);
     await saveFinishWords("v1", "t1", [{ text: "Hi", start: 0, end: 0.3 }]);
     await setFinishSteps("v1", "t1", [{ key: "listen", result: null }]);
-    await completeFinish("v1", "t1", "https://files/finished.mp4", { notes: [], faults: [] }, { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS });
+    await completeFinish("v1", "t1", "https://files/finished.mp4", { notes: [], faults: [] }, { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
     await failFinishIfLive("v1", "t1", "This reel could not be finished. Try again.");
     for (const w of writes) {
       expect(w.calls).toContainEqual(["eq", "version_id", "v1"]);

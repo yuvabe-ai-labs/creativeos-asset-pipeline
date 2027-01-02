@@ -365,47 +365,54 @@ describe("reel db access", () => {
       const read = chain({ data: { finish_settings: { captionStyle: "highlight" } } });
       const write = chain({ data: [{ id: "r1" }] });
       queue(read, write);
-      expect(await setReelFinishSettings("c1", "r1", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS })).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
+      expect(await setReelFinishSettings("c1", "r1", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false })).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
       expect(read.arg("select")).toBe("finish_settings");
       for (const q of [read, write]) {
         expect(q.calls).toContainEqual(["eq", "client_id", "c1"]);
         expect(q.calls).toContainEqual(["eq", "id", "r1"]);
         expect(q.calls).toContainEqual(["is", "removed_at", null]);
       }
-      expect(write.arg("update")).toEqual({ finish_settings: { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS } });
+      expect(write.arg("update")).toEqual({ finish_settings: { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false } });
     });
     it("writes nothing when the style is the one already kept (rule 4)", async () => {
       queue(chain({ data: { finish_settings: { captionStyle: "slam" } } }));
-      expect(await setReelFinishSettings("c1", "r1", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS })).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
+      expect(await setReelFinishSettings("c1", "r1", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false })).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
       expect(mockFrom).toHaveBeenCalledTimes(1);
     });
     it("writes nothing when only the order of the tiles differs (rule 4), and writes a tile more", async () => {
-      queue(chain({ data: { finish_settings: { captionStyle: "slam", transitions: ["dip", "zoom", "flash", "leak"] } } }));
-      expect(await setReelFinishSettings("c1", "r1", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS })).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS });
+      queue(chain({ data: { finish_settings: { captionStyle: "slam", transitions: ["dip", "zoom", "flash", "leak"], endCard: "over", useName: false } } }));
+      expect(await setReelFinishSettings("c1", "r1", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false })).toEqual({ captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
       expect(mockFrom).toHaveBeenCalledTimes(1);
       const write = chain({ data: [{ id: "r1" }] });
       queue(chain({ data: { finish_settings: { captionStyle: "slam" } } }), write);
-      await setReelFinishSettings("c1", "r1", { captionStyle: "slam", transitions: ["flash", "leak", "zoom", "whip", "dip"] });
-      expect(write.arg("update")).toEqual({ finish_settings: { captionStyle: "slam", transitions: ["flash", "leak", "zoom", "whip", "dip"] } });
+      await setReelFinishSettings("c1", "r1", { captionStyle: "slam", transitions: ["flash", "leak", "zoom", "whip", "dip"], endCard: "over", useName: false });
+      expect(write.arg("update")).toEqual({ finish_settings: { captionStyle: "slam", transitions: ["flash", "leak", "zoom", "whip", "dip"], endCard: "over", useName: false } });
     });
     it("a reel never given a style holds the default: choosing it writes nothing, choosing another writes", async () => {
       queue(chain({ data: { finish_settings: {} } }));
-      await setReelFinishSettings("c1", "r1", { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS });
+      await setReelFinishSettings("c1", "r1", { captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
       expect(mockFrom).toHaveBeenCalledTimes(1);
       const write = chain({ data: [{ id: "r1" }] });
       queue(chain({ data: { finish_settings: {} } }), write);
-      await setReelFinishSettings("c1", "r1", { captionStyle: "none", transitions: DEFAULT_TRANSITIONS });
-      expect(write.arg("update")).toEqual({ finish_settings: { captionStyle: "none", transitions: DEFAULT_TRANSITIONS } });
+      await setReelFinishSettings("c1", "r1", { captionStyle: "none", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
+      expect(write.arg("update")).toEqual({ finish_settings: { captionStyle: "none", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false } });
+    });
+    it("keeps the reel's end card when the sender leaves it out", async () => {
+      const write = chain({ data: [{ id: "r1" }] });
+      queue(chain({ data: { finish_settings: { captionStyle: "slam", endCard: "full", useName: true } } }), write);
+      expect(await setReelFinishSettings("c1", "r1", { captionStyle: "none", transitions: DEFAULT_TRANSITIONS }))
+        .toEqual({ captionStyle: "none", transitions: DEFAULT_TRANSITIONS, endCard: "full", useName: true });
+      expect(write.arg("update")).toEqual({ finish_settings: { captionStyle: "none", transitions: DEFAULT_TRANSITIONS, endCard: "full", useName: true } });
     });
     it("another brand's reel, or one that is gone, is null and nothing is written", async () => {
       queue(chain({ data: null }));
-      expect(await setReelFinishSettings("c2", "r1", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS })).toBeNull();
+      expect(await setReelFinishSettings("c2", "r1", { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false })).toBeNull();
       expect(mockFrom).toHaveBeenCalledTimes(1);
     });
     it("a finish run reads the reel's style and its product's name in one query", async () => {
       const read = chain({ data: { finish_settings: { captionStyle: "karaoke" }, product_name: "Cream" } });
       queue(read);
-      expect(await getReelFinishInfo("r1")).toEqual({ settings: { captionStyle: "karaoke", transitions: DEFAULT_TRANSITIONS }, productName: "Cream" });
+      expect(await getReelFinishInfo("r1")).toEqual({ settings: { captionStyle: "karaoke", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false }, productName: "Cream" });
       expect(read.arg("select")).toBe("finish_settings, product_name");
       expect(mockFrom).toHaveBeenCalledTimes(1);
     });
@@ -414,10 +421,10 @@ describe("reel db access", () => {
       queue(read, chain({ data: [] }), chain({ data: [] }), chain({ data: [] }));
       const reel = await getReel("c1", "r1");
       expect(read.arg("select")).toContain("finish_settings");
-      expect(reel?.finishSettings).toEqual({ captionStyle: "editorial", transitions: DEFAULT_TRANSITIONS });
+      expect(reel?.finishSettings).toEqual({ captionStyle: "editorial", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
       // A reel never given a style reads as the default.
       queue(chain({ data: row() }), chain({ data: [] }), chain({ data: [] }), chain({ data: [] }));
-      expect((await getReel("c1", "r1"))?.finishSettings).toEqual({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS });
+      expect((await getReel("c1", "r1"))?.finishSettings).toEqual({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
     });
   });
 });
