@@ -6,7 +6,8 @@ import { createGemini } from "@/lib/gemini/server";
 import { recordProviderCost } from "@/lib/generations/record-cost";
 import { geminiCost, type RecordFor } from "@/lib/generations/record-for";
 
-export type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: string } };
+/** `videoMetadata.fps`: how many frames a second of a video the model is shown (its own default is one). */
+export type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: string }; videoMetadata?: { fps: number } };
 
 export async function generateStructured<S extends z.ZodType>(args: {
   model: string;

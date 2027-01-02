@@ -34,6 +34,22 @@ describe("ConceptShotSheet", () => {
     expect(html).toContain("Last thing before bed.");
   });
 
+  it("shows what happens in each shot, above the two rows, and says every reel does the same", () => {
+    const html = renderToStaticMarkup(<ConceptShotSheet {...sheet()} />);
+    expect(html).toContain("What happens");
+    expect(html).toContain("She looks up into the mirror and lifts a product to her chin, eyes on her own reflection.");
+    expect(html.indexOf("What happens in shot 1")).toBeLessThan(html.indexOf("Kept in every reel"));
+    expect(text(html)).toContain("Every reel made from this concept does what “What happens” says with its own product, keeps the first row as written, and films the second row again.");
+  });
+
+  it("saves an edit to What happens, cut at 600 characters; an empty one is optional", () => {
+    const onChange = vi.fn();
+    const tree = ConceptShotSheet(sheet({ onChange }));
+    (findOne(tree, labelled("What happens in shot 1")).onCommit as (v: string) => void)("x".repeat(700));
+    expect(onChange).toHaveBeenLastCalledWith([{ ...beats[0], happens: "x".repeat(600) }, beats[1]]);
+    expect(findOne(ConceptShotSheet(sheet({ beats: [emptyBeat()] })), labelled("What happens in shot 1")).placeholder).toBe("Optional");
+  });
+
   it("editing a cell reports only that cell", () => {
     const onChange = vi.fn();
     const tree = ConceptShotSheet(sheet({ onChange }));

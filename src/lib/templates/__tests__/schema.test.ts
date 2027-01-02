@@ -33,6 +33,14 @@ describe("template form schemas", () => {
     const beats = nightRoutine.beats.map((b) => ({ ...b, framing: "", movement: "", product: "", sample: "" }));
     expect(ConceptFormSchema.safeParse({ ...conceptForm, beats }).success).toBe(true);
   });
+  it("saves a concept whose shots have no What happens line, and refuses one over 600 characters", () => {
+    const old = nightRoutine.beats.map((b) => { const { happens: _gone, ...rest } = b as typeof b & { happens?: string }; return rest; });
+    const saved = ConceptFormSchema.safeParse({ ...conceptForm, beats: old });
+    expect(saved.success && saved.data.beats.map((b) => b.happens)).toEqual(["", ""]);
+    const long = ConceptFormSchema.safeParse({ ...conceptForm, beats: [{ ...nightRoutine.beats[0], happens: "x".repeat(601) }] });
+    expect(long.success).toBe(false);
+    expect(long.error?.issues[0].message).toBe("Keep it under 600 characters.");
+  });
   it("names the shot that has no job", () => {
     const beats = [nightRoutine.beats[0], { ...nightRoutine.beats[1], job: " " }];
     expect(ConceptFormSchema.safeParse({ ...conceptForm, beats }).error?.issues[0].message).toBe("Shot 2 needs its job.");

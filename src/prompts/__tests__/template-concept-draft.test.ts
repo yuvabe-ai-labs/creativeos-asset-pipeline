@@ -4,7 +4,7 @@ import { BEAT_LABELS } from "@/lib/templates/schema";
 import { skin } from "@/lib/templates/__tests__/fixtures";
 
 const validBeat = {
-  label: "HOOK", startSeconds: 0, job: "Open on the person", begins: "On her face", camera: "Handheld, close", light: "Warm lamp",
+  label: "HOOK", startSeconds: 0, job: "Open on the person", happens: "She lifts a product to her chin, eyes on the lens.", begins: "On her face", camera: "Handheld, close", light: "Warm lamp",
   framing: "Face and jar", movement: "Slow push in", product: "A product at chin height", sample: "She lifts the Glow jar",
 };
 const validRaw = {
@@ -20,8 +20,14 @@ describe("the concept draft prompt", () => {
   it("keeps the sample's own product out of the kept and filmed-again cells", () => {
     expect(CONCEPT_DRAFT_SYSTEM).toContain("Never name this video's product, brand, price or the words on its pack");
   });
-  it("is version 2.0.0 and names every label and the on-screen rule", () => {
-    expect(conceptDraftPrompt.version).toBe("2.0.0");
+  it("asks what happens in each shot, without the sample's product", () => {
+    expect(CONCEPT_DRAFT_SYSTEM).toContain("- happens: what happens in this shot, in two or three sentences");
+    expect(CONCEPT_DRAFT_SYSTEM).toContain("where they look, the look on their face, and what the shot does for the reel's story");
+    const { happens: _happens, ...noHappens } = validBeat;
+    expect(rawConceptDraftSchema.safeParse({ ...validRaw, beats: [noHappens] }).success).toBe(false);
+  });
+  it("is version 2.1.0 and names every label and the on-screen rule", () => {
+    expect(conceptDraftPrompt.version).toBe("2.1.0");
     for (const label of BEAT_LABELS) expect(CONCEPT_DRAFT_SYSTEM).toContain(label);
     expect(CONCEPT_DRAFT_SYSTEM).toContain("even from behind");
     expect(conceptDraftPrompt.system).toBe(CONCEPT_DRAFT_SYSTEM);

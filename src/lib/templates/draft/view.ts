@@ -1,7 +1,7 @@
 import { JOB_LIVE_STATUSES } from "@/lib/jobs/types";
 import type { StatusLine } from "@/lib/journey/thread/schema";
 import { DRAFT_FAILED, DRAFT_STEPS, TEMPLATE_CLIP_EXTENSIONS, TEMPLATE_CLIP_MAX_LABEL, TEMPLATE_CLIP_MAX_SIZE } from "../constants";
-import { ConceptFormSchema, type ConceptBeat, type ConceptForm } from "../schema";
+import { ConceptFormSchema, LIMITS, type ConceptBeat, type ConceptForm } from "../schema";
 import type { ConceptDraft } from "./clean";
 import type { DraftStatus } from "./types";
 
@@ -34,7 +34,9 @@ export function emptyConceptForm(categoryId: string): ConceptForm {
 /** A draft replaces what it describes and leaves the rest: which concept this is, its video and
  *  its source, the product types it suits and whether it is on. */
 export function applyDraft(form: ConceptForm, draft: ConceptDraft): ConceptForm {
-  const { name, idea, cameraStory, feel, lengthSeconds, onScreen, sound, beats, leftOut } = draft;
+  const { name, idea, cameraStory, feel, lengthSeconds, onScreen, sound, leftOut } = draft;
+  // A draft made before a shot said what happens has no such line: it opens empty.
+  const beats = draft.beats.map((b) => ({ ...b, happens: b.happens ?? "" }));
   return { ...form, name, idea, cameraStory, feel, lengthSeconds, onScreen, sound, beats, leftOut };
 }
 
@@ -66,6 +68,13 @@ export function showsDraftCard({ hasLines, drafted, formShown, failed }: { hasLi
 export function measuredLine(measured: ConceptDraft["measured"]): string {
   if (!measured) return "Couldn't measure this video, so the times are the app's best guess. Check them against the video.";
   return `Measured: ${measured.lengthSeconds} s, ${measured.shots} ${measured.shots === 1 ? "shot" : "shots"}.`;
+}
+
+/** What a drafted concept says when its video has more shots than a concept holds; null when it has not. */
+export function leftOutShotsLine(count: number): string | null {
+  if (count <= 0) return null;
+  const left = count === 1 ? "1 shot from the middle was" : `${count} shots from the middle were`;
+  return `This video has more shots than a concept holds (${LIMITS.beats}). ${left} left out; the last shot is kept.`;
 }
 
 /** Why a chosen file can't be a concept's video, or null. The sign route checks the same again. */

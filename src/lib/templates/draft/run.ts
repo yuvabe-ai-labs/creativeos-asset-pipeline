@@ -5,7 +5,7 @@ import { failJob, getJob, setJobPhase, startJob, succeedJob } from "@/lib/jobs/d
 import { measureVideo } from "@/lib/media/ffmpeg";
 import { contentTypeForExt } from "@/lib/storage/paths";
 import { buildConceptDraftUser, conceptDraftPrompt, rawConceptDraftSchema } from "@/prompts/template-concept-draft";
-import { DRAFT_FAILED, DRAFT_STEPS, TEMPLATE_CLIP_MAX_SIZE } from "../constants";
+import { DRAFT_FAILED, DRAFT_STEPS, TEMPLATE_CLIP_MAX_SIZE, TEMPLATE_DRAFT_FPS } from "../constants";
 import type { VideoMeasure } from "../schema";
 import { cleanConceptDraft, type ConceptDraft } from "./clean";
 import type { DraftJobInput } from "./types";
@@ -52,7 +52,7 @@ export async function runConceptDraft(jobId: string, deps: Deps = {}): Promise<C
     await setJobPhase(jobId, WATCHING);
     const parts: GeminiPart[] = [
       { text: buildConceptDraftUser(found.category, measured) },
-      { inlineData: { mimeType, data: bytes.toString("base64") } },
+      { inlineData: { mimeType, data: bytes.toString("base64") }, videoMetadata: { fps: TEMPLATE_DRAFT_FPS } },
     ];
     const raw = await generate({ model: conceptDraftPrompt.model, system: conceptDraftPrompt.system, schema: rawConceptDraftSchema, parts });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { draftLines, applyDraft, emptyConceptForm, measuredLine, clipProblem, shotTime, placesWarning, conceptSaveProblem } from "../view";
+import { draftLines, applyDraft, emptyConceptForm, measuredLine, leftOutShotsLine, clipProblem, shotTime, placesWarning, conceptSaveProblem } from "../view";
 import type { ConceptDraft } from "../clean";
 import { emptyBeat } from "../../fields";
 import { CONCEPT_ID, SKIN_ID, nightRoutine } from "../../__tests__/fixtures";
@@ -9,7 +9,7 @@ const SOURCE = { url: "https://www.pinterest.com/pin/1/", by: "someone", title: 
 const shot = { ...nightRoutine.beats[0], at: 0 };
 const draft: ConceptDraft = {
   name: "Night routine", idea: "Last step before bed.", cameraStory: "Close.", feel: "Quiet.", lengthSeconds: 15, onScreen: "hands", sound: "music",
-  beats: [shot], leftOut: ["Glow jar"], places: ["bathroom"], measured: { lengthSeconds: 15, shots: 4 },
+  beats: [shot], leftOut: ["Glow jar"], places: ["bathroom"], measured: { lengthSeconds: 15, shots: 4 }, leftOutShots: 0,
 };
 
 describe("the concept page's view of a draft", () => {
@@ -22,6 +22,18 @@ describe("the concept page's view of a draft", () => {
     expect(draftLines({ status: "succeeded", phase: "Draft ready", error: null, draft, clipUrl: CLIP, source: null }, null)).toEqual([{ text: "Draft ready. Check it and save.", state: "done" }]);
     expect(draftLines({ status: "failed", phase: null, error: "Couldn't read the video. Fill the concept in by hand, or try again.", draft: null, clipUrl: CLIP, source: null }, null))
       .toEqual([{ text: "Couldn't read the video. Fill the concept in by hand, or try again.", state: "failed" }]);
+  });
+  it("says how many shots were left out, or nothing", () => {
+    expect(leftOutShotsLine(0)).toBeNull();
+    expect(leftOutShotsLine(1)).toBe("This video has more shots than a concept holds (12). 1 shot from the middle was left out; the last shot is kept.");
+    expect(leftOutShotsLine(2)).toBe("This video has more shots than a concept holds (12). 2 shots from the middle were left out; the last shot is kept.");
+  });
+  it("opens a draft made before What happens existed", () => {
+    const { happens: _gone, ...oldBeat } = shot;
+    const { leftOutShots: _none, ...oldDraft } = draft;
+    const form = applyDraft(emptyConceptForm("c1"), { ...oldDraft, beats: [oldBeat] } as unknown as ConceptDraft);
+    expect(form.beats[0].happens).toBe("");
+    expect(form.beats[0].job).toBe(shot.job);
   });
   it("never shows an empty line for a running job with no phase", () => {
     expect(draftLines({ status: "running", phase: null, error: null, draft: null, clipUrl: CLIP, source: null }, null)).toEqual([{ text: "Starting…", state: "running" }]);

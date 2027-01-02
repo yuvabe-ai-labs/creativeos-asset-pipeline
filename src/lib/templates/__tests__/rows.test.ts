@@ -26,9 +26,14 @@ describe("template rows", () => {
   it("reads rules, a shot-sheet beat and a source; anything misshapen becomes empty", () => {
     expect(toCategory({ ...row, rules: ["a", 3] }).rules).toEqual(["a"]);
     const c = toConcept({ ...conceptRow, beats: [{ label: "HOOK", at: 0, job: "j", camera: 7 }], source: "nope", left_out: null });
-    expect(c.beats[0]).toEqual({ label: "HOOK", at: 0, job: "j", begins: "", camera: "", light: "", framing: "", movement: "", product: "", sample: "" });
+    expect(c.beats[0]).toEqual({ label: "HOOK", at: 0, job: "j", begins: "", camera: "", light: "", framing: "", movement: "", product: "", sample: "", happens: "" });
     expect(c.source).toBeNull();
     expect(c.leftOut).toEqual([]);
+  });
+  it("reads a shot's What happens line, and an older shot without one as empty", () => {
+    const beats = toConcept({ ...conceptRow, beats: [{ label: "STEP", at: 2, job: "j", happens: "She presses the pump twice." }, { label: "STEP", at: 3, job: "j" }] }).beats;
+    expect(beats[0].happens).toBe("She presses the pump twice.");
+    expect(beats[1].happens).toBe("");
   });
   it("reads a source with its four strings", () => {
     const source = { url: "u", by: "b", title: "t", description: "d" };

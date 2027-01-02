@@ -2,7 +2,8 @@ import { z } from "zod";
 import { TEMPLATE_DRAFT_MODEL } from "@/lib/templates/constants";
 import { BEAT_LABELS, ON_SCREEN, SOUND, type TemplateCategory, type VideoMeasure } from "@/lib/templates/schema";
 
-// D658, D661, D677 — what the model is asked when it watches one video to draft a concept. Pure (no
+// D658, D661, D677 — what the model is asked when it watches one video to draft a concept. Each shot
+// also says what happens in it, which every reel then does with its own product (D752). Pure (no
 // "server-only"): the background task sends it and the tests read it. The app measures the
 // video's length and cuts first (a model left alone merges shots and drifts on times), and the
 // answer is cleaned in src/lib/templates/draft/clean.ts before anyone sees it.
@@ -19,6 +20,7 @@ What to return:
   - label: from this list only: ${BEAT_LABELS.join(", ")}. A label may repeat.
   - startSeconds: 0 or one of the cut times in the user message. Every cut starts a new shot. Never invent a shot where there is no cut.
   - job: what this shot is for in the reel, in one line a different product could also follow.
+  - happens: what happens in this shot, in two or three sentences a different product could also follow: what the person does and how they do it, where they look, the look on their face, and what the shot does for the reel's story (what it sets up, turns or pays off). Say "a product", never this one's name. Write only what is seen in this shot.
   - begins: how the shot starts: on what, and how it arrives from the shot before (a cut, a match cut, a move).
   - camera: the angle, the distance and how the camera moves.
   - light: where the light comes from and how it looks.
@@ -41,7 +43,7 @@ export const rawConceptDraftSchema = z.object({
   onScreen: z.enum(ON_SCREEN),
   sound: z.enum(SOUND),
   beats: z.array(z.object({
-    label: z.enum(BEAT_LABELS), startSeconds: z.number(), job: z.string(),
+    label: z.enum(BEAT_LABELS), startSeconds: z.number(), job: z.string(), happens: z.string(),
     begins: z.string(), camera: z.string(), light: z.string(), framing: z.string(), movement: z.string(), product: z.string(), sample: z.string(),
   })),
   leftOut: z.array(z.string()),
@@ -61,4 +63,4 @@ export function buildConceptDraftUser(category: Pick<TemplateCategory, "name" | 
   return lines.join("\n");
 }
 
-export const conceptDraftPrompt = { id: "template-concept-draft", version: "2.0.0", model: TEMPLATE_DRAFT_MODEL, system: CONCEPT_DRAFT_SYSTEM } as const;
+export const conceptDraftPrompt = { id: "template-concept-draft", version: "2.1.0", model: TEMPLATE_DRAFT_MODEL, system: CONCEPT_DRAFT_SYSTEM } as const;

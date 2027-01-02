@@ -11,8 +11,9 @@ const ROWS: { title: string; cells: readonly ShotCell[]; placeholder: string; cl
   { title: "Filmed again for each product", cells: FILMED_CELLS, placeholder: "Optional", className: "", titleClass: "text-primary" },
 ];
 
-/** One shot of a concept: when it runs, its label and job, the three cells kept in every reel and
- *  the three filmed again for each product, and what the sample showed (replaced in every reel). */
+/** One shot of a concept: when it runs, its label and job, what happens in it (every reel does the
+ *  same with its own product), the three cells kept in every reel and the three filmed again for
+ *  each product, and what the sample showed (replaced in every reel). */
 export function ConceptShotCard({ beat, index, time, onChange, onRemove }: {
   beat: ConceptBeat;
   index: number;
@@ -36,6 +37,12 @@ export function ConceptShotCard({ beat, index, time, onChange, onRemove }: {
         <Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={`Remove shot ${n}`} onClick={onRemove}>
           <X strokeWidth={1.5} />
         </Button>
+      </div>
+      <div className="grid items-start gap-3 border-t pt-2.5 md:grid-cols-[150px_minmax(0,1fr)]">
+        <span className="pt-0.5 text-xs font-semibold text-foreground">What happens</span>
+        <div className="min-w-0 text-sm">
+          <EditableField multiline className="-mx-1.5" ariaLabel={`What happens in shot ${n}`} value={beat.happens} placeholder="Optional" onCommit={(happens) => onChange({ happens: happens.slice(0, LIMITS.happens) })} />
+        </div>
       </div>
       {ROWS.map((row) => (
         <div key={row.title} className={cn("grid items-start gap-3 md:grid-cols-[150px_repeat(3,minmax(0,1fr))]", row.className)}>

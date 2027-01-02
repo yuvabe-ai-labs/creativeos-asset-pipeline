@@ -28,7 +28,7 @@ describe("the ideas prompt", () => {
   it("accepts the shape it asks for", () => {
     const idea = { title: "t", premise: "She wants x, but y, so z.", angle: [{ key: "who", value: "v" }], place: "p", story: "", breaks: "", shots: [{ happens: "h", framing: "f", movement: "m", product: "p" }] };
     expect(rawIdeasSchema.parse({ ideas: [idea] }).ideas).toHaveLength(1);
-    expect(reelIdeasPrompt).toEqual({ id: "reel-ideas", version: "1.4.0", model: "gemini-3.8-flash" });
+    expect(reelIdeasPrompt).toEqual({ id: "reel-ideas", version: "1.5.1", model: "gemini-3.8-flash" });
   });
 
   it("asks for a small story about one person, said in one sentence (D720)", () => {
@@ -52,6 +52,26 @@ describe("the ideas prompt", () => {
       "is not an ending.",
       "The change is then in the person, never in the mark",
       "Never open on a trouble the ending leaves exactly as it was",
+    ]) expect(REEL_IDEAS_SYSTEM).toContain(part);
+  });
+
+  it("gives each shot's What happens, and nothing for a shot saved without one", () => {
+    const concept = { ...night, beats: [{ ...night.beats[0], happens: "She presses the pump twice." }, ...night.beats.slice(1).map((b) => ({ ...b, happens: "" }))] };
+    const lines = buildIdeasUser({ category: skin, concept, product, stories: [], avoid: [], count: 1 }).split("\n");
+    expect(lines.find((l) => l.startsWith("1. "))).toContain(` — job: ${night.beats[0].job} | what happens: She presses the pump twice. | begins: `);
+    expect(lines.find((l) => l.startsWith("2. "))).toContain(` — job: ${night.beats[1].job} | begins: `);
+    expect(lines.filter((l) => l.includes("what happens:"))).toHaveLength(1);
+  });
+
+  it("keeps a shot's action, and lets the concept's ending win over the idea's own closing action", () => {
+    for (const part of [
+      'When a shot comes with "what happens", that is the shot.',
+      "Write happens as that same action for this product: the same thing done the same way, the same look and where the eyes go, the same place in the story.",
+      "Change only the person, the place and the product, and what this product's real use needs. Apart from that, add no action the line does not have, and leave none out. Two sentences at most: a shot runs a second or two.",
+      'A shot\'s "what happens" was written from that example too: keep its action, its look and its place in the story, never the example\'s kind of product, its pack or its way of using it.',
+      "The concept's ending wins.",
+      "The closing action asked for above is only for a last shot that comes without one.",
+      'Where a story rule above and a shot\'s "what happens" disagree, the shot wins.',
     ]) expect(REEL_IDEAS_SYSTEM).toContain(part);
   });
 

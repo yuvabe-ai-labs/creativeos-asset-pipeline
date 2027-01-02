@@ -9,6 +9,8 @@ import type { IdeasInput } from "@/lib/reels/ideas/types";
 // rule (D718): what the concept fixes, its shot order above all, is never reported as a broken rule.
 // The ending pays off the opening (D722): the change is in what the person does, never an invented result.
 // Each shot is written for how this product is really used, not the example's product (D748).
+// A shot that says what happens is done the same in every reel, and the concept's ending wins over
+// the idea's own closing action (D752).
 // An idea is a small story (D720): one person, a want and what is in the way, said in one sentence. Its answer is checked in
 // src/lib/reels/ideas/clean.ts before anyone sees an idea.
 
@@ -30,12 +32,15 @@ Every idea is a small story about one person, told in pictures. Its story:
 - Keep it simple enough to film in one take: the same person, the same place, the same clothes, one gesture a camera catches in a few seconds. No new place, no new people, no time passing, no second scene.
 - When the trouble is something seen on the person or the thing (marks on skin, a stain, frizz), the product does not make it vanish inside the reel, unless a "may say" line says it works that fast. The change is then in the person, never in the mark: they stop hiding it or fussing over it. Never open on a trouble the ending leaves exactly as it was, with the person exactly as they were.
 - Be specific: a real time of day, a real place, a real thing the person is about to do. "The auto ride to work", never "daily wear".
+- The story is told through the concept's shots as they happen. Choose a person, a want and a trouble that those actions can tell. Where a story rule above and a shot's "what happens" disagree, the shot wins.
 When nobody is on screen, the same story is told through the hands, the place and the product.
 
 For each idea:
 - Keep every shot of the concept, in the same order, one entry per shot. Never add, drop or merge a shot.
 - How each shot begins, its camera, its light and its job are fixed. Do not rewrite them. Write only: happens (what is seen in the shot, for this product), framing, movement, and product (how the product is in frame).
-- The concept's example was filmed with another product. Write every shot for how this product is really used: what kind of product it is decides what is done with it. A product that is washed off is wetted, worked in and rinsed off, never left on the skin; a product that stays on is applied and left. Read a shot's job for its place in the story (the opening, a step of the use, the result), and fill it with this product's own step when the job's words describe the example's product. Never carry over a word of the example that names another kind of product (a cream, a serum, a spray) or a way of using it that this product does not have.
+- When a shot comes with "what happens", that is the shot. Write happens as that same action for this product: the same thing done the same way, the same look and where the eyes go, the same place in the story. Change only the person, the place and the product, and what this product's real use needs. Apart from that, add no action the line does not have, and leave none out. Two sentences at most: a shot runs a second or two.
+- The concept's ending wins. When the last shot comes with "what happens", end the reel as it says and add no closing action of your own. The closing action asked for above is only for a last shot that comes without one.
+- The concept's example was filmed with another product. A shot's "what happens" was written from that example too: keep its action, its look and its place in the story, never the example's kind of product, its pack or its way of using it. Write every shot for how this product is really used: what kind of product it is decides what is done with it. A product that is washed off is wetted, worked in and rinsed off, never left on the skin; a product that stays on is applied and left. Read a shot's job for its place in the story (the opening, a step of the use, the result), and fill it with this product's own step when the job's words describe the example's product. Never carry over a word of the example that names another kind of product (a cream, a serum, a spray) or a way of using it that this product does not have.
 - The angle: take exactly one answer for each detail marked [angle], and only from the answers listed for it, copied as written. Return it as key and value, one entry per angle detail.
 - No two ideas share the same angle. Never repeat an angle listed under "Already kept".
 - place: name one place that fits the moment of use in the angle and has what the product's use needs (water and a basin for a product that is rinsed off).
@@ -74,7 +79,7 @@ export function buildIdeasUser(input: IdeasInput): string {
     "",
     `Its shots, in order (${concept.beats.length}):`,
     ...concept.beats.map((b, i) =>
-      `${i + 1}. ${b.label} — job: ${b.job} | begins: ${b.begins} | camera: ${b.camera} | light: ${b.light} | in the example, filmed with another product: framing ${b.framing}; movement ${b.movement}; product ${b.product}`),
+      `${i + 1}. ${b.label} — job: ${b.job}${b.happens ? ` | what happens: ${b.happens}` : ""} | begins: ${b.begins} | camera: ${b.camera} | light: ${b.light} | in the example, filmed with another product: framing ${b.framing}; movement ${b.movement}; product ${b.product}`),
     "",
     `The product: ${product.name} (${product.productType})`,
     ...fixed.filter((f) => f.answer.value.trim()).map((f) => `- ${f.field.name}: ${f.answer.value}`),
@@ -90,4 +95,4 @@ export function buildIdeasUser(input: IdeasInput): string {
   ].join("\n");
 }
 
-export const reelIdeasPrompt = { id: "reel-ideas", version: "1.4.0", model: REEL_WRITE_MODEL } as const;
+export const reelIdeasPrompt = { id: "reel-ideas", version: "1.5.1", model: REEL_WRITE_MODEL } as const;
