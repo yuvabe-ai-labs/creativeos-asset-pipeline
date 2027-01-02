@@ -22,18 +22,31 @@ const unique = (items: readonly string[], max: number) => {
   return items.map((s) => tidy(s, max)).filter((s) => s && !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()));
 };
 
-/** A concept holds LIMITS.beats shots. A video with more keeps its first and its last (D752: the ending is
- *  never the one cut), and loses a repeated shot from the middle: one whose label a neighbour shares,
- *  the shortest of them; when no label repeats, the shortest middle shot. On a tie, the later one. */
+/** Which shot a video with too many loses. Never its first or its last (D752: the ending is never the
+ *  one cut). It is the middle shot of the longest run of shots with one label: the most repeated thing
+ *  in the reel (five steps of applying, say), so the least is lost. When no label repeats, the shortest
+ *  shot, and of equally short ones the nearest the middle, so the shots beside the opening and the
+ *  ending stay. */
+function shotToLeaveOut(beats: readonly ConceptBeat[], lengthSeconds: number): number {
+  const last = beats.length - 1;
+  let run: { from: number; to: number } | null = null;
+  for (let from = 1; from < last; ) {
+    let to = from;
+    while (to + 1 < last && beats[to + 1].label === beats[from].label) to += 1;
+    if (to > from && (!run || to - from > run.to - run.from)) run = { from, to };
+    from = to + 1;
+  }
+  if (run) return run.from + Math.floor((run.to - run.from + 1) / 2);
+  const runs = (i: number) => oneDecimal((beats[i + 1].at ?? lengthSeconds) - (beats[i].at ?? 0));
+  const fromCentre = (i: number) => Math.abs(i - last / 2);
+  return beats.map((_, i) => i).slice(1, -1)
+    .reduce((best, i) => (runs(i) < runs(best) || (runs(i) === runs(best) && fromCentre(i) < fromCentre(best)) ? i : best));
+}
+
+/** A concept holds LIMITS.beats shots: a video with more loses one at a time until it fits. */
 function withinLimit(beats: ConceptBeat[], lengthSeconds: number): ConceptBeat[] {
   const kept = [...beats];
-  while (kept.length > LIMITS.beats) {
-    const middle = kept.map((_, i) => i).slice(1, -1);
-    const repeated = middle.filter((i) => kept[i].label === kept[i - 1].label || kept[i].label === kept[i + 1].label);
-    const runs = (i: number) => (kept[i + 1]?.at ?? lengthSeconds) - (kept[i].at ?? 0);
-    const out = (repeated.length ? repeated : middle).reduce((best, i) => (runs(i) <= runs(best) ? i : best));
-    kept.splice(out, 1);
-  }
+  while (kept.length > LIMITS.beats) kept.splice(shotToLeaveOut(kept, lengthSeconds), 1);
   return kept;
 }
 

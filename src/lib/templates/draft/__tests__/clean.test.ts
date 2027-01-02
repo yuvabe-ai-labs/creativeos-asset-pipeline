@@ -46,7 +46,7 @@ describe("cleanConceptDraft", () => {
     const d = cleanConceptDraft({ ...raw, beats: [beat(0, { happens: `  ${"x".repeat(700)}  ` })] }, null);
     expect(d.beats[0].happens).toHaveLength(600);
   });
-  // HOOK, eleven STEP, OUTRO, a second apart, except that the beat after the one at 5 starts at 5.4: the STEP at 5 runs shortest.
+  // HOOK, eleven STEP, OUTRO. The run of STEP is the longest, and its middle shot is the one at 5.4.
   const thirteenStarts = [0, 1, 2, 3, 4, 5, 5.4, 7, 8, 9, 10, 11, 12];
   const thirteen = { ...raw, beats: thirteenStarts.map((t, i) => beat(t, { label: i === 0 ? "HOOK" : i === 12 ? "OUTRO" : "STEP", sample: `shot ${i + 1}` })) };
   it("keeps the last shot of a video with more than 12, leaving out a repeated one from the middle", () => {
@@ -54,7 +54,15 @@ describe("cleanConceptDraft", () => {
     expect(d.beats).toHaveLength(12);
     expect(d.beats[0].label).toBe("HOOK");
     expect(d.beats.at(-1)).toMatchObject({ label: "OUTRO", sample: "shot 13", at: 12 });
-    expect(d.beats.some((b) => b.at === 5)).toBe(false);
+    expect(d.beats.map((b) => b.at)).toEqual([0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]);
+    expect(d.leftOutShots).toBe(1);
+  });
+  it("leaves out the middle shot of the longest run of one label, never the shot before the ending", () => {
+    // The test pin: five STEP in a row, then PAYOFF, BODY, three PAYOFF, and the ending.
+    const labels = ["HOOK", "INTRO", "STEP", "STEP", "STEP", "STEP", "STEP", "PAYOFF", "BODY", "PAYOFF", "PAYOFF", "PAYOFF", "OUTRO"] as const;
+    const starts = [0, 0.8, 1.4, 2, 3.2, 3.8, 4.5, 5.7, 6.3, 6.9, 7.5, 8.1, 8.7];
+    const d = cleanConceptDraft({ ...raw, beats: starts.map((t, i) => beat(t, { label: labels[i] })) }, { lengthSeconds: 9.4, cuts: starts.slice(1) });
+    expect(d.beats.map((b) => b.at)).toEqual([0, 0.8, 1.4, 2, 3.8, 4.5, 5.7, 6.3, 6.9, 7.5, 8.1, 8.7]);
     expect(d.leftOutShots).toBe(1);
   });
   it("does the same when the app measured the cuts", () => {
@@ -70,7 +78,14 @@ describe("cleanConceptDraft", () => {
     expect(d.beats).toHaveLength(12);
     expect(d.beats[0]).toMatchObject({ label: "HOOK", at: 0 });
     expect(d.beats.at(-1)).toMatchObject({ label: "OUTRO", at: 13 });
+    expect(d.beats.some((b) => b.at === 12)).toBe(true); // the shot before the ending stays
+    expect(d.beats.some((b) => b.at === 1)).toBe(true); // and the one after the opening
     expect(d.leftOutShots).toBe(2);
+  });
+  it("leaves out the shortest middle shot when no label repeats", () => {
+    const starts = [0, 1, 2, 3, 4, 4.3, 6, 7, 8, 9, 10, 11, 12];
+    const beats = starts.map((t, i) => beat(t, { label: i === 0 ? "HOOK" : i === 12 ? "OUTRO" : i % 2 ? "STEP" : "BODY" }));
+    expect(cleanConceptDraft({ ...raw, beats }, null).beats.map((b) => b.at)).toEqual([0, 1, 2, 3, 4.3, 6, 7, 8, 9, 10, 11, 12]);
   });
   it("leaves nothing out of a video with 12 shots or fewer", () => {
     const twelve = { ...raw, beats: Array.from({ length: 12 }, (_, i) => beat(i)) };
