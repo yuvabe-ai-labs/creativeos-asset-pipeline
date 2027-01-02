@@ -545,3 +545,28 @@ export async function failStaleReelVideo(reelId: string, nowMs: number = Date.no
   const row = ((data ?? []) as Array<{ id: string; org_id: string }>)[0];
   return row ? { generationId: row.id, orgId: row.org_id } : null;
 }
+
+/** D744 — a running run's inputs_snapshot; null when the run is gone or no longer running. */
+export async function getRunningInputs(generationId: string): Promise<Record<string, unknown> | null> {
+  const { data, error } = await createServerSupabase()
+    .from("generations")
+    .select("inputs_snapshot")
+    .eq("id", generationId)
+    .eq("status", "running")
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return ((data as { inputs_snapshot: Record<string, unknown> | null }).inputs_snapshot) ?? {};
+}
+
+/** D744 — replaces a run's inputs_snapshot, only while it is still running. False when it no longer is (nothing was written). */
+export async function setRunningInputs(generationId: string, inputs: Record<string, unknown>): Promise<boolean> {
+  const { data, error } = await createServerSupabase()
+    .from("generations")
+    .update({ inputs_snapshot: inputs })
+    .eq("id", generationId)
+    .eq("status", "running")
+    .select("id");
+  if (error) throw error;
+  return (data ?? []).length > 0;
+}

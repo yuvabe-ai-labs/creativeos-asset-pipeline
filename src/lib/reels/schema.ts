@@ -97,7 +97,17 @@ export type ClipFinish = {
  *  from the board. `pictures` are the addresses handed to the video step, in order (an avif's jpg
  *  copy included). A model's own resizing after that (provider-images.ts) is not kept, and a photo's
  *  orientation tag goes as it is. `avatarAt` is where the avatar's picture sits among them, or null. */
-export type ClipSent = { prompt: string; pictures: string[]; avatarAt: number | null };
+export type ClipSent = { prompt: string; pictures: string[]; avatarAt: number | null;
+  /** Who wrote `prompt`; null for a clip whose prompt was never rewritten (Happy Wan, a test clip, one made before D744). */
+  writer: ClipWriter | null };
+/** A step of making a Seedance clip (D744), in order. `result` is null while it is being done. */
+export type ClipStepKey = "prompt" | "clip";
+export type ClipStep = { key: ClipStepKey; result: string | null };
+/** Who wrote the prompt that was sent: the rewrite, or the app's own after a rewrite that was not used. */
+export type ClipWriter = "rewrite" | "own";
+/** Kept under `rewrite` in a run's inputs_snapshot (and so in the version's inputs_used). Never sent to the browser. */
+export type ClipRewriteRecord = { model: string; skill: string; outcome: "used" | "refused" | "failed"; reason: string | null;
+  builderPrompt: string; seconds: number; usage: Record<string, unknown> | null };
 /** `id` is the version's id when ready, the run's id when making or failed.
  *  `version` counts the reel's ready clips from 1, oldest first; null unless ready. */
 export type ReelClip = { id: string; status: ClipStatus; error: string | null; modelId: string; shape: ClipShape;
@@ -106,6 +116,8 @@ export type ReelClip = { id: string; status: ClipStatus; error: string | null; m
   finish: ClipFinish | null;
   /** What it was sent; null when nothing was kept with it. */
   sent: ClipSent | null;
+  /** The steps of a clip being made, as far as they have got (D744); empty for a ready or failed clip, and for one that keeps none. */
+  steps: ClipStep[];
   /** The resolution it was made at ("1080p"); null when it was not kept with the clip. */
   resolution: string | null };
 /** `credits` is what the reel has really been charged so far, after refunds. */

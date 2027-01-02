@@ -1,0 +1,68 @@
+This run could not automatically update sd25-pe and will continue with the current local version.
+
+【Generation Goal】
+Generate a natural, first-person skincare product demonstration featuring one woman fresh from the shower at a steam-cleared bathroom vanity counter. She presents ACME Body Lotion, dispenses a measured amount, applies it to her still-damp arm, demonstrates its rapid absorption and non-greasy finish, and returns the bottle to an upright, centered position.
+
+【Reference Asset Roles】
+@Image 1 defines the product’s 200 ml packaging, overall bottle proportions, blue-and-white color scheme and white lotion appearance.
+@Image 2 defines the visible difference between dry, dehydrated skin texture and the soft, smooth finish after moisturization. Apply this texture progression to the woman’s own arm without adopting the reference subject or comparison layout.
+@Image 3 defines the lotion’s opaque white color, viscosity and cohesive flow. Do not reproduce the promotional composition or cover the bottle with lotion.
+@Image 4 defines the rich, smooth, glossy creme texture, soft peaks and consistency during dispensing and spreading.
+@Image 5 defines the close-up visual relationship between a fingertip and naturally textured arm skin. Use only this contact detail for the tactile demonstration, without introducing a patch-test sequence or adopting the reference subject.
+@Image 6 provides the product’s ingredient information only. Do not reproduce the ingredient list as visible text or introduce additional spoken claims.
+@Image 7 is the primary reference for the complete physical bottle, realistic white plastic surface, gently curved silhouette, dark cobalt-blue flip-top cap, front label placement, printed typography, lavender accents and three blue circular icons.
+@Image 8 provides supplementary detail for the bottle’s front-facing geometry, blue flip-top construction, recessed opening tab, curved shoulders and branding colors. Preserve the front-label layout established by @Image 7.
+@Image 9 defines the sole woman’s facial features, medium-brown skin tone, dark brown eyes, defined eyebrows, long black hair swept back behind her ears and natural facial proportions. She wears a bathrobe instead of the reference shirt. Do not adopt the portrait background.
+
+【Subjects and Relationships】
+All product references jointly define one physical bottle and its white creme lotion. Keep the bottle exactly as pictured, with the ACME branding, blue tagline panel, blue ingredient lettering, black product-name lettering, lavender side accents and original printed packaging details. Preserve the same bottle throughout all shots.
+
+The woman from @Image 9 is the only person on screen and the sole speaker. Her face, hair, skin tone, hands and arms remain consistent throughout. She stands at the bathroom vanity in her robe, with the application arm exposed as required. The same hand that receives the lotion applies it to the opposite arm. Maintain continuity of the treated arm through application, absorption, tactile testing and the final product display.
+
+The bathroom mirror is clear of steam. Natural daylight enters from the side, illuminating the vanity, bottle, hands and skin. Use the product references only for their assigned attributes, not their blue graphic backgrounds, promotional layouts, annotations or studio settings.
+
+【Event Script】
+
+0–2s: Direct cut to an eye-level, steady handheld medium close-up. Fresh from the shower, the woman gently cups the bottle with both hands against her robe at chest height. The entire bottle is upright and vertically centered, with the front label facing the camera. Soft, diffused daylight enters from the side.
+Sound: <Soft robe rustling.>
+The woman speaks on screen in natural conversational English, with a slightly hurried morning delivery: {Rushing for the morning train,}
+
+2–4s: Quick cut to a slightly angled, steady handheld medium close-up. She tilts the bottle with one hand toward the light beside the vanity mirror, catching the directional window light across the front label. The bottle lies diagonally across her chest in the lower half of the frame, with the deep moisturizing formula label clearly displayed. Bright window light casts soft shadows.
+Sound: <The plastic bottle shifting gently in her hands.>
+The same woman continues in English: {my skin feels so tight.}
+
+4–5s: Hard cut to an extreme close-up angled downward. She quickly opens the blue flip-top and turns the bottle upside down above her waiting hand. The dispensing opening and upper bottle body occupy the upper-left quadrant, aligned over an outstretched fingertip. Strong side sunlight creates crisp shadows. End with the open dispenser facing downward, ready to release the lotion.
+Sound: <Fingers brushing the bottle cap.>
+No speech.
+
+5–7s: Cut to a slightly wider, high-angle close-up looking down at her open palm. Her hands are centered beneath the inverted bottle, with her head tilted naturally above them. The dispensing end and lower third of the inverted container remain visible along the top of the frame. She gently squeezes the bottle, releasing one measured, continuous ribbon of rich white lotion onto her fingers and palm. The creme retains the smooth, cohesive texture of @Image 3 and @Image 4, forming a soft mound illuminated by a direct beam of sunlight.
+Sound: <Cream dispensing softly into her palm.>
+The same woman speaks in English: {I need intense moisture,}
+
+7–9s: Cut to a medium close-up tracking along the length of her still-damp forearm from a low, upward-tilted camera position. Her bare forearm runs diagonally across the frame. The camera tracks along the arm toward the wrist as her lotion-covered hand glides upward from the wrist toward the elbow in one broad, continuous stroke. A thick white layer spreads evenly over the initially dehydrated skin, with bright side sunlight catching the creme surface. The bottle is out of frame.
+Sound: <Cream smoothing over bare skin.>
+The same woman continues in English, heard over the arm close-up: {without waiting around.}
+
+9–11s: Cut to a tighter close-up angled toward the shoulder and bicep of the same arm. She watches as her hand massages the remaining creme into her upper arm with brisk circular strokes. The visible white layer progressively thins and disappears into the skin, leaving a smooth, hydrated surface without an oily film. Warm direct sunlight highlights natural skin texture. The bottle remains out of frame.
+Sound: <Her hand rubbing briskly along her arm.>
+The same woman speaks in English over the close-up: {It absorbs into skin quickly,}
+
+11–13s: Hard cut to a steady close-up of the moisturized upper arm filling the right side of the frame, with her fingertips entering from the left. She lightly taps the skin, then sweeps her fingertips across it. Her fingers lift away cleanly without sticking or carrying away visible lotion. The skin looks supple, smooth and dry to the touch, consistent with the hydrated finish in @Image 2. A bright sunbeam casts clean finger shadows across the skin. The bottle remains out of frame.
+Sound: <Fingertips tapping dry skin.>
+The same woman continues in English over the close-up: {without leaving a greasy residue.}
+
+13–15s: Cut to a medium shot tilted downward along the fully moisturized arm. Her glowing forearm extends diagonally from the lower left to the upper right. She holds the same bottle firmly alongside the treated arm, angled across the upper center of the frame, with the blue flip-top closed and the front label facing the camera. Strong natural sunlight reflects off the smooth skin, revealing a healthy glow without a sticky or greasy surface film.
+Sound: <Skin brushing against the robe sleeve.>
+The same woman speaks in English with a satisfied, natural delivery: {Visibly soft and smooth.}
+
+15–16s: Cut as both hands begin guiding the bottle forward and back toward the center of the frame. In a medium shot, the camera shifts gently toward center with the movement. She turns the bottle upright against her chest in one quick, confident motion. Soft daylight illuminates the full container and front-facing label. End with the single bottle upright, vertically centered against her robe.
+Sound: <The plastic bottle turning upright in her hands.>
+No speech.
+
+【Sound and Dialogue】
+Use only the woman’s specified English dialogue and synchronized natural action sounds. Maintain the same voice throughout, with natural lip synchronization whenever her mouth is visible. When the camera isolates her hands or arm, her voice continues naturally from outside the frame. No additional dialogue, narration or music.
+
+【Maintain Consistency】
+Preserve the woman’s identity, hairstyle, robe, skin tone, treated arm, bathroom layout and direction of daylight across every cut. Maintain the bottle’s exact shape, size, cap structure, materials, colors, branding and printed label throughout. Preserve the physical progression from an unopened upright bottle to an inverted open dispenser, a measured ribbon of white creme, a visible white application layer, rapid absorption and a smooth, non-greasy finish. Keep the bottle outside the frame during the arm-only shots and return the same bottle for the final display.
+
+No added on-screen text, subtitles, captions, promotional graphics or comparison panels. Retain only the original printing physically present on the product packaging.

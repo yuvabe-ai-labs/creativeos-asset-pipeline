@@ -1,0 +1,74 @@
+【Generation Goal】
+Generate a live-action skincare reel showing one woman completing her post-shower moisturizing routine at a steam-cleared bathroom vanity counter. She presents a single bottle of ACME Body Lotion, dispenses the white creme, applies it to her arm, demonstrates the smooth, non-greasy finish and returns the bottle to center frame.
+
+【Reference Asset Roles】
+@Image 1 defines the product’s overall appearance, white bottle, deep blue flip-top cap, front branding and 200 ml proportions.
+@Image 2 defines the visible difference between dry, dehydrated skin and the soft, smooth appearance of moisturized skin. Use only the skin texture progression, not the comparison layout or the pictured person.
+@Image 3 defines the lotion’s thick white consistency and the bottle’s curved shoulders and blue cap. Do not reproduce the decorative creme spilling over the bottle.
+@Image 4 defines the rich, smooth, glossy white creme texture and its ability to form a soft ribbon when dispensed. Do not adopt the surrounding container.
+@Image 5 defines the close-up appearance of natural skin texture and fingertip contact only. Do not introduce a patch-testing sequence or adopt the pictured person.
+@Image 6 establishes the ingredient information for the same product only. Do not reproduce its ingredient list or graphic layout on screen.
+@Image 7 is the primary reference for the complete bottle silhouette, proportions, white plastic material, deep blue hinged flip-top closure and exact front-label layout.
+@Image 8 provides additional detail for the bottle’s tapered body, rounded edges, cap structure, black ACME branding, blue typography and lavender label accents. Retain the front-label layout from @Image 7 wherever the references differ.
+@Image 9 defines only the woman’s facial features and hair: brown eyes, dark defined eyebrows, warm brown complexion and long black hair swept back from her face with a few loose strands. Do not adopt the clothing or background.
+@Image 10 provides the shot order and approximate compositions of the nine-panel storyboard. Read left to right and top to bottom, with one panel corresponding to each successive shot. Do not adopt the drawing style, illustrated textures, panel borders, grid layout, placeholder label details or changes of clothing.
+
+【Subjects and Setting】
+All product references jointly define one and the same lotion product. Show exactly one physical bottle throughout the reel, retaining its original packaging, proportions, colors, closure, branding and label design. Do not reproduce the advertising backgrounds, promotional copy, diagrams or graphic elements from the product references.
+
+The same woman from @Image 9 appears throughout, fresh from the shower in her robe, with her arm exposed where needed for application. Maintain her facial identity, hairstyle, complexion and robe across all nine shots.
+
+The setting remains a bathroom vanity counter with a clear mirror, sink and natural daylight entering from the side. Render the storyboard compositions as realistic live-action footage with natural skin texture, physically consistent lotion movement and the specified daylight conditions.
+
+【Shot Sequence】
+
+Shot 1 | 0–2s
+Direct cut to an eye-level, steady handheld medium close-up. The woman faces the camera at the bathroom vanity, gently cupping the upright bottle with both hands in front of her chest. One hand supports the base while the other steadies the side. Center the full bottle vertically against her robe, with the closed blue cap at the top and the front label facing the camera. Soft, diffused daylight enters from the side.
+Sound: <Robe rustling softly>
+The woman speaks on screen in natural conversational English with a slightly hurried morning delivery: {Rushing for the morning train,}
+
+Shot 2 | 2–4s
+Quick cut to a steady handheld medium close-up. She tilts the bottle slightly toward the light beside the vanity mirror, holding it diagonally across her chest in the lower half of the frame, with the cap toward the upper right. Keep the deep moisturizing formula label clearly visible as the bottle catches the bright directional window light. Soft shadows fall across her robe and hands.
+Sound: <Plastic bottle shifting in hands>
+The woman continues speaking on screen in natural conversational English: {my skin feels so tight.}
+
+Shot 3 | 4–5s
+Hard cut to a downward-angled extreme close-up of the dispenser above her waiting hand. She turns the bottle upside down, positioning the open blue flip-top cap and dispensing opening in the upper-left quadrant, directly above her outstretched fingers and upward-facing palm. The hinged lid remains attached to the cap. Strong side sunlight creates crisp shadows across her fingers and the bottle. End with the opening poised above her hand, ready to dispense.
+Sound: <Fingers brushing bottle cap>
+Nobody speaks.
+
+Shot 4 | 5–7s
+Cut to a slightly wider high-angle close-up looking down at her palm. The dispensing end of the inverted bottle occupies the top of the frame, with her hands centered below and her head tilted naturally above the action as she watches. She gently squeezes the bottle once, releasing a measured, continuous ribbon of rich white creme onto her palm near the base of her fingers. The creme gathers into a soft mound before the flow stops. A direct sunbeam illuminates its glossy surface.
+Sound: <Cream dispensing into palm>
+The woman speaks in natural conversational English while looking down at her hand: {I need intense moisture,}
+
+Shot 5 | 7–9s
+Cut to a medium close-up looking lengthwise along her bare, still-damp forearm from a low upward angle. Her arm runs diagonally across the frame. The camera tracks along the forearm as her opposite hand glides upward from the wrist toward the elbow in one broad, continuous stroke, spreading the dispensed creme into a thick white layer over the dehydrated skin. Bright side sunlight catches the lotion’s surface. The bottle is out of frame.
+Sound: <Cream smoothing over bare skin>
+The woman continues in natural conversational English, heard over the application close-up: {without waiting around.}
+
+Shot 6 | 9–11s
+Cut to a tighter angled close-up centered on the shoulder and bicep of the same arm. She watches as her opposite hand massages the creme into the upper arm with brisk circular strokes. The visible white layer progressively thins and blends into the skin, leaving a smooth, hydrated surface without a greasy film. Warm direct sunlight highlights the natural skin texture. The bottle remains out of frame.
+Sound: <Hand rubbing briskly along arm>
+The woman speaks in natural conversational English over the close-up: {It absorbs into skin quickly,}
+
+Shot 7 | 11–13s
+Hard cut to a steady close-up of the moisturized upper arm filling the right side of the frame, with her opposite hand entering from the left. She lightly taps the skin with her fingertips, then sweeps them across the surface. Her fingers lift away cleanly without pulling at the skin or picking up visible creme. A bright sunbeam casts clean finger shadows across the supple, softly glowing skin. The bottle remains out of frame.
+Sound: <Fingertips tapping dry skin>
+The woman continues in natural conversational English over the close-up: {without leaving a greasy residue.}
+
+Shot 8 | 13–15s
+Cut to a medium shot tilted downward along the fully moisturized arm. Her forearm extends diagonally from the lower left toward the upper right. She holds the same bottle firmly alongside it, angled across the upper center of the frame with the blue cap closed and the front label facing the camera. She looks at her arm with a slight, satisfied smile. Strong natural sunlight reflects off the smooth, hydrated skin, showing a healthy glow without white streaks or sticky film.
+Sound: <Skin brushing against robe sleeve>
+The woman speaks on screen in natural conversational English with a satisfied delivery: {Visibly soft and smooth.}
+
+Shot 9 | 15–16s
+Cut to a medium shot as both hands begin guiding the bottle forward. The camera shifts toward center with the product. In one quick, confident movement, she brings the bottle upright against her chest, supporting the base with one hand and steadying the side with the other. Soft daylight returns. End with the full bottle centered vertically, the original front label facing the camera and the woman looking forward behind it with a natural, closed-mouth smile.
+Sound: <Bottle turning upright>
+Nobody speaks.
+
+【Sound and Text】
+Use only the specified natural action sounds and the woman’s exact spoken lines. Maintain the same English-speaking voice throughout, synchronized with her visible lip movements whenever her mouth is in frame. During detail shots where her mouth is outside the frame, continue her voice naturally over the action. No additional dialogue, narration, background music or musical soundtrack at any point. No subtitles or on-screen text apart from the product’s own original printed label.
+
+【Maintain Consistency】
+Preserve the nine-shot order, specified time ranges, cut types and approximate compositions from @Image 10. Keep the woman’s identity, hair, robe, bathroom layout, daylight direction and treated arm consistent across cuts. Maintain the same single bottle and its physical structure through upright presentation, tilting, inversion, dispensing and final presentation. Preserve the lotion’s progression from a measured white ribbon to a visible layer, then to fully absorbed, smooth, dry-to-the-touch skin.

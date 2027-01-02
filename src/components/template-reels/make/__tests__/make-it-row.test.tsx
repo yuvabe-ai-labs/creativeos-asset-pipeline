@@ -43,7 +43,7 @@ import type { FinishSettings, TransitionKind } from "@/lib/reels/schema";
 
 const failed = (over: Partial<ReelClip>): ReelClip => ({
   id: "run-1", status: "failed", error: "x", modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: null,
-  avatar: null, skipped: [], version: null, finish: null, sent: null, resolution: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
+  avatar: null, skipped: [], version: null, finish: null, sent: null, steps: [], resolution: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
 });
 const brand = (id: string, name: string, modelId: string): Avatar => ({
   id, name, front: { url: `https://x/${id}.png`, source: { kind: "generated", modelId }, width: null, height: null, sizeBytes: 1 }, archivedAt: null,
@@ -506,7 +506,7 @@ describe("MakeItRow: the original concept", () => {
 });
 
 describe("what a clip was sent, on the board (D735)", () => {
-  const sent = { prompt: "0-4s: She opens the box.", pictures: ["https://x/p1.jpg"], avatarAt: null };
+  const sent = { prompt: "0-4s: She opens the box.", pictures: ["https://x/p1.jpg"], avatarAt: null, writer: null };
   const ready = (over: Partial<ReelClip> = {}) => failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/c.mp4", version: 1, sent, ...over });
 
   it("a ready clip has its prompt in the three dots, not as a button under the video", () => {
@@ -548,5 +548,24 @@ describe("the clip's resolution (D737)", () => {
     const markup = render(reel({ clips: [failed({ id: "v1", status: "ready", error: null, videoUrl: "https://x/v1.mp4", version: 1, modelId: "alibaba:happy-wan-prime" })] }));
     expect(text(markup)).toMatch(/Resolution 720p/);
     expect(trigger(markup)).toBe("");
+  });
+});
+
+// D744 — while a clip is made the board says what is happening, under the frame.
+describe("the lines under a clip being made (D744)", () => {
+  const making = (steps: ReelClip["steps"]) => failed({ status: "making", error: null, steps });
+  it("a Seedance clip says its prompt is being written, then that the clip is being made", () => {
+    expect(text(render(reel({ clips: [making([{ key: "prompt", result: null }])] })))).toContain("Writing the prompt…");
+    const later = text(render(reel({ clips: [making([{ key: "prompt", result: "In Seedance's own form" }, { key: "clip", result: null }])] })));
+    expect(later).toContain("Prompt written · In Seedance's own form");
+    expect(later).toContain("Making the clip…");
+  });
+  it("a clip that keeps no steps says only that it is being made", () => {
+    const markup = text(render(reel({ clips: [making([])] })));
+    expect(markup).toContain("Making the clip…");
+    expect(markup).not.toContain("Writing the prompt…");
+  });
+  it("a ready clip and a failed one show no such line", () => {
+    expect(text(render(reel({ clips: [failed({})] })))).not.toContain("Making the clip…");
   });
 });

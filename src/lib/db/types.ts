@@ -130,7 +130,9 @@ export type NodeVersionRow = {
 /** D560 - types of record-only rows: provider calls that charge no credits. */
 export type RecordOnlyType =
   | "script" | "kb" | "image_analysis" | "avatar_brief" | "copilot"
-  | "compose" | "parse" | "split_scene" | "file_extract" | "scrape";
+  | "compose" | "parse" | "split_scene" | "file_extract" | "scrape"
+  // D744 — a reel clip's prompt, rewritten in Seedance's own form.
+  | "clip_prompt";
 
 /** A reel's finished clip (migration 0128): a row of the versions table owned by a reel. */
 /** What the board and the Reels list read of a finish: never the heard words or the run's token. */

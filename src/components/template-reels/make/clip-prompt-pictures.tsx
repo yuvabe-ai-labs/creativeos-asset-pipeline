@@ -1,4 +1,5 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { readPromptParts } from "@/lib/reels/clip/prompt-parts";
 import type { ClipSent } from "@/lib/reels/schema";
 
 /** The pictures a clip was sent, in the order sent, set inside the prompt straight after the lines
@@ -39,9 +40,11 @@ export function ClipPromptPictures({ sent }: { sent: ClipSent }) {
   );
 }
 
-/** How many of a prompt's opening lines name a picture ("Image 1", "@Image 2"): the pictures go after them. */
+/** How many of a prompt's lines to read before the pictures: up to the last line that names one ("Image 1",
+ *  "@Image 2") ahead of the first shot. A prompt may open on other lines first (its story, the music line). */
 export function pictureLines(prompt: string): number {
-  const lines = prompt.split("\n").filter((l) => l.trim());
-  const at = lines.findIndex((l) => !/\bImage \d+\b/.test(l));
-  return at === -1 ? lines.length : at;
+  const parts = readPromptParts(prompt);
+  const firstShot = parts.findIndex((p) => p.kind === "shot");
+  const opening = firstShot === -1 ? parts : parts.slice(0, firstShot);
+  return opening.reduce((count, p, i) => (p.kind === "text" && /\bImage \d+\b/.test(p.text) ? i + 1 : count), 0);
 }

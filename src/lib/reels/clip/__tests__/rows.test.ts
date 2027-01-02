@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReelVersionRow, ReelVideoRun } from "@/lib/db/types";
 import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_STOPPED } from "../../constants";
-import { clipErrorText, clipStateOf, readClipRecord, readClipSent, toReelClips } from "../rows";
+import { clipErrorText, clipStateOf, readClipRecord, readClipSent, readClipSteps, toReelClips } from "../rows";
 
 const version = (n: number, over: Partial<ReelVersionRow> = {}): ReelVersionRow => ({
   id: `v${n}`, reel_id: "r1", inputs_used: { clip: { shape: "9:16", seconds: 12, avatar: null, skipped: [], pictures: [], shots: [] } },
@@ -113,13 +113,13 @@ describe("readClipSent", () => {
   it("reads the prompt and the pictures as sent, the avatar last", () => {
     const sent = readClipSent({ prompt: "Image 1 shows…", referenceUrls: ["https://x/p1.jpg", "https://x/p2.jpg", "https://x/a.png"],
       clip: { ...clip, avatar: { kind: "picture", url: "https://x/a.png" } } });
-    expect(sent).toEqual({ prompt: "Image 1 shows…", pictures: ["https://x/p1.jpg", "https://x/p2.jpg", "https://x/a.png"], avatarAt: 2 });
+    expect(sent).toEqual({ prompt: "Image 1 shows…", pictures: ["https://x/p1.jpg", "https://x/p2.jpg", "https://x/a.png"], avatarAt: 2, writer: null });
   });
   it("marks no avatar when the clip had none", () => {
     expect(readClipSent({ prompt: "p", referenceUrls: ["https://x/p1.jpg"], clip: { ...clip, avatar: null } })?.avatarAt).toBeNull();
   });
   it("reads a clip sent with words alone", () => {
-    expect(readClipSent({ prompt: "p", clip: { ...clip, avatar: null } })).toEqual({ prompt: "p", pictures: [], avatarAt: null });
+    expect(readClipSent({ prompt: "p", clip: { ...clip, avatar: null } })).toEqual({ prompt: "p", pictures: [], avatarAt: null, writer: null });
   });
   it("gives null with no prompt kept", () => {
     expect(readClipSent({ clip })).toBeNull();
@@ -133,8 +133,50 @@ describe("toReelClips carries what each clip was sent", () => {
     const v = version(1, { inputs_used: { prompt: "ready words", referenceUrls: ["https://x/p.jpg"], clip: { shape: "9:16", seconds: 12, avatar: null, skipped: [], pictures: [], shots: [] } } });
     const failedRun = run("failed", { inputs_snapshot: { prompt: "failed words", referenceUrls: [], clip: { shape: "9:16", seconds: 8, avatar: null, skipped: [] } } });
     const [ready, old, failed] = toReelClips([v, version(2)], failedRun, NOW);
-    expect(ready.sent).toEqual({ prompt: "ready words", pictures: ["https://x/p.jpg"], avatarAt: null });
+    expect(ready.sent).toEqual({ prompt: "ready words", pictures: ["https://x/p.jpg"], avatarAt: null, writer: null });
     expect(old.sent).toBeNull();
     expect(failed.sent?.prompt).toBe("failed words");
+  });
+});
+
+// D744 — a Seedance clip's prompt is rewritten first: the run keeps the steps and who wrote the prompt.
+describe("readClipSteps", () => {
+  it("reads the steps kept", () => {
+    const steps = [{ key: "prompt", result: "In Seedance's own form" }, { key: "clip", result: null }];
+    expect(readClipSteps({ steps })).toEqual(steps);
+  });
+  it("drops an entry it does not know", () => {
+    expect(readClipSteps({ steps: [{ key: "prompt", result: null }, { key: "render", result: null }, "x", { key: "clip", result: 3 }] })).toEqual([{ key: "prompt", result: null }]);
+  });
+  it("gives none for anything that is not a list", () => {
+    for (const v of [undefined, null, {}, { steps: "x" }, "x"]) expect(readClipSteps(v)).toEqual([]);
+  });
+});
+
+describe("who wrote the prompt that was sent", () => {
+  const clip = { shape: "9:16", seconds: 8, avatar: null, skipped: [], pictures: [] };
+  const kept = (outcome: string) => ({ clip, prompt: "SENT", referenceUrls: [], rewrite: { outcome, builderPrompt: "THE BUILDER'S OWN WORDS" } });
+  it("the rewrite when it was used, the app's own when it was not", () => {
+    expect(readClipSent(kept("used"))?.writer).toBe("rewrite");
+    expect(readClipSent(kept("refused"))?.writer).toBe("own");
+    expect(readClipSent(kept("failed"))?.writer).toBe("own");
+  });
+  it("nobody is named for a clip made before prompts were rewritten", () => {
+    expect(readClipSent({ clip, prompt: "SENT", referenceUrls: [] })?.writer).toBeNull();
+    expect(readClipSent({ clip, prompt: "SENT", rewrite: "x" })?.writer).toBeNull();
+    expect(readClipSent({ clip, prompt: "SENT", rewrite: { outcome: "maybe" } })?.writer).toBeNull();
+  });
+  it("a clip being made carries its steps; a ready or failed one carries none", () => {
+    const steps = [{ key: "prompt", result: null }];
+    expect(toReelClips([], run("running", { inputs_snapshot: { ...kept("used"), steps } }), NOW)[0].steps).toEqual(steps);
+    expect(toReelClips([], run("running"), NOW)[0].steps).toEqual([]);
+    expect(toReelClips([], run("failed", { inputs_snapshot: { ...kept("refused"), steps } }), NOW)[0].steps).toEqual([]);
+    expect(toReelClips([version(1, { inputs_used: { ...kept("used"), steps } })], null, NOW)[0].steps).toEqual([]);
+  });
+  it("the builder's prompt of a rewritten clip is never handed out", () => {
+    const clips = toReelClips([version(1, { inputs_used: kept("used") })], run("running", { inputs_snapshot: kept("used") }), NOW);
+    expect(clips).toHaveLength(2);
+    expect(JSON.stringify(clips)).not.toContain("THE BUILDER'S OWN WORDS");
+    expect(JSON.stringify(clips)).toContain("SENT");
   });
 });

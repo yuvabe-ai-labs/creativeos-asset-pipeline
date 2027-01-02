@@ -19,6 +19,16 @@ Apply through the Supabase SQL editor (paste + Run), in this order. There is no
       `template_reels.end_card`. Apply before the merge: 0135, then the worker, then the website.
       Verify queries: `docs/auth-production-migration.md` § "Migration 0135".
 
+- [x] **`0136_ai_gpt_6_3_astra_model.sql`** — D744 (a reel clip's prompt is rewritten; not part of the approval batch) — **APPLIED 2027-01-02**
+      One `ai_models` row: GPT-6.3 Astra. Apply before 0137.
+
+- [x] **`0137_ai_gpt_6_3_astra_price.sql`** — D744 — **APPLIED 2027-01-02**
+      Its published price (8.00 / 0.40 / 40.00 a million tokens). **Depends on 0136.**
+      Until applied, each rewrite is still recorded with its tokens, without a dollar figure.
+      **Deploy order for D744: the worker first, then the website.** The website starts the new task
+      `template-reel-clip-prompt`; on a worker that does not have it yet, a Seedance press could sit
+      at "Writing the prompt…" until the 70-minute sweep.
+
 - [ ] **`0030_approval_workflow.sql`** — M1
       `node_versions.org_id` + 3-hop backfill + BEFORE INSERT trigger + `(org_id,
       approval_status)` index; `org isolation` SELECT policy; `supabase_realtime`
