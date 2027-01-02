@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { cleanRewrite } from "../rewrite-check";
 import { pictureLines } from "@/components/template-reels/make/clip-prompt-pictures";
 import { SEEDANCE_MODEL_ID } from "@/lib/ai-models/model-ids";
-import { clipPrompt } from "../prompt";
+import { clipPrompt, KEEP_OUT_CLOSING, REAL_LOOK_OPENING } from "../prompt";
 import { readPromptParts, type PromptPart } from "../prompt-parts";
 
 type Shot = Extract<PromptPart, { kind: "shot" }>;
@@ -36,6 +36,19 @@ describe("readPromptParts", () => {
     expect(shots[0].rows[5].text).toBe("<Robe rustling>");
     expect(shots[0].rows[6].text).toBe("{Rushing for the morning train,}");
     expect(parts[0]).toEqual({ kind: "text", text: prompt.split("\n")[0] });
+  });
+
+  it("with a sheet: still By shot, and the pictures go after the last line that names one", () => {
+    const prompt = clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel([shot(), shot({ seconds: 4 })]), pictureCount: 2, avatarIndex: 3, sheet: { panels: 2, across: 2, down: 1 } });
+    const parts = readPromptParts(prompt);
+    expect(shotsOf(parts).map((s) => s.time)).toEqual(["0–2 s", "2–6 s"]);
+    expect(shotsOf(parts)[1].rows.at(-1)).toEqual({ label: "Her says", text: "{Rushing for the morning train,}" });
+    expect(parts[0]).toEqual({ kind: "text", text: REAL_LOOK_OPENING });
+    expect(parts.at(-1)).toEqual({ kind: "text", text: KEEP_OUT_CLOSING });
+    const lines = prompt.split("\n");
+    const n = pictureLines(prompt);
+    expect(lines[n - 1].startsWith("@Image 4 shows the person on screen.")).toBe(true);
+    expect(lines[n].startsWith("Setting:")).toBe(true);
   });
 
   it("a shot nobody speaks in says so on a row of its own, under the sound", () => {

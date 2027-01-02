@@ -1,11 +1,14 @@
+import { KEEP_OUT_CLOSING } from "./prompt";
+
 // D744 — a model suggests, code decides. A reel clip's prompt, rewritten in Seedance's own form,
 // is used only when it keeps the script: the spoken lines word for word, every shot's times, and
-// only the pictures that were sent. Otherwise the builder's prompt is sent. Pure: no I/O.
+// only the pictures that were sent; and, when a storyboard was sent, it still keeps the drawing's
+// look out. Otherwise the builder's prompt is sent. Pure: no I/O.
 
 /** The longest rewrite that is used. Seedance's own limit is not known to us. */
 export const REWRITE_MAX_CHARS = 12_000;
 
-export type RewriteRefusal = "empty" | "too-long" | "spoken-lines" | "shot-times" | "pictures";
+export type RewriteRefusal = "empty" | "too-long" | "spoken-lines" | "shot-times" | "pictures" | "storyboard-look";
 
 /** A shot's line opens with its times, with or without `Shot N |` before them: `0-2s:` (the
  *  builder), `0–2s:` and `Shot 1 | 0–2s` (GPT-6.3 Astra has written both, on the same day), `[0 – 2 s]`. */
@@ -104,6 +107,11 @@ export function checkRewrite(args: { builderPrompt: string; rewrite: string; pic
   const isSent = (n: number) => n >= 1 && n <= args.pictureCount;
   const sent = [...prompt.matchAll(PICTURE)].every((m) => isSent(Number(m[1])) && (m[2] === undefined || isSent(Number(m[2]))));
   if (!sent || OTHER_MEDIA.test(prompt)) return { ok: false, reason: "pictures" };
+
+  // A storyboard was sent: however it is reworded, the drawing's look must still be ruled out.
+  if (args.builderPrompt.includes(KEEP_OUT_CLOSING) && !(/sketch/i.test(prompt) && /line art/i.test(prompt))) {
+    return { ok: false, reason: "storyboard-look" };
+  }
 
   return { ok: true, prompt };
 }

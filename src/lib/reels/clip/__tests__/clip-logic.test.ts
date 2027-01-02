@@ -5,7 +5,7 @@ import { videoEstimateUsd } from "@/lib/ai-models/video-price";
 import { creditsFromUsd, DEFAULT_CREDIT_SETTINGS } from "@/lib/credits/units";
 import type { Reel, ShotText } from "../../schema";
 import { avatarFits, CLIP_DEFAULT_MODEL, CLIP_DEFAULT_SHAPE, isClipModel, takesPhoto, type ClipModelId } from "../models";
-import { clipPrompt } from "../prompt";
+import { clipPrompt, KEEP_OUT_CLOSING, REAL_LOOK_OPENING } from "../prompt";
 import { CLIP_REFUSALS, clipReferences, clipRefusal, clipSeconds, needsAvatar } from "../request";
 import { clipCredits } from "../cost";
 
@@ -48,7 +48,7 @@ describe("clipPrompt", () => {
     expect(p.split("\n")).toEqual([
       "No background music or soundtrack at any point.",
       "@Image 1 and @Image 2 are pictures of one and the same product, Gel. Keep it exactly as pictured, and show only one of it.",
-      "@Image 3 shows the person on screen. Use the face and hair only, not the clothes or the background. Keep this person the same in every shot.",
+      "@Image 3 shows the person on screen. Use the face, the hair and the clothes, not the background. The person wears these clothes in every shot, unless a shot's words name other clothes. Keep this person the same in every shot.",
       "Setting: A kitchen.",
       `0-3s: ${SHOT} Sound: <Room tone> Asha says: {Twelve-hour shift.}`,
       `3-6s: ${SHOT} Sound: <Room tone> Nobody speaks.`,
@@ -97,6 +97,63 @@ describe("clipPrompt", () => {
       "Image 2 is the person on screen. Keep this person the same in every shot.",
     ]);
     expect(withAvatar.trim().endsWith("No on-screen text.\nNatural sound only. No music.")).toBe(true);
+  });
+
+  const grid = { panels: 9, across: 3, down: 3 };
+  const sheetWords = (name: string, size: string) =>
+    `${name} is the storyboard of this reel: a grid of ${size}, read left to right and top to bottom, one panel for each shot in order. Use it only for the order of the shots and the rough framing of each. Where a panel and its shot's words disagree, follow the words.`;
+
+  it("says the real look and what to keep out in these words", () => {
+    expect(REAL_LOOK_OPENING).toBe("Visual style: real, photographed live-action footage. Natural light, true skin texture, real materials.");
+    expect(KEEP_OUT_CLOSING).toBe("Keep out of the footage: hand-drawn, sketch, line art, illustration, storyboard frames or panels, and panel borders.");
+  });
+  it("Seedance with a sheet: the look first, the sheet as @Image 1, the product from @Image 2, keep-out last", () => {
+    const p = clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel(), pictureCount: 2, avatarIndex: 3, sheet: grid }).split("\n");
+    expect(p.slice(0, 6)).toEqual([
+      REAL_LOOK_OPENING,
+      "No background music or soundtrack at any point.",
+      sheetWords("@Image 1", "9 line-drawn panels, 3 across and 3 down"),
+      "@Image 2 and @Image 3 are pictures of one and the same product, Gel. Keep it exactly as pictured, and show only one of it.",
+      "@Image 4 shows the person on screen. Use the face, the hair and the clothes, not the background. The person wears these clothes in every shot, unless a shot's words name other clothes. Keep this person the same in every shot.",
+      "Setting: A kitchen.",
+    ]);
+    expect(p.slice(-3)).toEqual(["No subtitles or on-screen text, apart from the product's own label.", "Natural sound and the spoken lines only. No music.", KEEP_OUT_CLOSING]);
+  });
+  it("a grid with empty cells says so", () => {
+    const write = (sheet: typeof grid) => clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel(), pictureCount: 1, avatarIndex: null, sheet }).split("\n")[2];
+    expect(write({ panels: 10, across: 4, down: 3 })).toBe(`${sheetWords("@Image 1", "10 line-drawn panels, 4 across and 3 down")} The last 2 cells are empty.`);
+    expect(write({ panels: 5, across: 3, down: 2 })).toBe(`${sheetWords("@Image 1", "5 line-drawn panels, 3 across and 2 down")} The last cell is empty.`);
+  });
+  it("Seedance: the person wears the clothes of their picture, with or without a sheet", () => {
+    for (const sheet of [null, grid]) {
+      const p = clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel(), pictureCount: 1, avatarIndex: 1, sheet });
+      expect(p).toContain("Use the face, the hair and the clothes, not the background.");
+      expect(p).not.toContain("not the clothes");
+    }
+  });
+  it("Seedance without a sheet: no look line, no keep-out line, pictures numbered as before", () => {
+    const p = clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel(), pictureCount: 2, avatarIndex: 2, sheet: null });
+    expect(p).toBe(clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel(), pictureCount: 2, avatarIndex: 2 }));
+    expect(p).not.toContain(REAL_LOOK_OPENING);
+    expect(p).not.toContain(KEEP_OUT_CLOSING);
+    expect(p).not.toContain("storyboard");
+    expect(p).toContain("@Image 1 and @Image 2 are pictures of one and the same product");
+  });
+  it("Happy Wan with a sheet: Image 1 is the storyboard, the look first, keep-out last, none of Seedance's marks", () => {
+    const p = clipPrompt({ modelId: HAPPY_WAN_MODEL_ID, reel: reel(), pictureCount: 1, avatarIndex: 2, sheet: grid });
+    expect(p.split("\n")).toEqual([
+      REAL_LOOK_OPENING,
+      sheetWords("Image 1", "9 line-drawn panels, 3 across and 3 down"),
+      "Image 2 show the product, Gel. Keep it exactly as pictured.",
+      "Image 3 is the person on screen. Keep this person the same in every shot.",
+      "Setting: A kitchen.",
+      `Shot 1 [0–3 s] ${SHOT} Sound: Room tone. Asha says: "Twelve-hour shift."`,
+      `Shot 2 [3–6 s] ${SHOT} Sound: Room tone.`,
+      "No on-screen text.",
+      "Natural sound and the spoken lines only. No music.",
+      KEEP_OUT_CLOSING,
+    ]);
+    expect(p).not.toMatch(/[@<>{}]/);
   });
 });
 
