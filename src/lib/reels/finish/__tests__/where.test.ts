@@ -18,6 +18,10 @@ describe("where to buy", () => {
   it("the site's name is the host in lower case, without www.", () => {
     expect(whereToBuy(emptyDetails(), "https://WWW.Purplle.com/p/x")).toBe("purplle.com");
   });
+  it("a site name too long for the card is left off", () => {
+    expect(whereToBuy(emptyDetails(), `https://www.${"x".repeat(29)}.com/p/x`)).toBe("");
+    expect(whereToBuy(emptyDetails(), `https://www.${"x".repeat(28)}.com/p/x`)).toBe(`${"x".repeat(28)}.com`);
+  });
   it("a broken link and no detail give nothing", () => {
     expect(whereToBuy(emptyDetails(), "not a link")).toBe("");
   });
