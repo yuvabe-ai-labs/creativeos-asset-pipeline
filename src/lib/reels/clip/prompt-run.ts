@@ -16,6 +16,8 @@ import { readClipSteps } from "./rows";
 export type ClipPromptPayload = {
   generationId: string; modelId: string; prompt: string; referenceUrls: string[];
   params: Record<string, unknown>; recordFor: RecordFor;
+  /** The same clip without its first picture, the storyboard sheet (D745). Only when a sheet is sent. */
+  withoutFirst?: { prompt: string; referenceUrls: string[] };
 };
 
 export type ClipPromptDeps = {

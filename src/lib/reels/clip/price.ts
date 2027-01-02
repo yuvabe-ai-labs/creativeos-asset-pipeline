@@ -20,7 +20,11 @@ export const CLIP_NO_RESOLUTION = "This model can't make that resolution.";
 /** Where a model's row keeps its shape: Seedance's `ratio`, HappyWan's `aspect_ratio`. */
 const SHAPE_PARAMS = ["ratio", "aspect_ratio"];
 
-export type ClipPrice = { credits: number; price: AiModelPrice; params: Record<string, unknown>; label: string; limits: { min: number; max: number } };
+export type ClipPrice = {
+  credits: number; price: AiModelPrice; params: Record<string, unknown>; label: string; limits: { min: number; max: number };
+  /** The most pictures the model takes in one clip. */
+  maxPictures: number;
+};
 
 /** The seconds a model makes, from its duration param; its longest clip when the row has no slider. */
 function durationLimits(spec: VideoGenClientModelSpec): { min: number; max: number } {
@@ -66,5 +70,5 @@ export async function clipPrice(
     seconds: args.seconds, resolution: asResolutionString(params.resolution), audioEnabled: isVideoAudioEnabled(params.audio), images: args.images,
   });
   if (credits === null) return new ClipRefused(NO_ESTIMATE_MESSAGE, 409);
-  return { credits, price, params, label: spec.label, limits: durationLimits(spec) };
+  return { credits, price, params, label: spec.label, limits: durationLimits(spec), maxPictures: spec.imageInputs.maxReferenceImages };
 }
