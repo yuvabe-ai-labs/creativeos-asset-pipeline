@@ -12,6 +12,7 @@ import { endSpan } from "../../../../public/reel-finish/end.mjs";
 import { writeEndWords } from "./end-words";
 import { FinalFinishFailure } from "./errors";
 import { listenToClip } from "./listen";
+import { usableLogo } from "./logo";
 import { findLook } from "./look";
 import { pageHtml, renderVars } from "./page";
 import { measure, renderPage } from "./render";
@@ -65,6 +66,7 @@ export function finishDeps(payload: FinishPayload, log: FinishDeps["log"]): Fini
       if (res.status !== 200) throw new Error(`could not download the logo: ${res.status}`);
       const body = Buffer.from(await res.arrayBuffer());
       if (body.length > LOGO_MAX_BYTES) throw new Error(`the logo is too big: ${body.length} bytes`);
+      if (!usableLogo(body, ext)) throw new Error(`the logo is not a picture the page can draw (.${ext}, ${body.length} bytes)`);
       const name = `logo.${ext}`;
       await writeFile(await assetFile(dir, name), body);
       return name;

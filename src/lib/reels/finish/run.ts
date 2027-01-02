@@ -198,7 +198,8 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
         const files = await endFiles(payload, deps, card.draw, clipFile, dir);
         end = files.end;
         madeWith = { ...settings, end: files.made };
-        note = files.note;
+        // One line for the end card, whatever it has to say.
+        if (files.note) note = { key: "end-card", text: note ? `${note.text} ${files.note.text}` : files.note.text };
       }
       done.push({ key: "end", result: card.step });
       if (note) notes.push(note);

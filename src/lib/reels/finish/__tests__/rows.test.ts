@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ReelFinishRow } from "@/lib/db/types";
-import { END_CARDS, END_CARD_LABEL, END_LOGO_UNUSABLE, END_NO_WORDS, END_STEP_NO_WORDS, END_STEP_READY, END_STEP_WAITING, END_WORDS_FAILED, endWaiting, DEFAULT_END_CARD, DEFAULT_TRANSITIONS, FINISH_FAILED, FINISH_SETTINGS_FAILED, FINISH_STEP_KEYS, FINISH_STEP_LABEL, PLACE_NOT_LOOKED, TRANSITIONS, TRANSITION_LABEL, noteNoPlace, placeResult, transitionsNote, transitionsResult } from "../../constants";
+import { END_CARDS, END_CARD_LABEL, END_LOGO_UNUSABLE, END_NO_WORDS, END_STEP_NO_WORDS, END_STEP_READY, END_STEP_WAITING, END_WORDS_FAILED, END_WORDS_NOT_KEPT, endWaiting, DEFAULT_END_CARD, DEFAULT_TRANSITIONS, FINISH_FAILED, FINISH_SETTINGS_FAILED, FINISH_STEP_KEYS, FINISH_STEP_LABEL, PLACE_NOT_LOOKED, TRANSITIONS, TRANSITION_LABEL, noteNoPlace, placeResult, transitionsNote, transitionsResult } from "../../constants";
 import { readEndMade, readEndWords, readFinishNotes, readFinishSettings, readClipTransitions, readFinishSteps, readLook, toClipFinish } from "../rows";
 
 const NOW = Date.parse("2026-12-30T10:00:00Z");
@@ -234,6 +234,7 @@ describe("the end card, as kept on a reel and on its finish (0135)", () => {
     expect(END_WORDS_FAILED).toBe("Could not save the end card's words. Try again.");
     expect(endWaiting("DermDoc")).toBe("No end card yet: it is waiting for DermDoc's logo.");
     expect(END_NO_WORDS).toBe("The end card's words could not be written, so this reel has no end card. Type them below, then finish again.");
+    expect(END_WORDS_NOT_KEPT).toBe("The end card's words could not be saved. Finish again to write them again.");
     expect(END_LOGO_UNUSABLE).toBe("The logo could not be used, so the end card shows the brand's name.");
     expect([END_STEP_READY, END_STEP_WAITING, END_STEP_NO_WORDS]).toEqual(["End card ready", "Waiting for the logo", "Could not write the end card's words"]);
   });

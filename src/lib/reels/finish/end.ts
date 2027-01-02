@@ -1,7 +1,7 @@
 import type { ReelFinishRow } from "@/lib/db/types";
 import type { EndMade, EndWords, FinishNote, FinishSettings, ShotText } from "../schema";
-import { END_LOGO_UNUSABLE, END_NO_WORDS, END_STEP_NO_WORDS, END_STEP_READY, END_STEP_WAITING, endWaiting } from "../constants";
-import { failed, recordFor } from "./kept";
+import { END_LOGO_UNUSABLE, END_NO_WORDS, END_STEP_NO_WORDS, END_STEP_READY, END_STEP_WAITING, END_WORDS_NOT_KEPT, endWaiting } from "../constants";
+import { failed, recordFor, saveTrying } from "./kept";
 import type { FinishDeps, FinishPayload } from "./run";
 
 // A reel's end card, decided for one finish (D740): the words kept on the reel, or written now and
@@ -20,24 +20,25 @@ const NO_WORDS: EndDecision = { made: { state: "no-words" }, step: END_STEP_NO_W
 
 /** The words a model writes now, kept on the reel so no later finish asks again (rule 12). Words a
  *  person typed meanwhile are the ones used. Words that cannot be kept are still used in this finish.
- *  Null when they could not be written: nothing is kept, so the next finish asks again. */
-async function wordsNow(payload: FinishPayload, deps: FinishDeps, row: ReelFinishRow, shots: ShotText[], where: string): Promise<EndWords | null> {
+ *  `kept`: the words are on the reel. Null when they could not be written: nothing is kept, so the next
+ *  finish asks again. */
+async function wordsNow(payload: FinishPayload, deps: FinishDeps, row: ReelFinishRow, shots: ShotText[], where: string): Promise<{ words: EndWords; kept: boolean } | null> {
   let words: EndWords;
   try {
     const wrote = await deps.writeEndWords({ shots, product: await deps.getProductName(payload.reelId), where, recordFor: recordFor(payload, row) });
     words = { line: wrote.line, button: wrote.button, where };
   } catch (e) {
-    deps.log("[reel-finish] the end card's words could not be written; finishing without an end card", failed(payload, e));
+    deps.log("[reel-finish] the end card's words could not be written", failed(payload, e));
     return null;
   }
   try {
-    if (await deps.saveEndWords(payload.reelId, words)) return words;
+    if (await saveTrying(() => deps.saveEndWords(payload.reelId, words))) return { words, kept: true };
     const typed = (await deps.getEndInfo(payload.reelId)).words;
-    return hasWords(typed) ? typed : words;
+    if (hasWords(typed)) return { words: typed, kept: true };
   } catch (e) {
     deps.log("[reel-finish] the end card's words could not be kept; the next finish asks again", failed(payload, e));
-    return words;
   }
+  return { words, kept: false };
 }
 
 /** Decides the reel's end card for this finish and says so. Never throws. `draw` null: no end card is laid.
@@ -53,16 +54,18 @@ export async function endFor(payload: FinishPayload, deps: FinishDeps, row: Reel
     deps.log("[reel-finish] what the end card needs could not be read; finishing without an end card", failed(payload, e));
     return NO_WORDS;
   }
-  const words = hasWords(info.words) ? info.words : await wordsNow(payload, deps, row, shots, info.where);
+  const own = hasWords(info.words) ? { words: info.words, kept: true } : await wordsNow(payload, deps, row, shots, info.where);
   if (!settings.useName && !info.logoUrl) return { made: { state: "waiting" }, step: END_STEP_WAITING, note: noteOf(endWaiting(info.brandName)), draw: null };
-  if (!words) return NO_WORDS;
+  if (!own) return NO_WORDS;
+  const { words, kept } = own;
   const mark = settings.useName ? "name" : "logo";
-  return { made: { state: "made", words, mark }, step: END_STEP_READY, note: null, draw: { kind, words, mark, brandName: info.brandName, logoUrl: info.logoUrl } };
+  return { made: { state: "made", words, mark }, step: END_STEP_READY, note: kept ? null : noteOf(END_WORDS_NOT_KEPT), draw: { kind, words, mark, brandName: info.brandName, logoUrl: info.logoUrl } };
 }
 
 /** Puts the files the end card shows beside the page: the logo, and for Card the clip's last frame.
  *  Before the page is built: building it moves the clip's file. Never throws: with no logo file the
- *  brand's name is drawn and the reel says so, and with no last frame Card sits on plain dark. */
+ *  brand's name is drawn and the reel says so, and with no last frame Card sits on plain dark,
+ *  which only the log says: a person can do nothing about it. */
 export async function endFiles(payload: FinishPayload, deps: FinishDeps, draw: EndDraw, clipFile: string, dir: string): Promise<{ made: EndMade; note: FinishNote | null; end: PageEnd }> {
   const orNull = (file: Promise<string>, message: string) => file.catch((e) => { deps.log(message, failed(payload, e)); return null; });
   const [logo, last] = await Promise.all([

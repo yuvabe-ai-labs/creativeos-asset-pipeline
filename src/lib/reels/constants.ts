@@ -186,6 +186,8 @@ export const END_WORDS_FAILED = "Could not save the end card's words. Try again.
 /** Said under a finished reel whose brand has no logo yet. */
 export const endWaiting = (brand: string) => `No end card yet: it is waiting for ${brand}'s logo.`;
 export const END_NO_WORDS = "The end card's words could not be written, so this reel has no end card. Type them below, then finish again.";
+/** Said when the words drawn are not on the reel: every save of them failed. */
+export const END_WORDS_NOT_KEPT = "The end card's words could not be saved. Finish again to write them again.";
 export const END_LOGO_UNUSABLE = "The logo could not be used, so the end card shows the brand's name.";
 /** The end step's result lines. */
 export const END_STEP_READY = "End card ready";

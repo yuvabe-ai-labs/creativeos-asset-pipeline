@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,14 +16,24 @@ describe("fetching the brand's logo", () => {
   beforeEach(() => { dir = mkdtempSync(path.join(tmpdir(), "reel-logo-")); });
   afterEach(() => { vi.unstubAllGlobals(); rmSync(dir, { recursive: true, force: true }); });
 
+  /** A PNG's first bytes: enough to be told as a picture. */
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+
   it("puts it in the page's assets, named by the address's own type", async () => {
-    answers("picture");
+    answers(PNG);
     expect(await fetchLogo("https://files/brand/mark.PNG?v=2")).toBe("logo.png");
-    expect(readFileSync(path.join(dir, "assets", "logo.png"), "utf8")).toBe("picture");
+    expect([...readFileSync(path.join(dir, "assets", "logo.png"))]).toEqual([...PNG]);
   });
   it("refuses an address that answers 404", async () => {
     answers("gone", 404);
     await expect(fetchLogo("https://files/mark.svg")).rejects.toThrow(/404/);
+  });
+  it("refuses a file the page could not draw, and writes nothing", async () => {
+    answers("<!doctype html><p>Sign in</p>");
+    await expect(fetchLogo("https://files/mark.png")).rejects.toThrow(/picture/);
+    answers('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+    await expect(fetchLogo("https://files/mark.svg")).rejects.toThrow(/picture/);
+    expect(existsSync(path.join(dir, "assets"))).toBe(false);
   });
   it("refuses a file over 5 MB", async () => {
     answers(new Uint8Array(5 * 1024 * 1024 + 1));

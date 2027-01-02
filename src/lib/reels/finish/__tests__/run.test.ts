@@ -5,7 +5,7 @@ import { PILL } from "../../../../../public/reel-finish/end.mjs";
 import { lineRect, placeLines } from "../../../../../public/reel-finish/place.mjs";
 import { STYLE_RULES } from "../../../../../public/reel-finish/styles.mjs";
 import { pickTransitions } from "../../../../../public/reel-finish/transitions.mjs";
-import { DEFAULT_TRANSITIONS, END_LOGO_UNUSABLE, END_NO_WORDS, END_STEP_NO_WORDS, END_STEP_READY, END_STEP_WAITING, FINISH_NO_VOICE, PLACE_NOT_LOOKED, endWaiting, noteNoPlace, placeResult, transitionsNote, transitionsResult } from "../../constants";
+import { DEFAULT_TRANSITIONS, END_LOGO_UNUSABLE, END_NO_WORDS, END_STEP_NO_WORDS, END_STEP_READY, END_STEP_WAITING, END_WORDS_NOT_KEPT, FINISH_NO_VOICE, PLACE_NOT_LOOKED, endWaiting, noteNoPlace, placeResult, transitionsNote, transitionsResult } from "../../constants";
 import type { ClipLook, ClipTransitions, EndWords, FinishSettings, ShotText, TransitionKind } from "../../schema";
 import { FinalFinishFailure } from "../errors";
 import { runReelFinish, type FinishDeps, type FinishPayload } from "../run";
@@ -736,6 +736,9 @@ describe("finishing a reel's clip", () => {
       expect(await runReelFinish(payload, d)).toBe("done");
       expect(built(d).end).toMatchObject({ kind: "card", mark: "logo", last: null });
       expect(completed(d).madeWith.end).toMatchObject({ state: "made", mark: "logo" });
+      // A darker ground is nothing a person can act on: only the worker's log says it.
+      expect(completed(d).notes).toEqual([]);
+      expect(d.log).toHaveBeenCalledWith(expect.stringContaining("last frame"), expect.objectContaining({ error: "ffmpeg took over 20000 ms" }));
     });
     it("Card and Full page make the file 2.6 seconds longer: one the clip's own length is refused", async () => {
       const clip = { ...good, seconds: 20 };
@@ -778,7 +781,30 @@ describe("finishing a reel's clip", () => {
         const d = ending({}, { getEndInfo: vi.fn(async () => none), saveEndWords });
         expect(await runReelFinish(payload, d)).toBe("done");
         expect(built(d).end?.words).toEqual(wrote);
+        expect(completed(d).madeWith.end).toEqual({ state: "made", words: wrote, mark: "logo" });
+        expect(completed(d).notes).toEqual([{ key: "end-card", text: END_WORDS_NOT_KEPT }]);
+        expect(lastSteps(d)).toContainEqual({ key: "end", result: END_STEP_READY });
       }
+    });
+    it("a save that fails is tried three times in place, and the model is never asked again for it", async () => {
+      const down = ending({}, { getEndInfo: vi.fn(async () => none), saveEndWords: fails("database down") });
+      await runReelFinish(payload, down);
+      expect(down.saveEndWords).toHaveBeenCalledTimes(3);
+      expect(down.writeEndWords).toHaveBeenCalledTimes(1);
+      const blip = ending({}, { getEndInfo: vi.fn(async () => none), saveEndWords: vi.fn(async () => true).mockRejectedValueOnce(new Error("blip")) });
+      expect(await runReelFinish(payload, blip)).toBe("done");
+      expect(blip.saveEndWords).toHaveBeenCalledTimes(2);
+      expect(completed(blip).notes).toEqual([]);
+    });
+    it("words not kept and a logo that cannot be used: one line says both", async () => {
+      const d = ending({}, { getEndInfo: vi.fn(async () => none), saveEndWords: fails("database down"), fetchLogo: fails("404") });
+      await runReelFinish(payload, d);
+      expect(completed(d).notes).toEqual([{ key: "end-card", text: `${END_WORDS_NOT_KEPT} ${END_LOGO_UNUSABLE}` }]);
+    });
+    it("words not kept while the reel waits for a logo: only the wait is said", async () => {
+      const d = ending({}, { getEndInfo: vi.fn(async () => ({ ...none, logoUrl: null })), saveEndWords: fails("database down") });
+      await runReelFinish(payload, d);
+      expect(completed(d).notes).toEqual([{ key: "end-card", text: endWaiting("DermDoc") }]);
     });
   });
 });

@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { extractAudio, replaceAudio, probeDurationSeconds, parseVideoMeasure, measureVideo, measureVideoFile, framesEvery, lastFrameOf, readFileWithin, saveStreamArgs, StreamTooBigError } from "../ffmpeg";
+import { extractAudio, replaceAudio, probeDurationSeconds, parseVideoMeasure, measureVideo, measureVideoFile, framesEvery, lastFrameArgs, lastFrameOf, readFileWithin, saveStreamArgs, StreamTooBigError } from "../ffmpeg";
 
 const bin = process.env.FFMPEG_PATH ?? "ffmpeg";
 const hasFfmpeg = spawnSync(bin, ["-version"]).status === 0;
@@ -173,6 +173,20 @@ describe("measuring a video's length and cuts (D661)", () => {
       expect(isRed(at(0))).toBe(true);
       expect(isRed(at(1))).toBe(true);
       expect(isBlue(at(1.5))).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
+  it("the last frame: reads the last second and keeps writing over one picture, so the final one stays", () => {
+    expect(lastFrameArgs("clip.mp4", "last.jpg")).toEqual(["-sseof", "-1", "-i", "clip.mp4", "-update", "1", "-q:v", "3", "last.jpg"]);
+  });
+  it.skipIf(!hasFfmpeg)("the last frame is found when the sound outlasts the picture", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "ffmpeg-fixture-"));
+    try {
+      const clip = path.join(dir, "long-sound.mp4"), out = path.join(dir, "last.jpg");
+      spawnSync(bin, ["-y", "-f", "lavfi", "-i", "color=c=blue:size=160x120:rate=24:duration=2", "-f", "lavfi", "-i", "sine=frequency=440:duration=2.2", "-pix_fmt", "yuv420p", clip]);
+      await lastFrameOf(clip, out, 20_000);
+      expect(readFileSync(out).subarray(0, 2).toString("hex")).toBe("ffd8");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
