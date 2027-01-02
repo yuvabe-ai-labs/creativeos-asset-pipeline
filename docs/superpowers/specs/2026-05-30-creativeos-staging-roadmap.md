@@ -11838,3 +11838,15 @@ The cuts for transitions are kept to three decimals, so each one plays on its cu
 **Known risks.** Not proven: no clip has been made since. The rewrite may still drop or weaken the sentence, and nothing in code checks that it is kept. The sheet is still the first picture, which is where Seedance's guide puts it and may be why its pack wins.
 
 **Originated →** Cyril, 2027-01-02 ("here's another one the storyboard is causing, the label is missing, can we fix it?").
+
+### D748 — A reel idea's shots are written for how the product is really used, not for the concept's example product *(recorded 2027-01-02; refines D701, D718)*
+
+**Decision.** The ideas writer (`src/prompts/reel-ideas.ts`, version 1.4.0) is told that a concept's example was filmed with another product, and that every shot is written for how this product is really used: a product that is washed off is wetted, worked in and rinsed off, and never left on the skin. A shot's job is read for its place in the story (the opening, a step of the use, the result) and filled with this product's own step where the job's words describe the example's product. No word of the example that names another kind of product is carried over. The place an idea names must have what the use needs, such as water and a basin. Each shot's example is marked in the request as filmed with another product.
+
+**Why.** On staging a face wash was given a reel from the concept "Morning Routine Glow", which was made from a sunscreen reel. Its shots had her pump the cleanser on, massage it in and go to bed with it on, with no water, and two shots said "cream". The writer is told the product's type, but the shot jobs are fixed and worded for the example's product, the example's movement was shown with nothing to say it was another product's, and no rule said the product's real use wins. In a test on that product and concept (two ideas each way), the old wording wrote no water and no rinse and kept "massage cream" in both ideas; the new wording wrote a damp face, a rinse with water, patting dry and a bathroom basin in both.
+
+**Rejected.** Limiting each concept to the product types its steps suit, as the only fix: it needs every concept tagged by hand, and a concept's shape (hook, steps, result) does carry over to other products. It remains possible beside this. Rewriting the fixed job of each shot: the job, camera, light and opening stay fixed (D701, D718), so a concept is still one list of shots.
+
+**Known risks.** Tested on one product and one concept, four ideas, not through the app. One idea still called the cleanser a "lotion". A concept whose shots have no honest reading for a product (a spray's shots for a bar of soap) will still be forced. Reels already written are not changed.
+
+**Originated →** Cyril, 2027-01-02 ("the product was a cleanser but the script got it wrong and thought it was a cream", "can't the concept be applied to the product?").
