@@ -12,7 +12,8 @@ import { LOGO_MAX_BYTES, usableLogo } from "@/lib/reels/finish/logo";
 
 const LOGO_FILE_FAILED = "Could not load the logo.";
 const FETCH_TIMEOUT_MS = 10_000;
-/** The type of each logo extension (LOGO_EXTENSIONS), for a logo that storage keeps without one. */
+/** The type of each logo extension (LOGO_EXTENSIONS). The only types this route answers with: the one storage
+ *  keeps was chosen by whoever uploaded the file, and could make this a web page of the app's own. */
 const TYPE_OF: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml" };
 
 async function readLogo(url: string): Promise<{ body: ArrayBuffer; type: string }> {
@@ -23,9 +24,8 @@ async function readLogo(url: string): Promise<{ body: ArrayBuffer; type: string 
   const body = await res.arrayBuffer();
   if (body.byteLength > LOGO_MAX_BYTES) throw new Error("the logo is too big");
   const ext = path.posix.extname(new URL(url).pathname).slice(1).toLowerCase();
-  const stored = res.headers.get("content-type") ?? "";
-  if (!TYPE_OF[ext] || !usableLogo(new Uint8Array(body), ext)) throw new Error(`the logo is not a picture the page can draw (.${ext}, ${stored || "no type"})`);
-  return { body, type: /^image\//i.test(stored) ? stored : TYPE_OF[ext] };
+  if (!TYPE_OF[ext] || !usableLogo(new Uint8Array(body), ext)) throw new Error(`the logo is not a picture the page can draw (.${ext || "no extension"}, ${body.byteLength} bytes)`);
+  return { body, type: TYPE_OF[ext] };
 }
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -33,10 +33,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     if (!client.logo_url) return apiError("Not found", 404);
     try {
       const { body, type } = await readLogo(client.logo_url);
-      const headers = new Headers({ "Content-Type": type, "Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff" });
-      // An SVG may hold a script, and this is the app's own origin: opened by itself, it runs nothing.
-      if (/^image\/svg/i.test(type)) headers.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'");
-      return new NextResponse(body, { status: 200, headers });
+      return new NextResponse(body, {
+        status: 200,
+        headers: {
+          "Content-Type": type,
+          "Cache-Control": "private, max-age=300",
+          // A file may hold a script (an SVG can), and this is the app's own origin: opened by itself, it runs nothing.
+          "X-Content-Type-Options": "nosniff",
+          "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+        },
+      });
     } catch (e) {
       // The raw reason is for the log. The preview shows the brand's name instead.
       console.error("[client-logo] could not read the logo", { clientId, error: e instanceof Error ? e.message : e });

@@ -14,8 +14,8 @@ vi.mock("@/lib/storage/gcs", () => ({ publicUrlFor: (path: string) => `https://f
 
 import { POST } from "./route";
 
-const send = () =>
-  POST(new NextRequest("http://localhost/api/clients/client-1/logo/finalize", { method: "POST", body: JSON.stringify({ path: "clients/client-1/logo/a.png", filename: "a.png" }) }),
+const send = (path = "clients/client-1/logo/a.png") =>
+  POST(new NextRequest("http://localhost/api/clients/client-1/logo/finalize", { method: "POST", body: JSON.stringify({ path, filename: "a.png" }) }),
     { params: Promise.resolve({ id: "client-1" }) });
 
 beforeEach(() => {
@@ -36,6 +36,26 @@ describe("POST /api/clients/[id]/logo/finalize", () => {
     expect(order).toEqual(["logo", "reels"]);
     expect(m.updateClientLogoUrl).toHaveBeenCalledWith("client-1", "https://files/clients/client-1/logo/a.png");
     expect(m.finishWaitingReels).toHaveBeenCalledWith({ orgId: "org-1", clientId: "client-1" });
+  });
+  it.each([
+    ["a step up", "clients/client-1/logo/../../client-2/logo/a.png"],
+    ["a step up that stays in the folder", "clients/client-1/logo/x/../a.png"],
+    ["a step up at the end", "clients/client-1/logo/.."],
+    ["a backslash", "clients/client-1/logo/..\\..\\a.png"],
+    ["a backslash alone", "clients/client-1/logo/x\\a.png"],
+    ["a leading slash", "/clients/client-1/logo/a.png"],
+    // An address is read with these as "..", too.
+    ["a step up written in code", "clients/client-1/logo/%2e%2E/%2e./client-2/logo/a.png"],
+    ["a step up with a tab in it", "clients/client-1/logo/.\t./.\t./client-2/logo/a.png"],
+  ])("refuses a path with %s, and saves nothing", async (_what, path) => {
+    const res = await send(path);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Upload path does not belong to this client." });
+    expect(m.updateClientLogoUrl).not.toHaveBeenCalled();
+    expect(m.finishWaitingReels).not.toHaveBeenCalled();
+  });
+  it("takes a file name with dots and spaces in it", async () => {
+    expect((await send("clients/client-1/logo/1-my..logo v1.2.png")).status).toBe(200);
   });
   it("the logo is saved even when the reels cannot be started", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);

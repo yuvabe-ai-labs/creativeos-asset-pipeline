@@ -20,6 +20,7 @@ const PNG = new Uint8Array([...SIGNATURE, 1, 2, 3]);
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"/>';
 const SVG_LOGO = "https://storage.googleapis.com/b/clients/client-1/logo/a.svg";
 const pngOf = (bytes: number) => { const file = new Uint8Array(bytes); file.set(SIGNATURE); return file; };
+const CSP = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
 const fetchMock = vi.fn();
 const get = (query = "") => GET(new NextRequest(`http://localhost/api/clients/client-1/logo/file${query}`), { params: Promise.resolve({ id: "client-1" }) });
 const answers = (body: BodyInit | null, type: string, init: ResponseInit = {}) => fetchMock.mockResolvedValue(new Response(body, { ...init, headers: { "content-type": type, ...init.headers } }));
@@ -42,7 +43,7 @@ describe("GET /api/clients/[id]/logo/file", () => {
     expect(res.headers.get("content-type")).toBe("image/png");
     expect(res.headers.get("cache-control")).toBe("private, max-age=300");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(res.headers.get("content-security-policy")).toBeNull();
+    expect(res.headers.get("content-security-policy")).toBe(CSP);
   });
   it("fetches only the stored address, whatever the request says, and follows it nowhere else", async () => {
     answers(PNG, "image/png");
@@ -62,8 +63,9 @@ describe("GET /api/clients/[id]/logo/file", () => {
       answers(SVG, type);
       const res = await get();
       expect(res.status).toBe(200);
-      expect(res.headers.get("content-type")).toMatch(/^image\/svg\+xml/);
-      expect(res.headers.get("content-security-policy")).toBe("default-src 'none'; style-src 'unsafe-inline'");
+      expect(res.headers.get("content-type")).toBe("image/svg+xml");
+      expect(res.headers.get("content-security-policy")).toBe(CSP);
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     }
   });
   it("a logo kept with no type of its own is served as what its address and its bytes say", async () => {
@@ -74,6 +76,18 @@ describe("GET /api/clients/[id]/logo/file", () => {
     hasLogo("https://storage.googleapis.com/b/clients/client-1/logo/a.JPG");
     answers(new Uint8Array([0xff, 0xd8, 0xff, 1]), "application/octet-stream");
     expect((await get()).headers.get("content-type")).toBe("image/jpeg");
+  });
+  it("never sends back the type storage keeps: an uploader chose it, and it could make this a web page of the app's own", async () => {
+    const page = new Uint8Array([...PNG, ...new TextEncoder().encode("<script>alert(1)</script>")]);
+    for (const [address, body, stored, type] of [[LOGO, page, "image/png, text/html", "image/png"], [LOGO, PNG, "text/html", "image/png"], [SVG_LOGO, SVG, "image/foo+xml", "image/svg+xml"]] as const) {
+      hasLogo(address);
+      answers(body, stored);
+      const res = await get();
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toBe(type);
+      expect(res.headers.get("content-security-policy")).toBe(CSP);
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    }
   });
   it("refuses what the finished reel could not draw either, whatever type storage gives it", async () => {
     for (const type of ["application/octet-stream", "image/png"]) {

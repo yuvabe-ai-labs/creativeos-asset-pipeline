@@ -4,6 +4,13 @@ import { apiError, apiOk, withClient } from "@/lib/api/route-helpers";
 import { finishWaitingReels } from "@/lib/reels/finish/waiting";
 import { publicUrlFor } from "@/lib/storage/gcs";
 
+/** Whether a path is in a folder and stays there once it is an address: fetch would follow a "..", also
+ *  one written in code (%2e%2e), out to another file. A leading slash is not in the folder. */
+function isInFolder(path: string, folder: string): boolean {
+  if (!path.startsWith(folder) || path.includes("\\") || path.split("/").includes("..")) return false;
+  return new URL(`https://storage.invalid/${path}`).pathname.startsWith(`/${folder}`);
+}
+
 // POST /api/clients/:id/logo/finalize — record a client logo already uploaded
 // directly to GCS (via a signed URL) as the client's logo URL.
 export async function POST(
@@ -25,7 +32,7 @@ export async function POST(
     }
 
     // Ensure the uploaded object belongs to this client's logo folder.
-    if (!body.path.startsWith(`clients/${clientId}/logo/`)) {
+    if (!isInFolder(body.path, `clients/${clientId}/logo/`)) {
       return apiError("Upload path does not belong to this client.", 400);
     }
 
