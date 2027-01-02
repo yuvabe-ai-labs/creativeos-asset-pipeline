@@ -17,7 +17,14 @@ function personClause(personRef: number | null): string | null {
   if (personRef === null) return null;
   return `Reference image ${personRef} shows the person on screen: draw this same person in every shot, with their face, hair, skin tone and build, ` +
     "as a line drawing, never as a photo. Draw them in the clothes this picture shows, the same in every shot, unless the shot's words name other clothes. " +
-    "Their pose comes from the shot; never copy the picture's background.";
+    "Their pose comes from the shot, and so does how much of them is in frame; never copy the picture's background.";
+}
+
+/** The shot's framing wins over every picture sent: without this a close-up of hands is drawn
+ *  as a waist-up picture of the person, because their picture and the prompt both show a face. */
+function framingClause(hasPerson: boolean): string {
+  return "The shot's framing and camera decide what is in the frame. A close-up fills the frame with what the framing names (hands, an arm, the product) and crops everything else out" +
+    (hasPerson ? ": draw the person's face only when the framing or what happens names it." : ".");
 }
 
 function onScreenClause(reel: Reel, hasPerson: boolean): string {
@@ -53,6 +60,7 @@ export function buildSketchPrompt(input: { reel: Reel; shot: ReelShot; pictureCo
     `- Camera: ${t.camera}`,
     `- Light: ${t.light}`,
     "",
+    framingClause(hasPerson),
     onScreenClause(reel, hasPerson),
     "No words, letters, captions, labels or logos anywhere in the frame, the product's own label included.",
   ].filter((line): line is string => line !== null).join("\n");
