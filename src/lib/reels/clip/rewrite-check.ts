@@ -25,9 +25,12 @@ const OTHER_MEDIA = /@(?:Video|Audio)\s*\d+/i;
 const ANY_TIME = /(\d+)\s*s?\s*[-–—]\s*(\d+)\s*s\b/gi;
 const UPDATE_NOTE = /could not automatically update/i;
 
+const KEEP_THE_REAL_LOOK = "The prompt names a storyboard: keep its statement of the real, photographed look at the start, and keep its list of looks to keep out (sketch, line art, illustration, storyboard panels) at the end.";
+
 /**
  * The user message: the task, then the builder's prompt. The same words the 2 January 2027 test
  * used, without its line about the self-update section (that section is not in the skill given).
+ * A prompt sent with a storyboard adds one line, asking for what the check below looks for.
  */
 export function rewriteBrief(builderPrompt: string, pictureCount: number): string {
   const pictures = pictureCount > 0
@@ -38,6 +41,7 @@ export function rewriteBrief(builderPrompt: string, pictureCount: number): strin
     `The user's input is the prompt below. It is a video generation task with no reference video. ${pictures}`,
     "Follow the skill exactly as written: its principles, asset-role rules, templates, output contract and final checklist. Add no improvement of your own that the skill does not call for, and leave out nothing it requires.",
     "Return the optimized prompt only, as plain text. Put nothing before it and nothing after it: no note, no heading of your own, no code fence.",
+    ...(builderPrompt.includes(KEEP_OUT_CLOSING) ? [KEEP_THE_REAL_LOOK] : []),
     "",
     "The user's input:",
     "",

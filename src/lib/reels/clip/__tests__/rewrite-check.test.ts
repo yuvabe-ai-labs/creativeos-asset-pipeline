@@ -157,6 +157,27 @@ describe("rewriteBrief", () => {
     expect(b).not.toContain("Self-update");
   });
 
+  const KEEP_BOTH = "The prompt names a storyboard: keep its statement of the real, photographed look at the start, and keep its list of looks to keep out (sketch, line art, illustration, storyboard panels) at the end.";
+
+  it("with a storyboard, asks for the real look and the keep-out list to be kept", () => {
+    const b = rewriteBrief(`PROMPT\n${KEEP_OUT_CLOSING}`, 9);
+    expect(b).toContain(KEEP_BOTH);
+    expect(b.endsWith(`The user's input:\n\nPROMPT\n${KEEP_OUT_CLOSING}`)).toBe(true);
+  });
+
+  it("with no storyboard, is written as before", () => {
+    expect(rewriteBrief("PROMPT", 2)).toBe([
+      "Apply the skill in your instructions to one task.",
+      "The user's input is the prompt below. It is a video generation task with no reference video. It was submitted with 2 reference images, in this upload order: @Image 1 to @Image 2. Each image follows its name below. Look at them, as the skill's \"Assets Are Readable\" state requires.",
+      "Follow the skill exactly as written: its principles, asset-role rules, templates, output contract and final checklist. Add no improvement of your own that the skill does not call for, and leave out nothing it requires.",
+      "Return the optimized prompt only, as plain text. Put nothing before it and nothing after it: no note, no heading of your own, no code fence.",
+      "",
+      "The user's input:",
+      "",
+      "PROMPT",
+    ].join("\n"));
+  });
+
   it("says so when no picture is sent", () => {
     const b = rewriteBrief("PROMPT", 0);
     expect(b).toContain("It was submitted with no reference images.");
