@@ -722,19 +722,19 @@ describe("finishing a reel's clip", () => {
       expect(completed(d).madeWith.end).toEqual({ state: "made", words: KEPT_WORDS, mark: "name", unusable: true });
       expect(completed(d).notes).toEqual([{ key: "end-card", text: END_LOGO_UNUSABLE }]);
     });
-    it("Card gets the clip's last frame, taken before the page is built: building the page moves the clip's file", async () => {
+    it.each(["card", "full"] as const)("%s gets the clip's last frame, taken before the page is built: building the page moves the clip's file", async (endCard) => {
       const measure = vi.fn().mockResolvedValueOnce(good).mockResolvedValueOnce({ ...good, seconds: 22.64 });
-      const d = ending({ endCard: "card" }, { measure });
+      const d = ending({ endCard }, { measure });
       expect(await runReelFinish(payload, d)).toBe("done");
       expect(d.lastFrame).toHaveBeenCalledWith(expect.stringMatching(/clip\.mp4$/), "/tmp/finish");
       expect(order(d.lastFrame)).toBeLessThan(order(d.buildPage));
-      expect(built(d).end).toMatchObject({ kind: "card", last: "last.jpg" });
+      expect(built(d).end).toMatchObject({ kind: endCard, last: "last.jpg" });
     });
-    it("a last frame that cannot be taken never fails the finish", async () => {
+    it.each(["card", "full"] as const)("%s: a last frame that cannot be taken never fails the finish", async (endCard) => {
       const measure = vi.fn().mockResolvedValueOnce(good).mockResolvedValueOnce({ ...good, seconds: 22.64 });
-      const d = ending({ endCard: "card" }, { measure, lastFrame: fails("ffmpeg took over 20000 ms") });
+      const d = ending({ endCard }, { measure, lastFrame: fails("ffmpeg took over 20000 ms") });
       expect(await runReelFinish(payload, d)).toBe("done");
-      expect(built(d).end).toMatchObject({ kind: "card", mark: "logo", last: null });
+      expect(built(d).end).toMatchObject({ kind: endCard, mark: "logo", last: null });
       expect(completed(d).madeWith.end).toMatchObject({ state: "made", mark: "logo" });
       // A darker ground is nothing a person can act on: only the worker's log says it.
       expect(completed(d).notes).toEqual([]);

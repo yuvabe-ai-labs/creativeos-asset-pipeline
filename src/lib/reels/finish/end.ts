@@ -62,15 +62,16 @@ export async function endFor(payload: FinishPayload, deps: FinishDeps, row: Reel
   return { made: { state: "made", words, mark }, step: END_STEP_READY, note: kept ? null : noteOf(END_WORDS_NOT_KEPT), draw: { kind, words, mark, brandName: info.brandName, logoUrl: info.logoUrl } };
 }
 
-/** Puts the files the end card shows beside the page: the logo, and for Card the clip's last frame.
+/** Puts the files the end card shows beside the page: the logo, and the clip's last frame for
+ *  the two looks that come after it: Card sits on it, and Full page opens over it.
  *  Before the page is built: building it moves the clip's file. Never throws: with no logo file the
- *  brand's name is drawn and the reel says so, and with no last frame Card sits on plain dark,
+ *  brand's name is drawn and the reel says so, and with no last frame both are on plain dark,
  *  which only the log says: a person can do nothing about it. */
 export async function endFiles(payload: FinishPayload, deps: FinishDeps, draw: EndDraw, clipFile: string, dir: string): Promise<{ made: EndMade; note: FinishNote | null; end: PageEnd }> {
   const orNull = (file: Promise<string>, message: string) => file.catch((e) => { deps.log(message, failed(payload, e)); return null; });
   const [logo, last] = await Promise.all([
     draw.mark === "logo" && draw.logoUrl ? orNull(deps.fetchLogo(draw.logoUrl, dir), "[reel-finish] the logo could not be used; the end card shows the brand's name") : null,
-    draw.kind === "card" ? orNull(deps.lastFrame(clipFile, dir), "[reel-finish] the clip's last frame could not be taken; the end card sits on plain dark") : null,
+    draw.kind !== "over" ? orNull(deps.lastFrame(clipFile, dir), "[reel-finish] the clip's last frame could not be taken; the end card is on plain dark") : null,
   ]);
   const { kind, words, brandName } = draw;
   const mark = logo ? "logo" : "name";

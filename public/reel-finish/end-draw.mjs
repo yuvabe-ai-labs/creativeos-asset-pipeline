@@ -91,7 +91,8 @@ export function playEnd(tl, end, clipSeconds, ease) {
     el.hidden = parts[key] === "";
   }
   brand.textContent = end.brandName;
-  if (end.last) for (const el of [under, bg]) el.style.backgroundImage = `url("${address(end.last)}")`;
+  // Card blurs the last frame over itself; Full page only opens over it, and keeps its own light page.
+  if (end.last) for (const el of kind === "card" ? [under, bg] : [under]) el.style.backgroundImage = `url("${address(end.last)}")`;
   if (end.mark === "logo" && end.logo !== null && address(end.logo) !== picture.src) {
     picture = { src: address(end.logo), failed: false, plate: false };
     logo.src = picture.src;
