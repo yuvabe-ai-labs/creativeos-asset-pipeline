@@ -228,3 +228,18 @@ export const CLIP_WRITER_LINE: Record<ClipWriter, string> = {
   rewrite: "Rewritten by GPT-6.3 Astra from the app's own prompt.",
   own: "The rewrite could not be used, so the app's own prompt was sent.",
 };
+
+// D745 — a reel's sketches go to the video model as one storyboard sheet.
+/** The most shots one sheet holds. */
+export const SHEET_MAX_PANELS = 15;
+export const SHEET_NOT_SENT = "The storyboard was not sent.";
+/** Why no sheet went, said after the line above. */
+export const SHEET_MISS = {
+  missing: "A sketch is missing.",
+  failed: "It could not be made.",
+  tooMany: "The reel has more than 15 shots.",
+  noRoom: "The model had no room for one more picture.",
+  wide: "The sketches are upright and this clip is wide.",
+  refused: "The video model refused it.",
+} as const;
+export type SheetMiss = keyof typeof SHEET_MISS;
