@@ -7,7 +7,7 @@ import { addTemplateCategory, getTemplateCategory, saveTemplateCategory, saveTem
 import { isTemplateClipUrl } from "@/lib/storage";
 import { TEMPLATES_PAGE } from "@/lib/templates/constants";
 import { typesStillInUse } from "@/lib/templates/fields";
-import { parsePinUrl } from "@/lib/templates/pull/pin";
+import { parseConceptLink } from "@/lib/templates/pull/link";
 import { CategoryFormSchema, ConceptFormSchema, NewCategorySchema, type CategoryForm, type ConceptForm } from "@/lib/templates/schema";
 
 // Admin › Templates (spec 2026-12-09-template-reels-design.md §9, D657–D659). Platform
@@ -79,7 +79,7 @@ export async function saveTemplateConceptAction(form: ConceptForm): Promise<Temp
     const twin = concepts.find((c) => c.id !== concept.id && c.name.toLowerCase() === concept.name.toLowerCase());
     if (twin) return { error: `${category.name} already has a concept called ${twin.name}. Give this one another name.` };
     if (concept.clipUrl !== null && !isTemplateClipUrl(concept.clipUrl)) return { error: "Upload the video again." };
-    if (concept.source !== null && !parsePinUrl(concept.source.url)) return { error: "Add the video again." };
+    if (concept.source !== null && !parseConceptLink(concept.source.url)) return { error: "Add the video again." };
     return { id: await saveTemplateConcept(concept, admin.userId) };
   });
 }

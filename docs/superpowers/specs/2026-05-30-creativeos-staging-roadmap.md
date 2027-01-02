@@ -11724,3 +11724,17 @@ The cuts for transitions are kept to three decimals, so each one plays on its cu
 **Rejected.** Showing the model a frame from each side of every cut: the proper fix for a clip that drifted from its script, a larger piece of work, kept for when the mismatch itself is fixed. Leaving the extra cuts plain: they are real cuts of the reel. Telling the board that the counts differ: nothing is withheld, so there is nothing for a person to act on.
 
 **Originated →** `docs/superpowers/plans/2027-01-02-reel-transitions-on-real-cuts.md`; spec `docs/superpowers/specs/2026-12-30-template-reels-finish-design.md` (Transitions, Who decides what, §7).
+
+### D741 — A concept's video can come from an Instagram reel link, through the paid post call *(recorded 2027-01-02; refines D675, D678, D680)*
+
+**Decision.** The link box on a concept takes a Pinterest pin link or an Instagram reel link (`/reel/`, `/reels/`, `/p/`, `/tv/`, with or without the account name in front). A reel's video is not read from Instagram's page. The app asks the provider the market archive already uses for one post (`fetchPostMedia`, one run per press), downloads the video address it returns, and from there treats the video exactly like a pin's: stored, measured, confirmed by the admin before the reading. The link is rebuilt from the post's code alone, so the share tracking and the account name never reach the provider or the concept. The video is only downloaded from a host under `cdninstagram.com` or `fbcdn.net`, over https, never through a redirect, up to 20 MB. The post's caption and account name are kept with the concept as the reel's own words, marked Not used, like a pin's (D678); a post has no title. A post with no video of its own (a picture, or a carousel) ends as "That post has no video we can get". The run's cost is not recorded against any agency, like the reading's: it is platform work with no client. The task still makes one attempt, so one press is never two paid runs.
+
+**Why.** Cyril asked for Instagram as a second place a concept's video can come from, and chose the paid call. It is the app's only proven way to get an Instagram post's video: already in the app, run on a live reel on 2026-09-11, one result per reel. The free page fetch that works for a pin has never been shown to work for Instagram.
+
+**Rejected.** Reading Instagram's page the way a pin's is read: not tried, since Instagram's pages are not dependably readable signed out and the paid call was chosen. Using a logged-in session or a cookie: an account of ours would be at risk, and it breaks whenever Instagram changes. Taking the first video of a carousel: which slide is the concept is the admin's choice, and an upload already covers it. A second link box for Instagram: one box that takes either is one thing to learn.
+
+**Not checked yet.** The local provider token is dead, so the reel path has run only against stand-ins. One reel on staging is owed before this is called working: that the video downloads from the returned address, and that the caption and account name arrive under `caption` and `ownerUsername` (both seen on live post rows on 2026-09-03, not on this exact call).
+
+**Refines.** D675, D678, D680.
+
+**Originated →** Cyril, 2027-01-02 ("add support for Instagram", "use the paid Apify call"); spec `docs/superpowers/specs/2026-12-18-template-reels-rework-design.md` (§3 Adding a concept, §4 A video by link).

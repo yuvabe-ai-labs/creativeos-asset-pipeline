@@ -3,7 +3,7 @@ import { requireSuperAdmin } from "@/lib/auth/require-super-admin";
 import { apiError, apiOk } from "@/lib/api/route-helpers";
 import { isTemplateClipUrl } from "@/lib/storage";
 import { ConceptSourceSchema } from "@/lib/templates/schema";
-import { parsePinUrl } from "@/lib/templates/pull/pin";
+import { parseConceptLink } from "@/lib/templates/pull/link";
 import { COULD_NOT_START, startConceptDraft } from "@/lib/templates/draft/start";
 
 // POST /api/admin/templates/drafts { categoryId, clipUrl, source? } → 202 { jobId }
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
       : { issues: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) });
     return apiError("Upload the video again.", 400);
   }
-  if (parsed.data.source && !parsePinUrl(parsed.data.source.url)) return apiError("Add the video again.", 400);
+  if (parsed.data.source && !parseConceptLink(parsed.data.source.url)) return apiError("Add the video again.", 400);
   try {
     return apiOk(await startConceptDraft({ ...parsed.data, orgId: admin.orgId, userId: admin.userId }), 202);
   } catch (e) {

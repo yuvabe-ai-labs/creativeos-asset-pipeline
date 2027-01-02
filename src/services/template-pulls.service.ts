@@ -1,7 +1,7 @@
 import type { PullJobInput, PullStatus } from "@/lib/templates/pull/types";
 import { readJson } from "./read-json";
 
-// Admin › Templates: getting a concept's video from a pin or an upload (spec §4). One route per function.
+// Admin › Templates: getting a concept's video from a pin, an Instagram reel or an upload (spec §4). One route per function.
 
 const BASE = "/api/admin/templates/pulls";
 

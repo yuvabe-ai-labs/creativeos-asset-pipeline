@@ -121,6 +121,12 @@ describe("fetchPostMedia", () => {
     expect(urls(fetchImpl)[2]).toContain("/datasets/ds9/items");
   });
 
+  it("hands over the post's caption and account when the row has them", async () => {
+    const fetchImpl = finished([{ type: "Video", videoUrl: "https://cdn/v.mp4", displayUrl: "https://cdn/d.jpg", caption: "Night routine", ownerUsername: "some.brand" }]);
+    expect(await fetchPostMedia(reel, { token: "tok", fetchImpl }))
+      .toEqual({ videoUrl: "https://cdn/v.mp4", displayUrl: "https://cdn/d.jpg", caption: "Night routine", ownerUsername: "some.brand" });
+  });
+
   it("returns the still alone for a non-video post", async () => {
     const fetchImpl = finished([{ type: "Image", displayUrl: "https://cdn/d.jpg" }]);
     const out = await fetchPostMedia(reel, { token: "tok", fetchImpl });

@@ -443,9 +443,9 @@ A kind of product (Skin first) and what it asks about every product. *0119, resh
 A format of reel within a category, a shot sheet read from one video and saved by a super admin (D658, D670). *0119, reshaped 0124* · platform-wide
 - `id` · `category_id` → template_categories (cascade) · `name` (unique per category) · `idea` · `clip_url` (null until a video is added) · `product_types` text[] (empty = every type the category covers) · `on_screen` check person/hands/none · `sound` check voice/music · `length_seconds` 5–60 (the example clip's length; reels are about 20 s whatever it says, D663) · `active` · `sort` · `updated_by`
 - `beats` jsonb array, the shot sheet, one object per shot with exactly these keys: `label, at, job, begins, camera, light, framing, movement, product, sample`. `at` is seconds into the clip, or null. `begins`, `camera` and `light` are kept in every reel; `framing`, `movement` and `product` are filmed again for each product (D670).
-- *0124* adds `camera_story` and `feel` (text, read from the video), `left_out` text[] (what the reading did not put in the sheet) and `source` jsonb `{url, by, title, description}` or null for an upload (the pin's own words are stored, marked Not used, D678). The old `variables` column is gone.
+- *0124* adds `camera_story` and `feel` (text, read from the video), `left_out` text[] (what the reading did not put in the sheet) and `source` jsonb `{url, by, title, description}` or null for an upload (the pin's or Instagram reel's own words are stored, marked Not used, D678, D741; a reel has no `title`). The old `variables` column is gone.
 - Index: `(category_id, sort)`. RLS: service role only.
-- A draft read from a video is not stored here: it is the `result` of a `background_jobs` row (`kind` `template-concept-draft`) until someone saves it. Getting and measuring a concept's video is a background job of kind `template-clip-pull` (D679).
+- A draft read from a video is not stored here: it is the `result` of a `background_jobs` row (`kind` `template-concept-draft`) until someone saves it. Getting and measuring a concept's video is a background job of kind `template-clip-pull` (D679); its `input` is `{pinUrl}`, `{instagramUrl}` (D741) or `{clipUrl}`.
 
 ### client_products
 A product a brand sells, reused by every reel made from a template (D668). *0125, 0126* · org_id

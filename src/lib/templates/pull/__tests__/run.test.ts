@@ -1,13 +1,18 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
+import type { fetchPostMedia } from "@/lib/market/apify";
 import type { hasAudioStream, measureVideo, saveStream } from "@/lib/media/ffmpeg";
 import type { uploadTemplateClip } from "@/lib/storage";
-import { PULL_FAILED, PULL_NO_VIDEO, PULL_NOT_A_PIN, PULL_STEPS, PULL_TOO_BIG, PULL_UNREACHABLE } from "../../constants";
+import {
+  PULL_FAILED, PULL_NO_VIDEO, PULL_NOT_A_LINK, PULL_REEL_NO_VIDEO, PULL_REEL_TOO_BIG, PULL_REEL_UNREACHABLE, PULL_STEPS, PULL_TOO_BIG, PULL_UNREACHABLE, REEL_PULL_STEPS,
+} from "../../constants";
 
 vi.mock("server-only", () => ({}));
 const m = vi.hoisted(() => ({ getJob: vi.fn(), startJob: vi.fn(), setJobPhase: vi.fn(), succeedJob: vi.fn(), failJob: vi.fn() }));
 const ff = vi.hoisted(() => ({ StreamTooBigError: class StreamTooBigError extends Error {} }));
 vi.mock("@/lib/jobs/db", () => ({ getJob: m.getJob, startJob: m.startJob, setJobPhase: m.setJobPhase, succeedJob: m.succeedJob, failJob: m.failJob }));
 vi.mock("@/lib/media/ffmpeg", () => ({ measureVideo: vi.fn(), hasAudioStream: vi.fn(), saveStream: vi.fn(), StreamTooBigError: ff.StreamTooBigError }));
+// The paid provider call is always a stand-in here: no test starts a run.
+vi.mock("@/lib/market/apify", () => ({ fetchPostMedia: vi.fn(async () => { throw new Error("the provider was called with no stand-in"); }) }));
 vi.mock("@/lib/storage", () => ({
   isTemplateClipUrl: (url: string) => url.startsWith("https://storage.example/templates/clips/"),
   uploadTemplateClip: vi.fn(),
@@ -15,7 +20,7 @@ vi.mock("@/lib/storage", () => ({
 
 import { runClipPull } from "../run";
 
-// Every outside call is a stand-in: nothing here reaches Pinterest, pinimg or storage.
+// Every outside call is a stand-in: nothing here reaches Pinterest, pinimg, Instagram, the provider or storage.
 const STORED = "https://storage.example/templates/clips/2b1b1b1b-1b1b-4b1b-8b1b-1b1b1b1b1b1b.mp4";
 const PIN = "https://in.pinterest.com/pin/1/";
 const MP4 = "https://v1.pinimg.com/videos/mc/720p/ab/cd/abc123.mp4";
@@ -29,6 +34,10 @@ const MASTER = `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nabc123_720w.m3u8\n`;
 const MEDIA = `#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="abc123.key"\n#EXTINF:4,\nabc123_0.ts\n#EXTINF:4,\n${HLS}abc123_1.ts\n#EXT-X-ENDLIST\n`;
 const SOURCE = { url: PIN, by: "RMS_Studiozz", title: "Ghan Magic Face Wash", description: "Saffron" };
 const measured = { lengthSeconds: 20, cuts: [3, 6] };
+const REEL = "https://www.instagram.com/reel/DZF-BbBxWJl/";
+const REEL_MP4 = "https://scontent-ams2-1.cdninstagram.com/o1/v/t2/f2/m86/AQP7.mp4?_nc_cat=109&oe=6AC5048E";
+const POST = { videoUrl: REEL_MP4, displayUrl: "https://scontent-ams2-1.cdninstagram.com/v/cover.jpg", caption: "Night routine\n#glow", ownerUsername: "some.brand" };
+const REEL_SOURCE = { url: REEL, by: "some.brand", title: "", description: "Night routine #glow" };
 const MB = 1024 * 1024;
 
 type Route = () => Response;
@@ -51,7 +60,10 @@ function fetchFrom(routes: Record<string, Route>) {
 
 const calls = (fetchImpl: Mock<typeof fetch>) => fetchImpl.mock.calls.map((c) => String(c[0]));
 
-let deps: { measure: Mock<typeof measureVideo>; hasAudio: Mock<typeof hasAudioStream>; saveStream: Mock<typeof saveStream>; store: Mock<typeof uploadTemplateClip> };
+let deps: {
+  measure: Mock<typeof measureVideo>; hasAudio: Mock<typeof hasAudioStream>; saveStream: Mock<typeof saveStream>; store: Mock<typeof uploadTemplateClip>;
+  getPost: Mock<typeof fetchPostMedia>; token: string;
+};
 
 beforeEach(() => {
   for (const fn of Object.values(m)) fn.mockReset();
@@ -61,6 +73,8 @@ beforeEach(() => {
     hasAudio: vi.fn<typeof hasAudioStream>().mockResolvedValue(true),
     saveStream: vi.fn<typeof saveStream>().mockResolvedValue(Buffer.alloc(500)),
     store: vi.fn<typeof uploadTemplateClip>().mockResolvedValue(STORED),
+    getPost: vi.fn<typeof fetchPostMedia>().mockResolvedValue(POST),
+    token: "tok",
   };
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -77,6 +91,27 @@ describe("runClipPull", () => {
     expect(deps.measure).toHaveBeenCalledWith(expect.any(Buffer), "mp4");
     expect(calls(fetchImpl)).toEqual([PIN, MP4]);
     expect(deps.saveStream).not.toHaveBeenCalled();
+    expect(deps.getPost).not.toHaveBeenCalled(); // a pin never costs anything
+  });
+  it("an Instagram reel: asks the provider once for the post, downloads its video, stores it, measures it", async () => {
+    m.getJob.mockResolvedValue({ id: "j1", org_id: "org-1", created_by: "admin-1", input: { instagramUrl: REEL } });
+    const fetchImpl = fetchFrom({ [REEL_MP4]: video() });
+    const pulled = await runClipPull("j1", { fetchImpl, ...deps });
+    expect(pulled).toEqual({ clipUrl: STORED, source: REEL_SOURCE, measured });
+    expect(m.startJob).toHaveBeenCalledWith("j1", REEL_PULL_STEPS[0].now);
+    expect(m.setJobPhase.mock.calls.map((c) => c[1])).toEqual([REEL_PULL_STEPS[1].now, REEL_PULL_STEPS[2].now]);
+    expect(m.succeedJob).toHaveBeenCalledWith("j1", pulled, expect.any(String));
+    expect(deps.getPost).toHaveBeenCalledTimes(1);
+    expect(deps.getPost).toHaveBeenCalledWith(REEL, { token: "tok", fetchImpl, deadlineMs: expect.any(Number) }); // no recordFor: platform work, like the reading
+    expect(calls(fetchImpl)).toEqual([REEL_MP4]); // Instagram's own page is never asked for
+    expect((fetchImpl.mock.calls[0][1] as RequestInit).redirect).toBe("manual");
+    expect(deps.store).toHaveBeenCalledWith({ id: expect.stringMatching(/^[0-9a-f-]{36}$/), ext: "mp4", body: expect.any(Buffer), contentType: "video/mp4" });
+  });
+  it("a reel with no caption or account keeps its link alone", async () => {
+    m.getJob.mockResolvedValue({ id: "j1", input: { instagramUrl: REEL } });
+    deps.getPost.mockResolvedValue({ videoUrl: REEL_MP4 });
+    const pulled = await runClipPull("j1", { fetchImpl: fetchFrom({ [REEL_MP4]: video() }), ...deps });
+    expect(pulled?.source).toEqual({ url: REEL, by: "", title: "", description: "" });
   });
   it("asks for the page as a browser would, and follows no redirect on its own", async () => {
     const fetchImpl = fetchFrom({ [PIN]: page(), [MP4]: video() });
@@ -152,12 +187,14 @@ describe("runClipPull", () => {
   });
 
   const pinJob = { pinUrl: PIN };
+  const reelJob = { instagramUrl: REEL };
+  const post = (p: Awaited<ReturnType<typeof fetchPostMedia>>) => () => { deps.getPost.mockResolvedValue(p); };
   const streamOnly = page(`${META}"${M3U8}"`);
   const hops = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`${PIN}?n=${i}`, redirect(`${PIN}?n=${i + 1}`)]));
   const manyVariants = `#EXTM3U\n${Array.from({ length: 25 }, (_, i) => `#EXT-X-STREAM-INF:BANDWIDTH=${i}\nv${i}.m3u8`).join("\n")}`;
   type Case = { name: string; input: object; routes: Record<string, Route>; sentence: string; fetches: number; stores?: number; arrange?: () => void };
   it.each<Case>([
-    { name: "a link that is not a pin", input: { pinUrl: "https://example.com/pin/1/" }, routes: {}, sentence: PULL_NOT_A_PIN, fetches: 0 },
+    { name: "a link that is not a pin", input: { pinUrl: "https://example.com/pin/1/" }, routes: {}, sentence: PULL_NOT_A_LINK, fetches: 0 },
     { name: "a page that answers 404", input: pinJob, routes: { [PIN]: status(404) }, sentence: PULL_UNREACHABLE, fetches: 1 },
     { name: "a page that takes too long", input: pinJob, routes: { [PIN]: timesOut }, sentence: PULL_UNREACHABLE, fetches: 1 },
     { name: "a page that redirected off Pinterest", input: pinJob, routes: { [PIN]: redirect("https://evil.example/") }, sentence: PULL_UNREACHABLE, fetches: 1 },
@@ -195,6 +232,17 @@ describe("runClipPull", () => {
     { name: "an uploaded address that is not this app's", input: { clipUrl: "https://example.com/a.mp4" }, routes: {}, sentence: PULL_FAILED, fetches: 0 },
     { name: "an upload that can't be fetched", input: { clipUrl: STORED }, routes: { [STORED]: status(404) }, sentence: PULL_FAILED, fetches: 1 },
     { name: "an upload that takes too long", input: { clipUrl: STORED }, routes: { [STORED]: timesOut }, sentence: PULL_FAILED, fetches: 1 },
+    { name: "a reel link that is not one", input: { instagramUrl: "https://www.instagram.com/some.brand/" }, routes: {}, sentence: PULL_NOT_A_LINK, fetches: 0 },
+    { name: "a reel the provider can't open (private or removed)", input: reelJob, routes: {}, sentence: PULL_REEL_UNREACHABLE, fetches: 0, arrange: post(null) },
+    { name: "a post that is a picture, not a video", input: reelJob, routes: {}, sentence: PULL_REEL_NO_VIDEO, fetches: 0, arrange: post({ displayUrl: "https://scontent-ams2-1.cdninstagram.com/v/cover.jpg" }) },
+    { name: "a provider run that fails or takes too long", input: reelJob, routes: {}, sentence: PULL_FAILED, fetches: 0, arrange: () => { deps.getPost.mockRejectedValue(new Error("Apify request failed: HTTP 408")); } },
+    { name: "a reel whose video is on a host that is not Instagram's", input: reelJob, routes: {}, sentence: PULL_FAILED, fetches: 0, arrange: post({ videoUrl: "https://evil.example/v.mp4" }) },
+    { name: "a reel whose video address is plain http", input: reelJob, routes: {}, sentence: PULL_FAILED, fetches: 0, arrange: post({ videoUrl: REEL_MP4.replace("https:", "http:") }) },
+    { name: "a reel's video that redirects", input: reelJob, routes: { [REEL_MP4]: redirect("https://evil.example/x.mp4") }, sentence: PULL_FAILED, fetches: 1, arrange: post(POST) },
+    { name: "a reel's video that answers 403 (the signed address ran out)", input: reelJob, routes: { [REEL_MP4]: status(403) }, sentence: PULL_FAILED, fetches: 1, arrange: post(POST) },
+    { name: "a reel's video over 20 MB", input: reelJob, routes: { [REEL_MP4]: video(21 * MB) }, sentence: PULL_REEL_TOO_BIG, fetches: 1, arrange: post(POST) },
+    { name: "a reel's video that says it is over 20 MB", input: reelJob, routes: { [REEL_MP4]: video(10, { "content-length": String(21 * MB) }) }, sentence: PULL_REEL_TOO_BIG, fetches: 1, arrange: post(POST) },
+    { name: "a reel when the provider's token is not set", input: reelJob, routes: {}, sentence: PULL_FAILED, fetches: 0, arrange: () => { deps.token = ""; vi.stubEnv("APIFY_TOKEN", ""); } },
     { name: "a pin whose video can't be stored", input: pinJob, routes: { [PIN]: page(), [MP4]: video() }, sentence: PULL_FAILED, fetches: 2, stores: 1, arrange: () => deps.store.mockRejectedValue(new Error("bucket")) },
   ])("$name ends as a sentence and keeps nothing", async ({ input, routes, sentence, fetches, stores = 0, arrange }) => {
     m.getJob.mockResolvedValue({ id: "j1", input });

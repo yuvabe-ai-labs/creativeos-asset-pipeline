@@ -7,7 +7,7 @@ import type { PullJobInput } from "./types";
 export const COULD_NOT_START_PULL = "Couldn't start getting the video. Try again.";
 
 /** Queues getting one concept video (spec §4). As with the reading, the job belongs to the
- *  admin's own org with no client: it only carries the status, and nothing is billed. */
+ *  admin's own org with no client: it only carries the status, and nothing is billed to anyone. */
 export async function startClipPull(args: { input: PullJobInput; orgId: string; userId: string }): Promise<{ jobId: string }> {
   const job = await insertJob({ orgId: args.orgId, clientId: null, kind: TEMPLATE_PULL_JOB_KIND, input: args.input, phaseMessage: "Queued…", createdBy: args.userId });
   try {

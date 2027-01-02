@@ -1,11 +1,13 @@
 import "server-only";
-import { PULL_FAILED, PULL_TOO_BIG, PULL_UNREACHABLE, TEMPLATE_CLIP_MAX_SIZE } from "../constants";
+import { PULL_FAILED, PULL_REEL_TOO_BIG, PULL_TOO_BIG, PULL_UNREACHABLE, TEMPLATE_CLIP_MAX_SIZE } from "../constants";
+import { isInstagramVideoUrl } from "./instagram";
 import { isFinishedPlaylist, isMasterPlaylist, isPinterestHost, parsePinUrl, PIN_VIDEO_HOST, playlistLinks } from "./pin";
 
 // The pull's requests to addresses that came from what an admin pasted (spec §4). Every request
-// is checked immediately before it is made: a pin page only on Pinterest's own hosts, a video
-// only from v1.pinimg.com. fetch never follows a redirect on its own; the page's hops are
-// followed here, each checked like the first.
+// is checked immediately before it is made: a pin page only on Pinterest's own hosts, a pin's
+// video only from v1.pinimg.com, a reel's video only from Instagram's own video hosts (D741).
+// fetch never follows a redirect on its own; the page's hops are followed here, each checked like
+// the first.
 
 /** A failure that ends the pull with one of its sentences. */
 export class PullError extends Error {
@@ -119,9 +121,10 @@ export async function openPinPage(start: URL, fetchImpl: typeof fetch): Promise<
   throw new PullError(PULL_UNREACHABLE);
 }
 
-/** Downloads a pin's video file from v1.pinimg.com, never past the size limit. */
-export async function downloadPinVideo(href: string, fetchImpl: typeof fetch): Promise<Buffer> {
-  if (!isPinVideoUrl(href)) throw new PullError(PULL_FAILED);
+/** Downloads a video file from an address `allowed` passes, never through a redirect and never
+ *  past the size limit; over it ends as `tooBig`. */
+async function downloadVideo(href: string, fetchImpl: typeof fetch, allowed: (href: string) => boolean, tooBig: string): Promise<Buffer> {
+  if (!allowed(href)) throw new PullError(PULL_FAILED);
   const res = await ask(fetchImpl, href, VIDEO_TIMEOUT_MS, PULL_FAILED, BROWSER_HEADERS);
   if (res.status !== 200) {
     await discard(res);
@@ -129,13 +132,20 @@ export async function downloadPinVideo(href: string, fetchImpl: typeof fetch): P
   }
   if (Number(res.headers.get("content-length") ?? 0) > TEMPLATE_CLIP_MAX_SIZE) {
     await discard(res);
-    throw new PullError(PULL_TOO_BIG);
+    throw new PullError(tooBig);
   }
   const { bytes, over } = await readOrFail(res, TEMPLATE_CLIP_MAX_SIZE, PULL_FAILED);
-  if (over) throw new PullError(PULL_TOO_BIG);
+  if (over) throw new PullError(tooBig);
   if (bytes.length === 0) throw new PullError(PULL_FAILED);
   return bytes;
 }
+
+/** Downloads a pin's video file from v1.pinimg.com, never past the size limit. */
+export const downloadPinVideo = (href: string, fetchImpl: typeof fetch) => downloadVideo(href, fetchImpl, isPinVideoUrl, PULL_TOO_BIG);
+
+/** Downloads a reel's video file from Instagram's own video hosts, never past the size limit. The
+ *  address is signed and short-lived: it is asked for as soon as the provider hands it over. */
+export const downloadInstagramVideo = (href: string, fetchImpl: typeof fetch) => downloadVideo(href, fetchImpl, isInstagramVideoUrl, PULL_REEL_TOO_BIG);
 
 /** Downloads a video this app stored, never past the size limit (it was checked when uploaded). */
 export async function downloadStoredClip(href: string, fetchImpl: typeof fetch): Promise<Buffer> {
