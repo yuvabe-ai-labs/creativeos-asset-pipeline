@@ -65,6 +65,11 @@ describe("cleanConceptDraft", () => {
     expect(d.beats.map((b) => b.at)).toEqual([0, 0.8, 1.4, 2, 3.8, 4.5, 5.7, 6.3, 6.9, 7.5, 8.1, 8.7]);
     expect(d.leftOutShots).toBe(1);
   });
+  it("keeps the shot before the ending when the only two alike shots are the last two before it", () => {
+    const labels = ["HOOK", "INTRO", "STEP", "BODY", "STEP", "BODY", "STEP", "BODY", "STEP", "BODY", "PAYOFF", "PAYOFF", "OUTRO"] as const;
+    const d = cleanConceptDraft({ ...raw, beats: labels.map((label, i) => beat(i, { label })) }, null);
+    expect(d.beats.map((b) => b.at)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12]);
+  });
   it("does the same when the app measured the cuts", () => {
     const d = cleanConceptDraft(thirteen, { lengthSeconds: 13, cuts: thirteenStarts.slice(1) });
     expect(d.beats).toHaveLength(12);

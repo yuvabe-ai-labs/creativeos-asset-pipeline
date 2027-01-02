@@ -25,8 +25,8 @@ describe("the concept page's view of a draft", () => {
   });
   it("says how many shots were left out, or nothing", () => {
     expect(leftOutShotsLine(0)).toBeNull();
-    expect(leftOutShotsLine(1)).toBe("This video has more shots than a concept holds (12). 1 repeated shot from the middle was left out; the last shot is kept.");
-    expect(leftOutShotsLine(2)).toBe("This video has more shots than a concept holds (12). 2 repeated shots from the middle were left out; the last shot is kept.");
+    expect(leftOutShotsLine(1)).toBe("This video has more shots than a concept holds (12). 1 shot from the middle was left out; the last shot is kept.");
+    expect(leftOutShotsLine(2)).toBe("This video has more shots than a concept holds (12). 2 shots from the middle were left out; the last shot is kept.");
   });
   it("opens a draft made before What happens existed", () => {
     const { happens: _gone, ...oldBeat } = shot;

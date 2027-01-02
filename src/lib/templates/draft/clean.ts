@@ -24,7 +24,8 @@ const unique = (items: readonly string[], max: number) => {
 
 /** Which shot a video with too many loses. Never its first or its last (D752: the ending is never the
  *  one cut). It is the middle shot of the longest run of shots with one label: the most repeated thing
- *  in the reel (five steps of applying, say), so the least is lost. When no label repeats, the shortest
+ *  in the reel (five steps of applying, say), so the least is lost. Of a run's two middle shots it is
+ *  the earlier, so a pair just before the ending never loses the shot beside the ending. When no label repeats, the shortest
  *  shot, and of equally short ones the nearest the middle, so the shots beside the opening and the
  *  ending stay. */
 function shotToLeaveOut(beats: readonly ConceptBeat[], lengthSeconds: number): number {
@@ -36,7 +37,7 @@ function shotToLeaveOut(beats: readonly ConceptBeat[], lengthSeconds: number): n
     if (to > from && (!run || to - from > run.to - run.from)) run = { from, to };
     from = to + 1;
   }
-  if (run) return run.from + Math.floor((run.to - run.from + 1) / 2);
+  if (run) return run.from + Math.floor((run.to - run.from) / 2);
   const runs = (i: number) => oneDecimal((beats[i + 1].at ?? lengthSeconds) - (beats[i].at ?? 0));
   const fromCentre = (i: number) => Math.abs(i - last / 2);
   return beats.map((_, i) => i).slice(1, -1)

@@ -73,7 +73,7 @@ export function measuredLine(measured: ConceptDraft["measured"]): string {
 /** What a drafted concept says when its video has more shots than a concept holds; null when it has not. */
 export function leftOutShotsLine(count: number): string | null {
   if (count <= 0) return null;
-  const left = count === 1 ? "1 repeated shot from the middle was" : `${count} repeated shots from the middle were`;
+  const left = count === 1 ? "1 shot from the middle was" : `${count} shots from the middle were`;
   return `This video has more shots than a concept holds (${LIMITS.beats}). ${left} left out; the last shot is kept.`;
 }
 
