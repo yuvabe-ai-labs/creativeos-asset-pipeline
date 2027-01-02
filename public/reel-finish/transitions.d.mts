@@ -1,7 +1,7 @@
 // Types of transitions.mjs, for the app's tests and code that import it.
 export type TransitionKind = "flash" | "leak" | "zoom" | "whip" | "dip";
 export type ClipTransitions = { cuts: number[]; shots: number; ranked: TransitionKind[][] | null; order: number[] };
-export type TransitionWhy = "ok" | "no-cuts" | "none-allowed" | "no-match" | "not-ranked";
+export type TransitionWhy = "ok" | "no-cuts" | "none-allowed" | "not-ranked";
 export type HeardWord = { text: string; start: number };
 export type EffectSpan = { kind: TransitionKind; index: number; cut: number; from: number; to: number };
 export const KINDS: readonly TransitionKind[];
