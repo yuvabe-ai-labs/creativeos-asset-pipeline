@@ -14,12 +14,22 @@ describe("a clip's finish, as the board reads it", () => {
   it("a clip with no row has no finish", () => expect(toClipFinish(undefined, NOW)).toBeNull());
   it("a finished clip gives its file", () => {
     expect(toClipFinish(row({ status: "done", output: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }] }), NOW))
-      .toEqual({ status: "done", url: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }], error: null, noVoice: false, faults: [], notes: [], madeWith: null });
+      .toEqual({ status: "done", url: "https://files/f.mp4", steps: [{ key: "listen", result: "48 words heard" }], error: null, noVoice: false, faults: [], notes: [], madeWith: null, owesTransitions: false });
   });
   it("done with no file is a clip with no voice", () => {
     expect(toClipFinish(row({ status: "done", output: null }), NOW)).toMatchObject({ status: "done", url: null, noVoice: true });
   });
   it("a finish being made is working", () => expect(toClipFinish(row(), NOW)).toMatchObject({ status: "working", noVoice: false }));
+  // D740: the list read carries only the first cut and the first cut's ranking, never the whole value.
+  it("a finished reel whose cuts are measured and not ranked owes its transitions", () => {
+    const done = { status: "done" as const, output: "https://files/f.mp4" };
+    expect(toClipFinish({ ...row(done), first_cut: 2.417, first_ranked: null }, NOW)?.owesTransitions).toBe(true);
+    expect(toClipFinish({ ...row(done), first_cut: 2.417, first_ranked: [] }, NOW)?.owesTransitions).toBe(false);
+    expect(toClipFinish({ ...row(done), first_cut: 2.417, first_ranked: ["flash"] }, NOW)?.owesTransitions).toBe(false);
+    expect(toClipFinish({ ...row(done), first_cut: null, first_ranked: null }, NOW)?.owesTransitions).toBe(false);
+    expect(toClipFinish(row(done), NOW)?.owesTransitions).toBe(false);
+    expect(toClipFinish({ ...row(), first_cut: 2.417, first_ranked: null }, NOW)?.owesTransitions).toBe(false);
+  });
   it("a finish nobody has touched for 35 minutes has failed", () => {
     expect(toClipFinish(row({ updated_at: "2026-12-30T09:24:00Z" }), NOW)).toMatchObject({ status: "failed", error: FINISH_FAILED });
   });
@@ -128,7 +138,6 @@ describe("a reel's finish settings, as kept on the reel (0132)", () => {
     it("the step's line says why there are none", () => {
       expect(transitionsResult(0, 3, "ok")).toBe("Plain cuts only");
       expect(transitionsResult(0, 0, "no-cuts")).toBe("The clip has no cuts");
-      expect(transitionsResult(0, 3, "no-match")).toBe("Plain cuts only: the clip's cuts don't match the script's shots");
       expect(transitionsResult(0, 3, "not-ranked")).toBe("Could not choose transitions, so every cut is plain");
     });
     it("the note names each transition on its cut", () => {
@@ -139,9 +148,8 @@ describe("a reel's finish settings, as kept on the reel (0132)", () => {
       const perCut = Array.from({ length: 12 }, (_, i) => (i === 9 ? "flash" : i === 11 ? "zoom" : null));
       expect(transitionsNote(perCut, "ok")).toBe("In this reel: a flash on the tenth cut, a zoom on cut 12.");
     });
-    it("the note when none is used, and when the cuts don't match, and when none is allowed", () => {
+    it("the note when none is used, and when none is allowed", () => {
       expect(transitionsNote([null, null], "ok")).toBe("In this reel: plain cuts only.");
-      expect(transitionsNote([null, null], "no-match")).toBe("In this reel: plain cuts only. Its cuts don't match the script's shots.");
       expect(transitionsNote([null], "none-allowed")).toBeNull();
     });
   });

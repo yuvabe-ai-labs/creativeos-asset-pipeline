@@ -120,7 +120,7 @@ can still be watched.
 - **A model suggests, code decides** (Cyril, 2027-01-01). The model reads the script the clip was
   made from and, for each cut, says which transitions suit it, best first. It is asked once per
   clip and its answer is kept. Code then gives each cut the first suggestion that is allowed, and
-  never a transition the model did not suggest for that cut.
+  never a transition the model did not suggest for a cut it was asked about.
 - Code's rules overrule the model. A cut where the voice is in the middle of a sentence stays
   plain. The same transition never plays on two cuts in a row. At most half of a reel's cuts get
   one, rounded up: three cuts allow two, and one cut allows one.
@@ -130,9 +130,19 @@ can still be watched.
   the product or the closing shot is not the cut that loses its transition.
 - **Changing which transitions are allowed asks the model nothing.** Code decides again from the
   kept suggestions, so the preview changes at once and the same choice always gives the same reel.
-- **When the clip's cuts do not match the script's shots, every cut stays plain** (Cyril,
-  2027-01-01). A script of five shots expects four cuts; a clip with more or fewer gets no
-  transitions, and the line under the clip says why. The model is not asked for such a clip.
+- **Transitions go on the cuts that are really in the clip** (Cyril, 2027-01-02; this replaces
+  "every cut stays plain when the cuts do not match the script's shots"). The clip's cuts are
+  taken as they are. The model is told that the first cut is from shot 1 to shot 2, the second
+  from shot 2 to shot 3, and so on, for as many cuts as the script has shot changes. A cut past
+  those is not put to the model: it may take any allowed transition, and it counts as less
+  important than the cuts the model ranked. A clip kept without its shots, or whose script has one shot, is not
+  put to the model at all. Where the clip drifted from its script, a transition may suit the plan more than the
+  picture; working out which shots a cut really sits between is for later.
+- **A finished reel whose transitions were never chosen offers Finish again** (Cyril, 2027-01-02),
+  though none of its settings changed. That is a reel finished while the old rule left its cuts
+  plain, and a reel whose request for transitions failed. Under its clip it says "This reel's
+  transitions are not chosen yet." with the Finish again button; one press, nothing charged. It
+  is offered only while a transition tile is on.
 - With none allowed, every cut is plain.
 - **The voice is heard even when captions are off** (Cyril, 2027-01-01), so the mid-sentence rule
   holds for every reel that may get a transition.
@@ -290,9 +300,9 @@ spelling, a size, a position, or whether a reel passes.
 | Which words are stressed | Model ranks, code picks | Background, once per clip | The product, the spoken lines, the caption words | Code keeps at most one per line, drops small words, and caps the total at one word in five. |
 | Where the cuts are | Code | Background, once per clip, for every clip | Measured from the clip |  |
 | Where the product, its label and faces are | Model | Background, once per clip | A frame of the clip every half second | Code drops any box that is malformed. |
-| Which transitions suit each cut, and which cuts matter most | Model ranks | Background, once per clip | The shots of the script the clip was made from, and which two shots each cut sits between. Text only | Asked only when the clip's cuts match the script's shots. Code drops any answer that is not one of the five, and any cut named twice or not in the clip. |
+| Which transitions suit each cut, and which cuts matter most | Model ranks | Background, once per clip | The shots of the script the clip was made from, and which two shots each cut sits between. Text only | Asked about as many cuts as the script has shot changes. Code drops any answer that is not one of the five, and any cut named twice or not in the clip. |
 | Whether the voice is mid-sentence at a cut | Code | In the reel's page, both times | The word timings |  |
-| Which cut gets which transition | Code | In the reel's page: in the person's browser for the preview, and again when the file is made | The model's ranking, the allowed set, the word timings | Only from the allowed set, and only what the model ranked for that cut. A plain cut mid-sentence, never the same one twice in a row, one on at most half the cuts, rounded up, the most important cuts first. Every cut plain when the cuts do not match the script's shots. |
+| Which cut gets which transition | Code | In the reel's page: in the person's browser for the preview, and again when the file is made | The model's ranking, the allowed set, the word timings | Only from the allowed set, and only what the model ranked for a cut it was asked about (a cut it was not asked about may take any allowed one). A plain cut mid-sentence, never the same one twice in a row, one on at most half the cuts, rounded up, the most important cuts first. |
 | Where one caption line ends and the next begins | Code | In the reel's page: in the person's browser for the preview, and again when the file is made | Sentence ends, pauses in the voice, and a line-length limit per style | Changes with the caption style. |
 | How big each line is | Code | In the reel's page, both times | Measuring the line in its real font | Never below 55% of the style's size. |
 | Where each shot's captions sit | Code | In the reel's page, both times | The boxes, the safe area, the end card | One position per shot. A face counts most, then the label, then the product. |
@@ -493,7 +503,7 @@ page comes back to Cyril before anything else is built.
   Code picks from the ones allowed. A change to the allowed set asks nothing.
 - Gemini 3.8 Flash ranks them. The cost is part of making the clip, like listening and the look:
   nothing is charged for it separately.
-- When the clip's cuts do not match the script's shots, every cut stays plain.
+- Transitions go on the cuts really in the clip, also when their number differs from the script's (2027-01-02).
 - At most half the cuts, rounded up. When more could take one, the model's order of the cuts by
   importance says which keep theirs.
 - The transition tiles are built as board 3b draws them, under Caption style.
@@ -560,7 +570,8 @@ page comes back to Cyril before anything else is built.
 - How "text that can't be read against the footage" is measured, and how "the wrong length" is
   measured (a video model rarely returns the exact seconds asked for).
 - What transitions do when the cuts measured in a clip do not match the script's shot count.
-  Answered on 2027-01-01: every cut stays plain (see Transitions).
+  Answered on 2027-01-01, and changed on 2027-01-02: transitions go on the clip's real cuts (see
+  Transitions, D740). Still open: which shots a cut really sits between.
 - Tests that hold slice 4's clips as they are before anything shared changes.
 - The test's files are a guide only (`C:\tmp\hyperframes-spike`, outside the repo). Nothing is
   copied from them unread; two faults were found and fixed there during the test (a caption

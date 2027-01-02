@@ -103,6 +103,8 @@ export const FINISH_DONE = "This reel is already finished.";
 export const FINISH_AGAIN_FAILED = "This reel could not be finished again. It still has the last look.";
 /** The first line while a finished reel is made again: the clip is not listened to twice. */
 export const FINISH_AGAIN_STARTING = "Finishing the reel again…";
+/** Over Finish again on a finished reel whose transitions were never chosen (D740). */
+export const FINISH_OWES_TRANSITIONS = "This reel's transitions are not chosen yet.";
 export const FINISH_SAME = "This reel already has this look.";
 export const FINISH_PREVIEW_FAILED = "Could not load the preview. Try again.";
 export const FINISH_SETTINGS_FAILED = "Could not save the setting. Try again.";
@@ -153,11 +155,10 @@ export const TRANSITION_LABEL: Record<TransitionKind, string> =
   { flash: "Flash", leak: "Light leak", zoom: "Zoom", whip: "Whip", dip: "Dip to dark" };
 export const DEFAULT_TRANSITIONS: TransitionKind[] = ["flash", "leak", "zoom", "dip"];
 /** Why a clip's cuts got the transitions they did (or none): said under the clip. */
-export type TransitionWhy = "ok" | "no-cuts" | "none-allowed" | "no-match" | "not-ranked";
+export type TransitionWhy = "ok" | "no-cuts" | "none-allowed" | "not-ranked";
 /** The transitions step's result line. */
 export function transitionsResult(used: number, cuts: number, why: TransitionWhy): string {
   if (why === "no-cuts") return "The clip has no cuts";
-  if (why === "no-match") return "Plain cuts only: the clip's cuts don't match the script's shots";
   if (why === "not-ranked") return "Could not choose transitions, so every cut is plain";
   if (used === 0) return "Plain cuts only";
   return `On ${used} of ${cuts} ${cuts === 1 ? "cut" : "cuts"}`;
@@ -170,7 +171,7 @@ const cutName = (index: number) => (index < ORDINALS.length ? `the ${ORDINALS[in
 export function transitionsNote(perCut: Array<TransitionKind | null>, why: TransitionWhy): string | null {
   if (why === "none-allowed") return null;
   const used = perCut.flatMap((kind, i) => (kind ? [`${TRANSITION_NAME[kind]} on ${cutName(i)}`] : []));
-  if (used.length === 0) return `In this reel: plain cuts only.${why === "no-match" ? " Its cuts don't match the script's shots." : ""}`;
+  if (used.length === 0) return "In this reel: plain cuts only.";
   return `In this reel: ${used.join(", ")}.`;
 }
 /** The caption styles, in the order of their tiles (D734). */

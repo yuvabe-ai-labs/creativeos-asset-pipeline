@@ -12,8 +12,9 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 const FINISHES = "reel_clip_finishes";
 const COLUMNS = "id, org_id, reel_id, version_id, status, steps, words, output, error, faults, notes, trimmed, made_with, stressed, look, transitions, run_token, created_at, updated_at";
-/** For the board and the lists, which poll: only what they show (rule 8). */
-const LIST_COLUMNS = "reel_id, version_id, status, steps, output, error, faults, notes, trimmed, made_with, updated_at";
+/** For the board and the lists, which poll: only what they show (rule 8). Of the kept transitions
+ *  that is two small values, never the whole list: the first cut and the first cut's ranking (D740). */
+const LIST_COLUMNS = "reel_id, version_id, status, steps, output, error, faults, notes, trimmed, made_with, updated_at, first_cut:transitions->cuts->0, first_ranked:transitions->ranked->0";
 /** Postgres: a row with this unique value is already there. */
 const TAKEN = "23505";
 

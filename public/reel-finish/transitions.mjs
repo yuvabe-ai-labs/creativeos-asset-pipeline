@@ -51,13 +51,13 @@ export function midSentence(cut, words) {
   return words.length > 0;
 }
 
-/** One transition (or null for a plain cut) per cut. `words` are the words heard in the clip, shown or not. */
+/** One transition (or null for a plain cut) per cut. `words` are the words heard in the clip, shown or not.
+ *  The clip's cuts are taken as they are, whatever the script's shot count (D740). */
 export function pickTransitions({ kept, allowed, words }) {
   const cuts = kept ? kept.cuts : [];
   const plain = (why) => ({ perCut: cuts.map(() => null), used: 0, why });
   if (!kept || cuts.length === 0) return plain("no-cuts");
   if (!KINDS.some((k) => allowed.includes(k))) return plain("none-allowed");
-  if (cuts.length !== kept.shots - 1) return plain("no-match");
   if (!kept.ranked) return plain("not-ranked");
   const limit = Math.ceil(cuts.length / 2);
   const perCut = cuts.map(() => null);

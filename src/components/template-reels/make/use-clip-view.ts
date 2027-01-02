@@ -1,4 +1,4 @@
-import { latestClip, sameFinishSettings } from "@/lib/reels/rules";
+import { finishOwesTransitions, latestClip, sameFinishSettings } from "@/lib/reels/rules";
 import { DEFAULT_CAPTION_STYLE, DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 import type { CaptionStyle, ClipFinish, Reel, ReelClip, TransitionKind } from "@/lib/reels/schema";
 
@@ -36,6 +36,8 @@ export type CaptionView = {
   made: CaptionStyle | null;
   /** Other tiles were chosen since the reel was finished, or another style that would change the reel. */
   changed: boolean;
+  /** The finished reel's transitions were never chosen, and a tile is on (D740): Finish again chooses them. */
+  owed: boolean;
 };
 
 /** A finish has listened once it is done, was made in a style before, or its listening has a result. */
@@ -65,6 +67,7 @@ export function clipView(reel: Pick<Reel, "clips"> & Partial<Pick<Reel, "finishS
       offered: isNewest && shown?.shape !== "16:9" && finish !== null && hasListened(finish),
       busy: finish?.status === "working",
       chosen, transitions, made,
+      owed: finishOwesTransitions(finish, { transitions }),
       // A clip with no voice, or with every word left out, has no captions in any style; its tiles can still change.
       changed: otherTiles || (made !== null && chosen !== made && (finish?.url != null || made === "none")),
     },
