@@ -232,6 +232,8 @@ export const CLIP_WRITER_LINE: Record<ClipWriter, string> = {
 // D745 — a reel's sketches go to the video model as one storyboard sheet.
 /** The most shots one sheet holds. */
 export const SHEET_MAX_PANELS = 15;
+/** The longest Make it waits for the sheet before going on without it. */
+export const SHEET_TIMEOUT_MS = 10_000;
 export const SHEET_NOT_SENT = "The storyboard was not sent.";
 /** Why no sheet went, said after the line above. */
 export const SHEET_MISS = {

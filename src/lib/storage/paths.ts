@@ -394,6 +394,13 @@ export function isReelPersonPath(path: string, clientId: string, reelId: string)
   return path.startsWith(prefix) && !path.includes("..") && !path.slice(prefix.length).includes("/");
 }
 
+/** D745 — the storyboard sheet of a reel's sketches that a clip was sent. A new name each time, so
+ *  an earlier clip keeps the sheet it was made from. */
+export function pathForReelSheet(args: { clientId: string; reelId: string }): string {
+  const name = buildStoredName(undefined, { slug: "sheet", ext: "jpg" });
+  return `clients/${args.clientId}/reels/${args.reelId}/sheets/${name}`;
+}
+
 /** D711 — a reel's finished clip, named by the run that made it: a repeated delivery of the same
  *  run writes the same file again rather than a second one. */
 export function pathForReelClip(args: { clientId: string; reelId: string; generationId: string; ext: string }): string {

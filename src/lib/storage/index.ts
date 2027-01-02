@@ -35,6 +35,7 @@ import {
   pathForScriptPanel,
   pathForReelSketch,
   pathForReelPerson,
+  pathForReelSheet,
   isReelPersonPath,
   pathForReelClip,
   pathForReelFinish,
@@ -660,6 +661,11 @@ export async function uploadReelPerson(args: {
 export function isReelPersonUrl(url: string, clientId: string, reelId: string): boolean {
   const path = parsePathFromUrl(url);
   return path !== null && isReelPersonPath(path, clientId, reelId);
+}
+
+/** D745 — stores the storyboard sheet stitched from a reel's sketches. */
+export async function uploadReelSheet(args: { clientId: string; reelId: string; body: Buffer }): Promise<UploadResult> {
+  return _upload(pathForReelSheet(args), args.body, "image/jpeg");
 }
 
 /** D711 — a reel's finished clip, downloaded from the provider when its run completes. */
