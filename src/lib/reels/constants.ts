@@ -107,6 +107,11 @@ export const FINISH_DONE = "This reel is already finished.";
 export const FINISH_AGAIN_FAILED = "This reel could not be finished again. It still has the last look.";
 /** The first line while a finished reel is made again: the clip is not listened to twice. */
 export const FINISH_AGAIN_STARTING = "Finishing the reel again…";
+/** The line over Finish again: a setting or a word was changed since the reel was finished. */
+export const FINISH_CHANGED = "You changed the settings. The finished reel still has the last look.";
+/** The same place, when nothing was changed and only the end card differs (provisional wording). */
+export const endHasLogo = (brand: string) => `${brand} has a logo now. Finish again to put it on the end card.`;
+export const END_MISSING = "This reel has no end card yet. Finish again to add it.";
 /** Over Finish again on a finished reel whose transitions were never chosen (D740). */
 export const FINISH_OWES_TRANSITIONS = "This reel's transitions are not chosen yet.";
 export const FINISH_SAME = "This reel already has this look.";
@@ -187,6 +192,8 @@ export const END_WORDS_FAILED = "Could not save the end card's words. Try again.
 /** Said under a finished reel whose brand has no logo yet. */
 export const endWaiting = (brand: string) => `No end card yet: it is waiting for ${brand}'s logo.`;
 export const END_NO_WORDS = "The end card's words could not be written, so this reel has no end card. Type them below, then finish again.";
+/** Said when what the end card needs could not be read, or the reel could not be made with it. */
+export const END_NOT_MADE = "The end card could not be made this time. Finish again to add it.";
 /** Said when the words drawn are not on the reel: every save of them failed. */
 export const END_WORDS_NOT_KEPT = "The end card's words could not be saved. Finish again to write them again.";
 export const END_LOGO_UNUSABLE = "The logo could not be used, so the end card shows the brand's name.";
@@ -194,6 +201,7 @@ export const END_LOGO_UNUSABLE = "The logo could not be used, so the end card sh
 export const END_STEP_READY = "End card ready";
 export const END_STEP_WAITING = "Waiting for the logo";
 export const END_STEP_NO_WORDS = "Could not write the end card's words";
+export const END_STEP_NOT_MADE = "Could not make the end card";
 /** The caption styles, in the order of their tiles (D734). */
 export const CAPTION_STYLES = ["none", "highlight", "karaoke", "slam", "editorial"] as const satisfies readonly CaptionStyle[];
 export const CAPTION_STYLE_LABEL: Record<CaptionStyle, string> =

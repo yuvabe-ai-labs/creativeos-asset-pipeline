@@ -63,4 +63,7 @@ describe("asking for the end card's words", () => {
   it("the system text gives the limits and the words to use with no shop", () => {
     for (const s of ["40", "24", "Shop on Purplle", "Shop now"]) expect(REEL_END_WORDS_SYSTEM).toContain(s);
   });
+  it("a shop whose name would not fit the button is not named: over-long words count as not written", () => {
+    expect(REEL_END_WORDS_SYSTEM).toContain('If naming the shop would pass 24 characters, write "Shop now"');
+  });
 });

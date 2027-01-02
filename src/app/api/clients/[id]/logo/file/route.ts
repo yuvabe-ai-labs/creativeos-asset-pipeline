@@ -24,7 +24,7 @@ async function readLogo(url: string): Promise<{ body: ArrayBuffer; type: string 
   const body = await res.arrayBuffer();
   if (body.byteLength > LOGO_MAX_BYTES) throw new Error("the logo is too big");
   const ext = path.posix.extname(new URL(url).pathname).slice(1).toLowerCase();
-  if (!TYPE_OF[ext] || !usableLogo(new Uint8Array(body), ext)) throw new Error(`the logo is not a picture the page can draw (.${ext || "no extension"}, ${body.byteLength} bytes)`);
+  if (!Object.hasOwn(TYPE_OF, ext) || !usableLogo(new Uint8Array(body), ext)) throw new Error(`the logo is not a picture the page can draw (.${ext || "no extension"}, ${body.byteLength} bytes)`);
   return { body, type: TYPE_OF[ext] };
 }
 

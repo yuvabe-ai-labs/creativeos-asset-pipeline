@@ -11,7 +11,7 @@ import { whereToBuy } from "@/lib/reels/finish/where";
 import { toDetails } from "@/lib/products/rows";
 import type { ClientProduct } from "@/lib/products/schema";
 import { REEL_STUCK_MS } from "@/lib/reels/constants";
-import { isReelLive, reelStatusNow, sameFinishSettings } from "@/lib/reels/rules";
+import { endWaits, isReelLive, reelStatusNow, sameFinishSettings } from "@/lib/reels/rules";
 import { REEL_COLUMNS, REEL_ROW_COLUMNS, SHOT_COLUMNS, toReel, toReelRow } from "@/lib/reels/rows";
 import type { EndWords, FinishSettings, Reel, ReelIdea, ReelRow, ReelStatus, ShotText, ShotTextKey, SketchStatus } from "@/lib/reels/schema";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -280,9 +280,9 @@ export async function listReelRows(args: { clientIds: string[] | null; orgId: st
   const [credits, runs, brands, names, finishes] = await Promise.all([
     reelCredits(rows.map((r) => r.id as string)),
     latestReelVideoRuns(rows.map((r) => r.id as string)),
-    supabase.from("clients").select("id, name, slug").in("id", brandIds).then(({ data: found, error: failed }) => {
+    supabase.from("clients").select("id, name, slug, logo_url").in("id", brandIds).then(({ data: found, error: failed }) => {
       if (failed) throw failed;
-      return new Map(((found ?? []) as Array<{ id: string; name: string; slug: string }>).map((c) => [c.id, c]));
+      return new Map(((found ?? []) as Array<{ id: string; name: string; slug: string; logo_url: string | null }>).map((c) => [c.id, c]));
     }),
     resolveDisplayNames(orgId, rows.flatMap((r) => (typeof r.created_by === "string" ? [r.created_by] : []))),
     finishesOrNone(rows.map((r) => r.id as string)),
@@ -300,8 +300,9 @@ export async function listReelRows(args: { clientIds: string[] | null; orgId: st
       clientName: brand?.name ?? "", clientSlug: brand?.slug ?? "", startedBy: (by && names.get(by)) || "",
       mine: by === userId, credits: credits.get(r.id as string) ?? 0, clip: clipStateOf(run, now),
       finish: finishNow,
-      // Waiting for a logo (D740): what its finished file was made with, unless its end card has been turned off since.
-      waits: finishNow === "done" && readEndMade(finish?.made_with)?.state === "waiting" && readFinishSettings(r.finish_settings).endCard !== "none",
+      // Waiting for a logo (D740): what its finished file was made with, while a finish made now
+      // would still wait. A brand that could not be found is never taken for one with no logo.
+      waits: finishNow === "done" && readEndMade(finish?.made_with)?.state === "waiting" && endWaits(readFinishSettings(r.finish_settings), !brand || !!brand.logo_url),
     }, now);
   });
 }

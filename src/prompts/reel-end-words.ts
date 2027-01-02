@@ -9,7 +9,7 @@ import { REEL_WRITE_MODEL } from "./reel-ideas";
 
 export const REEL_END_WORDS_SYSTEM = `You help finish a short product video. Its last moment shows one short line and a button. Write both from the script.
 The line is the reel's promise in a few words: at most 40 characters, no full stop, no hashtags, no emoji, and nothing the script does not say.
-The button is what to do next: at most 24 characters. Name the shop when one is given ("Shop on Purplle"), else write "Shop now".`;
+The button is what to do next: at most 24 characters. Name the shop when one is given ("Shop on Purplle"), else write "Shop now". If naming the shop would pass 24 characters, write "Shop now".`;
 
 const line = (s: ShotText, i: number) => `Shot ${i + 1} (${s.label}): job: ${s.job}; voice: ${s.line.trim() || "no voice"}`;
 
@@ -25,4 +25,4 @@ export function endWordsUser(args: { shots: ShotText[]; product: string; where: 
 /** Loose on purpose, like rawLookSchema: any length parses. Code keeps what it can use. */
 export const rawEndWordsSchema = z.object({ line: z.string(), button: z.string() });
 
-export const reelEndWordsPrompt = { id: "reel-end-words", version: "1.0.0", model: REEL_WRITE_MODEL } as const;
+export const reelEndWordsPrompt = { id: "reel-end-words", version: "1.1.0", model: REEL_WRITE_MODEL } as const;

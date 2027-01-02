@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useUploadClientLogo } from "@/hooks/queries/clients";
 import { useFinishAction, useRefreshBatch, useSaveEndWords, useSaveFinishSettings } from "@/hooks/queries/reels";
 import { logoProblem } from "@/lib/clients/logo";
-import { sameEndWords } from "@/lib/reels/rules";
+import { hasEndWords, sameEndWords } from "@/lib/reels/rules";
 import type { EndWords, Reel } from "@/lib/reels/schema";
 import { cleanEndWords } from "../../../../public/reel-finish/end.mjs";
 import { refusalMessage } from "../refusal-message";
@@ -22,6 +22,8 @@ export type EndCardState = {
   words: EndWords;
   /** The same words as they are kept (trimmed); null when the reel has none and none were typed. */
   clean: EndWords | null;
+  /** The reel has words kept, a line or a button. */
+  kept: boolean;
   type: (key: keyof EndWords, value: string) => void;
   /** Words typed are still to be saved, or being saved: Finish again waits for them. */
   held: boolean;
@@ -131,7 +133,7 @@ export function useEndCard(reel: Reel, clientId: string, batchId: string): EndCa
   };
 
   return {
-    words, clean, type, held,
+    words, clean, kept: hasEndWords(kept), type, held,
     // Not once they are typed back to what is kept: nothing is then unsaved.
     wordsError: wordsError instanceof Error && !sameEndWords(clean ?? EMPTY, kept ?? EMPTY) ? wordsError.message : null,
     running, error, added, settle: send,

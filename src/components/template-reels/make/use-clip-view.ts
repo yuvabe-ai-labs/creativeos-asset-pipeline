@@ -1,5 +1,5 @@
-import { finishIsCurrent, finishOwesTransitions, latestClip } from "@/lib/reels/rules";
-import { DEFAULT_CAPTION_STYLE, DEFAULT_END_CARD, DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
+import { endWaits, finishAgainFor, finishOwesTransitions, latestClip, type FinishAgainFor } from "@/lib/reels/rules";
+import { DEFAULT_CAPTION_STYLE, DEFAULT_END_CARD, DEFAULT_TRANSITIONS, END_MISSING, FINISH_CHANGED, FINISH_OWES_TRANSITIONS, endHasLogo } from "@/lib/reels/constants";
 import type { FinishPreviewData } from "@/lib/reels/finish/preview";
 import type { CaptionStyle, ClipFinish, EndCardKind, EndWords, FinishSettings, Reel, ReelClip, TransitionKind } from "@/lib/reels/schema";
 import type { EndCard } from "../../../../public/reel-finish/end.mjs";
@@ -37,28 +37,42 @@ export type CaptionView = {
   /** How the reel ends, and whether a person chose the brand's name in place of a logo (D740). */
   endCard: EndCardKind;
   useName: boolean;
-  /** "waiting": the reel's end card waits for a logo. "name": it shows the brand's name after a
-   *  skip, while the brand has no logo. */
+  /** "waiting": the reel's end card waits for a logo. "name": it was made with the brand's
+   *  name after a skip, and the brand still has no logo. */
   logo: "has" | "waiting" | "name";
   /** The style the finished reel has; null while there is no finished reel to compare with. */
   made: CaptionStyle | null;
   /** A finish made now would give another reel: other tiles, another end card or other words for it since the
-   *  reel was finished, or another style that would change the reel (finishIsCurrent, as the server judges it). */
+   *  reel was finished, or another style that would change the reel (finishAgainFor, by the server's own rule). */
   changed: boolean;
   /** The finished reel's transitions were never chosen, and a tile is on (D740): Finish again chooses them. */
   owed: boolean;
+  /** The line over Finish again: why it is offered. Null when it is not. */
+  line: string | null;
+  /** What the finished end card was made with; null while it is being made, and when it has none. */
+  endMark: "logo" | "name" | null;
 };
 
 /** A finish has listened once it is done, was made in a style before, or its listening has a result. */
 const hasListened = (finish: ClipFinish) =>
   finish.status === "done" || finish.madeWith !== null || finish.steps.some((s) => s.key === "listen" && s.result !== null);
 
+/** What is said over Finish again. A change of the person's comes first, then the end card, then
+ *  transitions that were never chosen: one press mends all of them. */
+function againLine(why: FinishAgainFor | null, owed: boolean, brand: string): string | null {
+  if (why === "settings") return FINISH_CHANGED;
+  if (why === "logo") return endHasLogo(brand);
+  if (why === "end-card") return END_MISSING;
+  return owed ? FINISH_OWES_TRANSITIONS : null;
+}
+
 /** What the reel's end card waits for. A reel finished before end cards waits for nothing, whatever its
- *  brand, and neither does one whose brand has a logo by now, skipped or not: that one is offered Finish again. */
+ *  brand, and neither does one whose brand has a logo by now, skipped or not: that one is offered Finish again.
+ *  A skip saved while the finish with it was never made leaves the two ways on, so it can be pressed again. */
 function logoOf(finish: ClipFinish | null, endCard: EndCardKind, useName: boolean, hasLogo: boolean): CaptionView["logo"] {
   if (!finish?.end || endCard === "none" || hasLogo) return "has";
-  if (useName) return "name";
-  return finish.end.state === "waiting" ? "waiting" : "has";
+  if (finish.end.state === "waiting") return "waiting";
+  return useName && finish.end.state === "made" ? "name" : "has";
 }
 
 /** `viewedId` is the version stepped to, or null to follow the newest. */
@@ -86,14 +100,16 @@ export function clipView(reel: Pick<Reel, "clips"> & Partial<Pick<Reel, "finishS
     transitions: finish?.madeWith?.transitions ?? DEFAULT_TRANSITIONS,
     endCard: finish?.madeWith?.endCard ?? DEFAULT_END_CARD, useName: finish?.madeWith?.useName ?? false,
   };
+  const why = made === null ? null : finishAgainFor({ settings: madeWith, end: finish?.end ?? null }, { settings: now, words: reel.endWords ?? null, hasLogo });
+  const owed = finishOwesTransitions(finish, { transitions });
   return {
     ready, shown, newest, finish, isNewest,
     captions: {
       offered: isNewest && shown?.shape !== "16:9" && finish !== null && hasListened(finish),
       busy: finish?.status === "working",
       chosen, transitions, endCard, useName, logo: logoOf(finish, endCard, useName, hasLogo), made,
-      changed: made !== null && !finishIsCurrent({ settings: madeWith, end: finish?.end ?? null }, { settings: now, words: reel.endWords ?? null, hasLogo }),
-      owed: finishOwesTransitions(finish, { transitions }),
+      changed: why !== null, owed, line: againLine(why, owed, reel.brand?.name ?? ""),
+      endMark: finish?.status === "done" && finish.end?.state === "made" ? finish.end.mark : null,
     },
     playUrl: (asMade) => (asMade ? null : finished) ?? shown?.videoUrl ?? null,
     state: newest?.status ?? "ready",
@@ -105,9 +121,9 @@ export function clipView(reel: Pick<Reel, "clips"> & Partial<Pick<Reel, "finishS
 export type EndPreview = Omit<EndCard, "last">;
 
 /** The reel's end card for its preview (D740), with the words as typed; `data` is what the server
- *  says of the brand. Null with None, while it waits for the logo, and with neither a line nor a button. */
-export function endPreview({ endCard, logo }: Pick<CaptionView, "endCard" | "logo">, words: EndWords, hasLogo: boolean, data: FinishPreviewData["end"]): EndPreview | null {
-  if (endCard === "none" || logo === "waiting" || (!words.line.trim() && !words.button.trim())) return null;
+ *  says of the brand. Null with None, when a finish made now would wait for the logo, and with neither a line nor a button. */
+export function endPreview({ endCard, useName }: Pick<CaptionView, "endCard" | "useName">, words: EndWords, hasLogo: boolean, data: FinishPreviewData["end"]): EndPreview | null {
+  if (endCard === "none" || endWaits({ endCard, useName }, hasLogo) || (!words.line.trim() && !words.button.trim())) return null;
   return { kind: endCard, words, mark: hasLogo ? "logo" : "name", brandName: data.brandName, logo: data.logo };
 }
 

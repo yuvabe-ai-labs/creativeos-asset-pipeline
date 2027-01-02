@@ -5,9 +5,9 @@ import { PILL } from "../../../../../public/reel-finish/end.mjs";
 import { lineRect, placeLines } from "../../../../../public/reel-finish/place.mjs";
 import { STYLE_RULES } from "../../../../../public/reel-finish/styles.mjs";
 import { pickTransitions } from "../../../../../public/reel-finish/transitions.mjs";
-import { DEFAULT_TRANSITIONS, END_LOGO_UNUSABLE, END_NO_WORDS, END_STEP_NO_WORDS, END_STEP_READY, END_STEP_WAITING, END_WORDS_NOT_KEPT, FINISH_NO_VOICE, PLACE_NOT_LOOKED, endWaiting, noteNoPlace, placeResult, transitionsNote, transitionsResult } from "../../constants";
+import { DEFAULT_TRANSITIONS, END_LOGO_UNUSABLE, END_NOT_MADE, END_NO_WORDS, END_STEP_NOT_MADE, END_STEP_NO_WORDS, END_STEP_READY, END_STEP_WAITING, END_WORDS_NOT_KEPT, FINISH_NO_VOICE, PLACE_NOT_LOOKED, endWaiting, noteNoPlace, placeResult, transitionsNote, transitionsResult } from "../../constants";
 import type { ClipLook, ClipTransitions, EndWords, FinishSettings, ShotText, TransitionKind } from "../../schema";
-import { FinalFinishFailure } from "../errors";
+import { FinalFinishFailure, FinishNotHere } from "../errors";
 import { runReelFinish, type FinishDeps, type FinishPayload } from "../run";
 
 const payload: FinishPayload = { reelId: "r1", clientId: "c1", versionId: "v1", clipUrl: "https://files/clip.mp4", token: "t1" };
@@ -702,7 +702,16 @@ describe("finishing a reel's clip", () => {
       expect(await runReelFinish(payload, d)).toBe("done");
       expect(built(d).end).toBeNull();
       expect(d.writeEndWords).not.toHaveBeenCalled();
-      expect(completed(d).madeWith.end).toEqual({ state: "no-words" });
+      // Nothing is said of the words: they may well be there.
+      expect(completed(d).madeWith.end).toEqual({ state: "failed" });
+      expect(completed(d).notes).toEqual([{ key: "end-card", text: END_NOT_MADE }]);
+      expect(lastSteps(d)).toContainEqual({ key: "end", result: END_STEP_NOT_MADE });
+    });
+    it("where to buy as a person typed it is kept when the line and the button are written", async () => {
+      const d = ending({}, { getEndInfo: vi.fn(async () => ({ ...INFO, words: { line: "", button: "", where: "Nykaa" } })) });
+      await runReelFinish(payload, d);
+      expect(calls(d.saveEndWords)[0][1]).toMatchObject({ where: "Nykaa" });
+      expect(built(d).end?.words.where).toBe("Nykaa");
     });
     it("no logo: the words are still written and kept, captions and transitions are still made, and the reel says it waits", async () => {
       const cuts = [0.7, 1.9];
@@ -767,14 +776,16 @@ describe("finishing a reel's clip", () => {
       expect(completed(d).notes).toEqual([]);
       expect(d.log).toHaveBeenCalledWith(expect.stringContaining("last frame"), expect.objectContaining({ error: "ffmpeg took over 20000 ms" }));
     });
-    it("Card and Full page make the file 2.6 seconds longer: one the clip's own length is refused", async () => {
+    it("Card and Full page make the file 2.6 seconds longer: one the clip's own length is not kept as one with an end card", async () => {
       const clip = { ...good, seconds: 20 };
       for (const endCard of ["card", "full"] as const) {
         const right = ending({ endCard }, { measure: vi.fn().mockResolvedValueOnce(clip).mockResolvedValueOnce({ ...clip, seconds: 22.6 }) });
         expect(await runReelFinish(payload, right)).toBe("done");
-        const short = ending({ endCard }, { measure: vi.fn(async () => clip) });
-        await expect(runReelFinish(payload, short)).rejects.toThrow(/20\.00 s long/);
-        expect(short.upload).not.toHaveBeenCalled();
+        const short = ending({ captionStyle: "highlight", endCard }, { measure: vi.fn(async () => clip) });
+        expect(await runReelFinish(payload, short)).toBe("done");
+        expect(short.render).toHaveBeenCalledTimes(2);
+        expect(completed(short).madeWith.end).toEqual({ state: "failed" });
+        expect(short.log).toHaveBeenCalledWith(expect.stringContaining("without"), expect.objectContaining({ error: expect.stringContaining("20.00 s long") }));
       }
     });
     it("a caption line up with the pill stays off it, and the line about placing counts it", async () => {
@@ -794,6 +805,79 @@ describe("finishing a reel's clip", () => {
       const waits = ending({ captionStyle: "highlight" }, { listen: vi.fn(async () => late), look: vi.fn(async () => look), getEndInfo: vi.fn(async () => noLogo) });
       await runReelFinish(payload, waits);
       expect(lastSteps(waits)).toContainEqual({ key: "place", result: placeResult(free.moved, free.shots, free.off) });
+    });
+    describe("a render that fails with the end card (a finish never fails because of it)", () => {
+      const CAPTIONED = { captionStyle: "highlight" as const, transitions: DEFAULT_TRANSITIONS };
+      const boom = { ok: false, seconds: 3, tail: "boom" };
+      const fine = { ok: true, seconds: 40, tail: "" };
+      const moving = {
+        listen: vi.fn(async () => said("Meet DermDoc. Your skin friend. Try it today.")), cuts: vi.fn(async () => [0.7, 1.9]),
+        rankTransitions: vi.fn(async () => ({ ranked: [["flash"], ["leak"]] as TransitionKind[][], order: [1, 0] })),
+      };
+      it("is made once more without it: same captions and transitions, and the reel says so", async () => {
+        const d = ending(CAPTIONED, { ...moving, render: vi.fn(async () => fine).mockResolvedValueOnce(boom) });
+        expect(await runReelFinish(payload, d)).toBe("done");
+        const pages = calls(d.buildPage).map((c) => c[1]);
+        expect(pages).toHaveLength(2);
+        expect(pages[0].end).toMatchObject({ kind: "over" });
+        expect(pages[0].transitions).not.toBeNull();
+        expect(pages[1]).toEqual({ ...pages[0], end: null });
+        expect(completed(d)).toMatchObject({ output: "https://files/finished.mp4", madeWith: { end: { state: "failed" } } });
+        expect(completed(d).notes.filter((n) => n.key === "end-card")).toEqual([{ key: "end-card", text: END_NOT_MADE }]);
+        expect(completed(d).notes.some((n) => n.key === "transitions")).toBe(true);
+        expect(lastSteps(d)).toContainEqual({ key: "end", result: END_STEP_NOT_MADE });
+        // Only what passed the checks is kept.
+        expect(calls(d.upload)).toEqual([[calls(d.render)[1][0].out]]);
+        expect(d.log).toHaveBeenCalledWith(expect.stringContaining("without"), expect.objectContaining({ error: expect.stringContaining("boom") }));
+      });
+      it("also when the render throws, or its file cannot be measured", async () => {
+        const threw = ending(CAPTIONED, { ...moving, render: vi.fn(async () => fine).mockRejectedValueOnce(new Error("no browser")) });
+        expect(await runReelFinish(payload, threw)).toBe("done");
+        expect(completed(threw).madeWith.end).toEqual({ state: "failed" });
+        const unread = ending(CAPTIONED, { ...moving, measure: vi.fn(async () => good).mockResolvedValueOnce(good).mockRejectedValueOnce(new Error("ffprobe")) });
+        expect(await runReelFinish(payload, unread)).toBe("done");
+        expect(completed(unread).madeWith.end).toEqual({ state: "failed" });
+      });
+      it("only the one line about the end card is left, whatever it said before", async () => {
+        const d = ending(CAPTIONED, { ...moving, fetchLogo: fails("404"), render: vi.fn(async () => fine).mockResolvedValueOnce(boom) });
+        await runReelFinish(payload, d);
+        expect(completed(d).notes.filter((n) => n.key === "end-card")).toEqual([{ key: "end-card", text: END_NOT_MADE }]);
+      });
+      it("the line about placing is counted again without the pill", async () => {
+        const late = [{ text: "tonight", start: 18, end: 18.6 }];
+        // Faces everywhere but the top, where the pill is: with it there is no clear place, without it there is.
+        const look: ClipLook = { cuts: [], frames: [{ t: 18, found: [400, 800, 1200].map((y) => ({ kind: "face" as const, x: 0, y, w: 1080, h: 400 })) }] };
+        const d = ending({ captionStyle: "highlight" }, { listen: vi.fn(async () => late), look: vi.fn(async () => look), render: vi.fn(async () => fine).mockResolvedValueOnce(boom) });
+        await runReelFinish(payload, d);
+        const first = calls(d.setSteps).map((c) => c[2]).find((steps) => steps.some((s: { key: string }) => s.key === "end"));
+        expect(first).toContainEqual({ key: "place", result: placeResult(0, 1, 1) });
+        expect(lastSteps(d)).toContainEqual({ key: "place", result: placeResult(1, 1, 0) });
+        expect(completed(d).notes.map((n) => n.key)).not.toContain("no-place");
+      });
+      it("fails as before when it fails without the end card too", async () => {
+        const d = ending(CAPTIONED, { ...moving, render: vi.fn(async () => boom) });
+        await expect(runReelFinish(payload, d)).rejects.toThrow(/boom/);
+        expect(d.render).toHaveBeenCalledTimes(2);
+        for (const fn of [d.upload, d.complete]) expect(fn).not.toHaveBeenCalled();
+        expect(d.cleanUp).toHaveBeenCalledTimes(1);
+      });
+      it("with nothing but the end card to lay, the clip stays as it was made", async () => {
+        const d = ending({}, { render: vi.fn(async () => boom) });
+        expect(await runReelFinish(payload, d)).toBe("done");
+        expect(d.render).toHaveBeenCalledTimes(1);
+        expect(completed(d)).toEqual({ output: null, notes: [{ key: "end-card", text: END_NOT_MADE }], madeWith: { ...ALONE, end: { state: "failed" } } });
+      });
+      it("where nothing can be rendered at all, that is the failure: it says nothing of the end card", async () => {
+        const d = ending({}, { render: vi.fn(async () => { throw new FinishNotHere(); }) });
+        await expect(runReelFinish(payload, d)).rejects.toBeInstanceOf(FinishNotHere);
+        expect(d.render).toHaveBeenCalledTimes(1);
+        expect(d.complete).not.toHaveBeenCalled();
+      });
+      it("with no end card there is no second render", async () => {
+        const d = ending({ ...CAPTIONED, endCard: "none" }, { ...moving, render: vi.fn(async () => boom) });
+        await expect(runReelFinish(payload, d)).rejects.toThrow(/boom/);
+        expect(d.render).toHaveBeenCalledTimes(1);
+      });
     });
     it("a person typed words while the model wrote: theirs are read again and drawn", async () => {
       const getEndInfo = vi.fn(async () => INFO).mockResolvedValueOnce(none as typeof INFO);

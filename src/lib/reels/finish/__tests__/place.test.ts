@@ -192,6 +192,22 @@ describe("keeping captions off the end card's pill", () => {
     expect(out.perLine).toEqual([{ dy: 0, off: true }, { dy: 0, off: true }]);
     expect(out).toMatchObject({ shots: 1, moved: 0, off: 1 });
   });
+  it("is not felt by a line that ends exactly when the pill comes up", () => {
+    const args = { lines: [line(15, 17)], rects: [RECT], look: look(16), clipSeconds: 20 };
+    expect(placeLines({ ...args, own: PILL_UP })).toEqual(placeLines(args));
+  });
+  it("leaves the captions off when any part of an own box is covered wherever they go, however little", () => {
+    // Twenty pixels wide down the whole safe area, beside 1260 of its own width that no line reaches.
+    const own = [{ from: 17, to: 20, x: 797, y: 0, w: 2000, h: 1920 }];
+    const out = placeLines({ lines: [line(17.5, 19)], rects: [HOME_RECT], look: { cuts: [], frames: [] }, clipSeconds: 20, own });
+    expect(out.perLine).toEqual([{ dy: 0, off: true }]);
+  });
+  it("a clear place a step further on wins over one that touches an own box by a hair", () => {
+    // At -100 the line's bottom edge (1412) is 0.2 over the box; at -120 it is clear.
+    const own = [{ from: 17, to: 20, x: 263, y: 1411.8, w: 554, h: 300 }];
+    const out = placeLines({ lines: [line(17.5, 19)], rects: [HOME_RECT], look: { cuts: [], frames: [] }, clipSeconds: 20, own });
+    expect(out.perLine).toEqual([{ dy: -120, off: false }]);
+  });
   it("counts in a shot where nothing was looked at", () => {
     const own = [{ from: 17, to: 20, ...HOME_RECT }];
     const out = placeLines({ lines: [line(17.5, 19)], rects: [HOME_RECT], look: { cuts: [], frames: [] }, clipSeconds: 20, own });

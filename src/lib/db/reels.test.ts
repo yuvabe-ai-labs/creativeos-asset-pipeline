@@ -472,14 +472,16 @@ describe("reel db access", () => {
       await expect(read(chain({ error: new Error("down") }))).rejects.toThrow("down");
     });
     it("a line of the list waits while its newest finish waits and its look is not None, from rows it already reads", async () => {
-      const line = async (finish: Record<string, unknown>, settings: unknown) => {
+      const line = async (finish: Record<string, unknown>, settings: unknown, logo_url: string | null = null) => {
         mockFrom.mockClear();
         mockFinishes.mockResolvedValue([{ reel_id: "r1", version_id: "v1", status: "done", output: "u", updated_at: "2026-12-22T10:25:00Z", ...finish }]);
         mockRpc.mockResolvedValueOnce({ data: [], error: null });
         mockRpc.mockResolvedValueOnce({ data: [{ id: "g1", reel_id: "r1", status: "succeeded", version_id: "v1", created_at: "2026-12-22T10:00:00Z" }], error: null });
-        queue(chain({ data: [row({ finish_settings: settings })] }), chain({ data: [{ id: "c1", name: "DermDoc", slug: "dermdoc" }] }));
+        const brands = chain({ data: [{ id: "c1", name: "DermDoc", slug: "dermdoc", logo_url }] });
+        queue(chain({ data: [row({ finish_settings: settings })] }), brands);
         const [out] = await listReelRows({ clientIds: ["c1"], orgId: "o1", userId: "u1" });
         expect(mockFrom).toHaveBeenCalledTimes(2);
+        expect(brands.arg("select")).toBe("id, name, slug, logo_url");
         return out.waits;
       };
       const waiting = { made_with: { captionStyle: "slam", end: { state: "waiting" } } };
@@ -487,6 +489,9 @@ describe("reel db access", () => {
       // A reel never given a look starts on the last shot.
       expect(await line(waiting, {})).toBe(true);
       expect(await line(waiting, { endCard: "none" })).toBe(false);
+      // The brand has a logo by now, or its name was chosen: it waits for no logo.
+      expect(await line(waiting, { endCard: "over" }, "https://files/logo.png")).toBe(false);
+      expect(await line(waiting, { endCard: "over", useName: true })).toBe(false);
       expect(await line({ made_with: { captionStyle: "slam" } }, { endCard: "over" })).toBe(false);
       expect(await line({ made_with: { end: { state: "no-words" } } }, { endCard: "over" })).toBe(false);
       // Being finished again: what it was made with is still on the row, but it waits for nothing now.

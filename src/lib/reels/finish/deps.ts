@@ -1,4 +1,5 @@
 import "server-only";
+import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -96,7 +97,9 @@ export function finishDeps(payload: FinishPayload, log: FinishDeps["log"]): Fini
       await cp(path.join(process.cwd(), PAGE_DIR), dir, { recursive: true });
       await mkdir(path.join(dir, "assets", "fonts"), { recursive: true });
       await Promise.all(FONT_FILES.map((file) => cp(path.join(process.cwd(), file), path.join(dir, "assets", "fonts", path.basename(file)))));
-      await rename(clipFile, path.join(dir, "assets", "reel.mp4"));
+      // Built a second time in the same folder (without its end card), the clip is already in its place.
+      const reelFile = path.join(dir, "assets", "reel.mp4");
+      if (!existsSync(reelFile)) await rename(clipFile, reelFile);
       await writeFile(path.join(dir, "index.html"), pageHtml(await readFile(path.join(dir, "index.template.html"), "utf8"),
         { clipSeconds: seconds, total: span.total, endStart: span.start, endSeconds: span.seconds }));
       await writeFile(path.join(dir, "vars.json"), JSON.stringify(renderVars(words, style, stressed, look, transitions, end)));

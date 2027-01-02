@@ -1,6 +1,7 @@
 import type { ReelFinishRow } from "@/lib/db/types";
 import type { EndMade, EndWords, FinishNote, FinishSettings, ShotText } from "../schema";
-import { END_LOGO_UNUSABLE, END_NO_WORDS, END_STEP_NO_WORDS, END_STEP_READY, END_STEP_WAITING, END_WORDS_NOT_KEPT, endWaiting } from "../constants";
+import { END_LOGO_UNUSABLE, END_NOT_MADE, END_NO_WORDS, END_STEP_NOT_MADE, END_STEP_NO_WORDS, END_STEP_READY, END_STEP_WAITING, END_WORDS_NOT_KEPT, endWaiting } from "../constants";
+import { endWaits, hasEndWords } from "../rules";
 import { failed, recordFor, saveTrying } from "./kept";
 import type { FinishDeps, FinishPayload } from "./run";
 
@@ -14,9 +15,9 @@ export type EndDecision = { made: EndMade; step: string; note: FinishNote | null
 /** The end card as the page is handed it: `logo` and `last` are file names beside the page. */
 export type PageEnd = { kind: EndDraw["kind"]; words: EndWords; mark: "logo" | "name"; brandName: string; logo: string | null; last: string | null };
 
-const hasWords = (words: EndWords | null): words is EndWords => !!words && (words.line !== "" || words.button !== "");
-const noteOf = (text: string): FinishNote => ({ key: "end-card", text });
+export const noteOf = (text: string): FinishNote => ({ key: "end-card", text });
 const NO_WORDS: EndDecision = { made: { state: "no-words" }, step: END_STEP_NO_WORDS, note: noteOf(END_NO_WORDS), draw: null };
+const NOT_MADE: EndDecision = { made: { state: "failed" }, step: END_STEP_NOT_MADE, note: noteOf(END_NOT_MADE), draw: null };
 
 /** The words a model writes now, kept on the reel so no later finish asks again (rule 12). Words a
  *  person typed meanwhile are the ones used. Words that cannot be kept are still used in this finish.
@@ -34,7 +35,7 @@ async function wordsNow(payload: FinishPayload, deps: FinishDeps, row: ReelFinis
   try {
     if (await saveTrying(() => deps.saveEndWords(payload.reelId, words))) return { words, kept: true };
     const typed = (await deps.getEndInfo(payload.reelId)).words;
-    if (hasWords(typed)) return { words: typed, kept: true };
+    if (hasEndWords(typed)) return { words: typed, kept: true };
   } catch (e) {
     deps.log("[reel-finish] the end card's words could not be kept; the next finish asks again", failed(payload, e));
   }
@@ -52,10 +53,12 @@ export async function endFor(payload: FinishPayload, deps: FinishDeps, row: Reel
     info = await deps.getEndInfo(payload.reelId);
   } catch (e) {
     deps.log("[reel-finish] what the end card needs could not be read; finishing without an end card", failed(payload, e));
-    return NO_WORDS;
+    return NOT_MADE;
   }
-  const own = hasWords(info.words) ? { words: info.words, kept: true } : await wordsNow(payload, deps, row, shots, info.where);
-  if (!settings.useName && !info.logoUrl) return { made: { state: "waiting" }, step: END_STEP_WAITING, note: noteOf(endWaiting(info.brandName)), draw: null };
+  // Where to buy as a person typed it wins over the one looked up.
+  const where = info.words?.where || info.where;
+  const own = hasEndWords(info.words) ? { words: info.words, kept: true } : await wordsNow(payload, deps, row, shots, where);
+  if (endWaits(settings, !!info.logoUrl)) return { made: { state: "waiting" }, step: END_STEP_WAITING, note: noteOf(endWaiting(info.brandName)), draw: null };
   if (!own) return NO_WORDS;
   const { words, kept } = own;
   // A skip holds only while the brand has no logo: one added later is used at the next finish.

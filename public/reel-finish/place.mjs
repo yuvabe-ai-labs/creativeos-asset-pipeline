@@ -83,7 +83,7 @@ function share(rect, box) {
  * and every line in it moves up or down by the same amount, to the nearest place inside the safe
  * area that covers least of what was found. A shot with no place clear of a face or the label has
  * its captions left off. `own` are the page's own boxes (the end card's pill), each up from `from` to
- * `to`: a line up at any time in that span stays off it as it does a face.
+ * `to`: a line up at any time in that span stays clear of all of it, or its shot's captions are left off.
  * @param {{ lines: Array<{ start: number, end: number }>, rects: Array<{ x: number, y: number, w: number, h: number }>,
  *   look: { cuts: number[], frames: Array<{ t: number, found: Array<{ kind: string, x: number, y: number, w: number, h: number }> }> }, clipSeconds: number,
  *   own?: Array<{ from: number, to: number, x: number, y: number, w: number, h: number }> }} args
@@ -115,7 +115,8 @@ export function placeLines({ lines, rects, look, clipSeconds, own = [] }) {
     const cost = (dy) => mine.reduce((sum, i, n) => {
       const rect = at(i, dy);
       const found = seen[n].reduce((c, f) => c + f.found.reduce((k, b) => k + PLACE.weight[b.kind] * share(rect, b), 0), 0) / (seen[n].length || 1);
-      return sum + found + up[n].reduce((k, o) => k + PLACE.weight.face * share(rect, o), 0);
+      // Touching an own box at all costs as much as a whole face: a clear place a step further on wins.
+      return sum + found + up[n].reduce((k, o) => { const s = share(rect, o); return k + (s > 0 ? PLACE.weight.face * (1 + s) : 0); }, 0);
     }, 0) + Math.abs(dy) * PLACE.far;
     // Every line of the shot stays inside the safe area; a line already past an edge never moves further out.
     const lo = Math.min(0, Math.max(...mine.map((i) => SAFE.top - rects[i].y)));
@@ -126,7 +127,7 @@ export function placeLines({ lines, rects, look, clipSeconds, own = [] }) {
       if (c < best.cost - 1e-9) best = { dy, cost: c };
     }
     const covered = mine.some((i, n) => seen[n].some((f) => f.found.some((b) => PLACE.over[b.kind] !== undefined && share(at(i, best.dy), b) >= PLACE.over[b.kind]))
-      || up[n].some((o) => share(at(i, best.dy), o) >= PLACE.over.face));
+      || up[n].some((o) => share(at(i, best.dy), o) > 0));
     mine.forEach((i) => { perLine[i] = { dy: covered ? 0 : best.dy, off: covered }; });
     if (covered) out.off++;
     else if (best.dy !== 0) out.moved++;

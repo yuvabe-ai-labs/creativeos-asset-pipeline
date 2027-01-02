@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -44,5 +44,27 @@ describe("fetching the brand's logo", () => {
     await expect(fetchLogo("https://files/mark.gif")).rejects.toThrow(/gif/);
     await expect(fetchLogo("https://files/mark")).rejects.toThrow(/none/);
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+// The page built twice in one folder: a finish whose end card cannot be rendered is rendered again without it.
+describe("building the finish page", () => {
+  it("can be done again in the same folder, after the clip's file has been moved", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "reel-page-"));
+    try {
+      const clipFile = path.join(dir, "clip.mp4");
+      writeFileSync(clipFile, "clip");
+      const { buildPage } = finishDeps({ reelId: "r1", clientId: "c1", versionId: "v1", clipUrl: "", token: "t1" }, () => {});
+      const end = { kind: "card" as const, words: { line: "Glow", button: "Shop now", where: "" }, mark: "name" as const, brandName: "DermDoc", logo: null, last: null };
+      const args = { clipFile, seconds: 20, words: [], style: "none" as const, stressed: [], look: null, transitions: null };
+      await buildPage(dir, { ...args, end });
+      const first = readFileSync(path.join(dir, "index.html"), "utf8");
+      await buildPage(dir, { ...args, end: null });
+      expect(readFileSync(path.join(dir, "assets", "reel.mp4"), "utf8")).toBe("clip");
+      expect(readFileSync(path.join(dir, "index.html"), "utf8")).not.toBe(first);
+      expect(readFileSync(path.join(dir, "vars.json"), "utf8")).not.toContain("DermDoc");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

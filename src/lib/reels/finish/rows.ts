@@ -50,7 +50,7 @@ export function readEndWords(value: unknown): EndWords | null {
 export function readEndMade(madeWith: unknown): EndMade | null {
   const end = isObj(madeWith) && isObj(madeWith.end) ? madeWith.end : null;
   if (!end) return null;
-  if (end.state === "waiting" || end.state === "no-words" || end.state === "off") return { state: end.state };
+  if (end.state === "waiting" || end.state === "no-words" || end.state === "off" || end.state === "failed") return { state: end.state };
   const words = readEndWords(end.words);
   return end.state === "made" && words && (end.mark === "logo" || end.mark === "name") ? { state: "made", words, mark: end.mark, ...(end.unusable === true ? { unusable: true as const } : {}) } : null;
 }

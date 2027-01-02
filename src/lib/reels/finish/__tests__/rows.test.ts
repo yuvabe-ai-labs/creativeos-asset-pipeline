@@ -219,7 +219,7 @@ describe("the end card, as kept on a reel and on its finish (0135)", () => {
   it("reads what a finish's end card was made with", () => {
     expect(readEndMade({ captionStyle: "slam" })).toBeNull();
     expect(readEndMade(null)).toBeNull();
-    for (const state of ["waiting", "no-words", "off"]) expect(readEndMade({ end: { state } })).toEqual({ state });
+    for (const state of ["waiting", "no-words", "off", "failed"]) expect(readEndMade({ end: { state } })).toEqual({ state });
     expect(readEndMade({ end: { state: "made", words: WORDS, mark: "name" } })).toEqual({ state: "made", words: WORDS, mark: "name" });
     for (const end of [{ state: "gone" }, { state: "made", mark: "logo" }, { state: "made", words: WORDS, mark: "x" }, "made"]) expect(readEndMade({ end })).toBeNull();
   });

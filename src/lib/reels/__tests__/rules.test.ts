@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { REEL_STUCK_MS } from "../constants";
-import { canEditShots, canRemoveShot, canTick, conceptsForProduct, ideaRoom, isReelBusy, isReelLive, latestClip, parseStories, reelGroup, reelStatusNow, sketchStatusNow, isReelFinishing, sameFinishSettings, expectedEnd, finishIsCurrent } from "../rules";
+import { canEditShots, canRemoveShot, canTick, conceptsForProduct, ideaRoom, isReelBusy, isReelLive, latestClip, parseStories, reelGroup, reelStatusNow, sketchStatusNow, isReelFinishing, sameFinishSettings, endWaits, expectedEnd, finishAgainFor, finishIsCurrent } from "../rules";
 import type { ClipStatus, EndWords, FinishSettings, ReelClip, ReelStatus } from "../schema";
 import { details, i1, i2, i3, night, skin } from "./fixtures";
 
@@ -139,9 +139,26 @@ describe("the end card a finish should have", () => {
 
   const made = { settings, end: { state: "made", words: WORDS, mark: "logo" } as const };
   it("a finish made before end cards is current while its settings are the same, logo or not", () => {
-    expect(finishIsCurrent({ settings, end: null }, now())).toBe(true);
+    expect(finishIsCurrent({ settings, end: null }, now({ words: null }))).toBe(true);
     expect(finishIsCurrent({ settings, end: null }, now({ hasLogo: false, words: null }))).toBe(true);
+    expect(finishIsCurrent({ settings, end: null }, now({ words: EMPTY }))).toBe(true);
     expect(finishIsCurrent({ settings, end: null }, now({ settings: { endCard: "card" } }))).toBe(false);
+  });
+  it("a finish made before end cards is not current once its reel has a line or a button", () => {
+    expect(finishIsCurrent({ settings, end: null }, now())).toBe(false);
+    expect(finishIsCurrent({ settings, end: null }, now({ words: { line: "", button: "Shop now", where: "" } }))).toBe(false);
+  });
+  it("an end card that could not be made is never current while the look is not None", () => {
+    for (const over of [{}, { words: null }, { hasLogo: false }, { settings: { useName: true }, hasLogo: false }]) {
+      const at = now(over);
+      expect(finishIsCurrent({ settings: at.settings, end: { state: "failed" } }, at)).toBe(false);
+    }
+  });
+  it("waits for a logo with a look that shows one, no logo, and no skip", () => {
+    expect(endWaits(settings, false)).toBe(true);
+    expect(endWaits(settings, true)).toBe(false);
+    expect(endWaits({ ...settings, useName: true }, false)).toBe(false);
+    expect(endWaits({ ...settings, endCard: "none" }, false)).toBe(false);
   });
   it("a finish that waited is no longer current once the brand has a logo", () => {
     expect(finishIsCurrent({ settings, end: { state: "waiting" } }, now({ hasLogo: false }))).toBe(true);
@@ -171,6 +188,31 @@ describe("the end card a finish should have", () => {
     expect(finishIsCurrent({ ...made, owesTransitions: true }, now({ settings: { transitions: ["dip"] } }))).toBe(false);
     const off = { ...settings, transitions: [] };
     expect(finishIsCurrent({ ...made, settings: off, owesTransitions: true }, now({ settings: { transitions: [] } }))).toBe(true);
+  });
+  describe("why Finish again is offered", () => {
+    const name = { state: "made", words: WORDS, mark: "name" } as const;
+    it("nothing, while the finished file is what a finish made now would give", () => {
+      expect(finishAgainFor(made, now())).toBeNull();
+      expect(finishAgainFor({ settings, end: { state: "waiting" } }, now({ hasLogo: false }))).toBeNull();
+    });
+    it("a setting or a word that differs comes first, whatever the end card", () => {
+      expect(finishAgainFor(made, now({ settings: { captionStyle: "none" } }))).toBe("settings");
+      expect(finishAgainFor(made, now({ words: { ...WORDS, line: "Glow!" } }))).toBe("settings");
+      expect(finishAgainFor(made, now({ words: { line: "", button: "", where: "" } }))).toBe("settings");
+      expect(finishAgainFor({ settings, end: name }, now({ words: { ...WORDS, line: "Glow!" } }))).toBe("settings");
+      // Words typed where there were none.
+      expect(finishAgainFor({ settings, end: null }, now())).toBe("settings");
+      expect(finishAgainFor({ settings, end: { state: "no-words" } }, now())).toBe("settings");
+    });
+    it("the brand has a logo by now: the finish waited for it, or was made with the name", () => {
+      expect(finishAgainFor({ settings, end: { state: "waiting" } }, now())).toBe("logo");
+      expect(finishAgainFor({ settings: { ...settings, useName: true }, end: name }, now({ settings: { useName: true } }))).toBe("logo");
+    });
+    it("any other end card that is not there: words not kept, or one that could not be made", () => {
+      expect(finishAgainFor(made, now({ words: null }))).toBe("end-card");
+      expect(finishAgainFor({ settings, end: { state: "failed" } }, now())).toBe("end-card");
+      expect(finishAgainFor({ settings, end: { state: "failed" } }, now({ words: null, hasLogo: false }))).toBe("end-card");
+    });
   });
   it("is not current when the settings differ", () => expect(finishIsCurrent(made, now({ settings: { captionStyle: "none" } }))).toBe(false));
 });

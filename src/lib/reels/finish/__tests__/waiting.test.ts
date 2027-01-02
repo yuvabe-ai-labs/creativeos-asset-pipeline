@@ -74,7 +74,12 @@ describe("a brand gets a logo: its waiting reels are finished again (D740)", () 
       }
     });
     it("not one whose end card was set to None since", () => leftAlone({ finishSettings: { ...SETTINGS, endCard: "none" } }));
-    it("not one whose logo was skipped since", () => leftAlone({ finishSettings: { ...SETTINGS, useName: true } }));
+    it("one whose logo was skipped since is started: a skip counts only while the brand has no logo", async () => {
+      m.listWaitingReelIds.mockResolvedValue(["r1"]);
+      m.getReel.mockResolvedValue(waiting("r1", { finishSettings: { ...SETTINGS, useName: true } }));
+      expect(await run()).toBe(1);
+      expect(m.claimFinish).toHaveBeenCalledWith({ orgId: "o1", reelId: "r1", versionId: "v-r1" }, { redo: true });
+    });
     it("one whose newest finish waits is started, whatever its older versions are", async () => {
       m.listWaitingReelIds.mockResolvedValue(["r1"]);
       m.getReel.mockResolvedValue(waiting("r1", { clips: [clip("v1", { status: "failed", madeWith: null, end: null }), clip("v2", WAITS)] }));

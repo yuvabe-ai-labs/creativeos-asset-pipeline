@@ -7,10 +7,11 @@ import { lineRect, placeLines } from "../../../../public/reel-finish/place.mjs";
 import { STYLE_RULES } from "../../../../public/reel-finish/styles.mjs";
 import { KINDS, pickTransitions } from "../../../../public/reel-finish/transitions.mjs";
 import type { CaptionStyle, ClipLook, ClipTransitions, EndMade, EndWords, FinishFault, FinishNote, FinishSettings, FinishStep, HeardWord, ShotText, TransitionKind } from "../schema";
-import { CHECK_CLEAN, CHECK_NO_SCRIPT, FINISH_NO_VOICE, PLACE_NOT_LOOKED, checkFound, noteNoPlace, noteTakenOut, noteTooWide, placeResult, stressChosen, transitionsNote, transitionsResult } from "../constants";
+import { CHECK_CLEAN, CHECK_NO_SCRIPT, FINISH_NO_VOICE, END_NOT_MADE, END_STEP_NOT_MADE, PLACE_NOT_LOOKED, checkFound, noteNoPlace, noteTakenOut, noteTooWide, placeResult, stressChosen, transitionsNote, transitionsResult } from "../constants";
 import { checkCaptions, namesOf } from "./check";
-import { endFiles, endFor, type PageEnd } from "./end";
-import { cutsFor, keepWords, lookFor, rankedFor, transitionsFor } from "./kept";
+import { endFiles, endFor, noteOf, type PageEnd } from "./end";
+import { cutsFor, failed, keepWords, lookFor, rankedFor, transitionsFor } from "./kept";
+import { FinishNotHere } from "./errors";
 import { fileFaults, type Measured } from "./render";
 import { readHeardWords } from "./rows";
 import { captionWords } from "./words";
@@ -64,7 +65,8 @@ export type FinishDeps = {
   fetchLogo: (url: string, dir: string) => Promise<string>;
   /** The clip's last frame as a picture beside the page ("last.jpg"). Throws when it cannot. */
   lastFrame: (clipFile: string, dir: string) => Promise<string>;
-  /** Puts the page, its font, the clip and its variables in `dir`, ready to record. It moves the clip's file.
+  /** Puts the page, its font, the clip and its variables in `dir`, ready to record. It moves the clip's file,
+   *  and can be called again for the same folder.
    *  `look` null: the clip could not be looked at, and the captions stay where they always sat.
    *  `transitions` null: every cut is plain. `end` null: no end card. */
   buildPage: (dir: string, args: { clipFile: string; seconds: number; words: HeardWord[]; style: CaptionStyle; stressed: number[]; look: ClipLook | null;
@@ -105,7 +107,7 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
     words = await deps.listen(clipUrl);
     await keepWords(deps, versionId, token, words);
   }
-  const done: FinishStep[] = listening ? [{ key: "listen", result: heardLine(words.length) }] : [];
+  let done: FinishStep[] = listening ? [{ key: "listen", result: heardLine(words.length) }] : [];
   if (words.length === 0 && !moving && !carded) {
     await deps.setSteps(versionId, token, done);
     await deps.complete(versionId, token, null, { notes: [], faults: [] }, off);
@@ -138,10 +140,12 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
     // The words as drawn: spelt as the script the clip was made from spells them, without the words
     // it does not have. The board's preview draws, and chooses transitions from, the same words.
     const { shown, leftOut } = captionWords(words, script, clip.seconds);
-    const notes: FinishNote[] = [];
+    let notes: FinishNote[] = [];
     const drawn = captioned && shown.length > 0;
     let stressed: number[] = [];
     let look: ClipLook | null = null;
+    /** The place step's result, and its line when a shot has no clear place, with these boxes to stay off. */
+    let placing: ((own: ReturnType<typeof pillBoxes>) => { result: string; notes: FinishNote[] }) | null = null;
     if (captioned && words.length > 0) {
       // What was left out is said: while it works, and under the reel.
       const rules = STYLE_RULES[style];
@@ -164,9 +168,15 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
         // function is run here, on the same lines, to say what it will do.
         await working("place");
         look = await lookFor(payload, deps, row, clipFile, dir);
-        const moves = look ? placeLines({ lines, rects: lines.map((l) => lineRect(l, shown, rules, stressed)), look, clipSeconds: clip.seconds, own }) : null;
-        done.push({ key: "place", result: moves ? placeResult(moves.moved, moves.shots, moves.off) : PLACE_NOT_LOOKED });
-        if (moves && moves.off > 0) notes.push({ key: "no-place", text: noteNoPlace(moves.off) });
+        const seen = look;
+        placing = (boxes) => {
+          if (!seen) return { result: PLACE_NOT_LOOKED, notes: [] };
+          const moves = placeLines({ lines, rects: lines.map((l) => lineRect(l, shown, rules, stressed)), look: seen, clipSeconds: clip.seconds, own: boxes });
+          return { result: placeResult(moves.moved, moves.shots, moves.off), notes: moves.off > 0 ? [{ key: "no-place", text: noteNoPlace(moves.off) }] : [] };
+        };
+        const placed = placing(own);
+        done.push({ key: "place", result: placed.result });
+        notes.push(...placed.notes);
       }
     }
 
@@ -207,22 +217,45 @@ export async function runReelFinish(payload: FinishPayload, deps: FinishDeps): P
     // Captions on and no voice heard: the board says why there are none, with a file or without one.
     // Words heard but all left out already have their own line.
     if (captioned && words.length === 0) notes.push({ key: "no-voice", text: FINISH_NO_VOICE });
-    if (!drawn && used === 0 && !end) {
-      // Nothing to lay over the clip: no caption line, every cut plain and no end card.
+    // Nothing to lay over the clip: no caption line, every cut plain and no end card.
+    const bare = !drawn && used === 0;
+    const asMade = async () => {
       await say(done);
       await deps.complete(versionId, token, null, { notes, faults: [] }, madeWith);
-      return captioned ? "no-voice" : "done";
-    }
+      return captioned ? "no-voice" as const : "done" as const;
+    };
+    if (bare && !end) return await asMade();
 
+    /** Builds the page with this end card, or none, records it and checks the file. Returns the file. */
+    const record = async (withEnd: PageEnd | null, name: string): Promise<string> => {
+      await deps.buildPage(dir, { clipFile, seconds: clip.seconds, words: drawn ? shown : [], style, stressed, look, transitions, end: withEnd });
+      const out = path.join(dir, name);
+      const render = await deps.render({ dir, out });
+      if (!render.ok) throw new Error(`the render failed after ${render.seconds.toFixed(0)} s: ${render.tail.slice(-2000)}`);
+      const made = await deps.measure(out);
+      const wrong = fileFaults(made, endSpan(withEnd?.kind ?? "none", clip.seconds).total);
+      if (wrong.length > 0) throw new Error(`the finished file is wrong: ${wrong.join("; ")}`);
+      deps.log("[reel-finish] rendered", { versionId, style, transitions: used, endCard: withEnd?.kind ?? "none", renderSeconds: render.seconds, clipSeconds: clip.seconds, finishedSeconds: made.seconds, tail: render.tail.slice(-600) });
+      return out;
+    };
     await working("render");
-    await deps.buildPage(dir, { clipFile, seconds: clip.seconds, words: drawn ? shown : [], style, stressed, look, transitions, end });
-    const out = path.join(dir, "finished.mp4");
-    const render = await deps.render({ dir, out });
-    if (!render.ok) throw new Error(`the render failed after ${render.seconds.toFixed(0)} s: ${render.tail.slice(-2000)}`);
-    const made = await deps.measure(out);
-    const wrong = fileFaults(made, endSpan(end?.kind ?? "none", clip.seconds).total);
-    if (wrong.length > 0) throw new Error(`the finished file is wrong: ${wrong.join("; ")}`);
-    deps.log("[reel-finish] rendered", { versionId, style, transitions: used, endCard: end?.kind ?? "none", renderSeconds: render.seconds, clipSeconds: clip.seconds, finishedSeconds: made.seconds, tail: render.tail.slice(-600) });
+    let out: string;
+    try {
+      out = await record(end, "finished.mp4");
+    } catch (e) {
+      // Nothing can be recorded here at all (a laptop): the end card is not why.
+      if (!end || e instanceof FinishNotHere) throw e;
+      // A finish never fails because of its end card: the reel is made once more without it, and says so.
+      deps.log("[reel-finish] the reel could not be made with its end card; making it without one", failed(payload, e));
+      madeWith = { ...settings, end: { state: "failed" } };
+      // With no pill to stay off, the captions are placed as they would be with no end card.
+      const placed = placing?.([]);
+      done = done.map((s) => (s.key === "end" ? { ...s, result: END_STEP_NOT_MADE } : s.key === "place" && placed ? { ...s, result: placed.result } : s));
+      notes = [...notes.filter((n) => n.key !== "end-card" && n.key !== "no-place"), ...(placed?.notes ?? []), noteOf(END_NOT_MADE)];
+      if (bare) return await asMade();
+      await working("render");
+      out = await record(null, "finished-plain.mp4");
+    }
     const url = await deps.upload(out);
     await say([...done, { key: "render", result: "Done" }]);
     await deps.complete(versionId, token, url, { notes, faults: [] }, madeWith);

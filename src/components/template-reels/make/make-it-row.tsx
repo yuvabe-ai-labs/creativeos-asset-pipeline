@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Avatar } from "@/lib/avatars/schema";
 import { SEEDANCE_NO_PHOTO } from "@/lib/reels/clip/models";
-import { TRANSITIONS, transitionsNote } from "@/lib/reels/constants";
+import { TRANSITIONS, transitionsNote, type FinishAction } from "@/lib/reels/constants";
 import type { CaptionStyle, ClipTransitions, EndCardKind, FinishSettings as Settings, HeardWord, Reel, TransitionKind } from "@/lib/reels/schema";
 import { pickTransitions } from "../../../../public/reel-finish/transitions.mjs";
 import { useFinishAction, useFinishPreview, useSaveFinishSettings } from "@/hooks/queries/reels";
@@ -132,8 +132,8 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
     if (kind !== captions.endCard) save({ ...reel.finishSettings, captionStyle: captions.chosen, transitions: captions.transitions, endCard: kind });
   };
   // The words typed are saved first: the finish reads them from the reel.
-  const finishAgain = async () => {
-    if (await end.settle()) retry.mutate({ reelId: reel.id, action: "again" });
+  const finish = async (action: FinishAction) => {
+    if (await end.settle()) retry.mutate({ reelId: reel.id, action });
   };
   const transitionsLine = preview ? triedTransitionsLine(preview.transitions, captions.transitions, preview.words) : undefined;
 
@@ -214,7 +214,7 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
       {shown && captions.offered && (
         <FinishSettings
           chosen={captions.chosen} onPick={pickStyle} transitions={captions.transitions} onToggleTransition={toggleTransition}
-          endCard={captions.endCard} onEndCard={pickEndCard} logo={captions.logo} brand={reel.brand.name} end={{ ...end, type: typeEndWord }}
+          endCard={captions.endCard} onEndCard={pickEndCard} logo={captions.logo} endMark={captions.endMark} brand={reel.brand.name} end={{ ...end, type: typeEndWord }}
           disabled={!mayGenerate || locked || captions.busy || end.running !== null}
           error={saveStyle.error instanceof Error ? saveStyle.error.message : trying && previewed.error instanceof Error ? previewed.error.message : null}
         />
@@ -237,8 +237,8 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
           under={
             <ClipFinishNote
               view={view}
-              mayGenerate={mayGenerate} retrying={retry.isPending} retryError={retry.error?.message ?? null} onRetry={() => retry.mutate({ reelId: reel.id, action: "retry" })}
-              onAgain={finishAgain} againHeld={saveStyle.isPending || end.held || end.running !== null} transitionsLine={transitionsLine}
+              mayGenerate={mayGenerate} retrying={retry.isPending} retryError={retry.error?.message ?? null} onRetry={() => finish("retry")}
+              onAgain={() => finish("again")} againHeld={saveStyle.isPending || end.held || end.running !== null} transitionsLine={transitionsLine}
             />
           }
         />

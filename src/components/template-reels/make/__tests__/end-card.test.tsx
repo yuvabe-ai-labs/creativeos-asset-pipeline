@@ -6,7 +6,7 @@ import { reel } from "@/lib/reels/__tests__/fixtures";
 import type { EndMade, FinishSettings as Settings, Reel, ReelClip } from "@/lib/reels/schema";
 
 // What each press asked for, in the order it was asked.
-const h = vi.hoisted(() => ({ calls: [] as unknown[][], fail: null as string | null, saveMutate: vi.fn(), props: null as null | Record<string, unknown> }));
+const h = vi.hoisted(() => ({ calls: [] as unknown[][], fail: null as string | null, saveMutate: vi.fn(), props: null as null | Record<string, unknown>, note: null as null | { onRetry: () => unknown } }));
 vi.mock("@/hooks/queries/ai-models", () => ({ useAiCatalog: () => ({ isPending: false, data: undefined }) }));
 vi.mock("@/hooks/queries/products", () => ({ useUploadProductPicture: () => ({ mutate: vi.fn(), isPending: false }) }));
 const ask = vi.hoisted(() => (name: string) => async (arg?: unknown) => {
@@ -19,7 +19,7 @@ vi.mock("@/hooks/queries/reels", () => {
   return {
     useMakeClip: mutation, useCreateReelAvatar: mutation, useClipCredits: () => 90, useAvatarCredits: () => 6, useClipModels: () => [],
     useFinishPreview: () => ({ data: undefined, error: null }),
-    useFinishAction: () => ({ mutate: vi.fn(), mutateAsync: ask("finish"), isPending: false, error: null }),
+    useFinishAction: () => ({ mutate: (arg: unknown) => void h.calls.push(["press", arg]), mutateAsync: ask("finish"), isPending: false, error: null }),
     useSaveFinishSettings: () => ({ mutate: h.saveMutate, mutateAsync: ask("settings"), isPending: false, error: null }),
     useSaveEndWords: () => ({ mutateAsync: ask("words"), isPending: false, isError: false, error: null }),
     useRefreshBatch: () => ask("refresh"),
@@ -29,6 +29,10 @@ vi.mock("@/hooks/queries/reels", () => {
 vi.mock("../finish-settings", async (original) => {
   const actual = await original<typeof import("../finish-settings")>();
   return { FinishSettings: (props: Parameters<typeof actual.FinishSettings>[0]) => { h.props = props; return actual.FinishSettings(props); } };
+});
+vi.mock("../clip-finish-note", async (original) => {
+  const actual = await original<typeof import("../clip-finish-note")>();
+  return { ClipFinishNote: (props: Parameters<typeof actual.ClipFinishNote>[0]) => { h.note = props; return actual.ClipFinishNote(props); } };
 });
 
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -102,6 +106,23 @@ describe("the end card on the reel's board (D740)", () => {
       expect(fields(none)).toHaveLength(0);
       expect(text(group(none))).not.toContain("has no logo yet");
       expect(text(none)).toContain("Finish again");
+    });
+    it("are not said to be the app's when the reel has none", () => {
+      const said = "The app wrote these words from the script.";
+      for (const endWords of [null, { line: "", button: "", where: "Nykaa" }]) expect(text(render(finished({ endWords, clips: [made({ state: "no-words" })] })))).not.toContain(said);
+      expect(text(render(finished()))).toContain(said);
+    });
+    it("Try again saves words still waiting first, and starts nothing when they cannot be saved", async () => {
+      vi.useFakeTimers();
+      render(finished({ clips: [made(null, { status: "failed", url: null, error: "Could not be finished." })] }));
+      end().type("line", "New line");
+      h.fail = "words";
+      await h.note?.onRetry();
+      expect(names()).toEqual(["words"]);
+      h.fail = null;
+      await h.note?.onRetry();
+      expect(names()).toEqual(["words", "words", "press"]);
+      expect(h.calls.at(-1)).toEqual(["press", { reelId: reel().id, action: "retry" }]);
     });
     it("are saved once, 600 ms after the last key", async () => {
       vi.useFakeTimers();
@@ -214,6 +235,11 @@ describe("the end card on the reel's board (D740)", () => {
       expect(button(markup, "Add logo and finish again")).toBe("");
       expect(text(markup)).toContain("Finish again");
     });
+    it("the line over Finish again names the logo the brand has by now, not a changed setting", () => {
+      const markup = text(render(waiting({ brand: { name: "DermDoc", hasLogo: true } })));
+      expect(markup).toContain("DermDoc has a logo now. Finish again to put it on the end card.");
+      expect(markup).not.toContain("You changed the settings.");
+    });
     it("Add logo and finish again: the logo, then the setting, then the finish", async () => {
       render(skipped());
       await end().replaceName(png);
@@ -238,8 +264,8 @@ describe("the end card on the reel's board (D740)", () => {
 
   describe("what the logo part says while and after a press", () => {
     const state = (over: Partial<EndCardState>): EndCardState =>
-      ({ words: WORDS, clean: WORDS, type: vi.fn(), held: false, wordsError: null, running: null, error: null, added: false, settle: async () => true, skip: vi.fn(), addLogo: vi.fn(), replaceName: vi.fn(), ...over });
-    const logo = (at: "has" | "waiting" | "name", over: Partial<EndCardState>) => renderToStaticMarkup(<EndCardLogo logo={at} brand="DermDoc" end={state(over)} disabled={false} />);
+      ({ words: WORDS, clean: WORDS, kept: true, type: vi.fn(), held: false, wordsError: null, running: null, error: null, added: false, settle: async () => true, skip: vi.fn(), addLogo: vi.fn(), replaceName: vi.fn(), ...over });
+    const logo = (at: "has" | "waiting" | "name", over: Partial<EndCardState>, mark: "logo" | "name" | null = "logo") => renderToStaticMarkup(<EndCardLogo logo={at} mark={mark} brand="DermDoc" end={state(over)} disabled={false} />);
     const spins = (markup: string, name: string) => ((markup.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).find((b) => text(b).trim() === name) ?? "").includes("animate-spin");
 
     it("the button pressed spins until the press is over, also once its setting is saved", () => {
@@ -256,6 +282,8 @@ describe("the end card on the reel's board (D740)", () => {
       const said = "Logo saved to DermDoc. This reel was finished again with it.";
       expect(text(logo("has", { added: true }))).toContain(said);
       expect(logo("has", {})).toBe("");
+      // Not while the finish with it is being made, or when it drew the name.
+      for (const mark of [null, "name"] as const) expect(logo("has", { added: true }, mark)).toBe("");
       expect(text(logo("has", { added: true, error: "x" }))).not.toContain(said);
     });
   });

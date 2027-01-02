@@ -55,13 +55,13 @@ export async function startFinishOfNewest(args: { orgId: string; clientId: strin
 }
 
 /** Finish again, pressed by nobody (D740): the brand has a logo now. Only for a reel that waits for one
- *  as it is now: its newest clip's finish is the one that waits, and its end card has been neither
- *  turned off nor given the brand's name since. Any other reel is "not-waiting" and is left alone. */
+ *  as it is now: its newest clip's finish is the one that waits, and its end card has not been
+ *  turned off since. A skip saved since does not count: the brand has a logo. Any other reel is "not-waiting" and is left alone. */
 export async function startFinishIfWaiting(args: { orgId: string; clientId: string; reelId: string }, deps: Deps = {}): Promise<FinishPress | "not-waiting"> {
   const reel = await getReel(args.clientId, args.reelId);
   if (!reel) return "missing";
   const finish = newestReady(reel)?.finish;
-  const waits = finish?.status === "done" && finish.end?.state === "waiting" && reel.finishSettings.endCard !== "none" && !reel.finishSettings.useName;
+  const waits = finish?.status === "done" && finish.end?.state === "waiting" && reel.finishSettings.endCard !== "none";
   return waits ? finishNewestOf(reel, args, "again", deps) : "not-waiting";
 }
 

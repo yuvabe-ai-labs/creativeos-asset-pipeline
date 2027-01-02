@@ -13,9 +13,11 @@ const spinner = <Loader2 className="animate-spin" strokeWidth={1.5} aria-hidden 
 
 /** What a brand with no logo means for this reel's end card (D740): the card with the two ways on
  *  while it waits, the brand's name after a skip with the way to a logo, and, for this visit, that a
- *  logo added here was used. Each press is the whole action. Nothing for a brand with a logo. */
-export function EndCardLogo({ logo, brand, end, disabled }: {
+ *  logo added here was used, once the reel finished with it is there. Each press is the whole action. Nothing for a brand with a logo. */
+export function EndCardLogo({ logo, mark, brand, end, disabled }: {
   logo: CaptionView["logo"];
+  /** What the finished end card was made with. */
+  mark: CaptionView["endMark"];
   brand: string;
   end: EndCardState;
   disabled: boolean;
@@ -25,7 +27,7 @@ export function EndCardLogo({ logo, brand, end, disabled }: {
   // A press keeps its own button on screen until it is over, though what it saved already shows.
   const at = running === "replace" ? "name" : running ? "waiting" : logo;
   const said = error && <p role="alert" className="text-sm font-medium text-destructive-text">{error}</p>;
-  if (at === "has") return said || (end.added ? <p role="status" className={quiet}>{`Logo saved to ${brand}. This reel was finished again with it.`}</p> : null);
+  if (at === "has") return said || (end.added && mark === "logo" ? <p role="status" className={quiet}>{`Logo saved to ${brand}. This reel was finished again with it.`}</p> : null);
 
   const waits = at === "waiting";
   const choose = () => input.current?.click();

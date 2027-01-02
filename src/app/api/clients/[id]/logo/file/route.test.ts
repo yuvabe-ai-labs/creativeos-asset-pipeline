@@ -100,6 +100,10 @@ describe("GET /api/clients/[id]/logo/file", () => {
     hasLogo("https://storage.googleapis.com/b/clients/client-1/logo/a.gif");
     answers(PNG, "image/gif");
     expect((await get()).status).toBe(502);
+    // A name every object has is not a picture type.
+    hasLogo("https://storage.googleapis.com/b/clients/client-1/logo/a.constructor");
+    answers(PNG, "image/png");
+    expect((await get()).status).toBe(502);
   });
   it("refuses an answer that is not an image, one that failed, and one that never came", async () => {
     answers("<html/>", "text/html");
