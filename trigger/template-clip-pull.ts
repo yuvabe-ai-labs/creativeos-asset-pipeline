@@ -1,13 +1,16 @@
 // trigger/template-clip-pull.ts
 // Gets one concept video for Admin › Templates (spec §4): from a public Pinterest pin link it
-// fetches the pin's video, stores it and measures its cuts; for a video already uploaded it only
-// measures it. The result goes on the background_jobs row the concept page polls, and the admin
-// confirms it before the (paid) reading starts. A pull calls no paid service and records no cost.
+// fetches the pin's video, stores it and measures its cuts; from an Instagram reel link (D741) it
+// asks the provider for the post and does the same with its video; for a video already uploaded it
+// only measures it. The result goes on the background_jobs row the concept page polls, and the
+// admin confirms it before the (paid) reading starts. A pin or an upload calls no paid service; a
+// reel is one paid provider run.
 //
 // Every @/lib import is dynamic — those modules carry `import "server-only"`, a Next.js sentinel
 // Trigger.dev's separate build must not evaluate statically (see reconcile-stuck-generations.ts).
 //
-// One attempt: a failure is a sentence on the page, which offers trying again or uploading.
+// One attempt: a failure is a sentence on the page, which offers trying again or uploading. It
+// also means a reel's paid run is never made twice for one press.
 import { task } from "@trigger.dev/sdk";
 
 export const templateClipPullTask = task({

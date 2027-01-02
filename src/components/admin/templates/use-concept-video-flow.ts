@@ -9,7 +9,7 @@ import type { useConceptDraft } from "./use-concept-draft";
 
 type Video = { clipUrl: string; source: ConceptSource | null };
 
-/** Adding a concept's video: a file or a pin link is got and measured, the admin checks what the
+/** Adding a concept's video: a file, a pin link or an Instagram reel link is got and measured, the admin checks what the
  *  app got, and only then is it read. A video enters the form with the draft read from it, or by
  *  the admin's own choice (Fill it in by hand, or Read this video on a concept with no video yet):
  *  a video awaiting its check, a replaced one and one whose reading failed never change a form that

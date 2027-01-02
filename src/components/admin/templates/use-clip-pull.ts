@@ -4,11 +4,11 @@ import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { StatusLine } from "@/lib/journey/thread/schema";
 import { PULL_FAILED } from "@/lib/templates/constants";
-import { isPulling, isPullLive, pullLines } from "@/lib/templates/pull/view";
+import { isPulling, isPullLive, linkPullInput, pullLines } from "@/lib/templates/pull/view";
 import { isDraftLost } from "@/hooks/queries/template-drafts";
 import { useClipPullStatus, useStartClipPull } from "@/hooks/queries/template-pulls";
 
-/** Getting a concept's video: from a pin link, or an upload that is only measured. The pull's job
+/** Getting a concept's video: from a pin link or an Instagram reel link, or an upload that is only measured. The pull's job
  *  id lives in the address (`?pull=`), so opening the page again mid-pull, or after it finished and
  *  before it was read, lands on the same pull. `clear` forgets it. */
 export function useClipPull() {
@@ -17,14 +17,12 @@ export function useClipPull() {
   const params = useSearchParams();
   const jobId = params.get("pull");
   const [problem, setProblem] = useState<string | null>(null);
-  const [fromPin, setFromPin] = useState(true); // an upload has no pin steps; a page opened again does not know, and shows them
   const start = useStartClipPull();
   const status = useClipPullStatus(jobId);
   const data = status.data;
 
-  function run(input: Parameters<typeof start.mutate>[0], pin: boolean) {
+  function run(input: Parameters<typeof start.mutate>[0]) {
     setProblem(null);
-    setFromPin(pin);
     start.mutate(input, {
       onSuccess: ({ jobId: next }) => {
         // The address as it is now, not as it was when the pull was asked for: a reading may have set `?job=` since.
@@ -52,11 +50,12 @@ export function useClipPull() {
   let lines: StatusLine[] = [];
   if (problem !== null) lines = [{ text: problem, state: "failed" }];
   else if (lost) lines = [{ text: PULL_FAILED, state: "failed" }];
-  else if (start.isPending || jobId) lines = pullLines(start.isPending ? undefined : data, fromPin);
+  else if (start.isPending || jobId) lines = pullLines(start.isPending ? undefined : data);
 
   return {
-    pullPin: (pinUrl: string) => run({ pinUrl }, true),
-    pullUpload: (clipUrl: string) => run({ clipUrl }, false),
+    /** A pasted link the box has already checked; anything else is ignored. */
+    pullLink: (url: string) => { const input = linkPullInput(url); if (input) run(input); },
+    pullUpload: (clipUrl: string) => run({ clipUrl }),
     /** The pull being followed; a page applies each pull's video once. */
     jobId,
     lines, pulling, failed, pulled, clear,

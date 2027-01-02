@@ -22,17 +22,27 @@ export const DRAFT_STEPS = [
 
 export const DRAFT_FAILED = "Couldn't read the video. Fill the concept in by hand, or try again.";
 
-/** Getting a concept's video (spec §4): from a pin link, or an upload that is only measured. The
- *  admin confirms what came back before the reading starts. A pull records no cost. */
+/** Getting a concept's video (spec §4): from a pin link, an Instagram reel link (D741), or an upload
+ *  that is only measured. The admin confirms what came back before the reading starts. A pin and an
+ *  upload cost nothing; a reel is one paid provider run. */
 export const TEMPLATE_PULL_JOB_KIND = "template-clip-pull";
 export const PULL_STEPS = [
   { now: "Opening the pin…", done: "Opened the pin" },
   { now: "Getting the video…", done: "Got the video from the pin" },
   { now: "Measuring the cuts…", done: "Measured the cuts" },
 ] as const;
+/** The same three steps for an Instagram reel. */
+export const REEL_PULL_STEPS = [
+  { now: "Opening the reel…", done: "Opened the reel" },
+  { now: "Getting the video…", done: "Got the video from the reel" },
+  PULL_STEPS[2],
+] as const;
 
-export const PULL_NOT_A_PIN = "Paste a link to a Pinterest pin.";
+export const PULL_NOT_A_LINK = "Paste a link to a Pinterest pin or an Instagram reel.";
 export const PULL_UNREACHABLE = "Couldn't open that pin. It may be private or removed. Upload the video instead.";
 export const PULL_NO_VIDEO = "That pin has no video we can get. Upload the video instead.";
 export const PULL_TOO_BIG = `That pin's video is over ${TEMPLATE_CLIP_MAX_LABEL}. Upload a shorter one.`;
+export const PULL_REEL_UNREACHABLE = "Couldn't open that reel. It may be private or removed. Upload the video instead.";
+export const PULL_REEL_NO_VIDEO = "That post has no video we can get. Upload the video instead.";
+export const PULL_REEL_TOO_BIG = `That reel's video is over ${TEMPLATE_CLIP_MAX_LABEL}. Upload a shorter one.`;
 export const PULL_FAILED = "Couldn't get the video. Try again, or upload it.";

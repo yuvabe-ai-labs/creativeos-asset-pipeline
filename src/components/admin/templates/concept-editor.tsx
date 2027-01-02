@@ -112,12 +112,12 @@ export function ConceptEditor({ category, concept }: { category: TemplateCategor
 
       {!clipUrl && !showForm && lines.length === 0 ? (
         <div className="flex flex-col rounded-xl border bg-card p-6 shadow-card">
-          <ConceptVideoPanel clipUrl={null} busy={busy} onFile={flow.addVideo} onLink={pull.pullPin} onByHand={() => setByHand(true)} />
+          <ConceptVideoPanel clipUrl={null} busy={busy} onFile={flow.addVideo} onLink={pull.pullLink} onByHand={() => setByHand(true)} />
         </div>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
           <div className="flex flex-col rounded-xl border bg-card p-3.5 shadow-card">
-            <ConceptVideoPanel clipUrl={clipUrl} source={source} busy={busy} onFile={flow.addVideo} onLink={pull.pullPin} />
+            <ConceptVideoPanel clipUrl={clipUrl} source={source} busy={busy} onFile={flow.addVideo} onLink={pull.pullLink} />
           </div>
           <div className="flex min-w-0 flex-col gap-5">
             {got && (

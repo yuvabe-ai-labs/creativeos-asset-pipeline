@@ -7,12 +7,12 @@ import type { ConceptSource } from "@/lib/templates/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { ConceptPinInput } from "./concept-pin-input";
+import { ConceptLinkInput } from "./concept-link-input";
 import { ConceptSourceNote } from "./concept-source-note";
 
 const ACCEPT = TEMPLATE_CLIP_EXTENSIONS.map((e) => `.${e}`).join(",");
 
-/** A concept's one video: a drop zone and a pin link box until there is one, then the video, where
+/** A concept's one video: a drop zone and a link box until there is one, then the video, where
  *  it is from, and Replace video. */
 export function ConceptVideoPanel({ clipUrl, source = null, busy, onFile, onLink, onByHand }: {
   clipUrl: string | null;
@@ -20,7 +20,7 @@ export function ConceptVideoPanel({ clipUrl, source = null, busy, onFile, onLink
   busy: boolean;
   onFile: (file: File) => void;
   onLink: (url: string) => void;
-  /** Shown under the pin box while there is no video: carry on without one. */
+  /** Shown under the link box while there is no video: carry on without one. */
   onByHand?: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -61,7 +61,7 @@ export function ConceptVideoPanel({ clipUrl, source = null, busy, onFile, onLink
         <Button type="button" className="mt-2" disabled={busy} onClick={pick}>Choose a video</Button>
         {picker}
       </div>
-      <ConceptPinInput busy={busy} onLink={onLink} />
+      <ConceptLinkInput busy={busy} onLink={onLink} />
       {onByHand && <Button type="button" variant="link" className="font-semibold text-foreground" onClick={onByHand}>Fill it in by hand</Button>}
     </div>
   );

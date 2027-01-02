@@ -1,17 +1,20 @@
 import { JOB_LIVE_STATUSES } from "@/lib/jobs/types";
 import type { StatusLine } from "@/lib/journey/thread/schema";
-import { PULL_FAILED, PULL_NOT_A_PIN, PULL_STEPS } from "../constants";
-import { parsePinUrl } from "./pin";
+import { PULL_FAILED, PULL_NOT_A_LINK, PULL_STEPS, REEL_PULL_STEPS } from "../constants";
+import { parseConceptLink, type PullFrom } from "./link";
 import type { ConceptForm } from "../schema";
 import type { PulledClip, PullStatus } from "./types";
 
 // What the concept page shows of a pull, and of what it brought back. Pure.
 
-/** The lines for a pull: finished steps stay, the current one moves. An upload is only measured,
- *  so it has no pin steps. */
-export function pullLines(status: PullStatus | undefined, fromPin: boolean): StatusLine[] {
-  const steps = fromPin ? PULL_STEPS : PULL_STEPS.slice(-1);
+/** The steps of a pull from each place. An upload is only measured. */
+const STEPS: Record<PullFrom, ReadonlyArray<{ now: string; done: string }>> = { pin: PULL_STEPS, reel: REEL_PULL_STEPS, upload: PULL_STEPS.slice(-1) };
+
+/** The lines for a pull: finished steps stay, the current one moves. Which steps they are comes
+ *  from the pull itself (`status.from`), so a page opened again mid-pull shows the right ones. */
+export function pullLines(status: PullStatus | undefined): StatusLine[] {
   if (!status) return [{ text: "Starting…", state: "running" }];
+  const steps = STEPS[status.from] ?? STEPS.pin; // a status from before `from` existed was a pin's or an upload's
   if (status.status === "failed") return [{ text: status.error ?? PULL_FAILED, state: "failed" }];
   if (status.status === "succeeded") return steps.map((s): StatusLine => ({ text: s.done, state: "done" }));
   const at = steps.findIndex((s) => s.now === status.phase);
@@ -41,15 +44,22 @@ export function pulledFacts(pulled: PulledClip): Array<{ label: string; value: s
   return [...facts, { label: "Length", value: `${measured.lengthSeconds} s` }, { label: "Shots", value: shots }];
 }
 
-/** The sentence for text that is not a pin link, or null when it is one. */
-export const pinLinkProblem = (text: string): string | null => (parsePinUrl(text) ? null : PULL_NOT_A_PIN);
+/** The sentence for text that is not a pin link or an Instagram reel link, or null when it is one. */
+export const linkProblem = (text: string): string | null => (parseConceptLink(text) ? null : PULL_NOT_A_LINK);
 
-/** What Get the video does with the typed text: sends it (trimmed) when it is a pin link and returns
- *  null, else sends nothing and returns the sentence to show. */
-export function submitPinLink(text: string, onLink: (url: string) => void): string | null {
-  const problem = pinLinkProblem(text);
+/** What Get the video does with the typed text: sends it (trimmed) when it is a pin link or an
+ *  Instagram reel link and returns null, else sends nothing and returns the sentence to show. */
+export function submitLink(text: string, onLink: (url: string) => void): string | null {
+  const problem = linkProblem(text);
   if (!problem) onLink(text.trim());
   return problem;
+}
+
+/** What a pasted link asks the server for: a pin's video or a reel's. Null when it is neither. */
+export function linkPullInput(text: string): { pinUrl: string } | { instagramUrl: string } | null {
+  const link = parseConceptLink(text);
+  if (!link) return null;
+  return link.from === "pin" ? { pinUrl: text.trim() } : { instagramUrl: link.url.href };
 }
 
 export const isPullLive = (status: PullStatus | undefined) => !status || JOB_LIVE_STATUSES.has(status.status);

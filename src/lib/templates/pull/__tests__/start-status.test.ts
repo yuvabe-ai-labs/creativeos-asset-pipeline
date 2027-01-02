@@ -32,9 +32,16 @@ describe("starting and reading a pull", () => {
   it("gives the status, the line and, once done, what was pulled", async () => {
     const pulled = { clipUrl: "https://storage.example/x.mp4", source: null, measured: null };
     m.getJob.mockResolvedValue({ kind: "template-clip-pull", status: "succeeded", phase_message: "Video ready", error: null, result: pulled, input });
-    expect(await getClipPullStatus("j1")).toEqual({ status: "succeeded", phase: "Video ready", error: null, pulled });
+    expect(await getClipPullStatus("j1")).toEqual({ from: "pin", status: "succeeded", phase: "Video ready", error: null, pulled });
     m.getJob.mockResolvedValue({ kind: "template-clip-pull", status: "running", phase_message: "Getting the video…", error: null, result: null, input });
-    expect(await getClipPullStatus("j1")).toEqual({ status: "running", phase: "Getting the video…", error: null, pulled: null });
+    expect(await getClipPullStatus("j1")).toEqual({ from: "pin", status: "running", phase: "Getting the video…", error: null, pulled: null });
+  });
+  it("says where the video comes from, which decides the steps the page shows", async () => {
+    const job = { kind: "template-clip-pull", status: "running", phase_message: "Opening the reel…", error: null, result: null };
+    m.getJob.mockResolvedValue({ ...job, input: { instagramUrl: "https://www.instagram.com/reel/abc/" } });
+    expect((await getClipPullStatus("j1"))?.from).toBe("reel");
+    m.getJob.mockResolvedValue({ ...job, input: { clipUrl: "https://storage.example/x.mp4" } });
+    expect((await getClipPullStatus("j1"))?.from).toBe("upload");
   });
   it("is null for a missing job or a job of another kind", async () => {
     m.getJob.mockResolvedValue(null);
