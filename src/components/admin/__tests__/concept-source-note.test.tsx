@@ -18,12 +18,22 @@ describe("ConceptSourceNote", () => {
     expect(html).toContain("Kept with the concept for reference. The app does not read them and no reel uses them.");
   });
 
+  it("shows a reel's link, account and caption, as the reel's own words", () => {
+    const reel = { url: "https://www.instagram.com/reel/DZF-BbBxWJl/", by: "some.brand", title: "", description: "Night routine #glow" };
+    const html = renderToStaticMarkup(<ConceptSourceNote source={reel} />);
+    expect(html).toContain('href="https://www.instagram.com/reel/DZF-BbBxWJl/"');
+    expect(html).toContain("instagram.com/reel/DZF-BbBxWJl/</a>");
+    expect(html).toContain("Posted by some.brand");
+    expect(html).toContain("The reel&#x27;s own words");
+    expect(html).toContain("Night routine #glow");
+  });
+
   it("leaves out a line the pin did not have", () => {
     const html = renderToStaticMarkup(<ConceptSourceNote source={{ ...source, by: "" }} />);
     expect(html).not.toContain("Posted by");
   });
 
-  it("never makes a link of a stored address that is not a pin link", () => {
+  it("never makes a link of a stored address that is not a pin or reel link", () => {
     const html = renderToStaticMarkup(<ConceptSourceNote source={{ ...source, url: "javascript:alert(1)" }} />);
     expect(html).not.toContain("href=");
   });

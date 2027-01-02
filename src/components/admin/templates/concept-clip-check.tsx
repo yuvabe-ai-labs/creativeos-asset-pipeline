@@ -3,8 +3,8 @@ import type { PulledClip } from "@/lib/templates/pull/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-/** What the app got for a concept's video, shown before anything is read. The pin's own words are
- *  listed but marked Not used. */
+/** What the app got for a concept's video, shown before anything is read. The pin's or reel's own
+ *  words are listed but marked Not used. */
 export function ConceptClipCheck({ pulled, busy, onRead, onAnother }: { pulled: PulledClip; busy: boolean; onRead: () => void; onAnother: () => void }) {
   return (
     <div className="flex flex-col gap-4">

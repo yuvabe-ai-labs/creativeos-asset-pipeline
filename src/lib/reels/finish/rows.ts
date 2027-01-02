@@ -102,5 +102,6 @@ export function toClipFinish(row: ReelFinishListRow | undefined, now: number): C
     notes: status === "done" ? readFinishNotes(row.notes) : [],
     madeWith,
     end: status === "done" ? readEndMade(row.made_with) : null,
+    owesTransitions: status === "done" && typeof row.first_cut === "number" && row.first_ranked == null,
   };
 }

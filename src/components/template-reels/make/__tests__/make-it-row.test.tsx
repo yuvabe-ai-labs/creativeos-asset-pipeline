@@ -280,6 +280,19 @@ describe("MakeItRow: the original concept", () => {
       // The preview's words are not asked for until a style is tried.
       expect(h.previewArgs.every((a) => a[4] === false)).toBe(true);
     });
+    it("the same look on a reel whose transitions were never chosen: a line says so, with Finish again (D740)", () => {
+      const markup = render(styled("highlight", fin({ owesTransitions: true })));
+      expect(text(markup)).toContain("This reel's transitions are not chosen yet.");
+      expect(text(markup)).not.toContain(CHANGED);
+      expect(finishAgain(markup)).not.toBe("");
+      expect(finishAgain(markup)).not.toContain('disabled=""');
+      // Nothing is tried, so the preview is still not read.
+      expect(h.previewArgs.every((a) => a[4] === false)).toBe(true);
+    });
+    it("a reel that owes its transitions with every tile off asks for nothing", () => {
+      const markup = render(reel({ finishSettings: { captionStyle: "highlight", transitions: [], endCard: "over", useName: false }, clips: [made({ finish: fin({ owesTransitions: true, madeWith: { captionStyle: "highlight", transitions: [], endCard: "over", useName: false } }) })] }));
+      expect(finishAgain(markup)).toBe("");
+    });
     it("another style chosen: the line says so and Finish again is the primary button", () => {
       const markup = render(styled("slam"));
       expect(tiles(markup).map((b) => /aria-pressed="true"/.test(b))).toEqual([false, false, false, true, false]);

@@ -78,8 +78,14 @@ describe("picking transitions", () => {
     expect(r.used).toBe(0);
     expect(r.why).toBe("ok");
   });
-  it("shots 5 with three cuts is no-match, all plain", () =>
-    expect(pick(kept([1, 2, 3], 5, [["flash"], ["dip"], ["zoom"]], [0, 1, 2]))).toEqual({ perCut: [null, null, null], used: 0, why: "no-match" }));
+  it("shots 5 with three cuts still gets transitions (D740)", () =>
+    expect(pick(kept([1, 2, 3], 5, [["flash"], ["dip"], ["zoom"]], [0, 1, 2]))).toEqual({ perCut: ["flash", "dip", null], used: 2, why: "ok" }));
+  it("extra cuts that all list every kind never repeat a kind on neighbours", () => {
+    const EVERY = ["flash", "leak", "zoom", "whip", "dip"];
+    const got = pick(kept([1, 2, 3, 4, 5, 6], 1, [EVERY, EVERY, EVERY, EVERY, EVERY, EVERY], [0, 1, 2, 3, 4, 5]));
+    expect(got.used).toBe(3);
+    got.perCut.forEach((k: string | null, i: number) => { if (k && got.perCut[i + 1]) expect(k).not.toBe(got.perCut[i + 1]); });
+  });
   it("ranked null is not-ranked", () =>
     expect(pick(kept([1, 2], 3, null, [0, 1]))).toEqual({ perCut: [null, null], used: 0, why: "not-ranked" }));
   it("no allowed kind is none-allowed", () => {

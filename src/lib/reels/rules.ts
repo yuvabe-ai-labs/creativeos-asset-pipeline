@@ -3,7 +3,7 @@ import type { ProductDetails } from "@/lib/products/schema";
 import { angleFields } from "@/lib/templates/fields";
 import type { ScaffoldField, TemplateConcept } from "@/lib/templates/schema";
 import { REEL_LIMITS, REEL_STUCK_MS, SKETCH_RUNNING_TIMEOUT_MS } from "./constants";
-import type { ClipStatus, EndMade, EndWords, FinishSettings, FinishStatus, ReelClip, ReelGroup, ReelIdea, ReelStatus, SketchStatus } from "./schema";
+import type { ClipFinish, ClipStatus, EndMade, EndWords, FinishSettings, FinishStatus, ReelClip, ReelGroup, ReelIdea, ReelStatus, SketchStatus } from "./schema";
 
 // Pure rules of a reel from a template: no reads, no writes.
 
@@ -80,10 +80,18 @@ const sameEnd = (expected: EndMade, made: EndMade): boolean =>
     : expected.state === made.state;
 
 /** Whether a finished file is what a finish made now would give, so Finish again is not offered. One made
- *  before end cards (`end` null) is judged by its settings alone: it keeps its file. */
-export function finishIsCurrent(made: { settings: FinishSettings; end: EndMade | null }, now: EndNow): boolean {
+ *  before end cards (`end` null) is judged by its settings alone: it keeps its file. One whose
+ *  transitions were never chosen is not current while a transition tile is on (D740). */
+export function finishIsCurrent(made: { settings: FinishSettings; end: EndMade | null; owesTransitions?: boolean }, now: EndNow): boolean {
   if (!sameFinishSettings(made.settings, now.settings)) return false;
+  if (made.owesTransitions === true && now.settings.transitions.length > 0) return false;
   return made.end === null || sameEnd(expectedEnd(now), made.end);
+}
+
+/** A finished reel whose transitions were never chosen, while a transition tile is on (D740): it is
+ *  offered Finish again, and the press is let through, though its look has not changed. */
+export function finishOwesTransitions(finish: ClipFinish | null | undefined, settings: Pick<FinishSettings, "transitions">): boolean {
+  return finish?.status === "done" && finish.owesTransitions === true && settings.transitions.length > 0;
 }
 
 /** Who a reel waits for (D728): working while its board is written or drawn, its clip is made, or

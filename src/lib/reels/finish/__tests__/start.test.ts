@@ -106,6 +106,17 @@ describe("Finish again: making a finished reel again in the reel's style (D734)"
     expect(await again()).toBe("started");
     expect(m.claimFinish).toHaveBeenCalledWith(expect.anything(), { redo: true });
   });
+  it("the same look on a reel whose transitions were never chosen is made again (D740)", async () => {
+    m.getReel.mockResolvedValue(reel({ status: "done", madeWith: SLAM, owesTransitions: true }));
+    expect(await again()).toBe("started");
+    expect(m.claimFinish).toHaveBeenCalledWith(expect.anything(), { redo: true });
+  });
+  it("with every transition tile off, a reel that owes its transitions is still the same look", async () => {
+    const off = { captionStyle: "slam", transitions: [] };
+    m.getReel.mockResolvedValue(reel({ status: "done", madeWith: off, owesTransitions: true }, off));
+    expect(await again()).toBe("same");
+    expect(trigger).not.toHaveBeenCalled();
+  });
   it("the same set of tiles in another order is the same look", async () => {
     m.getReel.mockResolvedValue(reel({ status: "done", madeWith: { captionStyle: "slam", transitions: ["dip", "zoom", "leak", "flash"] } }));
     expect(await again()).toBe("same");

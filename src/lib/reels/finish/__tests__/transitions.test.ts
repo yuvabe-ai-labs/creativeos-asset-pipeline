@@ -69,3 +69,32 @@ describe("asking which transitions suit each cut", () => {
     expect(TRANSITIONS_TIMEOUT_MS).toBe(30_000);
   });
 });
+
+// D740: a clip's cuts are taken as they are, also when they are not one fewer than the script's shots.
+describe("a clip whose cuts are not one fewer than its shots", () => {
+  const EVERY = ["flash", "leak", "zoom", "whip", "dip"];
+  const sent = (ask: ReturnType<typeof fake>) => (ask.mock.calls[0] as unknown as [{ parts: [{ text: string }] }])[0].parts[0].text;
+  it("more cuts than shot changes: the extra cuts are not sent, get every kind, and come last", async () => {
+    const ask = fake({ cuts: [{ suits: ["dip"] }, { suits: [] }], order: [2, 1] });
+    const got = await run({ shots, cuts: [2, 4, 6, 8, 10], product: "x" }, ask);
+    expect(got).toEqual({ ranked: [["dip"], [], EVERY, EVERY, EVERY], order: [1, 0, 2, 3, 4] });
+    expect(sent(ask)).toContain("Cut 2 at 4 s: from shot 2 to shot 3");
+    expect(sent(ask)).not.toContain("Cut 3");
+  });
+  it("fewer cuts than shot changes: every cut is sent, paired from the first shot", async () => {
+    const five = [...shots, shot("Use", ""), shot("End", "Bye.")];
+    const ask = fake({ cuts: [{ suits: ["zoom"] }, { suits: ["whip"] }], order: [1, 2] });
+    expect(await run({ shots: five, cuts: [3, 9], product: "x" }, ask)).toEqual({ ranked: [["zoom"], ["whip"]], order: [0, 1] });
+    expect(sent(ask)).toContain("Shot 5 (End)");
+    expect(sent(ask)).toContain("Cut 2 at 9 s: from shot 2 to shot 3");
+  });
+  it.each([[[] as typeof shots], [[shots[0]]]])("no shot change in the script: the model is not asked", async (few) => {
+    const ask = fake({ cuts: [], order: [] });
+    expect(await run({ shots: few, cuts: [2, 4, 6], product: "x" }, ask)).toEqual({ ranked: [EVERY, EVERY, EVERY], order: [0, 1, 2] });
+    expect(ask).not.toHaveBeenCalled();
+  });
+  it("an order number that names an extra cut is dropped", async () => {
+    const ask = fake({ cuts: [{ suits: ["dip"] }, { suits: ["flash"] }], order: [4, 2, 1] });
+    expect((await run({ shots, cuts: [2, 4, 6, 8], product: "x" }, ask)).order).toEqual([1, 0, 2, 3]);
+  });
+});

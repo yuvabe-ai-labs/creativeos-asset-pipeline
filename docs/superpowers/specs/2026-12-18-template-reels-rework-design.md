@@ -87,7 +87,7 @@ Night routine                                               [Cancel]  [Save conc
 6. The note at the bottom says what was left out because it belongs to the sample's own product.
 
 **Adding a concept (boards 3a, 3b).** Besides uploading a video, the admin can paste a link to a
-Pinterest pin; the app fetches the pin's video. Before anything is read, the page shows what it
+Pinterest pin or an Instagram reel (D741, 2027-01-02); the app fetches its video. Before anything is read, the page shows what it
 got: the video to play, the pin's title and description, who posted it, its length and how many shots it has. The
 admin presses **Read this video**, or goes back for another. Either way the video is kept and
 shown as the concept's cover clip (D675), with its source link and who posted it under the clip. The pin's title and description sit below
@@ -131,6 +131,10 @@ type and Routine step. Visible on camera moves from the "For the reels" lists to
 - A public Pinterest pin link brings in the pin's video. The page says what it is doing while it
   fetches, and says plainly when the pin has no video or can't be fetched; the form stays open for
   an upload.
+- A public Instagram reel link does the same (D741, Cyril 2027-01-02). The page says when the reel
+  can't be opened or the post has no video; the form stays open for an upload. Unlike a pin, each
+  reel fetched is a small paid call to the provider the market archive uses. The reel's caption and
+  the account that posted it are kept the way a pin's words are: marked as not used.
 - A fetched video is treated exactly like an uploaded one from then on.
 - The reading starts only when the admin confirms the video. An uploaded video shows the same
   check, without a title or poster.

@@ -8,7 +8,7 @@ describe("ConceptsSection", () => {
     const html = renderToStaticMarkup(<ConceptsSection category={skin} concepts={[]} />);
     expect(html).toContain("No concepts yet. Each one is added from a video.");
     expect(html).toContain("Add a concept from a video");
-    expect(html).toContain("Upload a video or paste a Pinterest link; the app drafts the concept for you to check.");
+    expect(html).toContain("Upload a video or paste a Pinterest or Instagram link; the app drafts the concept for you to check.");
     expect(html).toContain(`href="/admin/templates/${skin.id}/concepts/new"`);
   });
   it("lists the concepts with how many have a video, beside the add tile", () => {

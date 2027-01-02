@@ -81,7 +81,7 @@ describe("Templates actions", () => {
     expect(await saveTemplateCategoryAction({ ...category, active: true, fields: category.fields.filter((f) => f.key !== "who") })).toEqual({});
     expect(m.saveTemplateCategory).toHaveBeenCalled();
   });
-  it("refuses a concept whose source link is not a Pinterest pin", async () => {
+  it("refuses a concept whose source link is not a Pinterest pin or an Instagram reel", async () => {
     expect(await saveTemplateConceptAction({ ...conceptForm, source: { url: "https://example.com/x", by: "", title: "", description: "" } }))
       .toEqual({ error: "Add the video again." });
     expect(m.saveTemplateConcept).not.toHaveBeenCalled();
@@ -89,6 +89,10 @@ describe("Templates actions", () => {
   it("accepts a concept whose source link is a Pinterest pin", async () => {
     m.saveTemplateConcept.mockResolvedValue("k1");
     expect(await saveTemplateConceptAction({ ...conceptForm, source: { url: "https://www.pinterest.com/pin/1/", by: "", title: "", description: "" } })).toEqual({ id: "k1" });
+  });
+  it("accepts a concept whose source link is an Instagram reel", async () => {
+    m.saveTemplateConcept.mockResolvedValue("k1");
+    expect(await saveTemplateConceptAction({ ...conceptForm, source: { url: "https://www.instagram.com/reel/DZF-BbBxWJl/", by: "some.brand", title: "", description: "" } })).toEqual({ id: "k1" });
   });
   it("refuses a concept that suits a type its category doesn't cover", async () => {
     m.getTemplateCategory.mockResolvedValue({ category: { ...cat, productTypes: ["Night cream"] }, concepts: [] });

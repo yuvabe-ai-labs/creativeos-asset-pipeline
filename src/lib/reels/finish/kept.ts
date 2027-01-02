@@ -93,11 +93,11 @@ export async function cutsFor(payload: FinishPayload, deps: FinishDeps, row: Ree
   return readClipTransitions(measured);
 }
 
-/** The cuts with the model's ranking of transitions (D739): asked for once a clip, only when the clip
- *  has one cut fewer than its script has shots, and kept. `failed`: the request failed, and the cuts
+/** The cuts with the model's ranking of transitions (D739): asked for once a clip that has a cut,
+ *  whatever its script's shot count (D740), and kept. `failed`: the request failed, and the cuts
  *  stay unranked, so the next finish asks again. A ranking that cannot be kept is still used. */
 export async function transitionsFor(payload: FinishPayload, deps: FinishDeps, row: ReelFinishRow, kept: ClipTransitions, shots: ShotText[]): Promise<{ kept: ClipTransitions; failed: boolean }> {
-  if (kept.ranked !== null || kept.cuts.length === 0 || kept.cuts.length !== kept.shots - 1) return { kept, failed: false };
+  if (kept.ranked !== null || kept.cuts.length === 0) return { kept, failed: false };
   let answer: { ranked: ClipTransitions["ranked"]; order: number[] };
   try {
     answer = await deps.rankTransitions({ shots, cuts: kept.cuts, product: await deps.getProductName(payload.reelId), recordFor: recordFor(payload, row) });

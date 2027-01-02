@@ -512,7 +512,7 @@ describe("finishing a reel's clip", () => {
       for (const fn of [d.cuts, d.rankTransitions, d.saveTransitions]) expect(fn).not.toHaveBeenCalled();
       expect(built(d).transitions).toEqual({ cuts: CUTS, perCut: [null, "leak"] });
     });
-    it("cuts kept but not ranked, with one cut fewer than shots: the model is asked once and the answer is kept before the page is built", async () => {
+    it("cuts kept but not ranked: the model is asked once and the answer is kept before the page is built", async () => {
       const d = moving({}, { transitions: { cuts: CUTS, shots: 3, ranked: null, order: [] } });
       await runReelFinish(payload, d);
       expect(d.cuts).not.toHaveBeenCalled();
@@ -527,13 +527,35 @@ describe("finishing a reel's clip", () => {
       expect(d.cuts).toHaveBeenCalledWith(expect.stringMatching(/clip\.mp4$/));
       expect(saved(d)).toEqual([{ cuts: CUTS, shots: 3, ranked: null, order: [] }, KEPT]);
     });
-    it("three cuts for five shots: every cut is plain, the model is not asked, and the line says why", async () => {
-      const d = moving({ getShots: vi.fn(async () => shotsOf([...LINES, "Shop now.", "Link below."])), cuts: vi.fn(async () => [0.7, 1.9, 2.5]) });
+    // D740: the clip's cuts are taken as they are. The cut at 2.5 s is mid-sentence, so it stays plain.
+    const THREE = [0.7, 1.9, 2.5];
+    const THREE_RANKED = { ranked: [["flash"], ["dip"], ["zoom"]] as TransitionKind[][], order: [0, 1, 2] };
+    it("cuts that differ from the script's shot count: the model is asked and the clip gets transitions", async () => {
+      const five = shotsOf([...LINES, "Shop now.", "Link below."]);
+      const d = moving({ getShots: vi.fn(async () => five), cuts: vi.fn(async () => THREE), rankTransitions: vi.fn(async () => THREE_RANKED) });
       expect(await runReelFinish(payload, d)).toBe("done");
-      expect(d.rankTransitions).not.toHaveBeenCalled();
-      expect(stepOf(d, "transitions")).toBe(transitionsResult(0, 3, "no-match"));
-      expect(completed(d)[3].notes).toContainEqual({ key: "transitions", text: transitionsNote([null, null, null], "no-match") });
-      expect(built(d).transitions).toBeNull();
+      expect(d.rankTransitions).toHaveBeenCalledTimes(1);
+      expect(d.rankTransitions).toHaveBeenCalledWith(expect.objectContaining({ shots: five, cuts: THREE }));
+      expect(saved(d).at(-1)).toEqual({ cuts: THREE, shots: 5, ...THREE_RANKED });
+      expect(stepOf(d, "transitions")).toBe(transitionsResult(2, 3, "ok"));
+      expect(completed(d)[3].notes).toContainEqual({ key: "transitions", text: transitionsNote(["flash", "dip", null], "ok") });
+      expect(built(d).transitions).toEqual({ cuts: THREE, perCut: ["flash", "dip", null] });
+    });
+    it("a finish kept before, left plain for a mismatch, is asked at its next finish", async () => {
+      const d = moving({ rankTransitions: vi.fn(async () => THREE_RANKED) }, { transitions: { cuts: THREE, shots: 6, ranked: null, order: [] } });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.cuts).not.toHaveBeenCalled();
+      expect(d.rankTransitions).toHaveBeenCalledTimes(1);
+      expect(d.rankTransitions).toHaveBeenCalledWith(expect.objectContaining({ cuts: THREE }));
+      expect(built(d).transitions).toEqual({ cuts: THREE, perCut: ["flash", "dip", null] });
+    });
+    it("a clip kept without its shots still gets transitions", async () => {
+      const every = [...DEFAULT_TRANSITIONS];
+      const d = moving({ getShots: vi.fn(async () => []), cuts: vi.fn(async () => THREE), rankTransitions: vi.fn(async () => ({ ranked: [every, every, every], order: [0, 1, 2] })) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      const perCut = (built(d).transitions as { perCut: Array<string | null> }).perCut;
+      expect(perCut.filter(Boolean).length).toBe(2);
+      expect(perCut[0]).not.toBe(perCut[1]);
     });
     it("cuts that cannot be measured never fail the finish: every cut plain, nothing kept, and the log says so", async () => {
       const d = moving({ cuts: vi.fn(async () => { throw new Error("ffmpeg timed out"); }) });

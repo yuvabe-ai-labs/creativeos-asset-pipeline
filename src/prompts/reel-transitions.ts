@@ -20,12 +20,13 @@ Then put the cuts in order of how much each matters to the story, most important
 const line = (s: ShotText, i: number) =>
   `Shot ${i + 1} (${s.label}): job: ${s.job}; happens: ${s.happens}; framing: ${s.framing}; movement: ${s.movement}; product: ${s.product}; voice: ${s.line.trim() || "no voice"}`;
 
-/** The clip's shots, then its cuts. Cut `i` is between shot `i + 1` and shot `i + 2`. */
+/** The clip's shots, then the cuts the script has a shot change for (D740): cut `i` is taken to be
+ *  between shot `i + 1` and shot `i + 2`. A cut past the script's last shot change is not named. */
 export function transitionsUser(args: { shots: ShotText[]; cuts: number[]; product: string }): string {
   return [
     `The product is: ${args.product || "not named"}.`,
     ...args.shots.map(line),
-    ...args.cuts.map((t, i) => `Cut ${i + 1} at ${t} s: from shot ${i + 1} to shot ${i + 2}`),
+    ...args.cuts.slice(0, Math.max(args.shots.length - 1, 0)).map((t, i) => `Cut ${i + 1} at ${t} s: from shot ${i + 1} to shot ${i + 2}`),
   ].join("\n");
 }
 

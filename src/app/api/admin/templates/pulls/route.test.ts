@@ -25,6 +25,11 @@ describe("POST /api/admin/templates/pulls", () => {
     expect(await res.json()).toEqual({ jobId: "j1" });
     expect(m.startClipPull).toHaveBeenCalledWith({ input: { pinUrl: "https://in.pinterest.com/pin/1/" }, ...who });
   });
+  it("starts a pull for an Instagram reel link, kept as the post's own address", async () => {
+    const res = await POST(req({ instagramUrl: "https://instagram.com/some.brand/reel/DZF-BbBxWJl/?igsh=abc" }));
+    expect(res.status).toBe(202);
+    expect(m.startClipPull).toHaveBeenCalledWith({ input: { instagramUrl: "https://www.instagram.com/reel/DZF-BbBxWJl/" }, ...who });
+  });
   it("starts a pull for an uploaded video of this app's", async () => {
     expect((await POST(req({ clipUrl: STORED }))).status).toBe(202);
     expect(m.startClipPull).toHaveBeenCalledWith({ input: { clipUrl: STORED }, ...who });
@@ -35,12 +40,15 @@ describe("POST /api/admin/templates/pulls", () => {
       expect(res.status).toBe(400);
       return (await res.json()).error;
     };
-    expect(await error({ pinUrl: "https://example.com" })).toBe("Paste a link to a Pinterest pin.");
-    expect(await error({ pinUrl: "https://169.254.169.254/pin/1/" })).toBe("Paste a link to a Pinterest pin.");
+    expect(await error({ pinUrl: "https://example.com" })).toBe("Paste a link to a Pinterest pin or an Instagram reel.");
+    expect(await error({ pinUrl: "https://169.254.169.254/pin/1/" })).toBe("Paste a link to a Pinterest pin or an Instagram reel.");
+    expect(await error({ instagramUrl: "https://www.instagram.com/some.brand/" })).toBe("Paste a link to a Pinterest pin or an Instagram reel.");
+    expect(await error({ instagramUrl: "https://in.pinterest.com/pin/1/" })).toBe("Paste a link to a Pinterest pin or an Instagram reel.");
+    expect(await error({ pinUrl: "https://www.instagram.com/reel/abc/" })).toBe("Paste a link to a Pinterest pin or an Instagram reel.");
     expect(await error({ clipUrl: "https://x/a.mp4" })).toBe("Upload the video again.");
-    expect(await error({})).toBe("Paste a link to a Pinterest pin.");
-    expect(await error({ pinUrl: "https://in.pinterest.com/pin/1/", clipUrl: STORED })).toBe("Paste a link to a Pinterest pin.");
-    expect(await error("not an object")).toBe("Paste a link to a Pinterest pin.");
+    expect(await error({})).toBe("Paste a link to a Pinterest pin or an Instagram reel.");
+    expect(await error({ pinUrl: "https://in.pinterest.com/pin/1/", clipUrl: STORED })).toBe("Paste a link to a Pinterest pin or an Instagram reel.");
+    expect(await error("not an object")).toBe("Paste a link to a Pinterest pin or an Instagram reel.");
     expect(m.startClipPull).not.toHaveBeenCalled();
   });
   it("is for super admins only", async () => {

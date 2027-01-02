@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { GatedButton } from "@/components/permissions/gated-button";
-import { FINISH_NO_VOICE, FINISH_STYLE_NONE, FINISH_WIDE } from "@/lib/reels/constants";
+import { FINISH_NO_VOICE, FINISH_OWES_TRANSITIONS, FINISH_STYLE_NONE, FINISH_WIDE } from "@/lib/reels/constants";
 import type { FinishNote } from "@/lib/reels/schema";
 import { FinishLines } from "./finish-lines";
 import type { ClipView } from "./use-clip-view";
@@ -21,7 +21,8 @@ function withLine(notes: FinishNote[], line: string | null): FinishNote[] {
  *  what the check did (D732): the caption words it left out because the script does not have them,
  *  and what it only notes. Nothing is asked. After another caption style is chosen (D734) it says the
  *  finished reel still has the last look, with Finish again; while other tiles are tried, the line about its
- *  transitions is the one for them (D739). Only the newest clip is ever finished again: an older
+ *  transitions is the one for them (D739). A finished reel whose transitions were never chosen says so, with
+ *  Finish again, though nothing was changed (D740). Only the newest clip is ever finished again: an older
  *  version says nothing while working or failed, and offers no press. */
 export function ClipFinishNote({ view, mayGenerate, retrying, retryError, onRetry, onAgain, againHeld = false, transitionsLine }: {
   view: ClipView;
@@ -46,9 +47,11 @@ export function ClipFinishNote({ view, mayGenerate, retrying, retryError, onRetr
     const kept = transitionsLine === undefined ? finish.notes : withLine(finish.notes, transitionsLine);
     const notes = kept.map((n) => <p key={n.key} className={note}>{n.text}</p>);
     const changed = onAgain !== undefined && view.captions.offered && view.captions.changed;
-    const again = changed && (
+    // Nothing changed, but the reel's transitions were never chosen (D740): the same button, with its own line.
+    const owed = onAgain !== undefined && view.captions.offered && view.captions.owed;
+    const again = (changed || owed) && (
       <div className="flex flex-col gap-2">
-        <p className="text-[0.8125rem] text-foreground">You changed the settings. The finished reel still has the last look.</p>
+        <p className="text-[0.8125rem] text-foreground">{changed ? "You changed the settings. The finished reel still has the last look." : FINISH_OWES_TRANSITIONS}</p>
         {/* Why the press did not start, or that the last Finish again could not be made. */}
         {(retryError ?? finish.error) && <p role="alert" className="text-sm font-medium text-destructive-text">{retryError ?? finish.error}</p>}
         <GatedButton allowed={mayGenerate} className="w-full" triggerClassName="block" disabled={retrying || againHeld} onClick={onAgain}>

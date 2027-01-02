@@ -1,4 +1,4 @@
-import { finishIsCurrent, latestClip } from "@/lib/reels/rules";
+import { finishIsCurrent, finishOwesTransitions, latestClip } from "@/lib/reels/rules";
 import { DEFAULT_CAPTION_STYLE, DEFAULT_END_CARD, DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 import type { FinishPreviewData } from "@/lib/reels/finish/preview";
 import type { CaptionStyle, ClipFinish, EndCardKind, EndWords, FinishSettings, Reel, ReelClip, TransitionKind } from "@/lib/reels/schema";
@@ -45,6 +45,8 @@ export type CaptionView = {
   /** A finish made now would give another reel: other tiles, another end card or other words for it since the
    *  reel was finished, or another style that would change the reel (finishIsCurrent, as the server judges it). */
   changed: boolean;
+  /** The finished reel's transitions were never chosen, and a tile is on (D740): Finish again chooses them. */
+  owed: boolean;
 };
 
 /** A finish has listened once it is done, was made in a style before, or its listening has a result. */
@@ -91,6 +93,7 @@ export function clipView(reel: Pick<Reel, "clips"> & Partial<Pick<Reel, "finishS
       busy: finish?.status === "working",
       chosen, transitions, endCard, useName, logo: logoOf(finish, endCard, useName, hasLogo), made,
       changed: made !== null && !finishIsCurrent({ settings: madeWith, end: finish?.end ?? null }, { settings: now, words: reel.endWords ?? null, hasLogo }),
+      owed: finishOwesTransitions(finish, { transitions }),
     },
     playUrl: (asMade) => (asMade ? null : finished) ?? shown?.videoUrl ?? null,
     state: newest?.status ?? "ready",

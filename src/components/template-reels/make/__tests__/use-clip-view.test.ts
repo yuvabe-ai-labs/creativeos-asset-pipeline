@@ -84,7 +84,7 @@ describe("the caption style of a reel's newest clip (D734)", () => {
     clipView(reel({ clips: [v1, { ...v2, finish, ...over }], finishSettings }), viewed).captions;
 
   it("is offered under the newest upright clip once it is finished: the reel's style, the finished one, and that they differ", () => {
-    expect(of(fin())).toEqual({ offered: true, busy: false, chosen: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false, logo: "has", made: "highlight", changed: true });
+    expect(of(fin())).toEqual({ offered: true, busy: false, chosen: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false, logo: "has", made: "highlight", changed: true, owed: false });
   });
   it("is the same as the finished one until a tile is pressed", () => {
     expect(of(fin({ madeWith: slam }))).toMatchObject({ offered: true, chosen: "slam", made: "slam", changed: false });
@@ -127,6 +127,12 @@ describe("the transition tiles of a reel's newest clip (D739)", () => {
   const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v2-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: highlight(DEFAULT_TRANSITIONS), end: null, ...over });
   const of = (finish: ReelClip["finish"], finishSettings: Reel["finishSettings"]) => clipView(reel({ clips: [v1, { ...v2, finish }], finishSettings }), null).captions;
 
+  it("a finished reel whose transitions were never chosen owes them while a tile is on (D740)", () => {
+    expect(of(fin({ owesTransitions: true }), highlight(DEFAULT_TRANSITIONS))).toMatchObject({ changed: false, owed: true });
+    expect(of(fin({ owesTransitions: true, madeWith: highlight([]) }), highlight([])).owed).toBe(false);
+    expect(of(fin(), highlight(DEFAULT_TRANSITIONS)).owed).toBe(false);
+    expect(of(fin({ owesTransitions: true, status: "working", url: null }), highlight(DEFAULT_TRANSITIONS)).owed).toBe(false);
+  });
   it("the tiles it was made with, in another order: nothing changed", () => {
     expect(of(fin(), highlight(["dip", "zoom", "leak", "flash"]))).toMatchObject({ transitions: ["dip", "zoom", "leak", "flash"], changed: false });
   });

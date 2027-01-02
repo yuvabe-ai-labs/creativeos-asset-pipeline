@@ -89,6 +89,9 @@ export type ClipFinish = {
   faults: FinishFault[]; notes: FinishNote[]; madeWith: FinishSettings | null;
   /** What the finished file's end card was made with; null until it is done, and for one finished before end cards. */
   end: EndMade | null;
+  /** A finished reel whose clip has cuts that no transitions were ever chosen for (D740): it was
+   *  finished before the cuts were ranked, or the request for them failed. Finish again chooses them. */
+  owesTransitions?: boolean;
 };
 /** What a clip's video model was sent, as kept with the clip when it was made (D735): never rebuilt
  *  from the board. `pictures` are the addresses handed to the video step, in order (an avif's jpg

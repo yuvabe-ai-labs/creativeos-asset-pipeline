@@ -167,6 +167,11 @@ describe("the end card a finish should have", () => {
     expect(finishIsCurrent({ settings, end: name }, now())).toBe(false);
     expect(finishIsCurrent({ settings, end: { ...name, unusable: true } }, now({ words: { ...WORDS, line: "Glow!" } }))).toBe(false);
   });
+  it("is not current while its transitions were never chosen and a tile is on (D740)", () => {
+    expect(finishIsCurrent({ ...made, owesTransitions: true }, now({ settings: { transitions: ["dip"] } }))).toBe(false);
+    const off = { ...settings, transitions: [] };
+    expect(finishIsCurrent({ ...made, settings: off, owesTransitions: true }, now({ settings: { transitions: [] } }))).toBe(true);
+  });
   it("is not current when the settings differ", () => expect(finishIsCurrent(made, now({ settings: { captionStyle: "none" } }))).toBe(false));
 });
 

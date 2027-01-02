@@ -70,6 +70,8 @@ type ApifyPostItem = {
   type?: string;
   videoUrl?: string;
   displayUrl?: string;
+  caption?: string;
+  ownerUsername?: string;
   error?: string;
   errorDescription?: string;
 };
@@ -83,12 +85,15 @@ type ApifyPostItem = {
  * video/mp4, plus a displayUrl serving a 142 KB cover jpeg. Billing is one result.
  *
  * Callers must download the returned URL immediately — it is a signed CDN link.
+ * `caption` and `ownerUsername` are the post's own words and account, for a caller that keeps
+ * where a video came from (a concept's source, D741); both were seen on live post rows
+ * (2026-09-03 handle-performance spec).
  * Reached only from Trigger tasks, so the run's cost record is awaited (D560).
  */
 export async function fetchPostMedia(
   url: string,
   opts: RunOpts,
-): Promise<{ videoUrl?: string; displayUrl?: string } | null> {
+): Promise<{ videoUrl?: string; displayUrl?: string; caption?: string; ownerUsername?: string } | null> {
   const items = await runToItems<ApifyPostItem>(
     INSTAGRAM_ACTOR,
     { directUrls: [url], resultsType: "posts", resultsLimit: 1, addParentData: false },
@@ -99,7 +104,7 @@ export async function fetchPostMedia(
   // dataset — so absence is not the only failure shape worth checking.
   if (!item || item.error) return null;
   if (!item.videoUrl && !item.displayUrl) return null;
-  return { videoUrl: item.videoUrl, displayUrl: item.displayUrl };
+  return { videoUrl: item.videoUrl, displayUrl: item.displayUrl, caption: item.caption, ownerUsername: item.ownerUsername };
 }
 
 type ApifyYouTubeItem = { downloadedFileUrl?: string };

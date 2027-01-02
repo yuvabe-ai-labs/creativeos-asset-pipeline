@@ -21,7 +21,7 @@ export function ConceptsSection({ category, concepts }: { category: TemplateCate
           className="flex min-h-[150px] flex-col items-center justify-center gap-1 rounded-xl border-[1.5px] border-dashed border-primary/40 p-3 text-center font-semibold text-primary transition-colors duration-200 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           + Add a concept from a video
-          <span className="text-[0.8125rem] font-normal text-muted-foreground">Upload a video or paste a Pinterest link; the app drafts the concept for you to check.</span>
+          <span className="text-[0.8125rem] font-normal text-muted-foreground">Upload a video or paste a Pinterest or Instagram link; the app drafts the concept for you to check.</span>
         </Link>
       </div>
     </section>

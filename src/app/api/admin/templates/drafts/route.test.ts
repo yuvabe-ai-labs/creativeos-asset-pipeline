@@ -45,7 +45,13 @@ describe("POST /api/admin/templates/drafts", () => {
     expect((await POST(req({ categoryId: C, clipUrl: CLIP, source }))).status).toBe(202);
     expect(m.startConceptDraft).toHaveBeenCalledWith({ categoryId: C, clipUrl: CLIP, orgId: "org-1", userId: "admin-1", source });
   });
-  it("refuses a source that is not a pin link", async () => {
+  it("passes the video's source along when it is a real Instagram reel link", async () => {
+    m.startConceptDraft.mockResolvedValue({ jobId: "j1" });
+    const source = { url: "https://www.instagram.com/reel/DZF-BbBxWJl/", by: "some.brand", title: "", description: "Night routine" };
+    expect((await POST(req({ categoryId: C, clipUrl: CLIP, source }))).status).toBe(202);
+    expect(m.startConceptDraft).toHaveBeenCalledWith({ categoryId: C, clipUrl: CLIP, orgId: "org-1", userId: "admin-1", source });
+  });
+  it("refuses a source that is not a pin or reel link", async () => {
     const source = { url: "https://elsewhere.example/pin/123/", by: "", title: "", description: "" };
     const res = await POST(req({ categoryId: C, clipUrl: CLIP, source }));
     expect(res.status).toBe(400);

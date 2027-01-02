@@ -47,6 +47,7 @@ const newestReady = (reel: Reel) => [...reel.clips].reverse().find((c) => c.stat
  *  `retry`, Try again: any finish that is not done. `again`, Finish again: also a done one, unless
  *  the finished file is what a finish made now would give, its caption style, transitions and end
  *  card ("same"), or it is being finished ("busy").
+ *  A finished reel whose transitions were never chosen is not "same" while a tile is on (D740).
  *  The run reads the reel's settings itself when it starts, so the last saved style is the one made. */
 export async function startFinishOfNewest(args: { orgId: string; clientId: string; reelId: string }, action: FinishAction = "retry", deps: Deps = {}): Promise<FinishPress> {
   const reel = await getReel(args.clientId, args.reelId);
@@ -72,7 +73,8 @@ async function finishNewestOf(reel: Reel, args: { orgId: string; clientId: strin
   if (action === "again") {
     if (newest.finish?.status === "working") return "busy";
     const done = newest.finish?.status === "done" ? newest.finish : null;
-    if (done?.madeWith && finishIsCurrent({ settings: done.madeWith, end: done.end }, { settings: reel.finishSettings, words: reel.endWords, hasLogo: reel.brand.hasLogo })) return "same";
+    // A reel whose transitions were never chosen is made again in the same look (D740).
+    if (done?.madeWith && finishIsCurrent({ settings: done.madeWith, end: done.end, owesTransitions: done.owesTransitions }, { settings: reel.finishSettings, words: reel.endWords, hasLogo: reel.brand.hasLogo })) return "same";
     return startReelFinish(clip, deps, { redo: true });
   }
   if (newest.finish?.status === "done") return "done";
