@@ -8,7 +8,7 @@ import type { FinishDeps, FinishPayload } from "./run";
 // kept, then the logo. Nothing here fails the finish (D733): what cannot be had is left out, and a
 // line under the reel says so.
 
-/** What the end card draws. `mark`: the logo, or the brand's name after a skip. */
+/** What the end card draws. `mark`: the logo, or the brand's name after a skip while the brand has no logo. */
 type EndDraw = { kind: "over" | "card" | "full"; words: EndWords; mark: "logo" | "name"; brandName: string; logoUrl: string | null };
 export type EndDecision = { made: EndMade; step: string; note: FinishNote | null; draw: EndDraw | null };
 /** The end card as the page is handed it: `logo` and `last` are file names beside the page. */
@@ -58,7 +58,8 @@ export async function endFor(payload: FinishPayload, deps: FinishDeps, row: Reel
   if (!settings.useName && !info.logoUrl) return { made: { state: "waiting" }, step: END_STEP_WAITING, note: noteOf(endWaiting(info.brandName)), draw: null };
   if (!own) return NO_WORDS;
   const { words, kept } = own;
-  const mark = settings.useName ? "name" : "logo";
+  // A skip holds only while the brand has no logo: one added later is used at the next finish.
+  const mark = info.logoUrl ? "logo" : "name";
   return { made: { state: "made", words, mark }, step: END_STEP_READY, note: kept ? null : noteOf(END_WORDS_NOT_KEPT), draw: { kind, words, mark, brandName: info.brandName, logoUrl: info.logoUrl } };
 }
 

@@ -62,12 +62,13 @@ export const sameEndWords = (a: EndWords | null, b: EndWords | null): boolean =>
 
 type EndNow = { settings: FinishSettings; words: EndWords | null; hasLogo: boolean };
 
-/** The end card a finish made now would have (D740). A skipped logo, or none to show, leaves the brand's name. */
+/** The end card a finish made now would have (D740). A skip leaves the
+ *  brand's name only while the brand has no logo: a logo added later is used. */
 export function expectedEnd({ settings, words, hasLogo }: EndNow): EndMade {
   if (settings.endCard === "none") return { state: "off" };
   if (!settings.useName && !hasLogo) return { state: "waiting" };
   if (!words || (!words.line && !words.button)) return { state: "no-words" };
-  return { state: "made", words, mark: settings.useName || !hasLogo ? "name" : "logo" };
+  return { state: "made", words, mark: hasLogo ? "logo" : "name" };
 }
 
 /** A name drawn because the logo could not be used counts as the logo: making the reel again would only

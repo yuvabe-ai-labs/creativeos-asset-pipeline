@@ -59,7 +59,7 @@ export function useEndCard(reel: Reel, clientId: string, batchId: string): EndCa
   }
   const words = typed ?? kept ?? EMPTY;
 
-  // The words still to be saved (with no timer once a save of them has failed), and the last save.
+  // The words still to be saved (with no timer once a save of them has failed), and the save in flight.
   const due = useRef<{ words: EndWords; timer?: ReturnType<typeof setTimeout> } | null>(null);
   const last = useRef<Promise<boolean> | null>(null);
   const send = useCallback((): Promise<boolean> => {
@@ -75,7 +75,10 @@ export function useEndCard(reel: Reel, clientId: string, batchId: string): EndCa
         if (last.current === save && !due.current) due.current = { words: next.words };
         return false;
       },
-    );
+    ).finally(() => {
+      // Over: its result is not the answer for a later press, when nothing may be left to save.
+      if (last.current === save) last.current = null;
+    });
     last.current = save;
     return save;
   }, [saveWords, reel.id]);

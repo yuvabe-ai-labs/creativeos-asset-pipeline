@@ -132,9 +132,9 @@ describe("the end card a finish should have", () => {
     const words = { line: "", button: "Shop now", where: "" };
     expect(expectedEnd(now({ words }))).toEqual({ state: "made", words, mark: "logo" });
   });
-  it("is made with the name when the logo was skipped", () => {
+  it("is made with the name when the logo was skipped, and with the logo once the brand has one", () => {
     expect(expectedEnd(now({ settings: { useName: true }, hasLogo: false }))).toMatchObject({ state: "made", mark: "name" });
-    expect(expectedEnd(now({ settings: { useName: true } }))).toMatchObject({ state: "made", mark: "name" });
+    expect(expectedEnd(now({ settings: { useName: true } }))).toMatchObject({ state: "made", mark: "logo" });
   });
 
   const made = { settings, end: { state: "made", words: WORDS, mark: "logo" } as const };
@@ -155,6 +155,11 @@ describe("the end card a finish should have", () => {
   it("a made end card is not current when a word or the mark differs", () => {
     for (const words of [{ ...WORDS, line: "Glow!" }, { ...WORDS, button: "Buy" }, { ...WORDS, where: "" }]) expect(finishIsCurrent(made, now({ words }))).toBe(false);
     expect(finishIsCurrent({ settings, end: { ...made.end, mark: "name" } }, now())).toBe(false);
+  });
+  it("a finish made with the name after a skip is current until the brand has a logo", () => {
+    const skipped = { settings: { ...settings, useName: true }, end: { state: "made", words: WORDS, mark: "name" } as const };
+    expect(finishIsCurrent(skipped, now({ settings: { useName: true }, hasLogo: false }))).toBe(true);
+    expect(finishIsCurrent(skipped, now({ settings: { useName: true } }))).toBe(false);
   });
   it("a logo that could not be used is not a changed setting: the brand's name made in its place is current", () => {
     const name = { state: "made", words: WORDS, mark: "name" } as const;

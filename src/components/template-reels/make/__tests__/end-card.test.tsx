@@ -138,6 +138,33 @@ describe("the end card on the reel's board (D740)", () => {
     });
   });
 
+  describe("words that could not be saved, typed back to what is kept", () => {
+    const failThenTypeBack = async () => {
+      vi.useFakeTimers();
+      h.fail = "words";
+      end().type("line", "New line");
+      await vi.advanceTimersByTimeAsync(WORDS_SAVE_MS);
+      expect(names()).toEqual(["words"]);
+      h.fail = null;
+      end().type("line", WORDS.line);
+      h.calls = [];
+    };
+    it("leave nothing to save: Skip, and a logo chosen, go ahead", async () => {
+      render(waiting());
+      await failThenTypeBack();
+      await end().skip();
+      expect(names()).toEqual(["settings", "finish"]);
+      h.calls = [];
+      await end().addLogo(png);
+      expect(names()).toEqual(["upload", "refresh"]);
+    });
+    it("do not stop Finish again", async () => {
+      render(finished());
+      await failThenTypeBack();
+      expect(await end().settle()).toBe(true);
+    });
+  });
+
   describe("a brand with no logo", () => {
     it("says so, with the two ways on, and the line under the clip", () => {
       const markup = render(waiting());
@@ -180,6 +207,12 @@ describe("the end card on the reel's board (D740)", () => {
       expect(text(group(markup))).toContain("DermDoc has no logo, so this end card shows the brand's name.");
       expect(button(markup, "Add logo and finish again")).toContain("border-dashed");
       expect(text(group(markup))).not.toContain("has no logo yet");
+    });
+    it("the brand got a logo after a skip: no line, no chip, and Finish again is offered", () => {
+      const markup = render({ ...skipped(), brand: { name: "DermDoc", hasLogo: true } });
+      expect(text(group(markup))).not.toContain("has no logo");
+      expect(button(markup, "Add logo and finish again")).toBe("");
+      expect(text(markup)).toContain("Finish again");
     });
     it("Add logo and finish again: the logo, then the setting, then the finish", async () => {
       render(skipped());

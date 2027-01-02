@@ -173,6 +173,11 @@ describe("the end card of a reel's newest clip (D740)", () => {
     expect(of(fin({ state: "waiting" }), { brand: noLogo, finishSettings: skipped })).toMatchObject({ logo: "name", useName: true, changed: true });
     expect(of(fin(made("name"), skipped), { brand: noLogo, finishSettings: skipped })).toMatchObject({ logo: "name", changed: false });
   });
+  it("a skip counts only while the brand has no logo: once it has one, the reel can be finished again with it", () => {
+    const skipped = settings({ useName: true });
+    expect(of(fin(made("name"), skipped), { finishSettings: skipped })).toMatchObject({ logo: "has", useName: true, changed: true });
+    expect(of(fin(made("logo"), skipped), { finishSettings: skipped })).toMatchObject({ logo: "has", changed: false });
+  });
   it("None chosen while it waits: nothing waits any more, and Finish again is offered", () => {
     expect(of(fin({ state: "waiting" }), { brand: noLogo, finishSettings: settings({ endCard: "none" }) })).toMatchObject({ logo: "has", changed: true });
   });
@@ -193,12 +198,12 @@ describe("the end card of a reel's newest clip (D740)", () => {
 
   describe("what the preview draws of it", () => {
     const data = { words: null, brandName: "DermDoc", logo: "/api/clients/c1/logo/file?v=1" };
-    const view = { endCard: "card" as const, useName: false, logo: "has" as const };
+    const view = { endCard: "card" as const, logo: "has" as const };
     it("the look, the words as typed, and the brand's logo", () => {
       expect(endPreview(view, words, true, data)).toEqual({ kind: "card", words, mark: "logo", brandName: "DermDoc", logo: data.logo });
     });
-    it("the brand's name after a skip, and for a brand with no logo", () => {
-      expect(endPreview({ ...view, useName: true, logo: "name" }, words, true, data)?.mark).toBe("name");
+    it("the brand's name only for a brand with no logo", () => {
+      expect(endPreview({ ...view, logo: "name" }, words, false, { ...data, logo: null })?.mark).toBe("name");
       expect(endPreview(view, words, false, { ...data, logo: null })?.mark).toBe("name");
     });
     it("nothing with None, while it waits for the logo, or with no line and no button", () => {

@@ -37,7 +37,8 @@ export type CaptionView = {
   /** How the reel ends, and whether a person chose the brand's name in place of a logo (D740). */
   endCard: EndCardKind;
   useName: boolean;
-  /** "waiting": the reel's end card waits for a logo. "name": it shows the brand's name after a skip. */
+  /** "waiting": the reel's end card waits for a logo. "name": it shows the brand's name after a
+   *  skip, while the brand has no logo. */
   logo: "has" | "waiting" | "name";
   /** The style the finished reel has; null while there is no finished reel to compare with. */
   made: CaptionStyle | null;
@@ -51,11 +52,11 @@ const hasListened = (finish: ClipFinish) =>
   finish.status === "done" || finish.madeWith !== null || finish.steps.some((s) => s.key === "listen" && s.result !== null);
 
 /** What the reel's end card waits for. A reel finished before end cards waits for nothing, whatever its
- *  brand, and neither does one whose brand has got a logo since: that one is offered Finish again. */
+ *  brand, and neither does one whose brand has a logo by now, skipped or not: that one is offered Finish again. */
 function logoOf(finish: ClipFinish | null, endCard: EndCardKind, useName: boolean, hasLogo: boolean): CaptionView["logo"] {
-  if (!finish?.end || endCard === "none") return "has";
+  if (!finish?.end || endCard === "none" || hasLogo) return "has";
   if (useName) return "name";
-  return finish.end.state === "waiting" && !hasLogo ? "waiting" : "has";
+  return finish.end.state === "waiting" ? "waiting" : "has";
 }
 
 /** `viewedId` is the version stepped to, or null to follow the newest. */
@@ -102,9 +103,9 @@ export type EndPreview = Omit<EndCard, "last">;
 
 /** The reel's end card for its preview (D740), with the words as typed; `data` is what the server
  *  says of the brand. Null with None, while it waits for the logo, and with neither a line nor a button. */
-export function endPreview({ endCard, useName, logo }: Pick<CaptionView, "endCard" | "useName" | "logo">, words: EndWords, hasLogo: boolean, data: FinishPreviewData["end"]): EndPreview | null {
+export function endPreview({ endCard, logo }: Pick<CaptionView, "endCard" | "logo">, words: EndWords, hasLogo: boolean, data: FinishPreviewData["end"]): EndPreview | null {
   if (endCard === "none" || logo === "waiting" || (!words.line.trim() && !words.button.trim())) return null;
-  return { kind: endCard, words, mark: useName || !hasLogo ? "name" : "logo", brandName: data.brandName, logo: data.logo };
+  return { kind: endCard, words, mark: hasLogo ? "logo" : "name", brandName: data.brandName, logo: data.logo };
 }
 
 /** One thing the three dots on a clip open. `href` is a link out; the rest are presses. */

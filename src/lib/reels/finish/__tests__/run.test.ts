@@ -707,13 +707,18 @@ describe("finishing a reel's clip", () => {
       expect(lastSteps(d)).toEqual([{ key: "end", result: END_STEP_WAITING }]);
     });
     it("the logo was skipped: the brand's name is drawn, and no logo is fetched", async () => {
-      for (const info of [noLogo, INFO]) {
-        const d = ending({ useName: true }, { getEndInfo: vi.fn(async () => info) });
-        expect(await runReelFinish(payload, d)).toBe("done");
-        expect(d.fetchLogo).not.toHaveBeenCalled();
-        expect(built(d).end).toMatchObject({ mark: "name", brandName: "DermDoc", logo: null });
-        expect(completed(d).madeWith.end).toEqual({ state: "made", words: KEPT_WORDS, mark: "name" });
-      }
+      const d = ending({ useName: true }, { getEndInfo: vi.fn(async () => noLogo) });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.fetchLogo).not.toHaveBeenCalled();
+      expect(built(d).end).toMatchObject({ mark: "name", brandName: "DermDoc", logo: null });
+      expect(completed(d).madeWith.end).toEqual({ state: "made", words: KEPT_WORDS, mark: "name" });
+    });
+    it("the logo was skipped and the brand has one now: the logo is drawn", async () => {
+      const d = ending({ useName: true });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.fetchLogo).toHaveBeenCalledTimes(1);
+      expect(built(d).end).toMatchObject({ mark: "logo" });
+      expect(completed(d).madeWith.end).toEqual({ state: "made", words: KEPT_WORDS, mark: "logo" });
     });
     it("a logo that cannot be used never fails the finish: the brand's name is drawn, and the reel says so", async () => {
       const d = ending({}, { fetchLogo: fails("404") });
