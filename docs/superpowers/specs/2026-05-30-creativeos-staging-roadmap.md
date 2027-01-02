@@ -11826,3 +11826,15 @@ The cuts for transitions are kept to three decimals, so each one plays on its cu
 **Known risks.** Tested on six drawings of one reel's pictures, not through the app. A close-up whose framing names an upper arm or shoulder was still drawn with the face in frame. The new picture has light hatching on a roof and a tree, which the style words forbid. A sketch is still drawn fresh from its words on every redraw, so its composition can move between redraws.
 
 **Originated →** Cyril, 2027-01-02 ("the movement the framing none of it is correct", "the style pic is affecting the output", "yes do the second approach").
+
+### D747 — With a storyboard sheet, the clip prompt says the product is never the blank pack the sketches draw *(recorded 2027-01-02; refines D745)*
+
+**Decision.** When a storyboard sheet is sent, the clip prompt's line about the product's pictures ends with one more sentence: the storyboard draws the product as a blank outline, and in the footage it is never blank and keeps the shape, the colours and the printed label of its pictures. It is said for Seedance and Happy Wan alike, only when the reel has product pictures, and the brief for the Seedance rewrite asks for the sentence to be kept.
+
+**Why.** D745 draws the pack with a blank label, so no drawn text reaches the footage. A clip made on staging with a line-art sheet showed a plain white bottle with no label: the model took the blank pack of the panels for the product's look, although its pictures were sent and the prompt said to keep it as pictured.
+
+**Rejected.** Drawing the label back into the sketches: the first clip copied reversed label text from a panel into the footage, and Seedance's guide asks for no text on a storyboard.
+
+**Known risks.** Not proven: no clip has been made since. The rewrite may still drop or weaken the sentence, and nothing in code checks that it is kept. The sheet is still the first picture, which is where Seedance's guide puts it and may be why its pack wins.
+
+**Originated →** Cyril, 2027-01-02 ("here's another one the storyboard is causing, the label is missing, can we fix it?").

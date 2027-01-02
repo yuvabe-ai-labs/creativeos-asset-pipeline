@@ -5,7 +5,7 @@ import { videoEstimateUsd } from "@/lib/ai-models/video-price";
 import { creditsFromUsd, DEFAULT_CREDIT_SETTINGS } from "@/lib/credits/units";
 import type { Reel, ShotText } from "../../schema";
 import { avatarFits, CLIP_DEFAULT_MODEL, CLIP_DEFAULT_SHAPE, isClipModel, takesPhoto, type ClipModelId } from "../models";
-import { clipPrompt, KEEP_OUT_CLOSING, REAL_LOOK_OPENING } from "../prompt";
+import { clipPrompt, KEEP_OUT_CLOSING, PRODUCT_NOT_BLANK, REAL_LOOK_OPENING } from "../prompt";
 import { CLIP_REFUSALS, clipReferences, clipRefusal, clipSeconds, needsAvatar } from "../request";
 import { clipCredits } from "../cost";
 
@@ -113,11 +113,19 @@ describe("clipPrompt", () => {
       REAL_LOOK_OPENING,
       "No background music or soundtrack at any point.",
       sheetWords("@Image 1", "9 line-drawn panels, 3 across and 3 down"),
-      "@Image 2 and @Image 3 are pictures of one and the same product, Gel. Keep it exactly as pictured, and show only one of it.",
+      `@Image 2 and @Image 3 are pictures of one and the same product, Gel. Keep it exactly as pictured, and show only one of it. ${PRODUCT_NOT_BLANK}`,
       "@Image 4 shows the person on screen. Use the face, the hair and the clothes, not the background. The person wears these clothes in every shot, unless a shot's words name other clothes. Keep this person the same in every shot.",
       "Setting: A kitchen.",
     ]);
     expect(p.slice(-3)).toEqual(["No subtitles or on-screen text, apart from the product's own label.", "Natural sound and the spoken lines only. No music.", KEEP_OUT_CLOSING]);
+  });
+  it("with a sheet, says the product is never the blank pack the sketches draw; without one, says nothing of it", () => {
+    expect(PRODUCT_NOT_BLANK).toBe("The storyboard draws it as a blank outline: in the footage it is never blank, and keeps the shape, the colours and the printed label of its pictures.");
+    for (const modelId of [SEEDANCE_MODEL_ID, HAPPY_WAN_MODEL_ID] as const) {
+      expect(clipPrompt({ modelId, reel: reel(), pictureCount: 2, avatarIndex: null, sheet: grid })).toContain(`Keep it exactly as pictured${modelId === SEEDANCE_MODEL_ID ? ", and show only one of it" : ""}. ${PRODUCT_NOT_BLANK}`);
+      expect(clipPrompt({ modelId, reel: reel(), pictureCount: 2, avatarIndex: null })).not.toContain("blank");
+      expect(clipPrompt({ modelId, reel: reel(), pictureCount: 0, avatarIndex: null, sheet: grid })).not.toContain(PRODUCT_NOT_BLANK);
+    }
   });
   it("a grid with empty cells says so", () => {
     const write = (sheet: typeof grid) => clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel(), pictureCount: 1, avatarIndex: null, sheet }).split("\n")[2];
@@ -144,7 +152,7 @@ describe("clipPrompt", () => {
     expect(p.split("\n")).toEqual([
       REAL_LOOK_OPENING,
       sheetWords("Image 1", "9 line-drawn panels, 3 across and 3 down"),
-      "Image 2 show the product, Gel. Keep it exactly as pictured.",
+      `Image 2 show the product, Gel. Keep it exactly as pictured. ${PRODUCT_NOT_BLANK}`,
       "Image 3 is the person on screen. Keep this person the same in every shot.",
       "Setting: A kitchen.",
       `Shot 1 [0–3 s] ${SHOT} Sound: Room tone. Asha says: "Twelve-hour shift."`,

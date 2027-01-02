@@ -25,7 +25,7 @@ const OTHER_MEDIA = /@(?:Video|Audio)\s*\d+/i;
 const ANY_TIME = /(\d+)\s*s?\s*[-–—]\s*(\d+)\s*s\b/gi;
 const UPDATE_NOTE = /could not automatically update/i;
 
-const KEEP_THE_REAL_LOOK = "The prompt names a storyboard: keep its statement of the real, photographed look at the start, and keep its list of looks to keep out (sketch, line art, illustration, storyboard panels) at the end.";
+const KEEP_THE_REAL_LOOK = "The prompt names a storyboard: keep its statement of the real, photographed look at the start, and keep its list of looks to keep out (sketch, line art, illustration, storyboard panels) at the end. Keep its sentence that the product is never blank in the footage and keeps its printed label.";
 
 /**
  * The user message: the task, then the builder's prompt. The same words the 2 January 2027 test

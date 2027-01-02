@@ -35,6 +35,10 @@ const names = (list: string[]): string =>
 /** Words set inside a mark: the marks themselves are never taken from the board's words, or they would close early. */
 const inside = (s: string): string => s.replace(/[<>{}]/g, "").replace(/\s+/g, " ").trim();
 
+/** Said beside the product's pictures when a sheet is sent: the sketches leave the label blank (so no
+ *  drawn text reaches the footage), and a clip took that blank pack as the product's look. */
+export const PRODUCT_NOT_BLANK = "The storyboard draws it as a blank outline: in the footage it is never blank, and keeps the shape, the colours and the printed label of its pictures.";
+
 /** What the storyboard sheet is, and what it is not to be used for. */
 function sheetWords(name: string, { panels, across, down }: SheetGrid): string {
   const empty = across * down - panels;
@@ -71,18 +75,19 @@ export function clipPrompt(args: {
   const first = sheet ? 1 : 0;
   const product = names(Array.from({ length: pictureCount }, (_, i) => name(first + i)));
 
+  const real = sheet ? ` ${PRODUCT_NOT_BLANK}` : "";
   const lines: string[] = [];
   if (sheet) lines.push(REAL_LOOK_OPENING);
   if (seedance) lines.push(NO_MUSIC_OPENING);
   if (sheet) lines.push(sheetWords(name(0), sheet));
   if (seedance) {
     // Several pictures of a product are read as several products unless told otherwise.
-    if (pictureCount > 1) lines.push(`${product} are pictures of one and the same product, ${reel.productName}. Keep it exactly as pictured, and show only one of it.`);
-    if (pictureCount === 1) lines.push(`${product} shows the product, ${reel.productName}. Keep it exactly as pictured, and show only one of it.`);
+    if (pictureCount > 1) lines.push(`${product} are pictures of one and the same product, ${reel.productName}. Keep it exactly as pictured, and show only one of it.${real}`);
+    if (pictureCount === 1) lines.push(`${product} shows the product, ${reel.productName}. Keep it exactly as pictured, and show only one of it.${real}`);
     // The avatar's picture is for who the person is and what they wear. Where they are is the shots' to say.
     if (avatarIndex !== null) lines.push(`${name(avatarIndex)} shows the person on screen. Use the face, the hair and the clothes, not the background. The person wears these clothes in every shot, unless a shot's words name other clothes. Keep this person the same in every shot.`);
   } else {
-    if (pictureCount > 0) lines.push(`${product} show the product, ${reel.productName}. Keep it exactly as pictured.`);
+    if (pictureCount > 0) lines.push(`${product} show the product, ${reel.productName}. Keep it exactly as pictured.${real}`);
     if (avatarIndex !== null) lines.push(`${name(avatarIndex)} is the person on screen. Keep this person the same in every shot.`);
   }
   if (reel.place.trim()) lines.push(`Setting: ${reel.place.trim()}.`);
