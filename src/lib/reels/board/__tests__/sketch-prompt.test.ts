@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { reel, shot } from "../../__tests__/fixtures";
-import { LINE_STYLE_BLOCK, lineStyleReferenceClause } from "../line-style";
+import { LINE_STYLE_BLOCK, LINE_STYLE_REF, lineStyleReferenceClause } from "../line-style";
 import { buildSketchPrompt } from "../sketch-prompt";
 
 const r = reel({ place: "Bathroom mirror" });
@@ -83,5 +83,26 @@ describe("a sketch's prompt, in the line look (D745)", () => {
     const nobody = buildSketchPrompt({ reel: reel({ onScreen: "none" }), shot: s, pictureCount: 1 });
     expect(nobody.startsWith(LINE_STYLE_BLOCK)).toBe(true);
     expect(nobody).toContain("draw no people");
+  });
+});
+
+describe("a sketch's prompt lets the shot's framing decide what is in frame", () => {
+  const FRAME = "The shot's framing and camera decide what is in the frame. A close-up fills the frame with what the framing names (hands, an arm, the product) and crops everything else out";
+  const withPerson = buildSketchPrompt({ reel: r, shot: s, pictureCount: 2, hasPerson: true });
+
+  it("says so for every reel, after the shot's words", () => {
+    for (const p of [prompt, withPerson, buildSketchPrompt({ reel: reel({ onScreen: "none" }), shot: s, pictureCount: 1 })]) {
+      expect(p).toContain(FRAME);
+      expect(p.indexOf(FRAME)).toBeGreaterThan(p.indexOf("- Light:"));
+    }
+  });
+  it("draws a person's face only when the shot names it", () => {
+    expect(withPerson).toContain("draw the person's face only when the framing or what happens names it.");
+    expect(withPerson).toContain("Their pose comes from the shot, and so does how much of them is in frame;");
+    expect(buildSketchPrompt({ reel: reel({ onScreen: "hands" }), shot: s, pictureCount: 1 })).not.toContain("person's face only");
+  });
+  it("is drawn after a style picture with nothing of a reel in it", () => {
+    expect(LINE_STYLE_REF.id).toBe("reel-line-style-v2");
+    expect(lineStyleReferenceClause(4)).toContain("never copy its buildings, street, objects or layout");
   });
 });

@@ -11814,3 +11814,15 @@ The cuts for transitions are kept to three decimals, so each one plays on its cu
 **Refines.** D700 (the rough board's sketches are line art, with their own style picture, and they now reach the video model). D715 (the clip now takes the board's sketches, as one sheet). D733 (what cannot be sent is left out and said as a line). D735 (the drawer shows the sheet as the first picture, named as the storyboard, or says why there is none). D743 (the avatar's picture owns the clothes on Seedance). D744 (one more line in the rewrite's brief and one more check; Happy Wan's prompt now changes when a sheet is sent).
 
 **Originated →** Cyril, 2027-01-02 ("keep the experience the same, just stitch it when sending to the model", "line art is the way forward", "so the main storyboard style also will change and that will be stitched", "just inform and move on as it's not mandatory"); spec `docs/superpowers/specs/2027-01-02-template-reels-storyboard-sheet-design.md`; plan `docs/superpowers/plans/2027-01-02-template-reels-storyboard-sheet.md`.
+
+### D746 — A reel sketch's style picture shows nothing a reel could copy, and the shot's framing decides what is in frame *(recorded 2027-01-02; refines D745)*
+
+**Decision.** The style picture every rough-board sketch is drawn after (`src/lib/reels/board/line-style.ts`) is now a fine-pen drawing of an empty street corner, with no person, no product and no room a reel is set in (`reel-line-style-v2`). The sketch prompt also says, after the shot's words, that the shot's framing and camera decide what is in the frame: a close-up fills the frame with what the framing names and crops the rest out, and a person's face is drawn only when the framing or what happens names it.
+
+**Why.** D745's first style picture was a woman, waist up, holding a bottle in a bathroom. On staging a shot written as a close-up of hands at a pump was drawn waist up with her face in frame, in that picture's layout: the model followed the picture over the words, although the prompt told it to take only the line from it. The person's clause pulled the same way, since it asks for their face in every shot. In a test of three close-up shots, the old picture drew all three with a face; the new picture and the framing sentence drew hands only for the two shots whose framing names only hands, including the staging shot's own words.
+
+**Rejected.** Words only, with no style picture: the first line sketches were drawn that way and the line came out heavier than the one Cyril approved. Keeping the first picture with a stronger "never copy" sentence: that sentence was already there and did not hold.
+
+**Known risks.** Tested on six drawings of one reel's pictures, not through the app. A close-up whose framing names an upper arm or shoulder was still drawn with the face in frame. The new picture has light hatching on a roof and a tree, which the style words forbid. A sketch is still drawn fresh from its words on every redraw, so its composition can move between redraws.
+
+**Originated →** Cyril, 2027-01-02 ("the movement the framing none of it is correct", "the style pic is affecting the output", "yes do the second approach").
