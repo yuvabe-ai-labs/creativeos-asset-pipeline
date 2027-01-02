@@ -35,9 +35,9 @@ const names = (list: string[]): string =>
 /** Words set inside a mark: the marks themselves are never taken from the board's words, or they would close early. */
 const inside = (s: string): string => s.replace(/[<>{}]/g, "").replace(/\s+/g, " ").trim();
 
-/** Said beside the product's pictures when a sheet is sent: the sketches leave the label blank (so no
- *  drawn text reaches the footage), and a clip took that blank pack as the product's look. */
-export const PRODUCT_NOT_BLANK = "The storyboard draws it as a blank outline: in the footage it is never blank, and keeps the shape, the colours and the printed label of its pictures.";
+/** Said beside the product's pictures when a sheet is sent: the sketches draw the label as empty
+ *  shapes (so no drawn text reaches the footage), and a clip took a blank pack as the product's look. */
+export const PRODUCT_NOT_BLANK = "The storyboard draws its label as empty shapes, with nothing written in it: in the footage it is never blank, and keeps the shape, the colours and the printed label of its pictures.";
 
 /** What the storyboard sheet is, and what it is not to be used for. */
 function sheetWords(name: string, { panels, across, down }: SheetGrid): string {

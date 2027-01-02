@@ -70,10 +70,11 @@ describe("a sketch's prompt, in the line look (D745)", () => {
     expect(drawn).toContain("Draw them in the clothes this picture shows, the same in every shot, unless the shot's words name other clothes.");
     expect(drawn).toContain("as a line drawing, never as a photo");
   });
-  it("draws the pack as an outline with a blank label, and no words anywhere", () => {
+  it("draws the pack as an outline with its label as empty shapes, and no words anywhere", () => {
     const p = buildSketchPrompt({ reel: r, shot: s, pictureCount: 1 });
-    expect(p).toContain("leave its label blank");
-    expect(p).toContain("No words, letters, captions, labels or logos anywhere in the frame, the product's own label included.");
+    expect(p).toContain("Draw its label as empty shapes only: the label's edge where it sits on the pack, and its main blocks (a band, a panel, the outline of the logo), with no letters, no words, no numbers and no colour;");
+    expect(p).not.toContain("leave its label blank");
+    expect(p).toContain("No words, letters, numbers or captions anywhere in the frame. The product's label is drawn as empty shapes, with nothing written in it.");
     expect(p).not.toContain("except what is printed on the product itself");
   });
   it("draws hands only and nobody on screen as before, in the line look", () => {

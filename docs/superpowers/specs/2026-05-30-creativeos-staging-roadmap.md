@@ -11876,3 +11876,15 @@ The cuts for transitions are kept to three decimals, so each one plays on its cu
 **Known risks.** Tested on one shot, two drawings, outside the app. An earlier sketch with the wrong framing is kept unless the note names the framing. An earlier colour sketch (before D745) is sent too, with only the words telling the model to leave its colour. The earlier sketch takes one of the model's places for pictures, so one product picture fewer is sent.
 
 **Originated →** Cyril, 2027-01-02 ("fix these too", of the open bugs on the list).
+
+### D751 — A sketch draws the product's label as empty shapes, never blank *(recorded 2027-01-02; refines D745, D747)*
+
+**Decision.** A sketch draws the product's pack in outline with its label as empty shapes: the label's edge where it sits on the pack and its main blocks (a band, a panel, the outline of the logo), with no letters, no words, no numbers and no colour. Nothing is written in the frame, as before. The clip prompt's sentence beside the product's pictures now says the storyboard draws the label as empty shapes with nothing written in it, and still says that in the footage the product is never blank and keeps its shape, colours and printed label.
+
+**Why.** A clip took the blank pack of the sketches as the product's look and showed a pack with no label (D747 answered that with a sentence in the clip prompt only). A pack drawn with a label area on it says a label belongs there, so the storyboard stops disagreeing with the product's pictures, while still carrying no letters for the video model to copy as garbled text. In a test of three shots, each drawn both ways, the old wording drew a bare pack in all three and the new wording drew a label panel with empty bars and bands in all three, with no letters in any.
+
+**Rejected.** Drawing the real label with its words: drawn letters come out misspelt and the video model copies them into the footage, which is why the label was left blank. Pasting the product's real label onto the sheet by code: the sketches do not say where the pack is or how it is turned.
+
+**Known risks.** Tested on three shots of one product, outside the app; no clip has been made with a sheet drawn this way, so that the footage keeps the printed label is not shown. The blocks are the model's reading of the label, not a tracing: one test sketch drew three small circles that may not be on the pack. A video model could show the empty blocks as blank boxes on the pack. Sketches already drawn keep their blank pack until they are redrawn.
+
+**Originated →** Cyril, 2027-01-02 ("can you add only the label in the storybord", then "build the third way and test it on a few sketches").
