@@ -2,6 +2,9 @@
 // address can answer 200 with a web page, and an SVG may not say its size. Told before the page is
 // built, so the reel is made with the brand's name instead and says so. Pure, and no image library.
 
+/** A logo bigger than this is not used: the page would have to draw it in every frame. */
+export const LOGO_MAX_BYTES = 5 * 1024 * 1024;
+
 const startsWith = (bytes: Uint8Array, mark: readonly number[], at = 0) => mark.every((b, i) => bytes[at + i] === b);
 const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0));
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];

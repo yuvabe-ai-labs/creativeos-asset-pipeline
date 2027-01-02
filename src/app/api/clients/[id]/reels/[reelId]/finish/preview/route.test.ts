@@ -8,7 +8,7 @@ const { callerMock } = vi.hoisted(() => ({ callerMock: vi.fn() }));
 vi.mock("@/lib/dal", () => ({ resolveCallerContext: callerMock, resolveOrgId: vi.fn(async () => "org-1") }));
 vi.mock("@/lib/auth/impersonation", () => ({ resolveImpersonationState: vi.fn(async () => ({ isImpersonating: false })) }));
 vi.mock("@/lib/db/impersonation-audit", () => ({ logImpersonationEvent: vi.fn(async () => undefined) }));
-vi.mock("@/lib/db/clients", () => ({ getClientById: vi.fn(async () => ({ id: "client-1", name: "Acme", org_id: "org-1" })) }));
+vi.mock("@/lib/db/clients", () => ({ getClientById: vi.fn(async () => ({ id: "client-1", name: "Acme", org_id: "org-1", logo_url: "https://files/logo.png" })) }));
 const as = (access: Access) => callerMock.mockResolvedValue({ userId: "user-1", orgId: "org-1", email: "a@b.c", access });
 
 const m = vi.hoisted(() => ({ getReel: vi.fn(), getFinishHeard: vi.fn(), getClipScript: vi.fn() }));
@@ -20,7 +20,7 @@ import { GET } from "./route";
 const REEL = "00000000-0000-4000-8000-000000000003";
 const get = (reelId = REEL) =>
   GET(new NextRequest(`http://localhost/api/clients/client-1/reels/${reelId}/finish/preview`), { params: Promise.resolve({ id: "client-1", reelId }) });
-const reel = { clips: [{ id: "v1", status: "ready", shape: "9:16", seconds: 20, videoUrl: "https://files/clip.mp4" }] };
+const reel = { clientId: "client-1", endWords: null, finishSettings: { captionStyle: "highlight", transitions: [], endCard: "none", useName: false }, clips: [{ id: "v1", status: "ready", shape: "9:16", seconds: 20, videoUrl: "https://files/clip.mp4" }] };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -34,7 +34,8 @@ describe("GET /api/clients/[id]/reels/[reelId]/finish/preview", () => {
   it("answers what the preview draws: the clip, the words as drawn, the ranking", async () => {
     const res = await get();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ versionId: "v1", clipUrl: "https://files/clip.mp4", words: [{ text: "Try", start: 0, end: 0.3 }], ranked: [0], look: null, transitions: null });
+    expect(await res.json()).toEqual({ versionId: "v1", clipUrl: "https://files/clip.mp4", words: [{ text: "Try", start: 0, end: 0.3 }], ranked: [0], look: null, transitions: null,
+      end: { words: null, brandName: "Acme", logo: expect.stringMatching(/^\/api\/clients\/client-1\/logo\/file\?v=[0-9a-f]{8}$/) } });
     expect(m.getReel).toHaveBeenCalledWith("client-1", REEL);
   });
   it("answers what was found in the clip, so the preview places the captions as the finished reel does (D738)", async () => {
@@ -56,6 +57,9 @@ describe("GET /api/clients/[id]/reels/[reelId]/finish/preview", () => {
     m.getReel.mockResolvedValue(null);
     expect((await get()).status).toBe(404);
     expect(m.getFinishHeard).not.toHaveBeenCalled();
+  });
+  it("never sends the logo's own address: the page could not read its pixels", async () => {
+    expect(JSON.stringify(await (await get()).json())).not.toContain("https://files/logo.png");
   });
   it("a reel with nothing to preview is not found", async () => {
     m.getFinishHeard.mockResolvedValue(null);

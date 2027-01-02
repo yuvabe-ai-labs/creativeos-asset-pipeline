@@ -105,6 +105,19 @@ export async function listReelFinishes(reelIds: string[]): Promise<ReelFinishLis
   return (data ?? []) as ReelFinishListRow[];
 }
 
+/** The brand's reels, not removed, with a finish whose end card waits for a logo (D740), each once. Two queries
+ *  whatever their number, and one for a brand with no reels. */
+export async function listWaitingReelIds(clientId: string): Promise<string[]> {
+  const supabase = createServerSupabase();
+  const reels = await supabase.from("template_reels").select("id").eq("client_id", clientId).is("removed_at", null);
+  if (reels.error) throw reels.error;
+  const ids = ((reels.data ?? []) as Array<{ id: string }>).map((r) => r.id);
+  if (ids.length === 0) return [];
+  const waiting = await supabase.from(FINISHES).select("reel_id").in("reel_id", ids).eq("made_with->end->>state", "waiting");
+  if (waiting.error) throw waiting.error;
+  return [...new Set(((waiting.data ?? []) as Array<{ reel_id: string }>).map((f) => f.reel_id))];
+}
+
 /** Every shot of the script a clip was made from, in shot order: the `clip.shots` kept with the
  *  version when it was made (never the board as it reads now, D732). None for a clip kept without them. */
 export async function getClipShots(versionId: string): Promise<ShotText[]> {

@@ -1,0 +1,66 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const m = vi.hoisted(() => ({
+  claimFinish: vi.fn(), failFinishIfLive: vi.fn(async () => undefined), listWaitingReelIds: vi.fn(), getReel: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/db/reel-finishes", () => ({ claimFinish: m.claimFinish, failFinishIfLive: m.failFinishIfLive, listWaitingReelIds: m.listWaitingReelIds }));
+vi.mock("@/lib/db/reels", () => ({ getReel: m.getReel }));
+
+import { DEFAULT_TRANSITIONS } from "../../constants";
+import { finishWaitingReels } from "../waiting";
+
+const SETTINGS = { captionStyle: "slam", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false };
+const waiting = (id: string, over: Record<string, unknown> = {}) => ({
+  id, finishSettings: SETTINGS, endWords: { line: "Sleep on it", button: "Shop now", where: "" }, brand: { name: "DermDoc", hasLogo: true },
+  clips: [{ id: `v-${id}`, status: "ready", shape: "9:16", videoUrl: `https://files/${id}.mp4`, finish: { status: "done", madeWith: SETTINGS, end: { state: "waiting" } } }], ...over,
+});
+const trigger = vi.fn();
+const run = () => finishWaitingReels({ orgId: "o1", clientId: "c1" }, { trigger: trigger as never });
+let logged: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  m.claimFinish.mockResolvedValue("t1");
+  m.getReel.mockImplementation(async (_client: string, id: string) => waiting(id));
+  trigger.mockReset();
+  trigger.mockResolvedValue({ id: "run-1" });
+});
+
+describe("a brand gets a logo: its waiting reels are finished again (D740)", () => {
+  it("two waiting reels start two finishes, each keeping its file until the new one is made", async () => {
+    m.listWaitingReelIds.mockResolvedValue(["r1", "r2"]);
+    expect(await run()).toBe(2);
+    expect(m.listWaitingReelIds).toHaveBeenCalledWith("c1");
+    expect(m.claimFinish.mock.calls).toEqual([
+      [{ orgId: "o1", reelId: "r1", versionId: "v-r1" }, { redo: true }], [{ orgId: "o1", reelId: "r2", versionId: "v-r2" }, { redo: true }],
+    ]);
+    expect(trigger).toHaveBeenCalledTimes(2);
+    expect(logged).not.toHaveBeenCalled();
+  });
+  it("one that throws does not stop the other, and is logged", async () => {
+    m.listWaitingReelIds.mockResolvedValue(["r1", "r2"]);
+    m.getReel.mockImplementation(async (_client: string, id: string) => { if (id === "r1") throw new Error("down"); return waiting(id); });
+    expect(await run()).toBe(1);
+    expect(trigger).toHaveBeenCalledTimes(1);
+    expect(logged).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ reelId: "r1", error: "down" }));
+  });
+  it("one that has nothing to start is logged, not counted", async () => {
+    m.listWaitingReelIds.mockResolvedValue(["r1"]);
+    m.getReel.mockResolvedValue(null);
+    expect(await run()).toBe(0);
+    expect(logged).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ reelId: "r1", result: "missing" }));
+  });
+  it("no waiting reel makes no call", async () => {
+    m.listWaitingReelIds.mockResolvedValue([]);
+    expect(await run()).toBe(0);
+    expect(m.getReel).not.toHaveBeenCalled();
+    expect(trigger).not.toHaveBeenCalled();
+  });
+  it("a list that cannot be read is logged, never thrown", async () => {
+    m.listWaitingReelIds.mockRejectedValue(new Error("down"));
+    expect(await run()).toBe(0);
+    expect(logged).toHaveBeenCalled();
+  });
+});

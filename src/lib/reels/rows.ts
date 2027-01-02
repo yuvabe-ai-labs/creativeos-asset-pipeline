@@ -57,7 +57,11 @@ function pictureUrls(v: unknown): string[] {
   return (Array.isArray(v) ? v : []).flatMap((p) => (isObj(p) && typeof p.url === "string" ? [p.url] : []));
 }
 
-export function toReel(row: Row, shots: Row[], credits: number, now: number, clips: ReelClip[] = [], person: ReelPerson | null = null, conceptClipUrl: string | null = null): Reel {
+/** A brand that cannot be found: "has a logo", so its reels never show a wait nobody can end (D740). */
+const UNKNOWN_BRAND: Reel["brand"] = { name: "", hasLogo: true };
+
+export function toReel(row: Row, shots: Row[], credits: number, now: number, clips: ReelClip[] = [], person: ReelPerson | null = null, conceptClipUrl: string | null = null,
+  brand: Reel["brand"] = UNKNOWN_BRAND): Reel {
   const idea = isObj(row.idea) ? row.idea : {};
   return {
     id: str(row.id), clientId: str(row.client_id), batchId: str(row.batch_id), productId: str(row.product_id),
@@ -66,8 +70,7 @@ export function toReel(row: Row, shots: Row[], credits: number, now: number, cli
     ...stateNow(row, now), credits, pictureCount: sketchPictures(Array.isArray(row.pictures) ? row.pictures.length : 0, person !== null),
     clips, pictures: pictureUrls(row.pictures), person, finishSettings: readFinishSettings(row.finish_settings),
     endWords: readEndWords(row.end_card),
-    // Until the brand's read replaces this (the end card's own task): "has a logo" never shows a wait.
-    brand: { name: "", hasLogo: true },
+    brand,
     shots: shots.map((s) => toReelShot(s, now)).sort((a, b) => a.position - b.position),
   };
 }

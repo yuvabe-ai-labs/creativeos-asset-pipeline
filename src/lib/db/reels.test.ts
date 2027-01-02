@@ -9,7 +9,7 @@ const mockFinishes = vi.fn(async (_reelIds: string[]): Promise<unknown[]> => [])
 vi.mock("@/lib/db/reel-finishes", () => ({ listReelFinishes: (ids: string[]) => mockFinishes(ids) }));
 vi.mock("@/lib/db/profiles", () => ({ resolveDisplayNames: vi.fn(async () => new Map([["u1", "Priya"]])) }));
 
-import { ReelShotsChangedError, getReelEndInfo, getReelFinishInfo, saveEndWordsIfEmpty, setReelFinishSettings, claimReel, countReelsOfIdeas, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveScript, insertReelShot, saveShotChanges, saveShotsChanges, saveShotText, setReelShots, setSketch, takeReel } from "./reels";
+import { ReelShotsChangedError, getReelEndInfo, getReelFinishInfo, saveEndWordsIfEmpty, setReelEndWords, setReelFinishSettings, claimReel, countReelsOfIdeas, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveScript, insertReelShot, saveShotChanges, saveShotsChanges, saveShotText, setReelShots, setSketch, takeReel } from "./reels";
 import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 
 type Call = [method: string, ...args: unknown[]];
@@ -84,7 +84,7 @@ describe("reel db access", () => {
     expect(many.calls).toContainEqual(["is", "removed_at", null]);
     expect(many.calls).toContainEqual(["eq", "batch_id", "b1"]);
   });
-  it("reads a page of reels in six queries of its own (the finishes read is one more) whatever their number, clips and each reel's person included", async () => {
+  it("reads a page of reels in seven queries of its own (the finishes read is one more) whatever their number, clips and each reel's person included", async () => {
     const reels = chain({ data: [row(), row({ id: "r2" })] });
     const shots = chain({ data: [{ id: "s1", reel_id: "r2", position: 0, details: {}, sketch_status: "ready", sketch_url: "u" }] });
     const versions = chain({ data: [{ id: "v1", reel_id: "r1", inputs_used: {}, params_used: { durationSeconds: 8 }, model_used: "m", output: "https://x/v.mp4", created_at: "2026-12-22T10:00:00Z" }] });
@@ -92,7 +92,8 @@ describe("reel db access", () => {
     mockRpc.mockResolvedValueOnce({ data: [{ id: "g2", reel_id: "r2", status: "running", error: null, model_used: "m", params_snapshot: {}, inputs_snapshot: {}, version_id: null, created_at: "2026-12-22T10:20:00Z" }], error: null });
     // Each reel's own person picture (D715): one read for the page, oldest first, so the newest is the reel's.
     const made = chain({ data: [{ reel_id: "r1", output_snapshot: "https://x/old.png", description: "first" }, { reel_id: "r1", output_snapshot: "https://x/new.png", description: "second" }] });
-    queue(reels, shots, versions, made);
+    const brands = chain({ data: [{ id: "c1", name: "DermDoc", logo_url: null }] });
+    queue(reels, shots, versions, made, brands);
     const out = await listBatch("c1", "b1");
     expect(out.map((r) => r.person)).toEqual([{ url: "https://x/new.png", description: "second" }, null]);
     expect(made.calls).toContainEqual(["eq", "inputs_snapshot->>slot", "reel-person"]);
@@ -100,7 +101,11 @@ describe("reel db access", () => {
     expect(made.calls).toContainEqual(["eq", "status", "succeeded"]);
     expect(out.map((r) => [r.id, r.shots.length, r.credits])).toEqual([["r1", 0, 24], ["r2", 1, 0]]);
     expect(out.map((r) => r.clips.map((c) => [c.id, c.status]))).toEqual([[["v1", "ready"]], [["g2", "making"]]]);
-    expect(mockFrom.mock.calls.length + mockRpc.mock.calls.length).toBe(6);
+    expect(mockFrom.mock.calls.length + mockRpc.mock.calls.length).toBe(7);
+    // The brands of the page's reels (D740): one query, each brand asked for once, only the columns used.
+    expect(brands.calls).toContainEqual(["in", "id", ["c1"]]);
+    expect(brands.arg("select")).toBe("id, name, logo_url");
+    expect(out.map((r) => r.brand)).toEqual([{ name: "DermDoc", hasLogo: false }, { name: "DermDoc", hasLogo: false }]);
   });
   it("removes a reel that is ready or failed, hidden and not erased", async () => {
     const q = chain({ data: [{ id: "r1" }] });
@@ -150,12 +155,12 @@ describe("reel db access", () => {
   });
   const pageOfOne = () => {
     queue(chain({ data: [row()] }), chain({ data: [] }),
-      chain({ data: [{ id: "v1", reel_id: "r1", inputs_used: {}, params_used: {}, model_used: "m", output: "https://x/v.mp4", created_at: "2026-12-22T10:00:00Z" }] }), chain({ data: [] }));
+      chain({ data: [{ id: "v1", reel_id: "r1", inputs_used: {}, params_used: {}, model_used: "m", output: "https://x/v.mp4", created_at: "2026-12-22T10:00:00Z" }] }), chain({ data: [] }), chain({ data: [] }));
   };
   it("reads every reel's finishes in one more query, whatever the number of reels (D730)", async () => {
     mockFinishes.mockResolvedValue([finishRow({ status: "done", output: "https://x/finished.mp4" })]);
     queue(chain({ data: [row(), row({ id: "r2" })] }), chain({ data: [] }),
-      chain({ data: [{ id: "v1", reel_id: "r1", inputs_used: {}, params_used: {}, model_used: "m", output: "https://x/v.mp4", created_at: "2026-12-22T10:00:00Z" }] }), chain({ data: [] }));
+      chain({ data: [{ id: "v1", reel_id: "r1", inputs_used: {}, params_used: {}, model_used: "m", output: "https://x/v.mp4", created_at: "2026-12-22T10:00:00Z" }] }), chain({ data: [] }), chain({ data: [] }));
     const out = await listBatch("c1", "b1");
     expect(mockFinishes).toHaveBeenCalledTimes(1);
     expect(mockFinishes).toHaveBeenCalledWith(["r1", "r2"]);
@@ -418,12 +423,12 @@ describe("reel db access", () => {
     });
     it("the board reads a reel's style with the reel", async () => {
       const read = chain({ data: row({ finish_settings: { captionStyle: "editorial" } }) });
-      queue(read, chain({ data: [] }), chain({ data: [] }), chain({ data: [] }));
+      queue(read, chain({ data: [] }), chain({ data: [] }), chain({ data: [] }), chain({ data: [] }));
       const reel = await getReel("c1", "r1");
       expect(read.arg("select")).toContain("finish_settings");
       expect(reel?.finishSettings).toEqual({ captionStyle: "editorial", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
       // A reel never given a style reads as the default.
-      queue(chain({ data: row() }), chain({ data: [] }), chain({ data: [] }), chain({ data: [] }));
+      queue(chain({ data: row() }), chain({ data: [] }), chain({ data: [] }), chain({ data: [] }), chain({ data: [] }));
       expect((await getReel("c1", "r1"))?.finishSettings).toEqual({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
     });
   });
@@ -457,6 +462,49 @@ describe("reel db access", () => {
     it("a failed read throws: it is never taken for a brand with no logo", async () => {
       queue(chain({ data: { client_id: "c1", product_id: "p1", end_card: null } }), chain({ error: new Error("down") }), chain({ data: null }));
       await expect(getReelEndInfo("r1")).rejects.toThrow("down");
+    });
+    it("the board knows whether the reel's brand has a logo", async () => {
+      const read = (brand: ReturnType<typeof chain>) => { queue(chain({ data: row() }), chain({ data: [] }), chain({ data: [] }), chain({ data: [] }), brand); return getReel("c1", "r1"); };
+      expect((await read(chain({ data: [{ id: "c1", name: "DermDoc", logo_url: "https://files/logo.png" }] })))?.brand).toEqual({ name: "DermDoc", hasLogo: true });
+      expect((await read(chain({ data: [{ id: "c1", name: "DermDoc", logo_url: null }] })))?.brand).toEqual({ name: "DermDoc", hasLogo: false });
+      // A brand that cannot be found never reads as a wait, and a failed read is never "no logo" (rule 13).
+      expect((await read(chain({ data: [] })))?.brand).toEqual({ name: "", hasLogo: true });
+      await expect(read(chain({ error: new Error("down") }))).rejects.toThrow("down");
+    });
+    it("a line of the list waits while its newest finish waits and its look is not None, from rows it already reads", async () => {
+      const line = async (finish: Record<string, unknown>, settings: unknown) => {
+        mockFrom.mockClear();
+        mockFinishes.mockResolvedValue([{ reel_id: "r1", version_id: "v1", status: "done", output: "u", updated_at: "2026-12-22T10:25:00Z", ...finish }]);
+        mockRpc.mockResolvedValueOnce({ data: [], error: null });
+        mockRpc.mockResolvedValueOnce({ data: [{ id: "g1", reel_id: "r1", status: "succeeded", version_id: "v1", created_at: "2026-12-22T10:00:00Z" }], error: null });
+        queue(chain({ data: [row({ finish_settings: settings })] }), chain({ data: [{ id: "c1", name: "DermDoc", slug: "dermdoc" }] }));
+        const [out] = await listReelRows({ clientIds: ["c1"], orgId: "o1", userId: "u1" });
+        expect(mockFrom).toHaveBeenCalledTimes(2);
+        return out.waits;
+      };
+      const waiting = { made_with: { captionStyle: "slam", end: { state: "waiting" } } };
+      expect(await line(waiting, { endCard: "over" })).toBe(true);
+      // A reel never given a look starts on the last shot.
+      expect(await line(waiting, {})).toBe(true);
+      expect(await line(waiting, { endCard: "none" })).toBe(false);
+      expect(await line({ made_with: { captionStyle: "slam" } }, { endCard: "over" })).toBe(false);
+      expect(await line({ made_with: { end: { state: "no-words" } } }, { endCard: "over" })).toBe(false);
+      // Being finished again: what it was made with is still on the row, but it waits for nothing now.
+      expect(await line({ ...waiting, status: "working" }, { endCard: "over" })).toBe(false);
+    });
+    it("saves a person's words on this brand's reel, whole", async () => {
+      const write = chain({ data: [{ id: "r1" }] });
+      queue(write);
+      expect(await setReelEndWords("c1", "r1", WORDS)).toEqual(WORDS);
+      expect(mockFrom).toHaveBeenCalledWith("template_reels");
+      expect(write.arg("update")).toEqual({ end_card: WORDS });
+      for (const filter of [["eq", "client_id", "c1"], ["eq", "id", "r1"], ["is", "removed_at", null]]) expect(write.calls).toContainEqual(filter);
+    });
+    it("another brand's reel, or one that is gone, is null; a failed write throws", async () => {
+      queue(chain({ data: [] }));
+      expect(await setReelEndWords("c2", "r1", WORDS)).toBeNull();
+      queue(chain({ error: new Error("down") }));
+      await expect(setReelEndWords("c1", "r1", WORDS)).rejects.toThrow("down");
     });
     it("keeps a model's words only while the reel has none", async () => {
       const write = chain({ data: [{ id: "r1" }] });

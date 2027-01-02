@@ -4,7 +4,7 @@ const mockFrom = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: () => ({ from: mockFrom }) }));
 vi.mock("server-only", () => ({}));
 
-import { claimFinish, completeFinish, getClipScript, getClipShots, getFinishHeard, failFinishIfLive, getFinishForRun, listReelFinishes, saveFinishLook, saveFinishStressed, saveFinishTransitions, saveFinishWords, setFinishSteps } from "./reel-finishes";
+import { claimFinish, completeFinish, getClipScript, getClipShots, getFinishHeard, failFinishIfLive, getFinishForRun, listReelFinishes, listWaitingReelIds, saveFinishLook, saveFinishStressed, saveFinishTransitions, saveFinishWords, setFinishSteps } from "./reel-finishes";
 import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 
 type Call = [method: string, ...args: unknown[]];
@@ -196,6 +196,33 @@ describe("a clip's finish, in the database", () => {
       await failFinishIfLive("v1", "t1", "This reel could not be finished. Try again.");
       expect(fail.arg("update")).toMatchObject({ status: "failed", error: "This reel could not be finished. Try again." });
       expect(fail.calls).toContainEqual(["eq", "status", "working"]);
+    });
+  });
+
+  describe("the reels that wait for a logo (D740)", () => {
+    it("reads the brand's reels, then the finishes that wait, and gives each reel once", async () => {
+      const reels = chain({ data: [{ id: "r1" }, { id: "r2" }] });
+      const waiting = chain({ data: [{ reel_id: "r1" }, { reel_id: "r1" }, { reel_id: "r2" }] });
+      queue(reels, waiting);
+      expect(await listWaitingReelIds("c1")).toEqual(["r1", "r2"]);
+      expect(mockFrom.mock.calls.map((c) => c[0])).toEqual(["template_reels", "reel_clip_finishes"]);
+      expect(reels.arg("select")).toBe("id");
+      expect(reels.calls).toContainEqual(["eq", "client_id", "c1"]);
+      expect(reels.calls).toContainEqual(["is", "removed_at", null]);
+      expect(waiting.arg("select")).toBe("reel_id");
+      expect(waiting.calls).toContainEqual(["in", "reel_id", ["r1", "r2"]]);
+      expect(waiting.calls).toContainEqual(["eq", "made_with->end->>state", "waiting"]);
+    });
+    it("asks nothing more for a brand with no reels", async () => {
+      queue(chain({ data: [] }));
+      expect(await listWaitingReelIds("c1")).toEqual([]);
+      expect(mockFrom).toHaveBeenCalledTimes(1);
+    });
+    it("a failed read throws: it is never 'nobody waits'", async () => {
+      queue(chain({ error: new Error("down") }));
+      await expect(listWaitingReelIds("c1")).rejects.toThrow("down");
+      queue(chain({ data: [{ id: "r1" }] }), chain({ error: new Error("down too") }));
+      await expect(listWaitingReelIds("c1")).rejects.toThrow("down too");
     });
   });
 

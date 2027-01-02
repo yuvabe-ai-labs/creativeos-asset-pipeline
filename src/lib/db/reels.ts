@@ -6,7 +6,7 @@ import type { ReelFinishListRow } from "@/lib/db/types";
 import { conceptClipUrls } from "@/lib/db/templates";
 import { listReelVersions } from "@/lib/db/versions";
 import { clipStateOf, toReelClips } from "@/lib/reels/clip/rows";
-import { finishStatusNow, readEndWords, readFinishSettings } from "@/lib/reels/finish/rows";
+import { finishStatusNow, readEndMade, readEndWords, readFinishSettings } from "@/lib/reels/finish/rows";
 import { whereToBuy } from "@/lib/reels/finish/where";
 import { toDetails } from "@/lib/products/rows";
 import type { ClientProduct } from "@/lib/products/schema";
@@ -115,12 +115,21 @@ async function finishesOrNone(reelIds: string[]): Promise<ReelFinishListRow[]> {
   }
 }
 
+/** The brands of these reels as the end card needs them (D740), in one query. A failed read throws: it is
+ *  never taken for a brand with no logo (performance rule 13). */
+async function brandsOf(rows: Row[]): Promise<Map<string, Reel["brand"]>> {
+  const ids = [...new Set(rows.map((r) => r.client_id as string))];
+  const { data, error } = await createServerSupabase().from("clients").select("id, name, logo_url").in("id", ids);
+  if (error) throw error;
+  return new Map(((data ?? []) as Array<{ id: string; name: string; logo_url: string | null }>).map((c) => [c.id, { name: c.name, hasLogo: Boolean(c.logo_url) }]));
+}
+
 async function withShots(rows: Row[]): Promise<Reel[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id as string);
   const supabase = createServerSupabase();
   const conceptIds = [...new Set(rows.map((r) => r.concept_id).filter((id): id is string => typeof id === "string"))];
-  const [shots, credits, versions, runs, persons, conceptClips, finishes] = await Promise.all([
+  const [shots, credits, versions, runs, persons, conceptClips, finishes, brands] = await Promise.all([
     supabase.from(SHOTS).select(SHOT_COLUMNS).in("reel_id", ids).then(({ data, error }) => {
       if (error) throw error;
       return (data ?? []) as Row[];
@@ -131,12 +140,13 @@ async function withShots(rows: Row[]): Promise<Reel[]> {
     reelPersons(ids),
     conceptClipUrls(conceptIds),
     finishesOrNone(ids),
+    brandsOf(rows),
   ]);
   const now = Date.now();
   const finishOf = new Map(finishes.map((f) => [f.version_id, f]));
   return rows.map((r) => toReel(r, shots.filter((s) => s.reel_id === r.id), credits.get(r.id as string) ?? 0, now,
     toReelClips(versions.filter((v) => v.reel_id === r.id), runs.get(r.id as string) ?? null, now, finishOf), persons.get(r.id as string) ?? null,
-    typeof r.concept_id === "string" ? conceptClips.get(r.concept_id) ?? null : null));
+    typeof r.concept_id === "string" ? conceptClips.get(r.concept_id) ?? null : null, brands.get(r.client_id as string)));
 }
 
 export async function getReel(clientId: string, reelId: string): Promise<Reel | null> {
@@ -189,6 +199,15 @@ export async function saveEndWordsIfEmpty(reelId: string, words: EndWords): Prom
   const over = await write().eq("end_card->>line", "").eq("end_card->>button", "").select("id");
   if (over.error) throw over.error;
   return (over.data ?? []).length > 0;
+}
+
+/** Keeps the end card's words as a person typed them (D740), all three over what is kept. Null when the reel
+ *  is not this brand's or is gone. */
+export async function setReelEndWords(clientId: string, reelId: string, words: EndWords): Promise<EndWords | null> {
+  const { data, error } = await createServerSupabase().from(REELS).update({ end_card: words })
+    .eq("client_id", clientId).eq("id", reelId).is("removed_at", null).select("id");
+  if (error) throw error;
+  return (data ?? []).length > 0 ? words : null;
 }
 
 /** Keeps how a reel of this brand is finished (D734, D739). Written only when it changes what is kept
@@ -276,10 +295,13 @@ export async function listReelRows(args: { clientIds: string[] | null; orgId: st
     const run = runs.get(r.id as string) ?? null;
     // The finish of the reel's newest clip: the version its newest video run made, once that run succeeded.
     const finish = run?.status === "succeeded" && run.version_id ? finishOf.get(run.version_id) : undefined;
+    const finishNow = finish ? finishStatusNow(finish, now) : null;
     return toReelRow(r, {
       clientName: brand?.name ?? "", clientSlug: brand?.slug ?? "", startedBy: (by && names.get(by)) || "",
       mine: by === userId, credits: credits.get(r.id as string) ?? 0, clip: clipStateOf(run, now),
-      finish: finish ? finishStatusNow(finish, now) : null,
+      finish: finishNow,
+      // Waiting for a logo (D740): what its finished file was made with, unless its end card has been turned off since.
+      waits: finishNow === "done" && readEndMade(finish?.made_with)?.state === "waiting" && readFinishSettings(r.finish_settings).endCard !== "none",
     }, now);
   });
 }

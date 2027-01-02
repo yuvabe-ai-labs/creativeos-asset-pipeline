@@ -1,6 +1,7 @@
 import { updateClientLogoUrl } from "@/lib/db/clients";
 import { LOGO_EXTENSIONS } from "@/lib/clients/constants";
 import { apiError, apiOk, withClient } from "@/lib/api/route-helpers";
+import { finishWaitingReels } from "@/lib/reels/finish/waiting";
 import { publicUrlFor } from "@/lib/storage/gcs";
 
 // POST /api/clients/:id/logo/finalize — record a client logo already uploaded
@@ -9,7 +10,7 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  return withClient(req, params, { need: "edit" }, async (clientId) => {
+  return withClient(req, params, { need: "edit" }, async (clientId, _client, _caller, orgId) => {
     const body = (await req.json().catch(() => null)) as {
       path?: string;
       filename?: string;
@@ -30,6 +31,12 @@ export async function POST(
 
     const logoUrl = publicUrlFor(body.path);
     await updateClientLogoUrl(clientId, logoUrl);
+    // Reels that waited for this logo are finished again (D740). The logo is saved whatever happens to them.
+    try {
+      await finishWaitingReels({ orgId, clientId });
+    } catch (e) {
+      console.error("[reel-finish] could not finish the reels waiting for a logo", { clientId, error: e instanceof Error ? e.message : e });
+    }
     return apiOk({ logoUrl });
   });
 }

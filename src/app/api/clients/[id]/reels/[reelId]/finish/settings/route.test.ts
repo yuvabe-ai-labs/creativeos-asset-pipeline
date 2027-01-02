@@ -32,6 +32,22 @@ describe("PUT /api/clients/[id]/reels/[reelId]/finish/settings", () => {
     expect(await res.json()).toEqual({ settings: { captionStyle: "slam", transitions: ["flash", "whip"] } });
     expect(m.setReelFinishSettings).toHaveBeenCalledWith("client-1", REEL, { captionStyle: "slam", transitions: ["flash", "whip"] });
   });
+  it("saves the end card's look and the skipped logo when they are sent (D740)", async () => {
+    const res = await put({ captionStyle: "slam", transitions: [], endCard: "full", useName: true });
+    expect(res.status).toBe(200);
+    expect(m.setReelFinishSettings).toHaveBeenCalledWith("client-1", REEL, { captionStyle: "slam", transitions: [], endCard: "full", useName: true });
+  });
+  it("a page opened before end cards sends neither: they are not passed on at all, so the stored ones stay", async () => {
+    await put({ captionStyle: "slam", transitions: [] });
+    // Key by key: an undefined laid over the stored setting would reset it.
+    expect(Object.keys(m.setReelFinishSettings.mock.calls[0][2])).toEqual(["captionStyle", "transitions"]);
+    await put({ captionStyle: "slam", transitions: [], useName: true });
+    expect(Object.keys(m.setReelFinishSettings.mock.calls[1][2]).sort()).toEqual(["captionStyle", "transitions", "useName"]);
+  });
+  it("refuses an end card it does not know", async () => {
+    for (const over of [{ endCard: "banana" }, { endCard: null }, { useName: "yes" }]) expect((await put({ captionStyle: "slam", transitions: [], ...over })).status).toBe(400);
+    expect(m.setReelFinishSettings).not.toHaveBeenCalled();
+  });
   it("saves None too, and every tile off", async () => {
     expect((await put({ captionStyle: "none", transitions: DEFAULT_TRANSITIONS })).status).toBe(200);
     expect((await put({ captionStyle: "slam", transitions: [] })).status).toBe(200);

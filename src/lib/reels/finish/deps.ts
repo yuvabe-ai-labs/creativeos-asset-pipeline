@@ -12,7 +12,7 @@ import { endSpan } from "../../../../public/reel-finish/end.mjs";
 import { writeEndWords } from "./end-words";
 import { FinalFinishFailure } from "./errors";
 import { listenToClip } from "./listen";
-import { usableLogo } from "./logo";
+import { LOGO_MAX_BYTES, usableLogo } from "./logo";
 import { findLook } from "./look";
 import { pageHtml, renderVars } from "./page";
 import { measure, renderPage } from "./render";
@@ -29,8 +29,6 @@ const PAGE_DIR = path.join("public", "reel-finish");
 const CUTS_TIMEOUT_MS = 60_000;
 /** Taking the clip's last frame, or downloading the logo, has failed when it takes longer than this. */
 const END_FILE_TIMEOUT_MS = 20_000;
-/** A logo bigger than this is not used: the page would have to draw it in every frame. */
-const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 /** A transition is timed on its cut: the cuts are kept to three decimals (the look keeps one). */
 const CUT_DECIMALS = 3;
 /** The page's two faces: Gilroy for every style, Clash Display for Slam and Editorial's stressed word. */

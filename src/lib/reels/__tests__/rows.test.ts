@@ -40,6 +40,17 @@ describe("reel rows", () => {
     expect(toReel(reelRow({ status: "drawing", updated_at: ago(16) }), [], 0, NOW)).toMatchObject({ status: "failed", error: REEL_STOPPED });
     expect(toReel(reelRow({ status: "drawing", updated_at: ago(3) }), [], 0, NOW)).toMatchObject({ status: "drawing", error: null });
   });
+  it("keeps the end card's words, null until they are written, and the brand it is given (D740)", () => {
+    const words = { line: "Sleep on it", button: "Shop now", where: "Nykaa" };
+    const r = toReel(reelRow({ end_card: words }), [], 0, NOW, [], null, null, { name: "DermDoc", hasLogo: false });
+    expect(r.endWords).toEqual(words);
+    expect(r.brand).toEqual({ name: "DermDoc", hasLogo: false });
+    expect(toReel(reelRow({ end_card: null }), [], 0, NOW).endWords).toBeNull();
+  });
+  it("a line of the list says its reel waits for a logo", () => {
+    const extra = { clientName: "DermDoc", clientSlug: "dermdoc", startedBy: "Priya", mine: true, credits: 12, clip: "ready" as const, finish: "done" as const };
+    expect(toReelRow(reelRow(), { ...extra, waits: true }, NOW).waits).toBe(true);
+  });
   it("builds a line of the Reels list", () => {
     const row = toReelRow(reelRow({ status: "writing", updated_at: ago(16) }),
       { clientName: "DermDoc", clientSlug: "dermdoc", startedBy: "Priya", mine: true, credits: 12, clip: "ready" }, NOW);

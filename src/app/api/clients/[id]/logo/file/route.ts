@@ -1,0 +1,41 @@
+import { NextResponse } from "next/server";
+import { apiError, withClient } from "@/lib/api/route-helpers";
+import { LOGO_MAX_BYTES } from "@/lib/reels/finish/logo";
+
+// GET /api/clients/:id/logo/file → the brand's logo, its bytes served from this origin (D740).
+// The board's preview draws the logo on a canvas and reads its pixels back (a pale logo gets a dark
+// plate), which a browser allows only for a picture of the page's own origin: so never a redirect to
+// storage. Only the address kept on the brand is fetched, nothing the request names, and a redirect
+// is not followed, so this cannot be pointed at another host. `v` in the address only tells one logo from the next.
+
+const LOGO_FILE_FAILED = "Could not load the logo.";
+const FETCH_TIMEOUT_MS = 10_000;
+
+async function readLogo(url: string): Promise<{ body: ArrayBuffer; type: string }> {
+  const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`the logo answered ${res.status}`);
+  const type = res.headers.get("content-type") ?? "";
+  if (!/^image\//i.test(type)) throw new Error(`the logo is not an image (${type || "no type"})`);
+  // What it says first, so a huge file is not downloaded; then what it holds, since it may not say.
+  if (Number(res.headers.get("content-length")) > LOGO_MAX_BYTES) throw new Error("the logo is too big");
+  const body = await res.arrayBuffer();
+  if (body.byteLength > LOGO_MAX_BYTES) throw new Error("the logo is too big");
+  return { body, type };
+}
+
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  return withClient(req, params, { need: "view" }, async (clientId, client) => {
+    if (!client.logo_url) return apiError("Not found", 404);
+    try {
+      const { body, type } = await readLogo(client.logo_url);
+      const headers = new Headers({ "Content-Type": type, "Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff" });
+      // An SVG may hold a script, and this is the app's own origin: opened by itself, it runs nothing.
+      if (/^image\/svg/i.test(type)) headers.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'");
+      return new NextResponse(body, { status: 200, headers });
+    } catch (e) {
+      // The raw reason is for the log. The preview shows the brand's name instead.
+      console.error("[client-logo] could not read the logo", { clientId, error: e instanceof Error ? e.message : e });
+      return apiError(LOGO_FILE_FAILED, 502);
+    }
+  });
+}
