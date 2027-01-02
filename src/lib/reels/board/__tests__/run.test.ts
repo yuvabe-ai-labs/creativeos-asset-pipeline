@@ -82,6 +82,20 @@ describe("runReelBoard", () => {
     await runReelBoard(payload(["shot-2", "someone-elses-shot"]), { write: write(), draw: d });
     expect(d.mock.calls.map((c) => c[0].shot.id)).toEqual(["shot-2"]);
   });
+  it("a redraw from a note draws that shot after the sketch it replaces, and no other (D750)", async () => {
+    stored = reel({ status: "drawing", shots: [1, 2].map((n) => shot(n, { sketch: { status: "ready", url: `https://s/old-${n}.png`, error: null } })) });
+    const d = draws();
+    await runReelBoard({ ...payload(["shot-1", "shot-2"]), noted: { shotId: "shot-2", changed: ["movement"] } }, { write: write(), draw: d });
+    const given = (id: string) => (d.mock.calls.find((c) => c[0].shot.id === id)![0] as { earlier?: unknown }).earlier;
+    expect(given("shot-2")).toEqual({ url: "https://s/old-2.png", changed: ["movement"] });
+    expect(given("shot-1")).toBeUndefined();
+  });
+  it("a noted shot with no sketch yet is drawn from its words alone", async () => {
+    stored = reel({ status: "drawing", shots: [shot(1, { sketch: { status: "failed", url: null, error: "x" } })] });
+    const d = draws();
+    await runReelBoard({ ...payload(["shot-1"]), noted: { shotId: "shot-1", changed: ["movement"] } }, { write: write(), draw: d });
+    expect((d.mock.calls[0][0] as { earlier?: unknown }).earlier).toBeUndefined();
+  });
   it("stops starting shots once credits run out, ends failed with the credit message", async () => {
     stored = reel({ status: "drawing", shots: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => shot(n)) });
     const d = draws((s) => (s.position >= 1 ? new CreditLimitError("Your agency has used its credits.") : "ready"));

@@ -1,5 +1,5 @@
 import { PANEL_NOBODY_CLAUSE } from "@/lib/scripts/visualise/panel-prompt";
-import type { Reel, ReelShot } from "../schema";
+import type { Reel, ReelShot, ShotTextKey } from "../schema";
 import { LINE_STYLE_BLOCK, lineStyleReferenceClause } from "./line-style";
 
 // The prompt for one rough sketch (D700): the shot as it is written, drawn as fine line
@@ -27,6 +27,22 @@ function framingClause(hasPerson: boolean): string {
     (hasPerson ? ": draw the person's face only when the framing or what happens names it." : ".");
 }
 
+/** The words of a shot that are seen, as the prompt names them. What is said or heard never changes a sketch. */
+const SEEN: Partial<Record<ShotTextKey, string>> = {
+  happens: "What happens", framing: "Framing", movement: "Movement", product: "The product in frame", begins: "How it begins", camera: "Camera", light: "Light",
+};
+
+/** A redraw from a note (D750): the sketch being replaced is sent, so what the note did not touch
+ *  stays where it was. `changed` are the words the note changed. */
+function earlierClause(ref: number, changed: readonly ShotTextKey[]): string {
+  const seen = changed.flatMap((k) => (SEEN[k] ? [SEEN[k]] : []));
+  const what = seen.length
+    ? `Change only what these words of the shot now say differently: ${seen.join(", ")}.`
+    : "Nothing that is seen has changed in the shot's words: draw the same composition again.";
+  return `Reference image ${ref} is the earlier sketch of this same shot. Keep its composition: the same framing and camera distance, the same pose, and the same things in the same places. ${what} ` +
+    "Where the earlier sketch and the shot's words disagree, the words win. Take its composition only, never its drawing style, its colour or its line.";
+}
+
 function onScreenClause(reel: Reel, hasPerson: boolean): string {
   if (reel.onScreen === "none") return PANEL_NOBODY_CLAUSE;
   const who = reel.angle.find((a) => a.key === "who")?.value;
@@ -38,17 +54,20 @@ function onScreenClause(reel: Reel, hasPerson: boolean): string {
 }
 
 /** `pictureCount` is how many of the product's pictures are sent; `hasPerson` says the reel's person
- *  follows them. The line style image is always last. */
-export function buildSketchPrompt(input: { reel: Reel; shot: ReelShot; pictureCount: number; hasPerson?: boolean }): string {
+ *  follows them; `earlier` says the sketch being replaced follows those, with the words a note
+ *  changed. The line style image is always last. */
+export function buildSketchPrompt(input: { reel: Reel; shot: ReelShot; pictureCount: number; hasPerson?: boolean; earlier?: readonly ShotTextKey[] | null }): string {
   const { reel, shot, pictureCount } = input;
   const hasPerson = input.hasPerson === true && reel.onScreen === "person";
   const personRef = hasPerson ? pictureCount + 1 : null;
+  const earlierRef = input.earlier ? pictureCount + (hasPerson ? 1 : 0) + 1 : null;
   const t = shot.text;
   return [
     LINE_STYLE_BLOCK,
-    lineStyleReferenceClause(pictureCount + (hasPerson ? 2 : 1)),
+    lineStyleReferenceClause(pictureCount + (hasPerson ? 1 : 0) + (earlierRef ? 1 : 0) + 1),
     productClause(pictureCount),
     personClause(personRef),
+    earlierRef && input.earlier ? earlierClause(earlierRef, input.earlier) : null,
     "",
     "THE SHOT (draw one frame of it):",
     `- Place: ${reel.place}`,

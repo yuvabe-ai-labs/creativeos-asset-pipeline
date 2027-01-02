@@ -70,4 +70,13 @@ describe("starting boards", () => {
     await startDraw({ clientId: "c1", reelId: "r1", userId: "u2", shotIds: "all" }, { trigger: vi.fn().mockResolvedValue({ id: "run-1" }) as never });
     expect(m.setReelStatus).not.toHaveBeenCalled();
   });
+  it("startDraw passes a note's changed words on to the task, and nothing when there is no note (D750)", async () => {
+    m.claimReel.mockResolvedValue("tok");
+    const trigger = vi.fn().mockResolvedValue({ id: "run-1" });
+    const noted = { shotId: "s1", changed: ["movement" as const] };
+    await startDraw({ clientId: "c1", reelId: "r1", userId: "u2", shotIds: ["s1"], noted }, { trigger: trigger as never });
+    await startDraw({ clientId: "c1", reelId: "r1", userId: "u2", shotIds: ["s1"] }, { trigger: trigger as never });
+    expect(trigger.mock.calls[0][1].noted).toEqual(noted);
+    expect(trigger.mock.calls[1][1]).not.toHaveProperty("noted");
+  });
 });

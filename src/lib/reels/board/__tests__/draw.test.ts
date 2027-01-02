@@ -84,3 +84,29 @@ describe("drawSketch: the reel's avatar (D715)", () => {
     }
   });
 });
+
+describe("drawSketch: a redraw from a note (D750)", () => {
+  const earlier = { url: "https://s/old-sketch.png", changed: ["movement" as const] };
+  const person = { url: "https://s/person.png", description: "d" };
+
+  it("sends the sketch it replaces after the person's picture, in one of the model's places, and names it", async () => {
+    const run = ok();
+    await drawSketch({ ...args, reel: reel({ person }), earlier }, { run });
+    const sent = run.mock.calls[0][0];
+    expect(sent.referenceUrls).toEqual([...pictures.slice(0, 3), person.url, earlier.url, LINE_STYLE_REF.dataUrl]);
+    expect(sent.inputsSnapshot.referenceUrls).toEqual([...pictures.slice(0, 3), person.url, earlier.url, LINE_STYLE_REF.id]);
+    expect(sent.prompt).toContain("Reference image 5 is the earlier sketch of this same shot");
+    expect(sent.prompt).toContain("Change only what these words of the shot now say differently: Movement.");
+  });
+  it("a model with no room for it is drawn as before", async () => {
+    const run = ok();
+    await drawSketch({ ...args, cap: 0, earlier }, { run });
+    expect(run.mock.calls[0][0].referenceUrls).toEqual([LINE_STYLE_REF.dataUrl]);
+    expect(run.mock.calls[0][0].prompt).not.toContain("earlier sketch");
+  });
+  it("a plain redraw sends no earlier sketch", async () => {
+    const run = ok();
+    await drawSketch({ ...args, earlier: null }, { run });
+    expect(run.mock.calls[0][0].prompt).not.toContain("earlier sketch");
+  });
+});

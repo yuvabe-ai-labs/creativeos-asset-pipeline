@@ -11,7 +11,7 @@ import { panelReferenceCap } from "@/lib/scripts/visualise/panel-inputs";
 import { runQueue } from "@/lib/scripts/visualise/queue";
 import type { ScriptInput } from "@/prompts/reel-script";
 import { REEL_STOPPED, SCRIPT_FAILED, SKETCHES_FAILED } from "../constants";
-import type { Reel, ReelShot } from "../schema";
+import type { Reel, ReelShot, ShotTextKey } from "../schema";
 import { makeReelPerson } from "../clip/avatar";
 import { drawSketch } from "./draw";
 import { writeScript } from "./script";
@@ -21,7 +21,9 @@ import { writeScript } from "./script";
 // out no further shot is started. A reel can't be removed while this runs, so it never checks.
 
 /** `token` is the reel's start this run was queued for: a run whose reel has been started again since does nothing. */
-export type BoardPayload = { reelId: string; clientId: string; userId: string | null; shotIds: string[] | "missing" | "all"; token: string };
+export type BoardPayload = { reelId: string; clientId: string; userId: string | null; shotIds: string[] | "missing" | "all"; token: string;
+  /** A redraw from a note (D750): the shot, and the words the note changed. Its sketch is then drawn after the one it replaces. */
+  noted?: { shotId: string; changed: ShotTextKey[] } };
 
 type Deps = { write?: typeof writeScript; draw?: typeof drawSketch; person?: typeof makeReelPerson };
 
@@ -89,7 +91,9 @@ export async function runReelBoard(payload: BoardPayload, deps: Deps = {}): Prom
     let refused: string | null = null;
     await runQueue(chosen(reel.shots, payload.shotIds), GENERATE_ALL_CONCURRENCY, async (shot) => {
       try {
-        await draw({ reel, shot, orgId, userId, pictures, cap });
+        // The sketch a note redraws is still on the shot here: it is replaced only when the new one is ready.
+        const noted = payload.noted?.shotId === shot.id && shot.sketch.status === "ready" && shot.sketch.url ? payload.noted : null;
+        await draw({ reel, shot, orgId, userId, pictures, cap, ...(noted && shot.sketch.url ? { earlier: { url: shot.sketch.url, changed: noted.changed } } : {}) });
       } catch (e) {
         // drawSketch throws only when credits ran out: nothing further is started.
         refused = e instanceof CreditLimitError ? e.message : refused ?? SKETCHES_FAILED;
