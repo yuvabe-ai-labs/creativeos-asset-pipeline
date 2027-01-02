@@ -27,7 +27,7 @@ function toList(r: unknown): VariableAnswer {
   return { values, removed };
 }
 
-function toDetails(v: unknown): ProductDetails {
+export function toDetails(v: unknown): ProductDetails {
   const out = emptyDetails();
   if (!isObj(v)) return out;
   if (isObj(v.fixed)) {

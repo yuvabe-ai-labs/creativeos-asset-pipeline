@@ -67,6 +67,8 @@ describe("what a reel's preview draws", () => {
       getSettings: async () => ({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false }), getProductName: async () => "Cream", rank: async () => [], saveStressed: async () => {},
       look: async () => ({ cuts: [], frames: [] }), saveLook: async () => {},
       cuts: async () => [], rankTransitions: async () => ({ ranked: [], order: [] }), saveTransitions: async () => {},
+      getEndInfo: async () => ({ words: null, brandName: "", logoUrl: null, where: "" }), writeEndWords: async () => ({ line: "", button: "" }), saveEndWords: async () => true,
+      fetchLogo: async () => "logo.png", lastFrame: async () => "last.jpg",
     };
     await runReelFinish({ reelId: "r1", clientId: "c1", versionId: "v1", clipUrl: "https://files/clip.mp4", token: "t1" }, run);
     const drawn = (buildPage.mock.calls[0] as unknown as [string, { words: unknown }])[1].words;

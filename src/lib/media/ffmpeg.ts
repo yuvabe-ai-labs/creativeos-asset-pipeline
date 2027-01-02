@@ -245,6 +245,13 @@ export async function framesEvery(file: string, dir: string, everySeconds: numbe
   return names.map((name, i) => ({ t: i * everySeconds, file: path.join(dir, name) }));
 }
 
+/** The video's last frame as a JPEG at `out`, at its own size (the end card's ground, D740). Throws when
+ *  there is none: ffmpeg ends well having written nothing when the last moment holds sound alone. */
+export async function lastFrameOf(file: string, out: string, timeoutMs?: number): Promise<void> {
+  await run(["-sseof", "-0.1", "-i", file, "-frames:v", "1", "-q:v", "3", out], { timeoutMs });
+  await stat(out);
+}
+
 // ── A concept's video from a pin (spec §4) ───────────────────────────────────────────────
 
 /** How long one ffmpeg run for a pull may take before it is stopped. */

@@ -6,12 +6,14 @@ import type { ReelFinishListRow } from "@/lib/db/types";
 import { conceptClipUrls } from "@/lib/db/templates";
 import { listReelVersions } from "@/lib/db/versions";
 import { clipStateOf, toReelClips } from "@/lib/reels/clip/rows";
-import { finishStatusNow, readFinishSettings } from "@/lib/reels/finish/rows";
+import { finishStatusNow, readEndWords, readFinishSettings } from "@/lib/reels/finish/rows";
+import { whereToBuy } from "@/lib/reels/finish/where";
+import { toDetails } from "@/lib/products/rows";
 import type { ClientProduct } from "@/lib/products/schema";
 import { REEL_STUCK_MS } from "@/lib/reels/constants";
 import { isReelLive, reelStatusNow, sameFinishSettings } from "@/lib/reels/rules";
 import { REEL_COLUMNS, REEL_ROW_COLUMNS, SHOT_COLUMNS, toReel, toReelRow } from "@/lib/reels/rows";
-import type { FinishSettings, Reel, ReelIdea, ReelRow, ReelStatus, ShotText, ShotTextKey, SketchStatus } from "@/lib/reels/schema";
+import type { EndWords, FinishSettings, Reel, ReelIdea, ReelRow, ReelStatus, ShotText, ShotTextKey, SketchStatus } from "@/lib/reels/schema";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { CONCEPT_COLUMNS, toConcept } from "@/lib/templates/rows";
 import type { TemplateConcept } from "@/lib/templates/schema";
@@ -151,6 +153,42 @@ export async function getReelFinishInfo(reelId: string): Promise<{ settings: Fin
   if (error) throw error;
   const row = (data ?? {}) as Row;
   return { settings: readFinishSettings(row.finish_settings), productName: typeof row.product_name === "string" ? row.product_name : "" };
+}
+
+const text = (v: unknown): string => (typeof v === "string" ? v : "");
+
+/** What a finish needs for its end card (D740), read only when the look is not None: one read of the
+ *  reel, then its brand and its product in parallel. A product that is gone leaves `where` empty. */
+export async function getReelEndInfo(reelId: string): Promise<{ words: EndWords | null; brandName: string; logoUrl: string | null; where: string }> {
+  const supabase = createServerSupabase();
+  const { data, error } = await supabase.from(REELS).select("client_id, product_id, end_card").eq("id", reelId).maybeSingle();
+  if (error) throw error;
+  const reel = (data ?? {}) as Row;
+  const [brand, product] = await Promise.all([
+    reel.client_id ? supabase.from("clients").select("name, logo_url").eq("id", reel.client_id).maybeSingle() : null,
+    reel.product_id ? supabase.from("client_products").select("details, page_url").eq("id", reel.product_id).maybeSingle() : null,
+  ]);
+  if (brand?.error) throw brand.error;
+  if (product?.error) throw product.error;
+  const of = (brand?.data ?? {}) as Row;
+  const item = (product?.data ?? null) as Row | null;
+  return {
+    words: readEndWords(reel.end_card), brandName: text(of.name), logoUrl: text(of.logo_url) || null,
+    where: item ? whereToBuy(toDetails(item.details), text(item.page_url) || null) : "",
+  };
+}
+
+/** Keeps the end card's words a model wrote, only while the reel has none: none written yet, or a line
+ *  and a button that are both empty. Each is one conditional update, so words a person saves meanwhile
+ *  are never written over. False when they got there first. */
+export async function saveEndWordsIfEmpty(reelId: string, words: EndWords): Promise<boolean> {
+  const write = () => createServerSupabase().from(REELS).update({ end_card: words }).eq("id", reelId);
+  const first = await write().is("end_card", null).select("id");
+  if (first.error) throw first.error;
+  if ((first.data ?? []).length > 0) return true;
+  const over = await write().eq("end_card->>line", "").eq("end_card->>button", "").select("id");
+  if (over.error) throw over.error;
+  return (over.data ?? []).length > 0;
 }
 
 /** Keeps how a reel of this brand is finished (D734, D739). Written only when it changes what is kept

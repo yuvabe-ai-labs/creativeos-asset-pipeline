@@ -9,7 +9,7 @@ const mockFinishes = vi.fn(async (_reelIds: string[]): Promise<unknown[]> => [])
 vi.mock("@/lib/db/reel-finishes", () => ({ listReelFinishes: (ids: string[]) => mockFinishes(ids) }));
 vi.mock("@/lib/db/profiles", () => ({ resolveDisplayNames: vi.fn(async () => new Map([["u1", "Priya"]])) }));
 
-import { ReelShotsChangedError, getReelFinishInfo, setReelFinishSettings, claimReel, countReelsOfIdeas, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveScript, insertReelShot, saveShotChanges, saveShotsChanges, saveShotText, setReelShots, setSketch, takeReel } from "./reels";
+import { ReelShotsChangedError, getReelEndInfo, getReelFinishInfo, saveEndWordsIfEmpty, setReelFinishSettings, claimReel, countReelsOfIdeas, failReelIfLive, getReel, insertReels, listBatch, listReelRows, reelCredits, removeReel, saveScript, insertReelShot, saveShotChanges, saveShotsChanges, saveShotText, setReelShots, setSketch, takeReel } from "./reels";
 import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 
 type Call = [method: string, ...args: unknown[]];
@@ -425,6 +425,60 @@ describe("reel db access", () => {
       // A reel never given a style reads as the default.
       queue(chain({ data: row() }), chain({ data: [] }), chain({ data: [] }), chain({ data: [] }));
       expect((await getReel("c1", "r1"))?.finishSettings).toEqual({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false });
+    });
+  });
+
+  describe("the end card (D740)", () => {
+    const WORDS = { line: "Sleep on it", button: "Shop now", where: "Nykaa" };
+    const details = { fixed: { where_to_buy: { value: "Nykaa", source: "you", found: "" } } };
+    it("reads the reel, then its brand and its product, only the columns it uses", async () => {
+      const reel = chain({ data: { client_id: "c1", product_id: "p1", end_card: WORDS } });
+      const brand = chain({ data: { name: "DermDoc", logo_url: "https://files/logo.png" } });
+      const item = chain({ data: { details, page_url: "https://www.dermdoc.in/cream" } });
+      queue(reel, brand, item);
+      expect(await getReelEndInfo("r1")).toEqual({ words: WORDS, brandName: "DermDoc", logoUrl: "https://files/logo.png", where: "Nykaa" });
+      expect(mockFrom.mock.calls.map((c) => c[0])).toEqual(["template_reels", "clients", "client_products"]);
+      expect([reel, brand, item].map((q) => q.arg("select"))).toEqual(["client_id, product_id, end_card", "name, logo_url", "details, page_url"]);
+      expect(brand.calls).toContainEqual(["eq", "id", "c1"]);
+      expect(item.calls).toContainEqual(["eq", "id", "p1"]);
+    });
+    it("no words, no logo, and a product that says nothing but its page", async () => {
+      queue(chain({ data: { client_id: "c1", product_id: "p1", end_card: null } }), chain({ data: { name: "DermDoc", logo_url: null } }), chain({ data: { details: null, page_url: "https://www.dermdoc.in/cream" } }));
+      expect(await getReelEndInfo("r1")).toEqual({ words: null, brandName: "DermDoc", logoUrl: null, where: "dermdoc.in" });
+    });
+    it("a product that is gone leaves where to buy empty", async () => {
+      queue(chain({ data: { client_id: "c1", product_id: "p1", end_card: null } }), chain({ data: { name: "DermDoc", logo_url: null } }), chain({ data: null }));
+      expect((await getReelEndInfo("r1")).where).toBe("");
+      mockFrom.mockClear();
+      queue(chain({ data: { client_id: "c1", product_id: null, end_card: null } }), chain({ data: { name: "DermDoc", logo_url: null } }));
+      expect((await getReelEndInfo("r1")).where).toBe("");
+      expect(mockFrom).toHaveBeenCalledTimes(2);
+    });
+    it("a failed read throws: it is never taken for a brand with no logo", async () => {
+      queue(chain({ data: { client_id: "c1", product_id: "p1", end_card: null } }), chain({ error: new Error("down") }), chain({ data: null }));
+      await expect(getReelEndInfo("r1")).rejects.toThrow("down");
+    });
+    it("keeps a model's words only while the reel has none", async () => {
+      const write = chain({ data: [{ id: "r1" }] });
+      queue(write);
+      expect(await saveEndWordsIfEmpty("r1", WORDS)).toBe(true);
+      expect(write.arg("update")).toEqual({ end_card: WORDS });
+      expect(write.calls).toContainEqual(["eq", "id", "r1"]);
+      expect(write.calls).toContainEqual(["is", "end_card", null]);
+      expect(mockFrom).toHaveBeenCalledTimes(1);
+    });
+    it("or over a row whose line and button are both empty", async () => {
+      const over = chain({ data: [{ id: "r1" }] });
+      queue(chain({ data: [] }), over);
+      expect(await saveEndWordsIfEmpty("r1", WORDS)).toBe(true);
+      expect(over.arg("update")).toEqual({ end_card: WORDS });
+      expect(over.calls).toContainEqual(["eq", "id", "r1"]);
+      expect(over.calls).toContainEqual(["eq", "end_card->>line", ""]);
+      expect(over.calls).toContainEqual(["eq", "end_card->>button", ""]);
+    });
+    it("a person's words that got there first stay, and it says so", async () => {
+      queue(chain({ data: [] }), chain({ data: [] }));
+      expect(await saveEndWordsIfEmpty("r1", WORDS)).toBe(false);
     });
   });
 });

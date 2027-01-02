@@ -1,0 +1,38 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: vi.fn() }));
+
+import { finishDeps } from "../deps";
+
+// The logo's download, with a fake network: what it refuses, and where it puts the file (D740).
+describe("fetching the brand's logo", () => {
+  let dir: string;
+  const fetchLogo = (url: string) => finishDeps({ reelId: "r1", clientId: "c1", versionId: "v1", clipUrl: "", token: "t1" }, () => {}).fetchLogo(url, dir);
+  const answers = (body: BodyInit | null, status = 200) => vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status })));
+  beforeEach(() => { dir = mkdtempSync(path.join(tmpdir(), "reel-logo-")); });
+  afterEach(() => { vi.unstubAllGlobals(); rmSync(dir, { recursive: true, force: true }); });
+
+  it("puts it in the page's assets, named by the address's own type", async () => {
+    answers("picture");
+    expect(await fetchLogo("https://files/brand/mark.PNG?v=2")).toBe("logo.png");
+    expect(readFileSync(path.join(dir, "assets", "logo.png"), "utf8")).toBe("picture");
+  });
+  it("refuses an address that answers 404", async () => {
+    answers("gone", 404);
+    await expect(fetchLogo("https://files/mark.svg")).rejects.toThrow(/404/);
+  });
+  it("refuses a file over 5 MB", async () => {
+    answers(new Uint8Array(5 * 1024 * 1024 + 1));
+    await expect(fetchLogo("https://files/mark.png")).rejects.toThrow(/too big/);
+  });
+  it("refuses an address that names no logo type, without downloading it", async () => {
+    answers("x");
+    await expect(fetchLogo("https://files/mark.gif")).rejects.toThrow(/gif/);
+    await expect(fetchLogo("https://files/mark")).rejects.toThrow(/none/);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});

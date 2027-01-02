@@ -69,12 +69,13 @@ export async function measure(file: string): Promise<Measured> {
   };
 }
 
-/** What is wrong with a finished file, in order: its size, its length against the clip's own, its sound. None when it is right. */
-export function fileFaults(made: Measured, clipSeconds: number): string[] {
+/** What is wrong with a finished file, in order: its size, its length against the length it should have (the
+ *  clip's own, and longer with an end card after it), its sound. None when it is right. */
+export function fileFaults(made: Measured, seconds: number): string[] {
   const faults: string[] = [];
   if (made.width !== FRAME.width || made.height !== FRAME.height) faults.push(`size ${made.width}x${made.height}, wanted ${FRAME.width}x${FRAME.height}`);
   // A hundredth of slack: 20.15 against 20 is inside the limit, whatever the floats say.
-  if (Math.abs(made.seconds - clipSeconds) > LENGTH_LIMIT + 1e-9) faults.push(`${made.seconds.toFixed(2)} s long, the clip is ${clipSeconds.toFixed(2)} s`);
+  if (Math.abs(made.seconds - seconds) > LENGTH_LIMIT + 1e-9) faults.push(`${made.seconds.toFixed(2)} s long, wanted ${seconds.toFixed(2)} s`);
   if (!made.hasAudio) faults.push("no sound");
   return faults;
 }

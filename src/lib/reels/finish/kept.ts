@@ -12,8 +12,8 @@ import type { FinishDeps, FinishPayload } from "./run";
 /** How many times the heard words are saved before giving up. */
 const SAVE_TRIES = 3;
 
-const failed = (payload: FinishPayload, e: unknown) => ({ versionId: payload.versionId, error: e instanceof Error ? e.message : String(e) });
-const recordFor = (payload: FinishPayload, row: ReelFinishRow) => ({ orgId: row.org_id, clientId: payload.clientId });
+export const failed = (payload: FinishPayload, e: unknown) => ({ versionId: payload.versionId, error: e instanceof Error ? e.message : String(e) });
+export const recordFor = (payload: FinishPayload, row: ReelFinishRow) => ({ orgId: row.org_id, clientId: payload.clientId });
 
 /** Listening has been paid for by now, so the words must not be lost to a retry that would listen
  *  again (rule 12): the save is tried again in place, and if it never lands the finish fails for good. */

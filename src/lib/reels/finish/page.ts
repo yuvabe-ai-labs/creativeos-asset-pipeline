@@ -7,10 +7,20 @@ type Word = { text: string; start: number; end: number };
 
 const SECONDS_TOKEN = "__SECONDS__";
 
-/** The page for a clip of this length: every __SECONDS__ in the template becomes the seconds, to 3 decimals. */
-export function pageHtml(template: string, seconds: number): string {
+/** The page for a clip of this length: every token in the template becomes its seconds, to 3 decimals.
+ *  __SECONDS__ is the clip, __TOTAL__ the finished reel, __END_START__ and __END_SECONDS__ the end card's
+ *  time (endSpan in public/reel-finish/end.mjs). With no end card its layer is written from 0 for the
+ *  clip's length, so HyperFrames always reads a real duration; the layer is hidden then.
+ *  Only __SECONDS__ has to be there for now: Task 5 of the end card's plan writes the other three into
+ *  the page, and makes all four required here. */
+export function pageHtml(template: string, span: { clipSeconds: number; total: number; endStart: number; endSeconds: number }): string {
   if (!template.includes(SECONDS_TOKEN)) throw new Error(`The finish page names no duration (${SECONDS_TOKEN})`);
-  return template.replaceAll(SECONDS_TOKEN, seconds.toFixed(3));
+  const shown = span.endSeconds > 0;
+  return template
+    .replaceAll(SECONDS_TOKEN, span.clipSeconds.toFixed(3))
+    .replaceAll("__TOTAL__", span.total.toFixed(3))
+    .replaceAll("__END_START__", (shown ? span.endStart : 0).toFixed(3))
+    .replaceAll("__END_SECONDS__", (shown ? span.endSeconds : span.clipSeconds).toFixed(3));
 }
 
 /** What was found in the clip (schema.ts's ClipLook, kept here for the same reason). */
@@ -20,9 +30,10 @@ type Look = { cuts: readonly number[]; frames: ReadonlyArray<{ t: number; found:
 type Transitions = { cuts: readonly number[]; perCut: ReadonlyArray<string | null> };
 
 /** The page's variables file. HyperFrames variables are strings, so the words, the stressed word
- *  indexes, what was found in the clip and the transitions travel as JSON text. `style` is one of the
+ *  indexes, what was found in the clip, the transitions and the end card travel as JSON text. `style` is one of the
  *  styles (public/reel-finish/styles.mjs), or "none" with no words. `look` null: the clip was not looked
- *  at, and captions stay at home. `transitions` null: every cut is plain. */
-export function renderVars(words: readonly Word[], style: string, stressed: readonly number[], look: Look | null, transitions: Transitions | null = null): { words: string; style: string; stressed: string; look: string; transitions: string } {
-  return { words: JSON.stringify(words.map(({ text, start, end }) => ({ text, start, end }))), style, stressed: JSON.stringify(stressed), look: JSON.stringify(look ?? null), transitions: JSON.stringify(transitions ?? null) };
+ *  at, and captions stay at home. `transitions` null: every cut is plain.
+ *  `end` null: no end card. */
+export function renderVars(words: readonly Word[], style: string, stressed: readonly number[], look: Look | null, transitions: Transitions | null = null, end: object | null = null): { words: string; style: string; stressed: string; look: string; transitions: string; end: string } {
+  return { words: JSON.stringify(words.map(({ text, start, end }) => ({ text, start, end }))), style, stressed: JSON.stringify(stressed), look: JSON.stringify(look ?? null), transitions: JSON.stringify(transitions ?? null), end: JSON.stringify(end ?? null) };
 }
