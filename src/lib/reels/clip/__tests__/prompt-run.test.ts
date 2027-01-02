@@ -47,6 +47,19 @@ describe("runClipPrompt", () => {
     expect(deps.fail).not.toHaveBeenCalled();
   });
 
+  it("passes withoutFirst on to the clip it starts", async () => {
+    deps.rewrite.mockResolvedValue(USED);
+    const withoutFirst = { prompt: "WITHOUT SHEET", referenceUrls: [REFS[1]] };
+    await runClipPrompt({ ...payload, withoutFirst }, deps as unknown as ClipPromptDeps);
+    expect(deps.startVideo).toHaveBeenCalledTimes(1);
+    expect(deps.startVideo.mock.calls[0][0]).toMatchObject({ prompt: "REWRITE", referenceUrls: REFS, withoutFirst });
+  });
+
+  it("a clip with no storyboard is started with no withoutFirst", async () => {
+    await run();
+    expect(deps.startVideo.mock.calls[0][0]).not.toHaveProperty("withoutFirst");
+  });
+
   it("a rewrite the check refused sends the builder's prompt, and says so", async () => {
     expect(await run({ outcome: "refused", reason: "spoken-lines", seconds: 30, usage })).toEqual({ sent: "own" });
     expect(deps.saveInputs).toHaveBeenCalledWith("gen-1", {
