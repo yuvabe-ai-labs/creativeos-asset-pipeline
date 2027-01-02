@@ -59,9 +59,10 @@ export type EndCardKind = "none" | "over" | "card" | "full";
 /** The words of a reel's end card, written once for the reel and kept on it. An empty one is left off. */
 export type EndWords = { line: string; button: string; where: string };
 /** What a finished file's end card was made with. "off": the look was None. "waiting": the brand had no
- *  logo. "no-words": the words could not be written. */
+ *  logo. "no-words": the words could not be written. `unusable`: the brand has a logo that could not be
+ *  used, so its name was drawn in the logo's place. */
 export type EndMade =
-  | { state: "made"; words: EndWords; mark: "logo" | "name" }
+  | { state: "made"; words: EndWords; mark: "logo" | "name"; unusable?: true }
   | { state: "waiting" } | { state: "no-words" } | { state: "off" };
 /** What plays over a cut (D739). */
 export type TransitionKind = "flash" | "leak" | "zoom" | "whip" | "dip";

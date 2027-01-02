@@ -156,6 +156,12 @@ describe("the end card a finish should have", () => {
     for (const words of [{ ...WORDS, line: "Glow!" }, { ...WORDS, button: "Buy" }, { ...WORDS, where: "" }]) expect(finishIsCurrent(made, now({ words }))).toBe(false);
     expect(finishIsCurrent({ settings, end: { ...made.end, mark: "name" } }, now())).toBe(false);
   });
+  it("a logo that could not be used is not a changed setting: the brand's name made in its place is current", () => {
+    const name = { state: "made", words: WORDS, mark: "name" } as const;
+    expect(finishIsCurrent({ settings, end: { ...name, unusable: true } }, now())).toBe(true);
+    expect(finishIsCurrent({ settings, end: name }, now())).toBe(false);
+    expect(finishIsCurrent({ settings, end: { ...name, unusable: true } }, now({ words: { ...WORDS, line: "Glow!" } }))).toBe(false);
+  });
   it("is not current when the settings differ", () => expect(finishIsCurrent(made, now({ settings: { captionStyle: "none" } }))).toBe(false));
 });
 

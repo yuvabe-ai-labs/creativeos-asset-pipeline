@@ -203,6 +203,11 @@ describe("the end card, as kept on a reel and on its finish (0135)", () => {
     expect(readEndWords({ line: " Glow ", button: 3 })).toEqual({ line: "Glow", button: "", where: "" });
     for (const value of [null, undefined, "x", 3, []]) expect(readEndWords(value)).toBeNull();
   });
+  it("a made end card keeps that its logo could not be used, only when it is exactly true", () => {
+    const end = { state: "made", words: { line: "Glow", button: "", where: "" }, mark: "name" };
+    expect(readEndMade({ end: { ...end, unusable: true } })).toEqual({ ...end, unusable: true });
+    for (const unusable of [false, "true", 1, null]) expect(readEndMade({ end: { ...end, unusable } })).toStrictEqual(end);
+  });
   it("reads what a finish's end card was made with", () => {
     expect(readEndMade({ captionStyle: "slam" })).toBeNull();
     expect(readEndMade(null)).toBeNull();

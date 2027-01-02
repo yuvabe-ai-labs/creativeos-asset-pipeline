@@ -41,7 +41,8 @@ async function wordsNow(payload: FinishPayload, deps: FinishDeps, row: ReelFinis
 }
 
 /** Decides the reel's end card for this finish and says so. Never throws. `draw` null: no end card is laid.
- *  The words are written before the wait for a logo is decided, so a waiting reel already has words to correct. */
+ *  The words are written before the wait for a logo is decided, so a waiting reel already has words to
+ *  correct; the wait wins over words that could not be written, as in expectedEnd (rules.ts). */
 export async function endFor(payload: FinishPayload, deps: FinishDeps, row: ReelFinishRow, settings: FinishSettings, shots: ShotText[]): Promise<EndDecision> {
   const kind = settings.endCard;
   if (kind === "none") return { made: { state: "off" }, step: "", note: null, draw: null };
@@ -53,8 +54,8 @@ export async function endFor(payload: FinishPayload, deps: FinishDeps, row: Reel
     return NO_WORDS;
   }
   const words = hasWords(info.words) ? info.words : await wordsNow(payload, deps, row, shots, info.where);
-  if (!words) return NO_WORDS;
   if (!settings.useName && !info.logoUrl) return { made: { state: "waiting" }, step: END_STEP_WAITING, note: noteOf(endWaiting(info.brandName)), draw: null };
+  if (!words) return NO_WORDS;
   const mark = settings.useName ? "name" : "logo";
   return { made: { state: "made", words, mark }, step: END_STEP_READY, note: null, draw: { kind, words, mark, brandName: info.brandName, logoUrl: info.logoUrl } };
 }
@@ -70,9 +71,10 @@ export async function endFiles(payload: FinishPayload, deps: FinishDeps, draw: E
   ]);
   const { kind, words, brandName } = draw;
   const mark = logo ? "logo" : "name";
+  const unusable = mark !== draw.mark;
   return {
-    made: { state: "made", words, mark },
-    note: mark === draw.mark ? null : noteOf(END_LOGO_UNUSABLE),
+    made: { state: "made", words, mark, ...(unusable ? { unusable } : {}) },
+    note: unusable ? noteOf(END_LOGO_UNUSABLE) : null,
     end: { kind, words, mark, brandName, logo, last },
   };
 }

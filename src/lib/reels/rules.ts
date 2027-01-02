@@ -66,10 +66,13 @@ export function expectedEnd({ settings, words, hasLogo }: EndNow): EndMade {
   return { state: "made", words, mark: settings.useName || !hasLogo ? "name" : "logo" };
 }
 
-const sameEnd = (a: EndMade, b: EndMade): boolean =>
-  a.state === "made" && b.state === "made"
-    ? a.mark === b.mark && a.words.line === b.words.line && a.words.button === b.words.button && a.words.where === b.words.where
-    : a.state === b.state;
+/** A name drawn because the logo could not be used counts as the logo: making the reel again would only
+ *  find the same file. A replaced logo is picked up at the reel's next finish. */
+const sameEnd = (expected: EndMade, made: EndMade): boolean =>
+  expected.state === "made" && made.state === "made"
+    ? (expected.mark === made.mark || (made.unusable === true && made.mark === "name" && expected.mark === "logo"))
+      && expected.words.line === made.words.line && expected.words.button === made.words.button && expected.words.where === made.words.where
+    : expected.state === made.state;
 
 /** Whether a finished file is what a finish made now would give, so Finish again is not offered. One made
  *  before end cards (`end` null) is judged by its settings alone: it keeps its file. */

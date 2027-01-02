@@ -52,7 +52,7 @@ export function readEndMade(madeWith: unknown): EndMade | null {
   if (!end) return null;
   if (end.state === "waiting" || end.state === "no-words" || end.state === "off") return { state: end.state };
   const words = readEndWords(end.words);
-  return end.state === "made" && words && (end.mark === "logo" || end.mark === "name") ? { state: "made", words, mark: end.mark } : null;
+  return end.state === "made" && words && (end.mark === "logo" || end.mark === "name") ? { state: "made", words, mark: end.mark, ...(end.unusable === true ? { unusable: true as const } : {}) } : null;
 }
 
 /** A clip's kept ranking of words to stress, as word indexes. Null when it has not been ranked. */

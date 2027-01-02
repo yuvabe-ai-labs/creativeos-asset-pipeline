@@ -660,6 +660,21 @@ describe("finishing a reel's clip", () => {
       expect(lastSteps(d)).toContainEqual({ key: "end", result: END_STEP_NO_WORDS });
       expect(d.log).toHaveBeenCalledWith(expect.stringContaining("end card"), expect.objectContaining({ error: "no answer in 30000 ms" }));
     });
+    it("words that cannot be written and no logo: the wait wins, nothing is said about the words, and the next finish asks again", async () => {
+      const d = ending({ captionStyle: "highlight" }, { getEndInfo: vi.fn(async () => ({ ...none, logoUrl: null })), writeEndWords: fails("503") });
+      expect(await runReelFinish(payload, d)).toBe("done");
+      expect(d.writeEndWords).toHaveBeenCalledTimes(1);
+      expect(d.saveEndWords).not.toHaveBeenCalled();
+      expect(built(d).end).toBeNull();
+      expect(completed(d).madeWith.end).toEqual({ state: "waiting" });
+      expect(completed(d).notes).toEqual([{ key: "end-card", text: endWaiting("DermDoc") }]);
+      expect(lastSteps(d)).toContainEqual({ key: "end", result: END_STEP_WAITING });
+    });
+    it("words that cannot be written after a skipped logo: no words, not a wait", async () => {
+      const d = ending({ useName: true }, { getEndInfo: vi.fn(async () => ({ ...none, logoUrl: null })), writeEndWords: fails("503") });
+      await runReelFinish(payload, d);
+      expect(completed(d).madeWith.end).toEqual({ state: "no-words" });
+    });
     it("what the end card needs cannot be read: the reel is finished without one", async () => {
       const d = ending({ captionStyle: "highlight" }, { getEndInfo: fails("database down") });
       expect(await runReelFinish(payload, d)).toBe("done");
@@ -704,7 +719,7 @@ describe("finishing a reel's clip", () => {
       const d = ending({}, { fetchLogo: fails("404") });
       expect(await runReelFinish(payload, d)).toBe("done");
       expect(built(d).end).toMatchObject({ mark: "name", logo: null });
-      expect(completed(d).madeWith.end).toEqual({ state: "made", words: KEPT_WORDS, mark: "name" });
+      expect(completed(d).madeWith.end).toEqual({ state: "made", words: KEPT_WORDS, mark: "name", unusable: true });
       expect(completed(d).notes).toEqual([{ key: "end-card", text: END_LOGO_UNUSABLE }]);
     });
     it("Card gets the clip's last frame, taken before the page is built: building the page moves the clip's file", async () => {
