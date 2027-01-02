@@ -4,8 +4,8 @@ import { shotTime } from "@/lib/templates/draft/view";
 import { AddChip } from "@/components/admin/models/add-chip";
 import { ConceptShotCard } from "./concept-shot-card";
 
-/** A concept's shots in order, one card each. Every reel keeps the first row of a card as written
- *  and films the second row again with its own product. */
+/** A concept's shots in order, one card each. Every reel does what a card's "What happens" says with
+ *  its own product, keeps the first row as written and films the second row again. */
 export function ConceptShotSheet({ beats, lengthSeconds, onChange }: {
   beats: ConceptBeat[];
   lengthSeconds: number;
@@ -15,7 +15,7 @@ export function ConceptShotSheet({ beats, lengthSeconds, onChange }: {
   return (
     <div className="flex flex-col gap-3">
       <p className="max-w-[720px] text-[0.8125rem] text-muted-foreground">
-        Everything the app read from each shot. Every reel made from this concept keeps the first row as written, and films the second row again with its own product. Click any text to change it.
+        Everything the app read from each shot. Every reel made from this concept does what “What happens” says with its own product, keeps the first row as written, and films the second row again. Click any text to change it.
       </p>
       <ul className="flex flex-col gap-3">
         {beats.map((beat, i) => (
