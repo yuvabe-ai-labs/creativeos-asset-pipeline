@@ -45,7 +45,8 @@ describe("runConceptDraft", () => {
     expect(draft?.beats.map((b) => b.at)).toEqual([0, 3.1]);
     expect(draft).toMatchObject({ cameraStory: "Close and handheld.", leftOut: ["Glow jar"], places: ["bathroom"] });
     expect(generate.mock.calls[0][0].parts[0].text).not.toMatch(/variable/i);
-    expect(generate.mock.calls[0][0].parts[1]).toEqual({ inlineData: { mimeType: "video/mp4", data: expect.any(String) } });
+    // Five frames a second: at the model's own one a second it never sees most shots of a fast reel.
+    expect(generate.mock.calls[0][0].parts[1]).toEqual({ inlineData: { mimeType: "video/mp4", data: expect.any(String) }, videoMetadata: { fps: 5 } });
     expect(generate.mock.calls[0][0].recordFor).toBeUndefined();
     expect(generate.mock.calls[0][0].model).toBe("gemini-3.8-flash");
     expect(m.succeedJob).toHaveBeenCalledWith("j1", draft, "Draft ready");

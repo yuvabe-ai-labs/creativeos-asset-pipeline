@@ -9,6 +9,10 @@ export const TEMPLATE_CLIP_MAX_LABEL = "20 MB";
 
 /** One constant on purpose: which Gemini model reads the video is still open (spec §12). */
 export const TEMPLATE_DRAFT_MODEL = "gemini-3.8-flash";
+/** How many frames a second of a concept's video the model is shown. Gemini looks at one a second unless
+ *  asked for more (the SDK allows up to 24). A 9.4 s reel of 13 shots read at one had most of its shots
+ *  described wrong; at five, every shot was right. A 60 s video is then about 300 frames. */
+export const TEMPLATE_DRAFT_FPS = 5;
 export const TEMPLATE_DRAFT_JOB_KIND = "template-concept-draft";
 
 /** What reading a video does, in order. `now` is the job's line while the step runs; `done` is
