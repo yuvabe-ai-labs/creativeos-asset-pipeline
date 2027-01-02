@@ -26,7 +26,7 @@ export function RoughBoards({ clientId, clientSlug, batchId, initial }: { client
       <TemplateSteps current={2} />
       <div className="flex flex-col gap-1.5">
         <h1 className="font-display text-3xl font-semibold tracking-[-0.01em]">Boards and clips</h1>
-        <p className="max-w-2xl text-muted-foreground">Check each shot and change any word. Redraw a sketch when its words have changed. The sketches are only for seeing the shots: the clip is made from the words, the product&apos;s pictures and the avatar. When a board is right, make its clip under it.</p>
+        <p className="max-w-2xl text-muted-foreground">Check each shot and change any word. Redraw a sketch when its words have changed. The clip follows the words, and uses the sketches for the order and rough framing of the shots. When a board is right, make its clip under it.</p>
       </div>
 
       {reels.length === 0 ? (

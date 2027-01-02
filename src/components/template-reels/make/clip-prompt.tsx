@@ -5,7 +5,7 @@ import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { CLIP_WRITER_LINE } from "@/lib/reels/constants";
+import { CLIP_WRITER_LINE, SHEET_MISS, SHEET_NOT_SENT } from "@/lib/reels/constants";
 import type { ClipSent, ReelClip } from "@/lib/reels/schema";
 import { cn } from "@/lib/utils";
 import { ClipPromptPictures, pictureLines } from "./clip-prompt-pictures";
@@ -66,6 +66,8 @@ export function ClipPromptBody({ clip }: { clip: ReelClip & { sent: ClipSent } }
         </div>
         {/* Who wrote it (D744): nothing is said for a clip whose prompt was never rewritten. */}
         {sent.writer && <p className="text-base text-muted-foreground">{CLIP_WRITER_LINE[sent.writer]}</p>}
+        {/* Why the board's sketches did not go with the words; nothing for a clip that kept no reason. */}
+        {sent.sheetMiss && <p className="text-base text-muted-foreground">{`${SHEET_NOT_SENT} ${SHEET_MISS[sent.sheetMiss]}`}</p>}
         {/* Word for word as sent: nothing is relabelled or rearranged. Each line of the prompt (its
             opening lines, then one per shot) is a paragraph, only so a long shot line is easy to find. */}
         {byShot ? <ClipPromptText prompt={sent.prompt} inset={pictures} insetAfter={named} /> : (

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { SHEET_MISS, SHEET_NOT_SENT } from "@/lib/reels/constants";
 import type { ClipSent, ReelClip } from "@/lib/reels/schema";
 import { ClipPromptBody, ClipPromptButton, ClipPromptSheet } from "../clip-prompt";
 import { pictureLines } from "../clip-prompt-pictures";
@@ -124,5 +125,31 @@ describe("by shot, for a rewritten prompt (D744)", () => {
     expect(html).toMatch(/<dt[^>]*>Sound<\/dt><dd>&lt;Robe rustling\.&gt;<\/dd>/);
     expect(html).toMatch(/<dt[^>]*><\/dt><dd>The woman says: \{Hello,\}<\/dd>/);
     expect(html).toContain("<p>No music.</p>");
+  });
+});
+
+// A clip may be sent the board's sketches as one sheet: the drawer names it, or says why it was not sent.
+describe("the storyboard sheet a clip was sent", () => {
+  const plain = (html: string) => html.replace(/&#x27;/g, "'");
+  const with_ = (over: Partial<ClipSent>) => plain(body(clip({ sent: { ...clip().sent!, ...over } })));
+  it("labels the sheet as the storyboard, the avatar still marked", () => {
+    const html = with_({ pictures: ["https://x/sheet.jpg", "https://x/p1.jpg", "https://x/a.png"], sheetAt: 0, avatarAt: 2 });
+    expect(html).toContain("Image 1 · storyboard");
+    expect(html).toContain('alt="Image 1, the storyboard"');
+    expect(html).toContain("Image 3 · avatar");
+    expect(html).not.toContain(SHEET_NOT_SENT);
+  });
+  it("a clip made before this change reads as before: no storyboard label and no line", () => {
+    const html = with_({});
+    expect(html).not.toContain("storyboard");
+    expect(html).toContain('alt="Image 1"');
+  });
+  it("says the storyboard was not sent and why, above the prompt", () => {
+    const html = with_({ sheetMiss: "missing" });
+    const line = `${SHEET_NOT_SENT} ${SHEET_MISS.missing}`;
+    expect(html).toContain(line);
+    expect(html.indexOf("The exact prompt sent</h3>")).toBeLessThan(html.indexOf(line));
+    expect(html.indexOf(line)).toBeLessThan(html.indexOf("@Image 1 shows the product."));
+    expect(html).not.toContain("Image 1 · storyboard");
   });
 });
