@@ -10,9 +10,10 @@ import { CreditLimitError, refundReservation, reserveCredits } from "@/lib/db/cr
 import { failGeneration, failStaleReelVideo, insertGeneration, isReelVideoBusy } from "@/lib/db/generations";
 import { getReelForRun } from "@/lib/db/reels";
 import { isProductPictureUrl, isReelPersonUrl } from "@/lib/storage";
-import { CLIP_BUSY, CLIP_FAILED } from "../constants";
-import type { ClipAvatar, ClipRecord, MakeClipBody } from "../schema";
-import { avatarFits, SEEDANCE_NO_PHOTO, madeWithSeedream } from "./models";
+import { CLIP_BUSY, CLIP_FAILED, CLIP_PROMPT_TASK } from "../constants";
+import type { ClipAvatar, ClipRecord, ClipStep, MakeClipBody } from "../schema";
+import { avatarFits, SEEDANCE_NO_PHOTO, madeWithSeedream, rewritesPrompt } from "./models";
+import type { ClipPromptPayload } from "./prompt-run";
 import { clipPrice } from "./price";
 import { clipPrompt } from "./prompt";
 import { ClipRefused } from "./refused";
@@ -102,12 +103,16 @@ export async function startClip(args: {
   const prompt = clipPrompt({ modelId: body.modelId, reel, pictureCount: sent.length, avatarIndex: refs.avatarIndex });
   const made = asResolutionString(priced.params.resolution);
   const clip: ClipRecord = { shape: body.shape, ...(made ? { resolution: made } : {}), seconds, avatar, skipped, pictures: sent, shots: reel.shots.map((s) => s.text) };
+  // D744 — a Seedance clip's prompt is rewritten in the background before the clip is made. The run
+  // is recorded with the builder's prompt either way: it is what is sent when the rewrite is not used.
+  const rewrites = rewritesPrompt(body.modelId) && args.mock !== true;
+  const firstStep: ClipStep[] = [{ key: "prompt", result: null }];
 
   let generationId: string;
   try {
     const generation = await insertGeneration({
       reelId, orgId, clientId, userId, userEmail, type: "video", modelUsed: body.modelId, modelPriceId: priced.price.id,
-      paramsSnapshot: priced.params, inputsSnapshot: { prompt, referenceUrls: sentUrls, clip },
+      paramsSnapshot: priced.params, inputsSnapshot: { prompt, referenceUrls: sentUrls, clip, ...(rewrites ? { steps: firstStep } : {}) },
     });
     generationId = generation.id;
     logClip("3 recorded", { reelId, generationId });
@@ -124,12 +129,14 @@ export async function startClip(args: {
     const reservation = await reserveCredits(orgId, generationId, priced.credits);
     if (!reservation.ok) throw creditLimitError(reservation.reason);
     logClip("4 credits reserved", { reelId, generationId, credits: priced.credits });
-    const handle = await trigger("video-generate", {
-      generationId, modelId: body.modelId, prompt, referenceUrls: sentUrls, params: priced.params, mockMode: args.mock === true,
-    });
-    // From here the background task makes the video; its result comes back to the video webhook,
-    // which logs steps 6 to 9. A public address is needed for that: it never arrives on localhost.
-    logClip("5 handed to the background task video-generate", { reelId, generationId, runId: (handle as { id?: string } | undefined)?.id ?? null });
+    const video = { generationId, modelId: body.modelId, prompt, referenceUrls: sentUrls, params: priced.params };
+    const rewrite: ClipPromptPayload = { ...video, recordFor: { orgId, clientId, userId, userEmail } };
+    const task = rewrites ? CLIP_PROMPT_TASK : "video-generate";
+    const handle = rewrites ? await trigger(task, rewrite) : await trigger(task, { ...video, mockMode: args.mock === true });
+    // From here a background task makes the video (for Seedance, after the prompt is rewritten); its
+    // result comes back to the video webhook, which logs steps 6 to 9. A public address is needed
+    // for that: it never arrives on localhost.
+    logClip(`5 handed to the background task ${task}`, { reelId, generationId, runId: (handle as { id?: string } | undefined)?.id ?? null });
     return { clipId: generationId };
   } catch (e) {
     // The failed run is the failed clip; whatever was reserved goes back (a refund is idempotent).

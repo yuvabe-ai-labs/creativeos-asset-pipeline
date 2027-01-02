@@ -43,7 +43,7 @@ import { WORDS_SAVE_MS, type EndCardState } from "../use-end-card";
 const WORDS = { line: "Kojic does the work.", button: "Shop now", where: "dermdoc.in" };
 const settings = (over: Partial<Settings> = {}): Settings => ({ captionStyle: "highlight", transitions: DEFAULT_TRANSITIONS, endCard: "over", useName: false, ...over });
 const made = (end: EndMade | null, over: Partial<NonNullable<ReelClip["finish"]>> = {}): ReelClip => ({
-  id: "v1", status: "ready", error: null, modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: "https://x/v1.mp4", avatar: null, skipped: [], version: 1, sent: null, resolution: null, createdAt: "2026-12-22T10:00:00.000Z",
+  id: "v1", status: "ready", error: null, modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: "https://x/v1.mp4", avatar: null, skipped: [], version: 1, sent: null, steps: [], resolution: null, createdAt: "2026-12-22T10:00:00.000Z",
   finish: { status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: settings(), end, ...over },
 });
 const LOGO_END: EndMade = { state: "made", words: WORDS, mark: "logo" };

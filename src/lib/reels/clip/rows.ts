@@ -2,7 +2,7 @@ import type { ReelFinishListRow, ReelVersionRow, ReelVideoRun } from "@/lib/db/t
 import { CLIP_FAILED, CLIP_PERSON_REFUSED, CLIP_STOPPED, CLIP_STUCK_MS } from "../constants";
 import { toClipFinish } from "../finish/rows";
 import { toShotText } from "../rows";
-import type { ClipAvatar, ClipRecord, ClipSent, ClipShape, ClipStatus, ReelClip } from "../schema";
+import type { ClipAvatar, ClipRecord, ClipSent, ClipShape, ClipStatus, ClipStep, ClipWriter, ReelClip } from "../schema";
 
 // A reel's clips (D711): finished ones are rows of the versions table owned by the reel, one being
 // made or failed is the reel's video run. Read loosely: a wrong shape becomes empty, never a crash.
@@ -39,7 +39,24 @@ export function readClipSent(inputs: unknown): ClipSent | null {
   if (!isObj(inputs) || typeof inputs.prompt !== "string" || !inputs.prompt.trim()) return null;
   const pictures = strings(inputs.referenceUrls);
   const hasAvatar = readClipRecord(inputs)?.avatar != null && pictures.length > 0;
-  return { prompt: inputs.prompt, pictures, avatarAt: hasAvatar ? pictures.length - 1 : null };
+  return { prompt: inputs.prompt, pictures, avatarAt: hasAvatar ? pictures.length - 1 : null, writer: readWriter(inputs.rewrite) };
+}
+
+/** Who wrote the prompt kept beside a `rewrite` record (D744). Only the outcome is read: the
+ *  builder's prompt kept in the record stays on the server. */
+function readWriter(rewrite: unknown): ClipWriter | null {
+  if (!isObj(rewrite)) return null;
+  if (rewrite.outcome === "used") return "rewrite";
+  return rewrite.outcome === "refused" || rewrite.outcome === "failed" ? "own" : null;
+}
+
+/** The steps a clip being made has got to (D744): the `steps` kept in its run's inputs. Empty for anything else. */
+export function readClipSteps(inputs: unknown): ClipStep[] {
+  const steps = isObj(inputs) ? inputs.steps : null;
+  if (!Array.isArray(steps)) return [];
+  return steps.flatMap((s): ClipStep[] =>
+    isObj(s) && (s.key === "prompt" || s.key === "clip") && (s.result === null || typeof s.result === "string")
+      ? [{ key: s.key, result: s.result }] : []);
 }
 
 /** A failed clip's words: one of the three sentences when that is what was kept, else "stopped" (the sweep's own words are not for a person). */
@@ -65,7 +82,7 @@ export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoR
       id: v.id, status: "ready", error: null, modelId: v.model_used ?? "", shape: record?.shape ?? "9:16",
       seconds: seconds(v.params_used?.durationSeconds), videoUrl: typeof v.output === "string" ? v.output : null,
       avatar: record?.avatar ?? null, skipped: record?.skipped ?? [], version: i + 1, createdAt: v.created_at,
-      finish: toClipFinish(finishes.get(v.id), now), sent: readClipSent(v.inputs_used), resolution: record?.resolution ?? null,
+      finish: toClipFinish(finishes.get(v.id), now), sent: readClipSent(v.inputs_used), steps: [], resolution: record?.resolution ?? null,
     };
   });
   const status = run ? runStatusNow(run, now) : null;
@@ -78,7 +95,7 @@ export function toReelClips(versions: readonly ReelVersionRow[], run: ReelVideoR
       error: status === "running" ? null : stopped ? CLIP_STOPPED : clipErrorText(run.error), modelId: run.model_used ?? "", shape,
       seconds: record?.seconds || seconds(run.params_snapshot?.durationSeconds), videoUrl: null,
       avatar: record?.avatar ?? null, skipped: record?.skipped ?? [], version: null, createdAt: run.created_at, finish: null,
-      sent: readClipSent(run.inputs_snapshot), resolution: record?.resolution ?? null,
+      sent: readClipSent(run.inputs_snapshot), steps: status === "running" ? readClipSteps(run.inputs_snapshot) : [], resolution: record?.resolution ?? null,
     });
   }
   return clips;

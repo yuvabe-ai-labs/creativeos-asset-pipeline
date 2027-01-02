@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { TEXT_MODEL_IDS, APIFY_MODEL_ID, textModelRows, TEXT_SEED_HEADER, LUNA_MODEL_ID, LUNA_SEED_HEADER, lunaModelRows, SOL_MODEL_ID, SOL_SEED_HEADER, solModelRows } from "../text-models";
-import { textPriceRows, TEXT_PRICE_HEADER, lunaPriceRows, LUNA_PRICE_HEADER, solPriceRows, SOL_PRICE_HEADER } from "../seeds/text-price-rows";
+import { TEXT_MODEL_IDS, APIFY_MODEL_ID, textModelRows, TEXT_SEED_HEADER, LUNA_MODEL_ID, LUNA_SEED_HEADER, lunaModelRows, SOL_MODEL_ID, SOL_SEED_HEADER, solModelRows, ASTRA_MODEL_ID, ASTRA_SEED_HEADER, astraModelRows } from "../text-models";
+import { textPriceRows, TEXT_PRICE_HEADER, lunaPriceRows, LUNA_PRICE_HEADER, solPriceRows, SOL_PRICE_HEADER, astraPriceRows, ASTRA_PRICE_HEADER } from "../seeds/text-price-rows";
 import { MULTISHOT_AUTHORING_MODEL } from "@/prompts/video-prompt-shared";
 import { websiteResearchPrompt } from "@/prompts/website-research";
 import { MARKET_BRANDS_MODEL } from "@/lib/journey/market-copilot/constants";
@@ -110,5 +110,29 @@ describe("GPT-6.2 Sol (D650)", () => {
       expect(registered, `${model} has no ai_models row: add one in a migration`).toContain(`openai:${model}`);
       expect(priced, `${model} has no price row: add one in a migration`).toContain(`openai:${model}`);
     }
+  });
+});
+
+// D744 — the model that rewrites a reel clip's prompt in Seedance's own form.
+describe("GPT-6.3 Astra (D744)", () => {
+  it("is one live text row that passes the catalog's check", () => {
+    const rows = astraModelRows();
+    expect(rows.map((r) => r.id)).toEqual([ASTRA_MODEL_ID]);
+    expect(ASTRA_MODEL_ID).toBe("openai:gpt-6.3-astra");
+    expect(parseAiModelRow({ ...rows[0], description: null, provider_model_id: null, updated_at: "x" })).not.toBeNull();
+    expect(rows[0]).toMatchObject({ kind: "text", provider: "openai", status: "live", adapter_key: "text:openai", label: "GPT-6.3 Astra", sort_order: 5 });
+  });
+
+  it("is priced at 8 / 0.40 / 40 a million", () => {
+    const [p] = astraPriceRows();
+    expect(parseAiModelPriceRow({ id: "x", ...p })).not.toBeNull();
+    expect(p.lines).toEqual([
+      { meter: "input_token", unit_usd: 0.000008 }, { meter: "cached_input_token", unit_usd: 0.0000004 }, { meter: "text_output_token", unit_usd: 0.00004 },
+    ]);
+  });
+
+  it("0136 and 0137 match the builders", () => {
+    drift("0136_ai_gpt_6_3_astra_model.sql", seedSql(astraModelRows(), ASTRA_SEED_HEADER));
+    drift("0137_ai_gpt_6_3_astra_price.sql", priceSql(astraPriceRows(), ASTRA_PRICE_HEADER));
   });
 });

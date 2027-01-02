@@ -12,7 +12,7 @@ const HEARD = said("try um dermdoc today honestly");
 const SCRIPT = ["Try DermDoc today"];
 const clip = (over: Partial<ReelClip> = {}): ReelClip => ({
   id: "v1", status: "ready", error: null, modelId: "m", shape: "9:16", seconds: 20, videoUrl: "https://files/clip.mp4", avatar: null, skipped: [],
-  version: 1, createdAt: "2026-12-31T09:00:00Z", finish: null, sent: null, resolution: null, ...over,
+  version: 1, createdAt: "2026-12-31T09:00:00Z", finish: null, sent: null, steps: [], resolution: null, ...over,
 });
 const BRAND = { name: "DermDoc", logoUrl: null };
 const deps = (over: Partial<PreviewDeps> = {}): PreviewDeps => ({

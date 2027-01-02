@@ -23,6 +23,11 @@ export function takesPhoto(modelId: ClipModelId): boolean {
   return modelId !== SEEDANCE_MODEL_ID;
 }
 
+/** Whether this model's prompt is rewritten in its maker's own form before the clip is made (D744). Seedance only. */
+export function rewritesPrompt(modelId: ClipModelId): boolean {
+  return modelId === SEEDANCE_MODEL_ID;
+}
+
 /** Whether a brand avatar's front was made with Seedream: the only kind of avatar Seedance takes. */
 export function madeWithSeedream(source: AvatarImageSource): boolean {
   return source.kind === "generated" && isSeedanceFaceModel(source.modelId);

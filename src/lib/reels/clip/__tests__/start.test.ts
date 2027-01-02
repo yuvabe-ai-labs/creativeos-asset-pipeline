@@ -75,7 +75,7 @@ beforeEach(() => {
 });
 
 describe("startClip", () => {
-  it("a good press records one video run for the reel, reserves once and starts video-generate once", async () => {
+  it("a good press records one video run for the reel, reserves once and starts one background task", async () => {
     expect(await start(body({ skipped: [P2] }))).toEqual({ clipId: "gen-1" });
     expect(m.insertGeneration).toHaveBeenCalledTimes(1);
     const g = m.insertGeneration.mock.calls[0][0];
@@ -84,7 +84,7 @@ describe("startClip", () => {
     expect(g.modelPriceId).toBe(currentPrice(catalog, SEEDANCE_MODEL_ID, new Date())!.id);
     expect(g.paramsSnapshot).toMatchObject({ duration: 18, ratio: "9:16" });
     expect(g.inputsSnapshot.referenceUrls).toEqual([P1, FRONT]);
-    expect(g.inputsSnapshot.prompt).toContain("@Image 1 show the product");
+    expect(g.inputsSnapshot.prompt).toContain("@Image 1 shows the product");
     expect(g.inputsSnapshot.clip).toEqual({
       shape: "9:16", resolution: "1080p", seconds: 18, avatar: { kind: "avatar", avatarId: AVATAR, url: FRONT }, skipped: [P2], pictures: [P1],
       shots: theReel().shots.map((s) => s.text),
@@ -94,10 +94,12 @@ describe("startClip", () => {
     expect(m.reserveCredits.mock.calls[0][1]).toBe("gen-1");
     expect(m.reserveCredits.mock.calls[0][2]).toBeGreaterThan(0);
     expect(m.trigger).toHaveBeenCalledTimes(1);
-    expect(m.trigger).toHaveBeenCalledWith("video-generate", {
+    // D744 — a Seedance clip's prompt is rewritten first: that task starts video-generate itself.
+    expect(m.trigger).toHaveBeenCalledWith("template-reel-clip-prompt", {
       generationId: "gen-1", modelId: SEEDANCE_MODEL_ID, prompt: g.inputsSnapshot.prompt, referenceUrls: [P1, FRONT],
-      params: g.paramsSnapshot, mockMode: false,
+      params: g.paramsSnapshot, recordFor: { orgId: "org-1", clientId: CLIENT, userId: "user-1", userEmail: "a@b.c" },
     });
+    expect(g.inputsSnapshot.steps).toEqual([{ key: "prompt", result: null }]);
     expect(m.reserveCredits.mock.invocationCallOrder[0]).toBeLessThan(m.trigger.mock.invocationCallOrder[0]);
     expect(m.failGeneration).not.toHaveBeenCalled();
   });
@@ -225,9 +227,23 @@ describe("startClip", () => {
     expect(m.refundReservation).toHaveBeenCalledTimes(1);
   });
 
-  it("passes mock through to the task", async () => {
+  it("a test clip (mock) is never rewritten: it goes straight to video-generate", async () => {
     await startClip({ orgId: "org-1", clientId: CLIENT, reelId: REEL, userId: "user-1", userEmail: null, body: body(), mock: true }, { trigger: m.trigger as never });
+    expect(m.trigger).toHaveBeenCalledTimes(1);
+    expect(m.trigger.mock.calls[0][0]).toBe("video-generate");
     expect(m.trigger.mock.calls[0][1].mockMode).toBe(true);
+    expect(m.insertGeneration.mock.calls[0][0].inputsSnapshot.steps).toBeUndefined();
+  });
+
+  it("Happy Wan is sent the builder's prompt as it is today: video-generate, no rewrite, no steps", async () => {
+    await start(body({ modelId: HAPPY_WAN_MODEL_ID }));
+    const g = m.insertGeneration.mock.calls[0][0];
+    expect(m.trigger).toHaveBeenCalledTimes(1);
+    expect(m.trigger).toHaveBeenCalledWith("video-generate", {
+      generationId: "gen-1", modelId: HAPPY_WAN_MODEL_ID, prompt: g.inputsSnapshot.prompt, referenceUrls: g.inputsSnapshot.referenceUrls,
+      params: g.paramsSnapshot, mockMode: false,
+    });
+    expect(Object.keys(g.inputsSnapshot).sort()).toEqual(["clip", "prompt", "referenceUrls"]);
   });
 });
 

@@ -7,7 +7,7 @@ import { DEFAULT_TRANSITIONS, END_MISSING, FINISH_CHANGED, FINISH_OWES_TRANSITIO
 
 const clip = (over: Partial<ReelClip>): ReelClip => ({
   id: "v1", status: "ready", error: null, modelId: SEEDANCE_MODEL_ID, shape: "9:16", seconds: 18, videoUrl: "https://x/v1.mp4",
-  avatar: null, skipped: [], version: 1, finish: null, sent: null, resolution: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
+  avatar: null, skipped: [], version: 1, finish: null, sent: null, steps: [], resolution: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
 });
 const v1 = clip({});
 const v2 = clip({ id: "v2", version: 2, videoUrl: "https://x/v2.mp4" });
@@ -245,7 +245,7 @@ describe("the end card of a reel's newest clip (D742)", () => {
 describe("clipChoices: what a clip's three dots hold (D736)", () => {
   type Finish = NonNullable<ReelClip["finish"]>;
   const fin = (over: Partial<Finish> = {}): Finish => ({ status: "done", url: "https://x/v1-finished.mp4", steps: [], error: null, noVoice: false, faults: [], notes: [], madeWith: null, end: null, ...over });
-  const sent = { prompt: "p", pictures: [], avatarAt: null };
+  const sent = { prompt: "p", pictures: [], avatarAt: null, writer: null };
   const labels = (clips: ReelClip[], asMade = false, concept: string | null = null, settings?: Reel["finishSettings"]) =>
     clipChoices(clipView(reel({ clips, ...(settings ? { finishSettings: settings } : {}) }), null), asMade, concept).map((c) => c.label);
 

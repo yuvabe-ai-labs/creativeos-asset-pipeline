@@ -9,7 +9,7 @@ import type { ClipView } from "./use-clip-view";
 /** A reel's clip on screen: the video, a dark frame while it is made, a dashed one when there is
  *  none yet. It holds no state: its parent keeps the version viewed, and shows the versions and the
  *  three dots beside the clip's title (clip-card-tools.tsx). */
-export function ClipPlayer({ view, emptyShape = "9:16", asMade = false, preview = null, under, className }: {
+export function ClipPlayer({ view, emptyShape = "9:16", asMade = false, preview = null, under, making, className }: {
   view: ClipView;
   /** The frame's shape while the reel has no clip. */
   emptyShape?: ClipShape;
@@ -19,6 +19,8 @@ export function ClipPlayer({ view, emptyShape = "9:16", asMade = false, preview 
   preview?: ReactNode;
   /** What is said about the clip's finish, straight under the video. */
   under?: ReactNode;
+  /** What is being done while the clip is made (D744), straight under the frame. */
+  making?: ReactNode;
   className?: string;
 }) {
   const { state, shown, newest } = view;
@@ -46,6 +48,7 @@ export function ClipPlayer({ view, emptyShape = "9:16", asMade = false, preview 
         )}
       </div>
       {video && under}
+      {state === "making" && making}
     </div>
   );
 }

@@ -17,6 +17,7 @@ import { AvatarTile } from "./avatar-tile";
 import { ChoiceGroup } from "./choice-group";
 import { ClipFinishNote } from "./clip-finish-note";
 import { ClipMenu, ClipVersions } from "./clip-card-tools";
+import { ClipLines } from "./clip-lines";
 import { ClipPlayer } from "./clip-player";
 import { ClipPromptButton, ClipPromptSheet } from "./clip-prompt";
 import { FinishPreview } from "./finish-preview";
@@ -233,6 +234,7 @@ export function MakeItRow({ reel, clientId, batchId, avatars, mayGenerate, makin
         <ClipPlayer
           view={view} emptyShape={m.choice.shape} className="min-h-[340px]"
           asMade={asMade}
+          making={view.newest && <ClipLines steps={view.newest.steps} />}
           preview={preview && <FinishPreview clipUrl={preview.clipUrl} words={preview.words} ranked={preview.ranked} look={preview.look} transitions={preview.transitions} allowed={captions.transitions} end={endPreview(captions, end.words, reel.brand.hasLogo, preview.end)} style={captions.chosen} className="size-full" />}
           under={
             <ClipFinishNote

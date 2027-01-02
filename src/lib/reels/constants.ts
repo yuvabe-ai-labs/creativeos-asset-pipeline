@@ -1,5 +1,5 @@
 import { templatePath } from "@/lib/products/constants";
-import type { CaptionStyle, ClipStatus, EndCardKind, FinishStepKey, ReelRow, ReelStatus, ShotTextKey, TransitionKind } from "./schema";
+import type { CaptionStyle, ClipStatus, ClipStepKey, ClipWriter, EndCardKind, FinishStepKey, ReelRow, ReelStatus, ShotTextKey, TransitionKind } from "./schema";
 
 // Limits, screen words and paths of a reel from a template (spec 2026-12-22 §4).
 
@@ -210,3 +210,21 @@ export const CAPTION_STYLE_LABEL: Record<CaptionStyle, string> =
 export const DEFAULT_CAPTION_STYLE: CaptionStyle = "highlight";
 /** A finish left working this long has stopped: two attempts of the task's 15 minutes, and a margin. */
 export const FINISH_STUCK_MS = 35 * 60 * 1000;
+
+// D744 — a Seedance clip's prompt is rewritten before the clip is made; each step is a line on the board.
+/** The background task that rewrites the prompt, then starts the clip. */
+export const CLIP_PROMPT_TASK = "template-reel-clip-prompt";
+export const CLIP_STEP_LABEL: Record<ClipStepKey, { now: string; done: string }> = {
+  prompt: { now: "Writing the prompt…", done: "Prompt written" },
+  clip: { now: "Making the clip…", done: "Clip made" },
+};
+/** The prompt step's result, by who wrote the prompt that was sent. */
+export const CLIP_PROMPT_RESULT: Record<ClipWriter, string> = {
+  rewrite: "In Seedance's own form",
+  own: "The rewrite could not be used, so the app's own prompt was sent",
+};
+/** The line above a clip's prompt in its drawer. */
+export const CLIP_WRITER_LINE: Record<ClipWriter, string> = {
+  rewrite: "Rewritten by GPT-6.3 Astra from the app's own prompt.",
+  own: "The rewrite could not be used, so the app's own prompt was sent.",
+};

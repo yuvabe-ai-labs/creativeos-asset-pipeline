@@ -38,33 +38,65 @@ describe("models", () => {
 });
 
 describe("clipPrompt", () => {
-  it("writes Seedance's form", () => {
-    const p = clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel(), pictureCount: 2, avatarIndex: 2 });
-    expect(p).toContain("@Image 1");
-    expect(p).toContain("@Image 2");
-    expect(p).toContain("@Image 3 is the person on screen");
-    expect(p).toContain("Setting: A kitchen.");
-    expect(p).toMatch(/^0-3s: /m);
-    expect(p).toMatch(/^3-6s: /m);
-    expect(p).toContain('says: "Twelve-hour shift."');
-    expect(p).not.toContain("Shot 1 [");
-    expect(p.trim().endsWith("Natural sound and the spoken lines only. No music.")).toBe(true);
-    expect(p).toContain("No on-screen text.");
+  const SHOT = "She starts. She lifts the bottle. Framing: Close. Movement: Slow push. Camera: Handheld. Light: Warm. Product: Label faces camera.";
+  const STORY = "She is worn out after her shift but has guests tonight, so she freshens up and opens the door smiling.";
+
+  it("writes Seedance's form: no music, what each picture is for, the shots with marked sound and speech, then the rules", () => {
+    const p = clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel({ premise: STORY }), pictureCount: 2, avatarIndex: 2 });
+    // The idea's story sentence is not sent: it can name what no shot shows.
+    expect(p).not.toContain(STORY);
+    expect(p.split("\n")).toEqual([
+      "No background music or soundtrack at any point.",
+      "@Image 1 and @Image 2 are pictures of one and the same product, Gel. Keep it exactly as pictured, and show only one of it.",
+      "@Image 3 shows the person on screen. Use the face and hair only, not the clothes or the background. Keep this person the same in every shot.",
+      "Setting: A kitchen.",
+      `0-3s: ${SHOT} Sound: <Room tone> Asha says: {Twelve-hour shift.}`,
+      `3-6s: ${SHOT} Sound: <Room tone> Nobody speaks.`,
+      "No subtitles or on-screen text, apart from the product's own label.",
+      "Natural sound and the spoken lines only. No music.",
+    ]);
   });
-  it("writes HappyWan's form", () => {
-    const p = clipPrompt({ modelId: HAPPY_WAN_MODEL_ID, reel: reel(), pictureCount: 2, avatarIndex: null });
-    expect(p).toContain("Image 1");
-    expect(p).not.toContain("@Image");
-    expect(p).toContain("Shot 1 [0–3 s] ");
-    expect(p).toContain("Shot 2 [3–6 s] ");
-    expect(p).not.toContain("is the person on screen");
+  it("Seedance: one picture is one picture, and no avatar is no line about a person", () => {
+    const p = clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel(), pictureCount: 1, avatarIndex: null });
+    expect(p.split("\n").slice(0, 2)).toEqual([
+      "No background music or soundtrack at any point.",
+      "@Image 1 shows the product, Gel. Keep it exactly as pictured, and show only one of it.",
+    ]);
+    expect(p).not.toContain("person on screen");
   });
-  it("leaves out an empty line, and every line for music", () => {
-    const p = clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel({ shots: [{ id: "s", position: 0, sketch: {}, ...shot() }] }), pictureCount: 1, avatarIndex: null });
-    expect(p).not.toContain("says:");
+  it("Seedance: the marks never come from the board's own words", () => {
+    const p = clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel({ shots: [{ id: "s", position: 0, sketch: {}, ...shot({ sound: "A <soft> click.", line: "It {just} works." }) }] }), pictureCount: 1, avatarIndex: null });
+    expect(p).toContain("Sound: <A soft click> Asha says: {It just works.}");
+  });
+  it("Seedance: a shot with no sound still says who speaks, or that nobody does", () => {
+    const shots = [shot({ sound: "", line: "Twelve-hour shift." }), shot({ sound: "" })].map((s, i) => ({ id: `s${i}`, position: i, sketch: {}, ...s }));
+    const lines = clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel({ shots }), pictureCount: 1, avatarIndex: null }).split("\n");
+    expect(lines[3]).toBe(`0-3s: ${SHOT} Asha says: {Twelve-hour shift.}`);
+    expect(lines[4]).toBe(`3-6s: ${SHOT} Nobody speaks.`);
+  });
+  it("Seedance, a reel with no voice: no spoken line and no word about speech in a shot", () => {
     const m = clipPrompt({ modelId: SEEDANCE_MODEL_ID, reel: reel({ sound: "music" }), pictureCount: 1, avatarIndex: null });
     expect(m).not.toContain("says:");
+    expect(m).not.toContain("Nobody speaks.");
+    expect(m).toContain(`0-3s: ${SHOT} Sound: <Room tone>\n`);
     expect(m.trim().endsWith("Natural sound only. No music.")).toBe(true);
+  });
+  it("writes HappyWan's form exactly as before, with none of Seedance's marks", () => {
+    const p = clipPrompt({ modelId: HAPPY_WAN_MODEL_ID, reel: reel({ premise: STORY }), pictureCount: 2, avatarIndex: null });
+    expect(p.split("\n")).toEqual([
+      "Image 1 and Image 2 show the product, Gel. Keep it exactly as pictured.",
+      "Setting: A kitchen.",
+      `Shot 1 [0–3 s] ${SHOT} Sound: Room tone. Asha says: "Twelve-hour shift."`,
+      `Shot 2 [3–6 s] ${SHOT} Sound: Room tone.`,
+      "No on-screen text.",
+      "Natural sound and the spoken lines only. No music.",
+    ]);
+    const withAvatar = clipPrompt({ modelId: HAPPY_WAN_MODEL_ID, reel: reel({ sound: "music" }), pictureCount: 1, avatarIndex: 1 });
+    expect(withAvatar.split("\n").slice(0, 2)).toEqual([
+      "Image 1 show the product, Gel. Keep it exactly as pictured.",
+      "Image 2 is the person on screen. Keep this person the same in every shot.",
+    ]);
+    expect(withAvatar.trim().endsWith("No on-screen text.\nNatural sound only. No music.")).toBe(true);
   });
 });
 

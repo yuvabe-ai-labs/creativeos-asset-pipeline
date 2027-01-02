@@ -9,7 +9,7 @@ import { initialChoice, withAvatar, withModel, type MakeChoice } from "../use-ma
 const clip = (over: Partial<ReelClip> = {}): ReelClip => ({
   id: "run-1", status: "failed", error: "Could not make this clip.", modelId: HAPPY_WAN_PRIME_MODEL_ID, shape: "16:9", seconds: 18,
   videoUrl: null, avatar: { kind: "picture", url: "https://x/p2.jpg" }, skipped: ["https://x/p1.jpg"], version: null,
-  finish: null, sent: null, resolution: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
+  finish: null, sent: null, steps: [], resolution: null, createdAt: "2026-12-22T10:00:00.000Z", ...over,
 });
 const picture: ClipAvatar = { kind: "picture", url: "https://x/p1.jpg" };
 const brand: ClipAvatar = { kind: "avatar", avatarId: "a1", url: "https://x/front.png" };
