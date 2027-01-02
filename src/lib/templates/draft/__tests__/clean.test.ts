@@ -19,7 +19,7 @@ describe("cleanConceptDraft", () => {
     expect(d.feel).toBe("Quiet.");
     expect(d.lengthSeconds).toBe(22);
     expect(d.measured).toBeNull();
-    expect(d.beats).toEqual([{ label: "HOOK", at: 0.4, job: "A job", begins: "b", camera: "c", light: "l", framing: "f", movement: "m", product: "p", sample: "s" }]);
+    expect(d.beats).toEqual([{ label: "HOOK", at: 0.4, job: "A job", happens: "", begins: "b", camera: "c", light: "l", framing: "f", movement: "m", product: "p", sample: "s" }]);
   });
   it("puts every beat on a measured cut, one per shot, with all its cells trimmed and capped", () => {
     const d = cleanConceptDraft({ ...raw, lengthSeconds: 14, beats: [beat(0.2), beat(3.1, { camera: "x".repeat(400) }), beat(3.3)] }, { lengthSeconds: 15.2, cuts: [3] });

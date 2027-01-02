@@ -22,8 +22,10 @@ export const KEPT_CELLS = ["begins", "camera", "light"] as const;
 export const FILMED_CELLS = ["framing", "movement", "product"] as const;
 export type ShotCell = (typeof KEPT_CELLS)[number] | (typeof FILMED_CELLS)[number];
 
-/** `at` is seconds into the concept's video, to one decimal; null when it has no video. */
-export type ConceptBeat = { label: BeatLabel; at: number | null; job: string; sample: string } & Record<ShotCell, string>;
+/** `at` is seconds into the concept's video, to one decimal; null when it has no video.
+ *  `happens` is what is seen in the shot, written without the sample's product: every reel does the
+ *  same with its own. Empty on a concept saved before it existed. */
+export type ConceptBeat = { label: BeatLabel; at: number | null; job: string; happens: string; sample: string } & Record<ShotCell, string>;
 /** What the app measured in a video: cuts in seconds, to one decimal, ascending. */
 export type VideoMeasure = { lengthSeconds: number; cuts: number[] };
 /** Where a concept's video came from. */
@@ -40,7 +42,7 @@ export type TemplateConcept = {
 
 export const LIMITS = {
   categoryName: 60, productType: 40, productTypes: 40, fieldName: 40, fieldHint: 160, fields: 30,
-  rule: 240, rules: 100, rulesNoteAfter: 8, conceptName: 60, idea: 200, cameraStory: 800, feel: 500, job: 200, cell: 300,
+  rule: 240, rules: 100, rulesNoteAfter: 8, conceptName: 60, idea: 200, cameraStory: 800, feel: 500, job: 200, cell: 300, happens: 600,
   beats: 12, leftOut: 12, leftOutItem: 120, sourceTitle: 300, sourceDescription: 2000, sourceBy: 120,
   minSeconds: 5, maxSeconds: 60,
 } as const;
@@ -86,6 +88,7 @@ const BeatSchema = z.object({
   label: z.enum(BEAT_LABELS, { error: "Pick the beat's label from the list." }),
   at: z.number().min(0, LENGTH).max(LIMITS.maxSeconds, LENGTH).nullable(),
   job: z.string().trim().max(LIMITS.job, `Keep it under ${LIMITS.job} characters.`),
+  happens: z.string().trim().max(LIMITS.happens, `Keep it under ${LIMITS.happens} characters.`).default(""),
   begins: cell, camera: cell, light: cell,
   framing: cell, movement: cell, product: cell, sample: cell,
 });

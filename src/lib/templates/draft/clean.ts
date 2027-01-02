@@ -28,6 +28,7 @@ export function cleanConceptDraft(raw: RawConceptDraft, measured: VideoMeasure |
       ? starts.reduce((best, s) => (Math.abs(s - b.startSeconds) < Math.abs(best - b.startSeconds) ? s : best), 0)
       : Math.min(LIMITS.maxSeconds, Math.max(0, oneDecimal(b.startSeconds))),
     job: tidy(b.job, LIMITS.job),
+    happens: "",
     begins: tidy(b.begins, LIMITS.cell), camera: tidy(b.camera, LIMITS.cell), light: tidy(b.light, LIMITS.cell),
     framing: tidy(b.framing, LIMITS.cell), movement: tidy(b.movement, LIMITS.cell), product: tidy(b.product, LIMITS.cell),
     sample: tidy(b.sample, LIMITS.cell),

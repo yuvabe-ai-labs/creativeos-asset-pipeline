@@ -16,7 +16,7 @@ describe("template field helpers", () => {
   it("withFieldKeys keeps both ticks", () => expect(withFieldKeys([{ name: "Season", hint: "", changes: true, suggest: true }])[0]).toEqual({ key: "season", name: "Season", hint: "", changes: true, suggest: true }));
   it("angleFields are the ticked details", () => expect(angleFields(skinFields).map((f) => f.key)).toEqual(["concern", "moment_of_use", "who"]));
   it("emptyBeat is a BODY with nothing written", () => {
-    expect(emptyBeat()).toEqual({ label: "BODY", at: null, job: "", begins: "", camera: "", light: "", framing: "", movement: "", product: "", sample: "" });
+    expect(emptyBeat()).toEqual({ label: "BODY", at: null, job: "", happens: "", begins: "", camera: "", light: "", framing: "", movement: "", product: "", sample: "" });
   });
   it("names the concept that still suits a removed type", () => {
     expect(typesStillInUse(["Serum"], [{ name: "Night routine", productTypes: ["Night cream", "Serum"] }]))

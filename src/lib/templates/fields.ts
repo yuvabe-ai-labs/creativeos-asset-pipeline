@@ -29,7 +29,7 @@ export const angleFields = (fields: readonly ScaffoldField[]): ScaffoldField[] =
 
 /** A new shot: a BODY with nothing written. */
 export function emptyBeat(): ConceptBeat {
-  return { label: "BODY", at: null, job: "", sample: "", begins: "", camera: "", light: "", framing: "", movement: "", product: "" };
+  return { label: "BODY", at: null, job: "", happens: "", sample: "", begins: "", camera: "", light: "", framing: "", movement: "", product: "" };
 }
 
 /** A sentence naming the concept that still suits a product type being removed, or null. */

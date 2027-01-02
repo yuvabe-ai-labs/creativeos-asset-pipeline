@@ -17,6 +17,7 @@ const toBeat = (r: Row): ConceptBeat => ({
   label: (BEAT_LABELS as readonly string[]).includes(str(r.label)) ? (r.label as BeatLabel) : "BODY",
   at: typeof r.at === "number" ? r.at : null,
   job: str(r.job),
+  happens: str(r.happens),
   sample: str(r.sample),
   ...(Object.fromEntries([...KEPT_CELLS, ...FILMED_CELLS].map((k) => [k, str(r[k])])) as Record<ShotCell, string>),
 });

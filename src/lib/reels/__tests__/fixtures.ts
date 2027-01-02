@@ -8,7 +8,7 @@ import { DEFAULT_TRANSITIONS } from "@/lib/reels/constants";
 export const skin = skinCategory;
 
 const beat = (label: ConceptBeat["label"], n: number): ConceptBeat => ({
-  label, at: null, job: `Job ${n}`, sample: `Sample ${n}`, begins: `Begins ${n}`, camera: `Camera ${n}`, light: `Light ${n}`,
+  label, at: null, job: `Job ${n}`, happens: `Happens ${n}`, sample: `Sample ${n}`, begins: `Begins ${n}`, camera: `Camera ${n}`, light: `Light ${n}`,
   framing: `Framing ${n}`, movement: `Movement ${n}`, product: `Product ${n}`,
 });
 
